@@ -58,6 +58,16 @@ local function Plain(value)
 end
 ns.Plain = Plain
 
+-- whether the game keeps auras from addons just now (in a fight, and in other restricted places). Then a
+-- secret buff asked for by its number is answered with nothing, which says nothing, and asking for your
+-- buffs in turn is an error rather than a secret.
+local function AurasSecret()
+	local secrets = rawget(_G, 'C_Secrets')
+	if not (secrets and secrets.ShouldAurasBeSecret) then return false end
+	return Plain(secrets.ShouldAurasBeSecret()) and true or false
+end
+ns.AurasSecret = AurasSecret
+
 local TAUREN = 6                            -- the race's number (UnitRace's third answer)
 
 -- @return whether this character is a Tauren, the only race with Plainsrunning
@@ -79,18 +89,22 @@ local function ReadStacks()
 	local auras = rawget(_G, 'C_UnitAuras')
 	if auras and auras.GetPlayerAuraBySpellID then
 		local aura = auras.GetPlayerAuraBySpellID(ns.BUFF)
+		if IsSecret and IsSecret(aura) then return nil end
 		if aura then
 			local count = aura.applications
 			if IsSecret and IsSecret(count) then return nil end
 			return Count(count)
 		end
 	end
+	if AurasSecret() then return nil end
 	-- each buff in turn: the buff by its number, or by its name should its number have changed (never
 	-- the racial passive, which has the same name and no stacks)
 	for i = 1, 40 do
 		local name, count, id
 		if auras and auras.GetAuraDataByIndex then
-			local aura = auras.GetAuraDataByIndex('player', i, 'HELPFUL')
+			-- (refused with an error while auras are restricted, should the check above ever miss it)
+			local ok, aura = pcall(auras.GetAuraDataByIndex, 'player', i, 'HELPFUL')
+			if not ok or (IsSecret and IsSecret(aura)) then return nil end
 			if not aura then break end
 			name, count, id = aura.name, aura.applications, aura.spellId
 		elseif rawget(_G, 'UnitAura') then
@@ -267,8 +281,9 @@ local function Free(frame)
 	return not ( InCombatLockdown() and frame.IsProtected and frame:IsProtected() )
 end
 
--- Frames of other addons laid over the minimap rather than inside it (the path and the herb and ore
--- spots of Routes (Thread), for one: see its Minimap.lua) fade with the interface, not with the
+-- Frames of other addons laid over the minimap from outside it and its cluster (the path and the herb
+-- and ore spots of Routes (Thread) are, where another addon took the minimap out of the game's cluster:
+-- see its Minimap.lua) fade with the interface, not with the
 -- minimap, so with the minimap kept they are kept too. They are found by where they are: a child of
 -- UIParent with the minimap's size and place on the screen. Looked for again every second, as such a
 -- layer may be made or moved during a run.
@@ -276,6 +291,15 @@ local LOOK_EVERY = 1
 local over, looked = {}, nil
 
 local function Near(a, b) return math.abs(a - b) < 1.5 end
+
+-- whether a frame lies where the minimap is (x, y, w, h: the minimap's, on the screen)
+local function Lies(frame, x, y, w, h)
+	local fx, fy = frame:GetCenter()
+	local fw, fh = frame:GetWidth(), frame:GetHeight()
+	if not (fx and fy and fw and fh) then return false end
+	local fs = frame:GetEffectiveScale()
+	return Near(fx * fs, x) and Near(fy * fs, y) and Near(fw * fs, w) and Near(fh * fs, h)
+end
 
 local function Over()
 	local now = GetTime()
@@ -292,14 +316,10 @@ local function Over()
 	for _, frame in ipairs({ UIParent:GetChildren() }) do
 		if frame ~= map and frame ~= rawget(_G, 'MinimapCluster') and frame.SetIgnoreParentAlpha
 			and not ( frame.IsForbidden and frame:IsForbidden() ) then
-			local fx, fy = frame:GetCenter()
-			local fw, fh = frame:GetWidth(), frame:GetHeight()
-			if fx and fy and fw and fh then
-				local fs = frame:GetEffectiveScale()
-				if Near(fx * fs, x) and Near(fy * fs, y) and Near(fw * fs, w) and Near(fh * fs, h) then
-					over[#over + 1] = frame
-				end
-			end
+			-- (the game refuses to measure some frames, as a nameplate in a fight, and may hand a
+			-- secret over: such a frame is passed by)
+			local ok, lies = pcall(Lies, frame, x, y, w, h)
+			if ok and lies then over[#over + 1] = frame end
 		end
 	end
 	return over
@@ -454,7 +474,13 @@ ns.On('PLAYER_REGEN_DISABLED', function()
 	end
 	Wake()
 end)
-ns.On('PLAYER_REGEN_ENABLED', Wake)
+-- (a fight over, or another restriction: what was kept secret can be read again, and the game need not
+-- say the auras changed. The restriction's own word comes before it has lifted, so the read waits a frame.)
+ns.On('PLAYER_REGEN_ENABLED', function()
+	Read()
+	Wake()
+end)
+ns.On('ADDON_RESTRICTION_STATE_CHANGED', function() C_Timer.After(0, Read) end)
 ns.On('PLAYER_LEAVING_WORLD', Restore)
 ns.OnSetting(function() Wake() end)
 

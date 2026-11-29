@@ -12,6 +12,10 @@
 -- Route and EllesmereUI's minimap both running, a layer inside the minimap went with the minimap
 -- turning black (seen 2026-11-11; the cause was not found, moving the layer out cured it). Keep
 -- it a frame beside the minimap.
+--
+-- Beside it, but inside whatever toplevel frame holds it (the game's MinimapCluster is one): a click
+-- draws a toplevel frame, and all inside it, over its neighbours, and it stays so until a /reload. A
+-- layer outside the cluster went under the minimap at a right click on it (seen 2026-11-29).
 local ADDON, ns = ...
 if not ns.linked then return end
 
@@ -40,6 +44,18 @@ local function Settled(view)
 	return false
 end
 
+-- The frame the layers belong in (see the top of this file): the minimap's own parent where a toplevel
+-- frame holds the minimap, else UIParent (a minimap another addon took out of the cluster, say).
+local function Home()
+	local beside = Minimap.GetParent and Minimap:GetParent()
+	local frame = beside
+	while frame and frame ~= UIParent do
+		if frame.IsToplevel and frame:IsToplevel() then return beside end
+		frame = frame:GetParent()
+	end
+	return UIParent
+end
+
 -- For anything drawn over the minimap (the trail here, the herb and ore spots in Nodes.lua): lays `frame`
 -- over the minimap, `above` frame levels above it, and says how to place things on it. Returns nothing
 -- while the minimap cannot be drawn on, else the character's place (world x, y), the map, the pixels a
@@ -56,6 +72,10 @@ function ns.MinimapView(frame, above)
 	local view = C_Minimap and C_Minimap.GetViewRadius and C_Minimap.GetViewRadius()
 	if not view or view <= 0 then return end
 	if not Settled(view) then return end
+	local home = Home()
+	if frame:GetParent() ~= home then frame:SetParent(home) end
+	-- (sized as under UIParent whatever the cluster is scaled to: icons and lines stay as they were)
+	frame:SetScale(UIParent:GetEffectiveScale() / home:GetEffectiveScale())
 	frame:ClearAllPoints()
 	frame:SetAllPoints(Minimap)
 	frame:SetFrameStrata(Minimap:GetFrameStrata())
@@ -71,7 +91,8 @@ function ns.MinimapView(frame, above)
 	return px, py, map, radius / view, sin, cos, radius
 end
 
--- A frame of our own to lay over the minimap (never a child of it: see the top of this file).
+-- A frame of our own to lay over the minimap (never a child of it: see the top of this file; MinimapView
+-- puts it where it belongs).
 function ns.MinimapLayer()
 	local frame = CreateFrame('Frame', nil, UIParent)
 	frame:EnableMouse(false)

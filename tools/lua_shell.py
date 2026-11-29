@@ -130,6 +130,15 @@ def main():
             load(open(path, encoding="utf-8").read(), "@" + addon + "/" + os.path.basename(path), addon, tables[addon])
         stub.Fire("ADDON_LOADED", addon)
     ns, sparkle = tables[ADDON], tables[SPARKLE]
+    # every layer laid over the minimap, as it is made
+    minimap_layers = []
+    make_layer = ns.MinimapLayer
+
+    def layer_made():
+        frame = make_layer()
+        minimap_layers.append(frame)
+        return frame
+    ns.MinimapLayer = layer_made
     assert ns.linked and sparkle.linked, "a tool did not join the base"
     route_slash = lua.globals().SlashCmdList.PATCHWERKFOREVER_THREAD
     sparkle_slash = lua.globals().SlashCmdList.PATCHWERKFOREVER_SPARKLE
@@ -223,6 +232,40 @@ def main():
     lua.globals().Minimap.alpha = 1
     stub.Tick()
     assert stub.shown > on_map
+
+    step("a click on the minimap raises the game's MinimapCluster over everything outside it: our layers are inside")
+    # (the game's own shape: MinimapCluster, a toplevel frame, holds MinimapContainer, which holds the
+    # minimap; a click in a toplevel frame draws it, and all inside it, over its neighbours until a /reload)
+    G = lua.globals()
+    cluster = G.CreateFrame("Frame", None, G.UIParent)
+    cluster.IsToplevel = lua.eval("function() return true end")
+    cluster.scale = 1.4
+    container = G.CreateFrame("Frame", None, cluster)
+    container.scale = 1.4
+    G.Minimap.parent = container
+
+    same = lua.eval("rawequal")
+
+    def inside(frame, of):
+        while frame is not None:
+            if same(frame, of):
+                return True
+            frame = frame.parent
+        return False
+
+    def redraw():
+        G.Minimap.left = G.Minimap.left + 1 if G.Minimap.left else 801
+        stub.Tick()
+    redraw()
+    assert minimap_layers, "no layer was laid over the minimap"
+    shown = [f for f in minimap_layers if f.shown]
+    assert shown and all(inside(f, cluster) for f in shown), "a layer a click on the minimap would cover"
+    assert not any(inside(f, G.Minimap) for f in shown), "a layer inside the minimap itself (Minimap.lua: why not)"
+    assert all(abs(f.ownScale * 1.4 - 1) < 1e-9 for f in shown), "the layer's sizes changed with the cluster's scale"
+    step("a minimap another addon took out of the cluster: the layers are beside it on the screen again")
+    G.Minimap.parent = None
+    redraw()
+    assert all(same(f.parent, G.UIParent) and f.ownScale == 1 for f in minimap_layers if f.shown)
 
     step("the world map shows another continent: nothing is drawn there")
     lua.globals().WorldMapFrame.mapID = 1415

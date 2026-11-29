@@ -113,7 +113,7 @@ local function Aura()
 			if found == nil then secret = true end
 		end
 	end
-	if secret or InCombatLockdown() then return nil end
+	if secret or InCombatLockdown() or ns.AurasSecret() then return nil end
 	return false
 end
 
@@ -219,6 +219,7 @@ ns.On('UNIT_AURA', function(unit)
 	if unit == nil or unit == 'player' then dirty = true end
 end)
 ns.On('PLAYER_REGEN_ENABLED', function() dirty = true end)
+ns.On('ADDON_RESTRICTION_STATE_CHANGED', function() C_Timer.After(0, function() dirty = true end) end)
 
 -- for the checks outside the game: what you are on, whether a run is on, whether anything is looking
 function ns.OtherState() return source, runStart ~= nil, watch:IsShown() end

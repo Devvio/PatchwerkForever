@@ -49,6 +49,20 @@ C_UnitAuras = {
     end,
 }
 function GetUnitSpeed(unit) assert(unit == 'player') return STUB.speed end
+-- while the game restricts auras (STUB.restricted): a secret buff is answered with nothing when asked for
+-- by its number, and asking for the buffs in turn is an error (the game's own words)
+C_Secrets = { ShouldAurasBeSecret = function() return STUB.restricted == true end }
+local AuraByID, AuraByIndex = C_UnitAuras.GetPlayerAuraBySpellID, C_UnitAuras.GetAuraDataByIndex
+C_UnitAuras.GetPlayerAuraBySpellID = function(id)
+    if STUB.restricted or STUB.noIndex then return end
+    return AuraByID(id)
+end
+C_UnitAuras.GetAuraDataByIndex = function(unit, i, filter)
+    if STUB.restricted or STUB.noIndex then
+        error("GetAuraDataByIndex(): Auras cannot be accessed when secret while tainted by 'PatchwerkForever_Thread_Plainsrunning'")
+    end
+    return AuraByIndex(unit, i, filter)
+end
 -- the race, and a secret number as the game hands one over while it restricts a value: any sum,
 -- comparison or joining with it fails, as in the game
 STUB.race = 'Tauren'
@@ -118,6 +132,11 @@ STUB.pathLayer = CreateFrame('Frame', nil, UIParent)
 STUB.pathLayer.cx, STUB.pathLayer.cy, STUB.pathLayer.width, STUB.pathLayer.height = 900, 600, 140, 140
 STUB.otherLayer = CreateFrame('Frame', nil, UIParent)
 STUB.otherLayer.cx, STUB.otherLayer.cy, STUB.otherLayer.width, STUB.otherLayer.height = 500, 400, 140, 140
+-- a nameplate the game will not let an addon measure just now (Plater's, seen 2026-11-29)
+STUB.plate = CreateFrame('Frame', nil, UIParent)
+function STUB.plate:GetCenter()
+    error("NamePlate10PlaterUnitFrame:GetCenter(): Action[FrameMeasurement] failed because[Can't measure restricted regions]")
+end
 PlayerFrame, TargetFrame = CreateFrame('Frame'), CreateFrame('Frame')
 PlayerFrame.protected, TargetFrame.protected = true, true
 ChatFrame1, ChatFrame1Tab = CreateFrame('Frame'), CreateFrame('Frame')
@@ -467,6 +486,7 @@ def main():
     assert G.MinimapCluster.ignore and G.Minimap.ignore and G.PlayerFrame.ignore and G.TargetFrame.ignore
     assert G.STUB.pathLayer.ignore, "the path over the minimap not kept with it"
     assert not G.STUB.otherLayer.ignore, "a frame away from the minimap kept"
+    assert not G.STUB.plate.ignore and state()[2], "a nameplate that cannot be measured stopped speed mode"
     assert not G.ChatFrame1.ignore, "the chat kept without being asked"
     ns.Set("keepChat", True)
     run(0.1)
@@ -874,6 +894,37 @@ def main():
     assert alpha() == 1 and not other()[1]
     G.GetShapeshiftFormID = forms[0]
     ns.Set("otherForms", False)
+    chat()
+
+    step("auras restricted (secret): no buff is asked for in turn, nothing changes; read again when it lifts")
+    stub.race = "Tauren"
+    stub.speed = 9.8
+    buff(12)
+    assert state()[1] == 12, state()
+    stub.restricted = True
+    stub.Fire("UNIT_AURA", "player")
+    assert state()[1] == 12, state()
+    chat()
+    buff(0)                                                  # (the buff ends unseen)
+    assert state()[1] == 12, state()
+    stub.restricted = False
+    stub.Fire("PLAYER_REGEN_ENABLED")
+    assert state()[1] == 0, state()
+    stub.restricted = True
+    stub.Fire("UNIT_AURA", "player")
+    stub.restricted = False
+    stub.auras = lua.table_from([lua.table_from({"spellId": 1299038, "name": "Plainsrunning", "applications": 7})])
+    stub.Fire("ADDON_RESTRICTION_STATE_CHANGED", 0, 0)
+    stub.RunAfters()
+    run(0.1)
+    assert state()[1] == 7, state()
+    step("the buffs refused though the game says auras are not restricted: caught, nothing changes")
+    stub.noIndex = True
+    stub.Fire("UNIT_AURA", "player")
+    assert state()[1] == 7, state()
+    stub.noIndex = False
+    buff(0)
+    run(1.5)
     chat()
 
     step("a flight with Flight Paths off: it brings a Tauren's interface back, as ever")
