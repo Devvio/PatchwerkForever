@@ -1,5 +1,9 @@
 # Patchwerk Forever: Routes (Thread)
 
+## 1.5.1
+
+- The route, quest spots and resource nodes on the minimap no longer vanish until a reload after you click the minimap (right-click included). Nothing else changes; the three map data addons are 1.5.1 too, with the same data.
+
 ## 1.5.0
 
 Routes uses QuestieDB, the quest database that comes with Questie, where it is installed. Needs Patchwerk Forever 2.12.0 for this (with an older base everything works as in 1.4.1). The three map data addons are 1.5.0 too, with new data: the roads, and scenery in the way (see Map data below).

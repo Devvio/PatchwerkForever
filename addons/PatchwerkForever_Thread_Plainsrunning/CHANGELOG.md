@@ -1,5 +1,10 @@
 # Patchwerk Forever: Immersive Plainsrunning (Thread)
 
+## 1.3.2
+
+- No more error in a fight ("Auras cannot be accessed when secret") when the game keeps auras from addons: the stacks are read again once it allows it.
+- A restricted nameplate (Plater, for example) no longer stops speed mode while it checks what covers the minimap.
+
 ## 1.3.1
 
 - Opening Patchwerk Forever 2.10.0's own options window brings the interface back, as the game's windows do.
