@@ -434,8 +434,20 @@ def paper_tile(size=1024):
 
 
 def paper_at(tile, lat, lon, times=1):
-    """The paper at places on the globe (arrays of latitude and longitude): it goes twice round the equator and
-    once from pole to pole, as in the world picture, so every picture of a place shows the same stains there."""
+    """The paper at places on the globe (arrays of latitude and longitude), the same in every picture of a place.
+    One square of paper twice round the equator would show its stains twice over, side by side, once the whole
+    globe is in view: so it is two copies of the square, laid at different places, mixed by a slow pattern that
+    goes once round the globe, and no two places look alike. (Each copy's stains are kept as strong as one's.)"""
+    first = paper_once(tile, lat, lon, times)
+    second = paper_once(tile, lat + 0.61, lon + 1.37, times)
+    m = 0.5 + 0.5 * np.sin(1.0 * lon + 1.3 * np.sin(2.0 * lat + 0.7) + 0.4) * np.cos(0.8 * lat - 0.5 * np.sin(2.0 * lon))
+    m = np.clip(m, 0, 1)[..., None]
+    keep = np.sqrt(m * m + (1 - m) * (1 - m))
+    return 1 + ((first - 1) * (1 - m) + (second - 1) * m) / keep
+
+
+def paper_once(tile, lat, lon, times=1):
+    """One copy of the paper at places on the globe: twice round the equator and once from pole to pole."""
     n = tile.shape[0]
     u = ((lon + np.pi) / (2 * np.pi) * 2 * n * times - 0.5) % n
     v = ((np.pi / 2 - lat) / np.pi * n * times - 0.5) % n
@@ -683,7 +695,7 @@ def world_picture(store):
     # the paper: the hand-made one twice round the world, else a plain grain
     tile = paper_tile(H)
     if tile is not None:
-        picture = picture * (1 + PAPER * (np.tile(tile, (1, W // H, 1)) - 1))
+        picture = picture * (1 + PAPER * (paper_at(tile, LAT, LON) - 1))
     else:
         rng = np.random.default_rng(7)
         grain = soft(rng.random((H, W)).astype(np.float32), 1.2)

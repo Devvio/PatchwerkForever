@@ -20,10 +20,15 @@
 --                 yards = 120,              -- (in place of size) as wide as this many yards of the world, twice over
 --                 under = true,             -- drawn under the other marks, and not pointed at
 --                 dy = 10,                  -- drawn this many points above its place (a pin's point is at its foot)
+--                 relight = true,           -- the globe is drawn again when the pointer comes to it or leaves it
 --                 click = function(button, mark) end })
 --             line({ at = { p, p, ... },    -- directions on the sphere (ns.Marks.Where(map, x, y))
---                 colour = { r, g, b, a }, width = 5, dashed = true, arc = true, from =, upto = })
+--                 colour = { r, g, b, a }, width = 5, dashed = true, arc = true, from =, upto =,
+--                 step = 3,                 -- (its points nearer than this on the screen are passed over)
+--                 dash = 9, gap = 6,        -- (a dashed line's own dashes and gaps, points)
+--                 march = 20 })             -- (its dashes move along it this many points a second, toward its end)
 --         end,
+--         plain = true,                     -- (optional) its marks and lines come in at once, not inked in
 --         Press = function(button, x, y, byKey) end,   -- a click on the picture no mark took: true when dealt with
 --     })
 --
@@ -45,10 +50,13 @@ local FRONT = EYE / (EYE - 1)         -- how much larger the point nearest the e
 local CELL = 18                       -- marks nearer each other than this (points) crowd: one is kept
 local STEP = 3                        -- a line's points nearer than this on the screen (points) are passed over
 local BEND = 0.02                     -- a line's stretch longer than this (radians) is bent round the globe
+local BEND_ARC, ARC_MOST = 0.003, 256 -- an arc finer, so it stays a smooth curve close in (and in this many points at most)
 local BOW, BOW_MOST = 0.18, 0.05      -- an arc bows out this much of its length to one side (radians at most)
 local DASH, GAP = 9, 6                -- a dashed line's dashes and gaps (points)
-local MOST_LINES, MOST_MARKS = 1200, 400
+local MOST_LINES, MOST_MARKS = 2500, 400
 local NEAR = 14                       -- with keys, the mark this near the middle of the picture is the one meant
+local INK, INK_LINE = 0.35, 0.5       -- seconds a new mark takes to be inked in, and a new line to be drawn along its length
+local BLOT = 'Interface\\AddOns\\' .. ADDON .. '\\Art\\Fx\\blot'
 
 local Marks = {}
 ns.Marks = Marks
@@ -66,6 +74,14 @@ local hot                             -- the mark under the pointer
 local tipUp = false
 local pickedKey, crossMoved           -- on a flat map, by keys: the mark stepped to, and the cross put on it
 local Picked
+-- Marks and lines that come in while the globe is open are inked in: a mark grows out of a blot of ink, a
+-- line is drawn along its length. Not those there when it opens, nor a source's first list after that.
+local born = {}                       -- by a mark's or a line's key: when it first came (0: it was there already)
+local inking = false                  -- something was being inked in at the last drawing
+local function MarkKey(source, m)
+	local p = m.p
+	return ('%s:%s:%d:%d:%d'):format(source, tostring(m.name or m.text or ''), math.floor(p[1] * 2e4), math.floor(p[2] * 2e4), math.floor(p[3] * 2e4))
+end
 
 function Marks.Source(name, spec)
 	spec.name, spec.order, spec.stale = name, spec.order or 50, true
@@ -200,7 +216,7 @@ local function Bent(at, arc)
 	for i = 2, #at do
 		local p, q = at[i - 1], at[i]
 		local angle = acos(max(-1, min(1, Dot(p, q))))
-		local n = max(1, min(64, ceil(angle / BEND)))
+		local n = arc and max(1, min(ARC_MOST, ceil(angle / BEND_ARC))) or max(1, min(64, ceil(angle / BEND)))
 		local s = sin(angle)
 		for k = 1, n do
 			local t = k / n
@@ -249,7 +265,24 @@ local function Refresh(s)
 	end
 	ns.Try('the globe', s.Fill, mark, line)
 	s.marks, s.lines = marks, lines
+	-- (what is new since the source's first list is inked in)
+	local now = s.plain and 0 or (s.filled and not ns.Still()) and GetTime() or 0
+	for _, m in ipairs(marks) do
+		if not m.on then
+			m.key = MarkKey(s.name, m)
+			if not born[m.key] then born[m.key] = now end
+		end
+	end
+	for _, l in ipairs(lines) do
+		local first = l.ps[1]
+		l.key = ('%s:%d:%d:%d'):format(s.name, #l.ps, math.floor(first[1] * 2e4), math.floor(first[2] * 2e4))
+		if not born[l.key] then born[l.key] = now end
+	end
+	s.filled = true
 end
+
+-- The mark under the pointer now (or at the middle of the picture, by keys).
+function Marks.Hot() return hot end
 
 ---------------------------------------------------------------------------
 -- Drawing
@@ -297,21 +330,31 @@ local function Stroke(l, x1, y1, x2, y2)
 	if not l.dashed then return Quad(x1, y1, x2, y2, l) end
 	local dx, dy = x2 - x1, y2 - y1
 	local length = sqrt(dx * dx + dy * dy)
-	local t, turn = 0, DASH + GAP
+	local dash = l.dash or DASH
+	local t, turn = 0, dash + (l.gap or GAP)
 	while t < length do
 		local at = l.phase % turn
-		local on = at < DASH
-		local e = min(length, t + (on and DASH - at or turn - at))
+		local on = at < dash
+		local e = min(length, t + (on and dash - at or turn - at))
 		if on then Quad(x1 + dx * t / length, y1 + dy * t / length, x1 + dx * e / length, y1 + dy * e / length, l) end
 		l.phase, t = l.phase + (e - t), e
 	end
 end
 
-local function PaintLine(l, r, b)
-	l.phase = 0
+local function PaintLine(l, r, b, now)
+	-- (marching: the dashes begin a little further back each moment, so they move along toward its end)
+	l.phase = l.march and (-(now * l.march)) % ((l.dash or DASH) + (l.gap or GAP)) or 0
 	local px, py
 	local ps = l.ps
 	local n = #ps
+	local step = l.step or STEP
+	-- (a new line is drawn along its length)
+	local since = l.key and born[l.key] or 0
+	if since > 0 and now - since < INK_LINE then
+		local t = (now - since) / INK_LINE
+		n = math.max(2, math.floor(n * t * (2 - t)))
+		inking = true
+	end
 	for i = 1, n do
 		local p = ps[i]
 		local z = p[1] * b[1] + p[2] * b[2] + p[3] * b[3]
@@ -322,7 +365,7 @@ local function PaintLine(l, r, b)
 			local x, y = (p[1] * b[4] + p[2] * b[5] + p[3] * b[6]) * k, (p[1] * b[7] + p[2] * b[8] + p[3] * b[9]) * k
 			if not px then
 				px, py = x, y
-			elseif i == n or abs(x - px) + abs(y - py) >= STEP then
+			elseif i == n or abs(x - px) + abs(y - py) >= step then
 				Stroke(l, px, py, x, y)
 				px, py = x, y
 			end
@@ -384,6 +427,8 @@ local function Paint(r)
 	if not (b or Project) then return end
 	xMost, yLow, yHigh = G.Edges()
 	local now = GetTime()
+	local scale = ns.MarkScale and ns.MarkScale() or 1
+	inking = false
 	local beforeLines, beforeMarks = linesUsed, marksUsed
 	linesUsed, marksUsed = 0, 0
 	for k in pairs(counts) do counts[k] = nil end
@@ -399,7 +444,7 @@ local function Paint(r)
 			for _, l in ipairs(s.lines) do
 				if r >= (l.from or 0) and r <= (l.upto or math.huge) then
 					l.source = s.name
-					if Project then PaintFlat(l, Project) else PaintLine(l, r, b) end
+					if Project then PaintFlat(l, Project) else PaintLine(l, r, b, now) end
 				end
 			end
 			for _, m in ipairs(s.marks) do
@@ -461,7 +506,29 @@ local function Paint(r)
 			local w = Widget(marksUsed)
 			Look(w, m)
 			local t = w.tex
-			local size = m.yards and max(m.least or 12, min(m.most or 400, 2 * m.yards * Marks.PointsAYard(r))) or m.size or 16
+			local size = m.yards and max(m.least or 12, min(m.most or 400, 2 * m.yards * Marks.PointsAYard(r))) or (m.size or 16) * scale
+			-- (a new mark grows out of a blot of ink)
+			local since = m.key and born[m.key] or 0
+			local inked = 1
+			if since > 0 and now - since < INK then
+				inked = (now - since) / INK
+				inking = true
+			end
+			if inked < 1 then
+				if not w.blot then
+					w.blot = canvas:CreateTexture(nil, 'OVERLAY', nil, -4)
+					w.blot:SetTexture(BLOT)
+				end
+				local spread = size * (1.2 + 0.8 * inked)
+				w.blot:SetSize(spread, spread)
+				w.blot:ClearAllPoints()
+				w.blot:SetPoint('CENTER', canvas, 'CENTER', m.sx, m.sy)
+				w.blot:SetAlpha(0.7 * (1 - inked))
+				w.blot:Show()
+				size = size * (0.45 + 0.55 * inked)
+			elseif w.blot then
+				w.blot:Hide()
+			end
 			m.shown = size
 			if w.under ~= (m.under or false) then
 				w.under = m.under or false
@@ -471,7 +538,7 @@ local function Paint(r)
 			t:ClearAllPoints()
 			t:SetPoint('CENTER', canvas, 'CENTER', m.sx, m.sy)
 			local tint = m.tint
-			local alpha = G.Smooth(SEEN + 0.02, SEEN + 0.12, m.sz) * (m.alpha or 1)
+			local alpha = G.Smooth(SEEN + 0.02, SEEN + 0.12, m.sz) * (m.alpha or 1) * inked
 			t:SetVertexColor(tint and tint[1] or 1, tint and tint[2] or 1, tint and tint[3] or 1, alpha)
 			t:Show()
 			if m.text then
@@ -495,6 +562,7 @@ local function Paint(r)
 	for i = marksUsed + 1, beforeMarks do
 		widgets[i].tex:Hide()
 		if widgets[i].fs then widgets[i].fs:Hide() end
+		if widgets[i].blot then widgets[i].blot:Hide() end
 	end
 	for i = linesUsed + 1, beforeLines do lineTex[i]:Hide() end
 end
@@ -601,13 +669,19 @@ ns.GlobeOn('frame', function(elapsed)
 		local was = hot
 		hot = m
 		Tip(was)
+		if (m and m.relight) or (was and was.relight) then G.Changed() end
 	end
+	-- (while something is being inked in, the globe is drawn again)
+	if inking then G.Changed() end
 end)
 
 ns.GlobeOn('hide', function()
 	local was = hot
 	hot, pickedKey = nil, nil
 	Tip(was)
+	-- (opened again, what is there then is there already: nothing is inked in)
+	born = {}
+	for _, s in ipairs(order) do s.filled, s.stale = false, true end
 end)
 
 ns.GlobeOn('press', function(button, x, y, byKey)

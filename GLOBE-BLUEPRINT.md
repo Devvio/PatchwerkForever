@@ -504,6 +504,42 @@ unused by the globe.
   `ns.QuestRoute` is what a click on a quest's mark does, for the panel's Route To Quest.
 - Checked offline only.
 
+## 1.3.0: the ideas pass (2026-11-30)
+
+All of `GLOBE-IDEAS.md` (36 ideas, written by an Opus agent and checked against Forever's API docs), asked for as
+"happy with all of the ideas ... we can go ahead with these changes". Built in the ideas file's order, checked
+offline (`tools/lua_globe.py`, a step for each group), built into the game; not tried in the game.
+
+- **New files**: `Chart.lua` (chart lines, tide, scale bar, cartouche, hour circle), `Sky.lua` (night side, lamps,
+  ships under way, dock board), `Flights.lua` (flight network, a flight under way, at a flight master), `Hearth.lua`
+  (the hearthstone, places by name), `Measure.lua`, `Find.lua` (Find A Place, saved views), `Story.lua` (deaths,
+  levels, ground walked, the ledger), `Together.lua` (pings, routes and views shared, by addon messages),
+  `Photo.lua` (photo mode, the desk), `Comfort.lua` (fade while moving).
+- **Globe.lua**: three new layers (`chart` with the paper's age, `tide` with the ink drawings, `night` with the
+  clouds); glides that pull back (`MOVES.LIFT_OUT`); Turn When Left Alone; curved names (`Curved`) and name
+  backing; new hooks `input`, `drag` (Alt-drag), `tools`, `goto`; a Tools button; `ns.Toggle(on, eased)`, so only
+  a close by hand is eased (Escape and the code close at once). The main chunk is at Lua's 200 locals: new
+  things go in tables.
+- **Marks.lua**: Mark Size; new marks inked in and new lines drawn along (`born`; a source's first list and a
+  `plain` source are not); `relight` marks; `Marks.Hot()`; a line's own `step`.
+- **The base and Routes**: `Trails:Flights()` in the base, and `Flights` in Routes' `Share.lua` (from the loaded
+  map data's `M.flights`). Neither version was raised: both wait for those addons' next release.
+- **Pictures**: `tools/globe_more.py` draws all the new ones into `Art/Fx` (1.9 MB), the land from
+  `world/globe_base_*.npz` and the layout in `Art.lua`, so it needs no game files. The cartouche, dial, desk and its
+  things are stand-ins a hand-made picture can replace.
+- **Saved data**: `ns.Kept()` (views, flight times, departures) and `ns.Mine()` (deaths, levels, steps, flights) in
+  `PatchwerkForever_Thread_GlobeDB`.
+- **Changed from the ideas**, for want of the game or the base giving it: no NPC or service search in Find A
+  Place; Measure's time is on foot and riding, not Routes' planned time; the hearthstone's tooltip has no time to
+  the next stop; unknown flights are fainter, not dotted (lines are costly); at a flight master the way is drawn
+  straight, not by its stops; the sea names are spaced, not italic; the Lunar Festival is a red candle, not
+  lanterns; a view is shared by addon message and `/globe shared`, not a chat link; anyone in a group can share
+  a route; the ledger counts the ground walked, not Plainsrunning's yards; saved views have key bindings to set,
+  not Ctrl+1 to 4; whispers are a Ctrl-click on a guild mark (a click still fits the zone).
+- **To look at in the game first**: letters turned by `FontString:SetRotation` (where they turn about); the frame
+  time with the flight network, the ships (they redraw the globe once a second) and the stipple; the calendar's
+  holidays; `Screenshot()` and `TakeTaxiNode` from the globe; addon messages in a group; the stand-in art.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

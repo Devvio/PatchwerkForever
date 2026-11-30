@@ -512,7 +512,7 @@ def first_login():
     s.fire("QUEST_WATCH_LIST_CHANGED")
 
     step("moving it: unlocked, dragged, locked; put back")
-    handle = [f for f in s.stub.frames.values() if f.scripts.OnDragStart and not s.lua.eval("function(f) return f.parent == PatchwerkForeverOptions end")(f)][0]
+    handle = [f for f in s.stub.frames.values() if f.scripts.OnDragStart and not s.lua.eval("function(f) return f.parent == PatchwerkForeverOptions or f == PatchwerkForeverMinimapButton end")(f)][0]
     assert not handle.shown
     text = s.slash("move")
     assert handle.shown and any("Drag the bar above the tracker" in t for t in text)
@@ -616,7 +616,7 @@ def first_login():
     s.setting("lookTitle", "ff00ff00")
     s.setting("fadeCombat", True)
     s.slash("move")
-    handle = [f for f in s.stub.frames.values() if f.scripts.OnDragStart and not s.lua.eval("function(f) return f.parent == PatchwerkForeverOptions end")(f)][0]
+    handle = [f for f in s.stub.frames.values() if f.scripts.OnDragStart and not s.lua.eval("function(f) return f.parent == PatchwerkForeverOptions or f == PatchwerkForeverMinimapButton end")(f)][0]
     handle.scripts.OnDragStop(handle)
     s.slash("lock")
     [b for b in s.stub.buttons.values() if b.text == "Reset" and b.name != "Reset Position"][0].click()
@@ -1605,7 +1605,7 @@ def its_place():
     assert (first.points[1][4], first.points[1][5]) == (764, 700)
 
     step("moving it: wherever the game hangs it after a drag, a top corner is kept, and the list grows downward from it")
-    handle = [f for f in s.stub.frames.values() if f.scripts.OnDragStart and not s.lua.eval("function(f) return f.parent == PatchwerkForeverOptions end")(f)][0]
+    handle = [f for f in s.stub.frames.values() if f.scripts.OnDragStart and not s.lua.eval("function(f) return f.parent == PatchwerkForeverOptions or f == PatchwerkForeverMinimapButton end")(f)][0]
     s.slash("move")
     # let go at the right of the screen, where the game hangs a tall frame from the middle of the right edge
     s.lua.execute("STUB.drop = { 'RIGHT', 'RIGHT', -30, 40 }")
@@ -1986,7 +1986,7 @@ def polish_details():
     for _ in range(40):
         s.stub.Frame()
     assert frame.alpha in (None, 1), "dimmed while unlocked"
-    handle = [f for f in s.stub.frames.values() if f.scripts.OnDragStart and not s.lua.eval("function(f) return f.parent == PatchwerkForeverOptions end")(f)][0]
+    handle = [f for f in s.stub.frames.values() if f.scripts.OnDragStart and not s.lua.eval("function(f) return f.parent == PatchwerkForeverOptions or f == PatchwerkForeverMinimapButton end")(f)][0]
     assert handle.words.text == "Drag to move. Right-click to lock."
     s.stub.instance = True
     s.setting("hideInstance", True)

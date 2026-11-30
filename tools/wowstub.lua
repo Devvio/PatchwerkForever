@@ -116,6 +116,8 @@ function CreateFrame(kind, name, parent, template)
 	function frame:StartMoving() end
 	function frame:StopMovingOrSizing() end
 	function frame:SetAutoFocus(on) assert(type(on) == 'boolean') end
+	function frame:RegisterForClicks(...) assert(select('#', ...) > 0) self.clicks = { ... } end
+	function frame:SetHighlightTexture(t) assert(t) self.highlight = t end
 	function frame:ClearFocus() end
 	function frame:Show() self.shown = true end
 	function frame:Hide() self.shown = false end
@@ -155,10 +157,12 @@ function CreateFrame(kind, name, parent, template)
 			return true
 		end
 		function fs:SetTextColor(r, g, b) assert(r and g and b) self.colour = { r, g, b } end
+		function fs:GetTextColor() local c = self.colour or { 1, 0.82, 0 } return c[1], c[2], c[3], 1 end
+		function fs:GetShadowColor() return unpack(self.shadowColour or { 0, 0, 0, 1 }) end
 		function fs:GetFont() return self.font, self.size, self.flags end
 		function fs:SetShadowOffset(x, y) assert(type(x) == 'number' and type(y) == 'number') self.shadow = x end
 		function fs:GetShadowOffset() return self.shadow or 1, self.shadow and -self.shadow or -1 end    -- (the game's fonts come with one)
-		function fs:SetShadowColor(r, g, b, a) assert(r and g and b) end
+		function fs:SetShadowColor(r, g, b, a) assert(r and g and b) self.shadowColour = { r, g, b, a } end
 			function fs:SetAlpha(alpha) assert(alpha >= 0 and alpha <= 1, 'alpha out of range: ' .. tostring(alpha)) self.alpha = alpha end
 		function fs:ClearAllPoints() end
 		function fs:SetPoint(point, to, rel, x, y) assert(to and x == x and y == y) end
@@ -166,6 +170,8 @@ function CreateFrame(kind, name, parent, template)
 		function fs:Hide() self.shown = false end
 		function fs:IsShown() return self.shown end
 		function fs:SetMaxLines(n) assert(n > 0) end
+		function fs:SetHeight(h) assert(h > 0) end
+		function fs:SetJustifyV(how) assert(how == 'TOP' or how == 'MIDDLE' or how == 'BOTTOM') end
 		return fs
 	end
 	function frame:SetSize(w, h) assert(w > 0 and h > 0) self.width, self.height = w, h end

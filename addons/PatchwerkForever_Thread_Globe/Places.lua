@@ -349,7 +349,26 @@ local function LevelColour(least, most)
 	if type(c) ~= 'table' or not (type(c.r) == 'number' and type(c.g) == 'number' and type(c.b) == 'number') then c = WITHIN end
 	return c.r, c.g, c.b
 end
-ns.LevelColour = LevelColour
+-- Colors For Color Blindness (Level Colors): the game's five colours for levels, from far above you to far
+-- below, swapped for five that are told apart without red and green: magenta, orange, yellow, teal, blue.
+local GAME_BANDS = { { 'impossible', 1, 0.1, 0.1 }, { 'verydifficult', 1, 0.5, 0.25 }, { 'difficult', 1, 0.82, 0 },
+	{ 'standard', 0.25, 0.75, 0.25 }, { 'trivial', 0.5, 0.5, 0.5 } }
+local CLEAR = { { 0.90, 0.30, 0.90 }, { 1, 0.58, 0.12 }, { 1, 0.92, 0.25 }, { 0.20, 0.82, 0.80 }, { 0.40, 0.55, 1 } }
+function ns.LevelTint(r, g, b)
+	if ns.Get('globeLevelColors') ~= 'clear' then return r, g, b end
+	local colours = rawget(_G, 'QuestDifficultyColors')
+	local best, least = 1, nil
+	for i, band in ipairs(GAME_BANDS) do
+		local c = type(colours) == 'table' and colours[band[1]]
+		local br, bg, bb = band[2], band[3], band[4]
+		if type(c) == 'table' and type(c.r) == 'number' then br, bg, bb = c.r, c.g, c.b end
+		local d = (br - r) ^ 2 + (bg - g) ^ 2 + (bb - b) ^ 2
+		if not least or d < least then best, least = i, d end
+	end
+	local c = CLEAR[best]
+	return c[1], c[2], c[3]
+end
+ns.LevelColour = function(least, most) return ns.LevelTint(LevelColour(least, most)) end
 
 -- The words at the top of the picture for the zone pointed at (Globe.lua asks, and shows them).
 function ns.ZoneWords(hover, name)
@@ -357,7 +376,7 @@ function ns.ZoneWords(hover, name)
 	if not range then return name end
 	local least, most = range[1], range[2]
 	local function Part(v) return math.floor(math.max(0, math.min(1, v)) * 255 + 0.5) end
-	local r, g, b = LevelColour(least, most)
+	local r, g, b = ns.LevelColour(least, most)
 	return ('%s |cff%02x%02x%02x(%s)|r'):format(name, Part(r), Part(g), Part(b), least == most and tostring(most) or (least .. '-' .. most))
 end
 

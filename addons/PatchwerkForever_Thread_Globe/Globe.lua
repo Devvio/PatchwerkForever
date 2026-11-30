@@ -94,17 +94,20 @@ local GLIDE = 1.1                     -- seconds Where I Am takes to turn the gl
 local CURVE = 1.5
 -- (what lies over the map with nothing in it to line up with the map's own lines is split less finely: a
 -- stain or a cloud a few points from where the sphere would have it looks the same, and costs a quarter)
-local CURVES = { age = 5, wear = 4, sky = 8, cover = 2.5, wash = 2.5 }
+local CURVES = { age = 5, wear = 4, sky = 8, cover = 2.5, wash = 2.5, chart = 2.5, tide = 8, night = 8 }
 local EDGE_PIECE = 10                 -- a piece crossing the globe's edge this small (points) is dropped: the sea disc shows there
-local DEEPEST = { art = 4, ours = 8, detail = 5, decor = 4, ground = 2, cover = 4, wash = 4, age = 4, wear = 4, sky = 5 }
+local DEEPEST = { art = 4, ours = 8, detail = 5, decor = 4, ground = 2, cover = 4, wash = 4, age = 4, wear = 4, sky = 5,
+	chart = 5, tide = 4, night = 5 }
 -- a ground tile that fades out toward a corner is cut smaller, since a piece can fade only straight
 -- across or straight down: as deep as this at most, and no smaller than this on the screen (points)
 local FADE_DEEPEST, FADE_PIECE = 4, 48
 local NEAR_MOST = 10                  -- the ground is picked by place while the picture shows fewer tiles than this from its middle
 -- which is drawn over which: the map, the ground, the fog over undiscovered land, the wash that
 -- colours a zone by its levels (over the fog too: where to go next is mostly land not yet
--- seen), then the paper's age and the clouds
-local SUBLEVEL = { art = -3, ours = -2, detail = -1, decor = 0, ground = 1, cover = 2, wash = 3, age = 4, wear = 5, sky = 6 }
+-- seen), then the paper's age and the clouds. (The tide's ripples lie with the ink drawings, the chart's
+-- lines with the paper's age, and the night side with the clouds: Chart.lua, Sky.lua.)
+local SUBLEVEL = { art = -3, ours = -2, detail = -1, decor = 0, ground = 1, cover = 2, wash = 3, age = 4, wear = 5, sky = 6,
+	tide = 0, chart = 4, night = 6 }
 -- zooming in: our detail pictures (8 yards a pixel) fade in over the world picture (58 yards a pixel) as
 -- its pixels would start to show, then the ground (the minimap's pictures, 2 yards a pixel) over the
 -- detail as its pixels would (by the globe's radius in points)
@@ -140,6 +143,12 @@ local VIEW_LEAST = 320                -- the smallest picture the window can be 
 local side = 0                        -- room kept at the window's right for a panel beside the picture (ns.GlobeSide)
 local KEY_TURN = 420                  -- a held key turns the globe as a drag this fast would (points a second)
 local KEY_ZOOM = 1.6                  -- and zooms this fast (the zoom's logarithm a second)
+local MOVES = {
+	LIFT_OUT = 0.15,                  -- a glide that turns the globe further than this (radians) pulls back on its way, and dives in
+	IDLE = 20,                        -- Turn When Left Alone: the globe, zoomed out, turns after this many seconds left alone
+	IDLE_TURN = 0.05,                 -- radians a second
+	QUICK = 0.35,                     -- with Reduce Motion, a glide takes this long (seconds)
+}
 
 ---------------------------------------------------------------------------
 -- The sphere
@@ -389,16 +398,20 @@ end
 ---------------------------------------------------------------------------
 -- The window's state
 ---------------------------------------------------------------------------
-local window, view, canvas, ocean, halo, dot, arrow, statsText, zoneText, ring, grip, fullButton, cross
+local window, view, canvas, ocean, halo, dot, arrow, statsText, zoneText, ring, grip, fullButton, cross, back, title
 -- What the files after this one ask to be told: 'paint' (r: after each drawing of the map), 'frame'
 -- (elapsed: each frame the window is shown), 'press' (button, x, y, byKey: a click on the picture, in
 -- points from the globe's middle; a function returning true has dealt with it, and the globe does
 -- nothing more), 'key' (what: a key the globe itself has no use for), 'show', 'hide', 'place' (the
 -- window was put somewhere: full screen or back), 'pictures' (r, shade, style: more pictures to lay on
--- the globe at this drawing, each with G.Draw).
+-- the globe at this drawing, each with G.Draw), 'input' (something was done to the globe by hand: a
+-- press, the wheel, a key), 'drag' (what, x, y: 'start', 'move' or 'stop' of a press that moves, with Alt
+-- held; a function returning true at its start takes the whole drag, and the globe is not turned),
+-- 'tools' (root: entries for the Tools menu), 'goto' (root: more entries at the foot of Go To).
 -- A place with a flat map of its own (a city, a battleground) is shown by Flat.lua in the same picture:
 -- while it is (ns.FlatOn), the globe draws nothing of its own and is not turned or zoomed.
-local hooks = { paint = {}, frame = {}, press = {}, key = {}, show = {}, hide = {}, place = {}, pictures = {} }
+local hooks = { paint = {}, frame = {}, press = {}, key = {}, show = {}, hide = {}, place = {}, pictures = {}, input = {},
+	drag = {}, tools = {}, ['goto'] = {} }
 
 -- A text on the globe: its font, and how it is set off from the map under it. The game's fonts come
 -- with a drop shadow, and an outline over that is twice as heavy down and to the right: it clogs small
@@ -412,7 +425,10 @@ do
 	local function Set(fs, t)
 		local outline = t.how == 'always' or (t.how ~= 'plain' and ns.Get('globeNameEdge') ~= 'shadow')
 		local flags = outline and 'OUTLINE' or ''
-		if not fs:SetFont(t.font, t.size, flags) then fs:SetFont('Fonts\\FRIZQT__.TTF', t.back or t.size, flags) end
+		-- (Text Size: every text on the globe larger or smaller)
+		local scale = max(0.6, min(2, (tonumber(ns.Get('globeTextSize')) or 100) / 100))
+		local size, back = floor(t.size * scale + 0.5), floor((t.back or t.size) * scale + 0.5)
+		if not fs:SetFont(t.font, size, flags) then fs:SetFont('Fonts\\FRIZQT__.TTF', back, flags) end
 		if fs.SetShadowOffset and fs.SetShadowColor then
 			if outline or t.how == 'plain' then
 				fs:SetShadowOffset(0, 0)
@@ -429,11 +445,15 @@ do
 		return fs
 	end
 	ns.OnSetting(function(key)
-		if key == 'globeNameEdge' then
+		if key == 'globeNameEdge' or key == 'globeTextSize' then
 			for fs, t in pairs(texts) do Set(fs, t) end
 		end
 	end)
 end
+-- How much larger the marks are drawn (Mark Size).
+function ns.MarkScale() return max(0.6, min(2, (tonumber(ns.Get('globeMarkSize')) or 100) / 100)) end
+-- Reduce Motion: the light steady, nothing turning or drifting, no inking in, and glides short.
+function ns.Still() return ns.Get('globeStill') and true or false end
 function ns.GlobeOn(what, fn) hooks[what][#hooks[what] + 1] = fn end
 local function Fire(what, ...)
 	for _, fn in ipairs(hooks[what]) do
@@ -708,6 +728,7 @@ local function Acquire(layer)
 		last.made = last.made + 1
 	end
 	t:SetDrawLayer('ARTWORK', SUBLEVEL[layer])
+	t:SetAlpha(1)                     -- (a picture that breathes sets its own: Chart.lua's tide)
 	return t
 end
 
@@ -908,23 +929,121 @@ local function MakeLabels()
 	end
 end
 
+-- Curved Names: a continent's or a sea's name written letter by letter along the line of latitude through
+-- its place, each letter turned to follow it, as the names on a painted globe are. The letters are spaced
+-- by their own widths, as seen there; a letter past the globe's edge is not drawn.
+local Curved = {}
+Curved.PLAQUE = 'Interface\\AddOns\\' .. ADDON .. '\\Art\\Fx\\plaque'
+Curved.SPACING = { continent = 0.28, sea = 0.55 }      -- the gap between two letters, in the font's size
+function Curved.Letters(label, style)
+	if label.letters then return label.letters end
+	local letters, n = {}, 0
+	for ch in label.text:gmatch('[%z\1-\127\194-\244][\128-\191]*') do
+		n = n + 1
+		local fs = canvas:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
+		ns.GlobeText(fs, style.font, style.size, style.plain and 'plain' or nil)
+		fs:SetTextColor(style.colour[1], style.colour[2], style.colour[3])
+		fs:SetText(ch)
+		fs:Hide()
+		letters[n] = { fs = fs, ch = ch }
+	end
+	label.letters = letters
+	return letters
+end
+function Curved.Hide(label)
+	if label.lettersShown then
+		for _, l in ipairs(label.letters) do l.fs:Hide() end
+		label.lettersShown = false
+	end
+end
+function Curved.Paint(label, style, a, r)
+	local letters = Curved.Letters(label, style)
+	if #letters == 0 then return false end
+	local at = label.at
+	local lat0, lon0 = asin(max(-1, min(1, at[3]))), atan2(at[2], at[1])
+	local _, _, z0 = Seen(at, r)
+	local k = r * EYE / (EYE - z0) * max(0.2, cos(lat0))          -- (points a radian of longitude is seen there)
+	local size = select(2, letters[1].fs:GetFont()) or style.size
+	local gap = size * (Curved.SPACING[label.kind] or 0.3)
+	local total = 0
+	for _, l in ipairs(letters) do
+		l.w = l.w or ((l.fs.GetStringWidth and l.fs:GetStringWidth()) or size * 0.6)
+		if l.w <= 0 then l.w = size * 0.6 end
+		total = total + l.w
+	end
+	total = total + gap * (#letters - 1)
+	local along, any = -total / 2, false
+	for _, l in ipairs(letters) do
+		local mid = along + l.w / 2
+		along = along + l.w + gap
+		local lon = lon0 + mid / k
+		local p = { cos(lat0) * cos(lon), cos(lat0) * sin(lon), sin(lat0) }
+		local x, y, z = Seen(p, r)
+		-- (near the globe's edge the letters crowd and slip under the ring: they fade out sooner than a name)
+		local shows = a * Smooth(SEEN + 0.10, SEEN + 0.34, z)
+		if l.ch ~= ' ' and shows > 0.02 and abs(x) < xMost and y > yLow and y < yHigh then
+			local q = { cos(lat0) * cos(lon + 0.002), cos(lat0) * sin(lon + 0.002), sin(lat0) }
+			local qx, qy = Seen(q, r)
+			l.fs:ClearAllPoints()
+			l.fs:SetPoint('CENTER', canvas, 'CENTER', x, y)
+			if l.fs.SetRotation then l.fs:SetRotation(atan2(qy - y, qx - x)) end
+			l.fs:SetAlpha(min(1, shows))
+			l.fs:Show()
+			any = true
+		else
+			l.fs:Hide()
+		end
+	end
+	label.lettersShown = any
+	return any
+end
+
 local function PaintLabels(r)
 	if not labels then MakeLabels() end
 	local on = ns.Get('globeNames')
+	local curved = ns.Get('globeCurved')
+	local backed = ns.Get('globePlaque')
 	for _, label in ipairs(labels) do
 		local style = NAMES[label.kind]
 		local a = on and Smooth(style.from, style.full, r) * (1 - Smooth(style.fade, style.gone, r)) or 0
 		local x, y, z = Seen(label.at, r)
-		a = a * Smooth(SEEN + 0.03, SEEN + 0.2, z)
-		if a > 0.02 and abs(x) < xMost and y > yLow and y < yHigh then
-			label.fs:ClearAllPoints()
-			label.fs:SetPoint('CENTER', canvas, 'CENTER', x, y)
-			label.fs:SetAlpha(min(1, a))
-			label.fs:Show()
-			label.shown, label.x, label.y, label.alpha = true, x, y, a
-		else
+		local bent = curved and label.kind ~= 'zone' and label.fs.SetRotation ~= nil
+		if bent and a > 0.02 then
 			label.fs:Hide()
-			label.shown = false
+			label.shown = Curved.Paint(label, style, a, r) and true or false
+			label.x, label.y, label.alpha = x, y, a
+			if label.back then label.back:Hide() end
+		else
+			Curved.Hide(label)
+			a = a * Smooth(SEEN + 0.03, SEEN + 0.2, z)
+			if a > 0.02 and abs(x) < xMost and y > yLow and y < yHigh then
+				label.fs:ClearAllPoints()
+				label.fs:SetPoint('CENTER', canvas, 'CENTER', x, y)
+				label.fs:SetAlpha(min(1, a))
+				label.fs:Show()
+				label.shown, label.x, label.y, label.alpha = true, x, y, a
+				-- (Name Backing: a plate of paper behind a name that is not ink on the paper)
+				if backed and not style.plain then
+					if not label.back then
+						label.back = canvas:CreateTexture(nil, 'OVERLAY', nil, -6)
+						label.back:SetTexture(Curved.PLAQUE)
+						label.back:SetVertexColor(0.16, 0.11, 0.06)
+					end
+					local w = (label.fs.GetStringWidth and label.fs:GetStringWidth() or 60) + 12
+					local h = (select(2, label.fs:GetFont()) or style.size) + 6
+					label.back:SetSize(max(1, w), max(1, h))
+					label.back:ClearAllPoints()
+					label.back:SetPoint('CENTER', canvas, 'CENTER', x, y)
+					label.back:SetAlpha(min(1, a) * 0.55)
+					label.back:Show()
+				elseif label.back then
+					label.back:Hide()
+				end
+			else
+				label.fs:Hide()
+				label.shown = false
+				if label.back then label.back:Hide() end
+			end
 		end
 	end
 end
@@ -1050,6 +1169,8 @@ local function Paint()
 		for _, label in ipairs(labels or {}) do
 			label.fs:Hide()
 			label.shown = false
+			Curved.Hide(label)
+			if label.back then label.back:Hide() end
 		end
 		for i = 1, linesUsed do lineTex[i]:Hide() end
 		linesUsed = 0
@@ -1214,7 +1335,15 @@ local function GlideTo(p, r)
 	local lon = atan2(p[2], p[1])
 	local dlon = (lon - look.lon + math.pi) % (2 * math.pi) - math.pi
 	glide, coast = { t = 0, lat = look.lat, dlat = lat - look.lat, lon = look.lon, dlon = dlon,
-		lr = log(look.r), dlr = log(r) - log(look.r) }, nil
+		lr = log(look.r), dlr = log(r) - log(look.r), dip = 0, time = ns.Still() and MOVES.QUICK or GLIDE }, nil
+	-- (a long way round: the globe pulls back on its way, far enough to see both ends, and dives in again)
+	local from = { cos(look.lat) * cos(look.lon), cos(look.lat) * sin(look.lon), sin(look.lat) }
+	local angle = acos(max(-1, min(1, Dot(from, p))))
+	if angle > MOVES.LIFT_OUT and not ns.Still() then
+		local wide = log(FitRadius(min(1.2, angle * 0.75)))
+		local low = min(log(look.r), log(r))
+		if wide < low then glide.dip = (low - wide) * min(1, (angle - MOVES.LIFT_OUT) / 0.3) end
+	end
 	aim.p = nil
 	Changed()
 end
@@ -1265,8 +1394,14 @@ end
 -- wheel, eased, toward the pointer; a double-click zooms in on a spot; a click on a zone fits it
 -- in the picture, a right-click steps back out
 local drag, lastDown
+local idleSince = 0                   -- when the globe was last done anything to by hand (Turn When Left Alone)
+local function Touched()
+	idleSince = GetTime()
+	Fire('input')
+end
 local function MouseDown(_, button)
 	byKeys = false
+	Touched()
 	if button ~= 'LeftButton' then return end
 	local x, y = Pointer()
 	local now = GetTime()
@@ -1274,6 +1409,12 @@ local function MouseDown(_, button)
 	if ns.FlatOn and ns.FlatOn() then
 		-- (a flat map does not turn: a press on it is only ever a click)
 		drag = { x = x, y = y, vlat = 0, vlon = 0, moved = 0, t = now, second = false, flat = true }
+		return
+	end
+	-- (with Alt held, a press that moves is another file's: Measure; one that does not is still a click)
+	if ((IsAltKeyDown and IsAltKeyDown()) or (ns.MeasureArmed and ns.MeasureArmed())) and Fire('drag', 'start', x, y) then
+		drag = { x = x, y = y, vlat = 0, vlon = 0, moved = 0, t = now, second = false, measure = true }
+		glide, coast = nil, nil
 		return
 	end
 	if lastDown and now - lastDown.t < 0.35 and abs(x - lastDown.x) + abs(y - lastDown.y) < 6 then
@@ -1294,6 +1435,17 @@ local function MouseUp(_, button)
 		return
 	end
 	if not drag then return end
+	if drag.measure then
+		local d = drag
+		drag = nil
+		if d.moved < CLICK then
+			Fire('drag', 'cancel', d.x, d.y)
+			Fire('press', 'LeftButton', d.x, d.y)
+		else
+			Fire('drag', 'stop', Pointer())
+		end
+		return
+	end
 	if abs(drag.vlat) + abs(drag.vlon) > 0.02 then
 		coast = { lat = drag.vlat, lon = drag.vlon }
 	elseif not drag.second and drag.moved < CLICK and GetTime() - drag.t < 0.4 then
@@ -1306,6 +1458,7 @@ end
 local function MouseWheel(_, delta)
 	glide, coast = nil, nil
 	byKeys = false
+	Touched()
 	if ns.FlatOn and ns.FlatOn() then
 		-- (the wheel turned back steps out of a flat map, as a right-click does)
 		if delta < 0 then Fire('press', 'RightButton', 0, 0) end
@@ -1318,10 +1471,19 @@ local function MouseWheel(_, delta)
 end
 
 local since, tidied = 0, 0
+local turning = false                 -- the globe is turning by itself (Turn When Left Alone)
 local function Update(_, elapsed)
 	elapsed = min(elapsed, 0.1)
 	local flat = ns.FlatOn and ns.FlatOn()
-	if drag and drag.flat then
+	if drag and drag.measure then
+		-- (how far the pointer has gone from where it was pressed, at most)
+		local x, y = Pointer()
+		drag.moved = max(drag.moved, abs(x - drag.x) + abs(y - drag.y))
+		if drag.moved >= CLICK and (x ~= drag.lx or y ~= drag.ly) then
+			drag.lx, drag.ly = x, y
+			Fire('drag', 'move', x, y)
+		end
+	elseif drag and drag.flat then
 		local x, y = Pointer()
 		drag.moved = drag.moved + abs(x - drag.x) + abs(y - drag.y)
 		drag.x, drag.y = x, y
@@ -1362,11 +1524,12 @@ local function Update(_, elapsed)
 		aim.r, aim.p = max(RMIN, min(RMAX, aim.r * exp(tz * KEY_ZOOM * elapsed))), nil
 	end
 	if glide then
-		glide.t = min(1, glide.t + elapsed / GLIDE)
+		glide.t = min(1, glide.t + elapsed / (glide.time or GLIDE))
 		local s = glide.t * glide.t * (3 - 2 * glide.t)      -- (eased in and out)
 		look.lat = glide.lat + glide.dlat * s
 		look.lon = glide.lon + glide.dlon * s
-		look.r = exp(glide.lr + glide.dlr * s)               -- (the zoom eased by its ratio, so it feels even)
+		-- (the zoom eased by its ratio, so it feels even; pulled back in the middle of a long way)
+		look.r = max(RMIN, exp(glide.lr + glide.dlr * s - glide.dip * sin(math.pi * s)))
 		aim.r, aim.p = look.r, nil
 		if glide.t >= 1 then glide = nil end
 		Changed()
@@ -1377,6 +1540,15 @@ local function Update(_, elapsed)
 		Changed()
 	elseif aim.p then
 		aim.p = nil
+	end
+	-- Turn When Left Alone: zoomed out and left alone a while, the globe turns slowly by itself
+	if not (drag or glide or coast or flat or tx ~= 0 or ty ~= 0 or tz ~= 0) and ns.Get('globeTurntable') and not ns.Still()
+		and look.r <= RMIN * 1.6 and GetTime() - idleSince > MOVES.IDLE then
+		look.lon = look.lon + MOVES.IDLE_TURN * elapsed
+		turning = true
+		Changed()
+	else
+		turning = false
 	end
 	-- the zone under the pointer (left as it is while the globe is turned by hand)
 	if cross:IsShown() ~= byKeys then cross:SetShown(byKeys) end
@@ -1510,6 +1682,7 @@ local function GoTo(owner)
 		end
 		if ns.FlatMenu then ns.FlatMenu(root) end      -- (the cities' and battlegrounds' own maps: Flat.lua)
 		if ns.MapMenu then ns.MapMenu(root) end        -- (the game's own world map: MapKey.lua)
+		Fire('goto', root)                             -- (Find A Place, the saved views: Find.lua)
 	end)
 end
 
@@ -1518,6 +1691,7 @@ end
 -- 'back' (step out), 'me', 'full', 'goto'. down: the key went down (nil for one that is only pressed).
 local HELD = { left = { 'x', -1 }, right = { 'x', 1 }, up = { 'y', 1 }, down = { 'y', -1 }, ['in'] = { 'z', 1 }, out = { 'z', -1 } }
 function ns.GlobeKey(what, down)
+	if window and window:IsShown() then Touched() end
 	local axis = HELD[what]
 	if axis then
 		if not (window and window:IsShown()) then
@@ -1573,6 +1747,7 @@ function ns.GlobePad(x, y, z)
 	pad.x, pad.y, pad.z = x or pad.x, y or pad.y, z or pad.z
 	if window and window:IsShown() and (pad.x ~= 0 or pad.y ~= 0 or pad.z ~= 0) then
 		byKeys = true
+		idleSince = GetTime()
 		Changed()
 	end
 end
@@ -1630,14 +1805,15 @@ local function Build()
 	window:SetScript('OnDragStart', function() if not Saved().full then window:StartMoving() end end)
 	window:SetScript('OnDragStop', Keep)
 	window:SetScript('OnSizeChanged', function() if view then Layout() end end)
-	local back = window:CreateTexture(nil, 'BACKGROUND')
+	back = window:CreateTexture(nil, 'BACKGROUND')
 	back:SetAllPoints(window)
 	back:SetColorTexture(0.02, 0.02, 0.04, 0.92)
-	local title = window:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
+	title = window:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
 	title:SetPoint('TOP', window, 'TOP', 0, -9)
 	title:SetText('Globe')
 	local close = CreateFrame('Button', nil, window, 'UIPanelCloseButton')
 	close:SetPoint('TOPRIGHT', window, 'TOPRIGHT', 0, 0)
+	close:SetScript('OnClick', function() ns.Toggle(false, true) end)      -- (eased out: Effects.lua)
 	tinsert(UISpecialFrames, window:GetName())
 	fullButton = CreateFrame('Button', nil, window, 'UIPanelButtonTemplate')
 	fullButton:SetSize(96, 22)
@@ -1713,9 +1889,15 @@ local function Build()
 	me:SetPoint('BOTTOMRIGHT', window, 'BOTTOMRIGHT', -24, 7)
 	me:SetText('Where I Am')
 	me:SetScript('OnClick', function() ns.CenterOnMe() end)
+	-- Tools: what the files after this one offer (Measure, Photo, the ledger, saved views, sharing)
+	local tools = CreateFrame('Button', nil, window, 'UIPanelButtonTemplate')
+	tools:SetSize(64, 22)
+	tools:SetPoint('RIGHT', me, 'LEFT', -6, 0)
+	tools:SetText('Tools')
+	tools:SetScript('OnClick', function(self) ns.GlobeTools(self) end)
 	statsText = window:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
 	statsText:SetPoint('BOTTOMLEFT', window, 'BOTTOMLEFT', 12, 12)
-	statsText:SetPoint('RIGHT', me, 'LEFT', -8, 0)
+	statsText:SetPoint('RIGHT', tools, 'LEFT', -8, 0)
 	statsText:SetJustifyH('LEFT')
 	statsText:SetWordWrap(false)
 
@@ -1724,6 +1906,7 @@ local function Build()
 	view:SetScript('OnMouseWheel', MouseWheel)
 	window:SetScript('OnUpdate', Update)
 	window:SetScript('OnShow', function()
+		idleSince = GetTime()
 		Changed()
 		Fire('show')
 	end)
@@ -1736,14 +1919,32 @@ local function Build()
 	return true
 end
 
-function ns.Toggle(on)
+-- Open or close the globe. eased: a close by hand (the close button, the key, /globe), which Animate
+-- Opening And Closing eases out (Effects.lua); else it closes at once.
+function ns.Toggle(on, eased)
 	if not Build() then return end
-	if on == true or not window:IsShown() then
+	local closing = ns.Closing and ns.Closing()
+	local open = on == true or (on == nil and (not window:IsShown() or closing))
+	if open then
+		if closing then ns.CloseCancel() end           -- (opened again while it was closing)
 		window:Show()
 		Changed()
-	else
+	elseif not window:IsShown() then
+		return
+	elseif closing then
+		if not eased then ns.CloseCancel(); window:Hide() end
+	elseif not (eased and ns.CloseSlowly and ns.CloseSlowly()) then
 		window:Hide()
 	end
+end
+
+-- The Tools menu, by its button or its key.
+function ns.GlobeTools(owner)
+	if not Build() then return end
+	Menu(owner or view, function(root)
+		root:CreateTitle('Tools')
+		Fire('tools', root)
+	end)
 end
 
 function ns.CenterOnMe()
@@ -1853,6 +2054,19 @@ ns.G = {
 	Hover = function() return hover end,  -- the zone pointed at: { c, zone, area }
 	ZoneText = function() return zoneText end,
 	Size = function() return viewW, viewH end,
+	Ring = function() return ring end,    -- the brass ring's picture (shown while it is in the picture)
+	RingSide = function()                 -- the side of the ring's picture now (points), and its numbers (Art.lua)
+		return RING and RING_GAP * LIMB * look.r / RING.inner or nil, RING
+	end,
+	Back = function() return back, title end,   -- the window's background, and its title
+	TurningAlone = function() return turning end,
+	Idle = function() return GetTime() - idleSince end,   -- seconds since the globe was last done anything to by hand
+	Moving = function()               -- the globe is being turned or zoomed now, by anything
+		return coast ~= nil or abs(log(aim.r / look.r)) > 0.002 or held.x ~= 0 or held.y ~= 0 or held.z ~= 0
+			or pad.x ~= 0 or pad.y ~= 0 or pad.z ~= 0 or turning
+	end,
+	Gliding = function() return glide ~= nil end,
+	Full = function() return Saved().full and true or false end,
 	UiMap = function(map)             -- a continent's own world map (the game's number for it), or nil
 		PrepareArt()
 		local c = continents[map]

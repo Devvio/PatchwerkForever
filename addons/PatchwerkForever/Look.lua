@@ -57,10 +57,28 @@ function ns.Lettering(fs, size, plain)
 	if not ( not plain and fs:SetFont('Fonts\\MORPHEUS.TTF', size, '') ) then
 		fs:SetFont(fallback, size, '')
 	end
-	if fs.SetShadowOffset then
-		fs:SetShadowOffset(1, -1)
-		fs:SetShadowColor(0, 0, 0, 0.9)
+	-- A shadow only where it helps: under light words (gold, cream) on the dark leather, soft; none under dark
+	-- ink on the light parchment, where it blurs the letters. Decided by the words' colour, whenever it is set.
+	if not fs.SetShadowOffset then return end;
+	local function Shade(r, g, b)
+		local light = ( tonumber(r) or 1 ) * 0.3 + ( tonumber(g) or 1 ) * 0.59 + ( tonumber(b) or 1 ) * 0.11 > 0.5;
+		if light then
+			fs:SetShadowOffset(1, -1)
+			fs:SetShadowColor(0, 0, 0, 0.6)
+		else
+			fs:SetShadowOffset(0, 0)
+			fs:SetShadowColor(0, 0, 0, 0)
+		end
 	end
+	if not fs.patchwerkShade then
+		fs.patchwerkShade = true;
+		local setColour = fs.SetTextColor;
+		fs.SetTextColor = function(self, r, g, b, a)
+			setColour(self, r, g, b, a)
+			Shade(r, g, b)
+		end
+	end
+	if fs.GetTextColor then Shade(fs:GetTextColor()) else Shade(1, 1, 1) end
 end
 
 -- A row of stitches along the foot of a frame. Fit(width) shows as many as fit.

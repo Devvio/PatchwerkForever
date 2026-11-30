@@ -217,6 +217,100 @@ A heavy ornate ring of antique gold, seen straight from the front, with nothing 
 
 If the tool gets it wrong: the hole must be clear magenta at the middle of the picture, and the band must be closed all the way round (a gap lets the magenta inside join the magenta outside, which is fine, but a band that fades out is not).
 
+## Globe 1.3.0: the furniture, the desk and the marks
+
+Globe 1.3.0 draws plain stand-ins for these itself (`tools/globe_more.py`). Save a picture under the name given, in the same `globe` folder, and run `python globe_more.py` in `tools/`: it takes the place of the stand-in, made the size the globe needs (bigger is fine; 1024 or 2048 on the long side is plenty). Then build.
+
+- **On magenta**: all but two are drawn on **flat magenta (#FF00FF)**, which the tool cuts away. Keep magenta out of the drawing itself, and keep the object whole and **centred**, with a little magenta all round it.
+- **No shadow** on the magenta: a shadow cannot be cut away cleanly.
+- `desk_wood.png` is used as it is, and must **tile**. `frost.png` is drawn on **pure black**: the brighter a pixel, the more of it shows.
+- Where a prompt gives a shape (2:1, square), keep to it: the globe lays each in a box of that shape.
+
+| File | What it is | Shape |
+|---|---|---|
+| `cartouche.png` | The frame for a zone's name, upper left of the picture | 2:1 |
+| `dial.png` | The hour circle on top of the ring | square |
+| `dial_hand.png` | Its hand, turned about the picture's middle | square |
+| `north_arrow.png` | The cartouche's arrow to the north | square |
+| `plaque.png` | The dock board, and the backing of names | 2:1 |
+| `hearth.png` | Your hearthstone's mark | square |
+| `death_cross.png` | Where you died | square |
+| `dividers.png`, `quill.png`, `letter.png` | The things on the desk, in full screen | square |
+| `desk_wood.png` | The desk, in full screen | square, tiles |
+| `frost.png` | Frost at the corners, in winter | square |
+
+### Cartouche: `art/PatchwerkForever_Thread_Globe/globe/cartouche.png`
+
+```text
+An empty ornate cartouche from an old hand-drawn fantasy world map: a wide frame for a title, drawn in dark brown ink, with scrolled curling ends at the left and right, a fine double line border with small flourishes at the corners, and a plain flat area of warm cream parchment inside, left completely blank for writing. Pen-and-ink line work with light hatching on the scrolls, the parchment inside clean and evenly lit. Centred, landscape 2:1, filling most of the frame, on a flat magenta (#FF00FF) background. No letters, no text, no shadow, no other objects.
+```
+
+### Hour circle: `art/PatchwerkForever_Thread_Globe/globe/dial.png`
+
+```text
+The brass hour circle of an antique desk globe, seen straight from the front: a round dial with a thick polished brass rim, its face divided into 24 hours by fine engraved ticks, longer ticks every six hours. The upper half of the face is a pale day sky with a small golden sun at the very top; the lower half is a deep night blue with a small silver crescent moon at the very bottom. A small brass boss at the centre. No hand, no numbers, no letters. Hand-painted fantasy game art, warm lamplight from the upper left. A perfect circle, centred, filling 90 percent of a square 1:1 frame, on a flat magenta (#FF00FF) background. No shadow.
+```
+
+### Its hand: `art/PatchwerkForever_Thread_Globe/globe/dial_hand.png`
+
+```text
+A single ornate clock hand of dark blued steel with brass trim, pointing straight up: a slender pointed blade above, a small round pivot ring, and a short counterweight tail below. The centre of the pivot ring is exactly at the centre of the picture, the blade reaching nearly to the top edge and the tail a quarter of the way down. Hand-painted fantasy game art. Square 1:1, on a flat magenta (#FF00FF) background. No dial, no shadow, nothing else.
+```
+
+### North arrow: `art/PatchwerkForever_Thread_Globe/globe/north_arrow.png`
+
+```text
+A small north arrow from an old hand-drawn map, pointing straight up: a slim four-sided arrowhead, one half filled with dark brown ink and the other half with faded red, with a short tail. Pen-and-ink style, crisp. Centred, upright, filling most of a square 1:1 frame, on a flat magenta (#FF00FF) background. No letters, no ring, no shadow.
+```
+
+### Brass plate: `art/PatchwerkForever_Thread_Globe/globe/plaque.png`
+
+```text
+A plain engraved brass nameplate, seen straight from the front: a rectangle with softly bevelled edges, a thin engraved border line inset from the edge, and a small round rivet in each corner. The face is smooth polished brass with soft warm highlights, left blank for writing. Hand-painted fantasy game art, warm lamplight from the upper left. Centred, landscape 2:1, filling the frame, on a flat magenta (#FF00FF) background. No letters, no shadow.
+```
+
+### Hearthstone: `art/PatchwerkForever_Thread_Globe/globe/hearth.png`
+
+```text
+A map mark for an inn's hearthstone: a round badge of cream parchment with a dark brown ink rim, and in it a smooth oval grey hearthstone with a softly glowing pale blue rune carved in its face. Hand-painted fantasy game icon, crisp and readable when small. Centred, round, filling most of a square 1:1 frame, on a flat magenta (#FF00FF) background. No letters, no shadow.
+```
+
+### Death cross: `art/PatchwerkForever_Thread_Globe/globe/death_cross.png`
+
+```text
+A small X mark as drawn on an old treasure map: two short crossed strokes of dark red ink with slightly rough brushed ends, outlined thinly in cream so it reads on any ground. Centred, filling most of a square 1:1 frame, on a flat magenta (#FF00FF) background. No letters, no skull, no shadow.
+```
+
+### Dividers: `art/PatchwerkForever_Thread_Globe/globe/dividers.png`
+
+```text
+A pair of antique brass navigator's dividers lying open on their side, seen from straight above: two long tapering brass legs joined at a round hinge at the top, opened to about forty degrees, with fine steel points at the bottom. Polished brass with warm highlights. Hand-painted fantasy game art, warm lamplight from the upper left. Centred, filling most of a square 1:1 frame, on a flat magenta (#FF00FF) background. No shadow, no desk, no paper.
+```
+
+### Quill and inkpot: `art/PatchwerkForever_Thread_Globe/globe/quill.png`
+
+```text
+A white goose-feather quill standing in a small round black glass inkpot, seen from a little above, the feather leaning to the upper right. Hand-painted fantasy game art, warm lamplight from the upper left. Centred, filling most of a square 1:1 frame, on a flat magenta (#FF00FF) background. No shadow, no desk, no paper, no spilled ink.
+```
+
+### Letter: `art/PatchwerkForever_Thread_Globe/globe/letter.png`
+
+```text
+A folded letter of warm cream parchment lying at a slight angle, seen from straight above: the flap folded down to a point and sealed with a round blob of red sealing wax pressed with a simple stamp. Hand-painted fantasy game art, warm lamplight from the upper left. Centred, filling most of a square 1:1 frame, on a flat magenta (#FF00FF) background. No writing, no shadow, no desk.
+```
+
+### Desk: `art/PatchwerkForever_Thread_Globe/globe/desk_wood.png`
+
+```text
+Seamless tileable texture of a dark polished walnut desk top, seen flat from straight above, filling the whole frame: long straight grain running left to right, rich warm browns with darker streaks, a soft even sheen, faint fine scratches. Even lighting, no vignette, no objects, no edges, no planks' seams. The left edge continues seamlessly into the right edge and the top into the bottom. Square 1:1, 2048 x 2048 if possible.
+```
+
+### Frost: `art/PatchwerkForever_Thread_Globe/globe/frost.png`
+
+```text
+Delicate white and pale blue frost crystals creeping in from all four corners of the frame, as frost forms on a window pane: dense feathery fern-like ice in each corner thinning to fine branching needles toward the middle, the whole centre of the picture left completely clear. On a pure black background, the frost bright, nothing else. Square 1:1, 2048 x 2048 if possible. No window frame, no text.
+```
+
 ---
 
 # Patchwerk Forever: the options window's art (base 2.10.0)

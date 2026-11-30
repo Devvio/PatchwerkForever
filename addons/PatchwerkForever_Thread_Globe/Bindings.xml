@@ -56,4 +56,40 @@
 	<Binding name="PATCHWERKFOREVER_GLOBE_NEXTQUEST" category="BINDING_CATEGORY_PatchwerkForever">
 		if PatchwerkForever_Thread_Globe_Key then PatchwerkForever_Thread_Globe_Key('nextquest') end
 	</Binding>
+	<Binding name="PATCHWERKFOREVER_GLOBE_PEEK" category="BINDING_CATEGORY_PatchwerkForever" runOnUp="true">
+		if PatchwerkForever_Thread_Globe_Key then PatchwerkForever_Thread_Globe_Key('peek', keystate == 'down') end
+	</Binding>
+	<Binding name="PATCHWERKFOREVER_GLOBE_TOOLS" category="BINDING_CATEGORY_PatchwerkForever">
+		if PatchwerkForever_Thread_Globe_Key then PatchwerkForever_Thread_Globe_Key('tools') end
+	</Binding>
+	<Binding name="PATCHWERKFOREVER_GLOBE_FIND" category="BINDING_CATEGORY_PatchwerkForever">
+		if PatchwerkForever_Thread_Globe_Key then PatchwerkForever_Thread_Globe_Key('find') end
+	</Binding>
+	<Binding name="PATCHWERKFOREVER_GLOBE_PHOTO" category="BINDING_CATEGORY_PatchwerkForever">
+		if PatchwerkForever_Thread_Globe_Key then PatchwerkForever_Thread_Globe_Key('photo') end
+	</Binding>
+	<Binding name="PATCHWERKFOREVER_GLOBE_VIEW1" category="BINDING_CATEGORY_PatchwerkForever">
+		if PatchwerkForever_Thread_Globe_Key then PatchwerkForever_Thread_Globe_Key('view1') end
+	</Binding>
+	<Binding name="PATCHWERKFOREVER_GLOBE_VIEW2" category="BINDING_CATEGORY_PatchwerkForever">
+		if PatchwerkForever_Thread_Globe_Key then PatchwerkForever_Thread_Globe_Key('view2') end
+	</Binding>
+	<Binding name="PATCHWERKFOREVER_GLOBE_VIEW3" category="BINDING_CATEGORY_PatchwerkForever">
+		if PatchwerkForever_Thread_Globe_Key then PatchwerkForever_Thread_Globe_Key('view3') end
+	</Binding>
+	<Binding name="PATCHWERKFOREVER_GLOBE_VIEW4" category="BINDING_CATEGORY_PatchwerkForever">
+		if PatchwerkForever_Thread_Globe_Key then PatchwerkForever_Thread_Globe_Key('view4') end
+	</Binding>
+	<Binding name="PATCHWERKFOREVER_GLOBE_SAVE1" category="BINDING_CATEGORY_PatchwerkForever">
+		if PatchwerkForever_Thread_Globe_Key then PatchwerkForever_Thread_Globe_Key('save1') end
+	</Binding>
+	<Binding name="PATCHWERKFOREVER_GLOBE_SAVE2" category="BINDING_CATEGORY_PatchwerkForever">
+		if PatchwerkForever_Thread_Globe_Key then PatchwerkForever_Thread_Globe_Key('save2') end
+	</Binding>
+	<Binding name="PATCHWERKFOREVER_GLOBE_SAVE3" category="BINDING_CATEGORY_PatchwerkForever">
+		if PatchwerkForever_Thread_Globe_Key then PatchwerkForever_Thread_Globe_Key('save3') end
+	</Binding>
+	<Binding name="PATCHWERKFOREVER_GLOBE_SAVE4" category="BINDING_CATEGORY_PatchwerkForever">
+		if PatchwerkForever_Thread_Globe_Key then PatchwerkForever_Thread_Globe_Key('save4') end
+	</Binding>
 </Bindings>

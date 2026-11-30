@@ -12,16 +12,21 @@ One of Patchwerk Forever's own tools (the **Thread** track). **It needs Patchwer
 
 An addon cannot make a 3D shape, but it can move the four corners of a picture anywhere on the screen. The globe is a ball of small pictures, stretched between where their corners are seen as the globe turns.
 
-The world on it is painted by this addon's own tools from the game's terrain: each zone in a tint of its own, gentle hills, an inked coastline with ripple lines out to sea, zone borders, and old paper over everything, in one picture of the whole sphere. On the open sea, a compass rose, sea serpents and ships in ink, and the Maelstrom turning at the middle of the Great Sea. Over it all lies the wear of an old globe: stains, foxing, rubbed patches, and closer to, hairline cracks and the seams between its strips of paper (**Aged Paper** turns that off). Round the ball, a brass ring with the four points of the compass on it. As you zoom in, each continent in finer detail fades in over it (about 8 yards a pixel), and closer still the minimap's pictures of the ground; those are the game's own, asked of it by number. **Map Style** can show only the minimap's pictures instead. Pieces on the far side are hidden; each is shaded by how it faces a light.
+The world on it is painted by this addon's own tools from the game's terrain: each zone in a tint of its own, gentle hills, an inked coastline with ripple lines out to sea, zone borders, and old paper over everything, in one picture of the whole sphere. On the open sea, a compass rose, sea serpents and ships in ink, and the Maelstrom turning at the middle of the Great Sea. Over it all, the lines of a sea chart: parallels and meridians, the equator dashed, and rhumb lines fanning out from the compass rose across the open sea (**Chart Lines**); and off every coast a second set of ripples that breathes slowly in and out. Over it all lies the wear of an old globe: stains, foxing, rubbed patches, and closer to, hairline cracks and the seams between its strips of paper (**Aged Paper** turns that off). Round the ball, a brass ring with the four points of the compass on it. As you zoom in, each continent in finer detail fades in over it (about 8 yards a pixel), and closer still the minimap's pictures of the ground; those are the game's own, asked of it by number. **Map Style** can show only the minimap's pictures instead. Pieces on the far side are hidden; each is shaded by how it faces a light.
 
 The game's continents are separate maps with no sea between them, so where each sits on the globe is chosen: Kalimdor to the west, the Eastern Kingdoms to the east, Zephra's Isle in the southern sea between them. The seas are named as on the game's world map.
 
 ## Using it
 
-- `/globe` opens or closes it; `/globe me` opens it turned to where you are; `/globe full` fills the screen with it, or goes back to a window; `/globe levels` colours the zones by level, or stops; `/globe quests` shows or hides the quest log beside it.
+- `/globe` opens or closes it; `/globe me` opens it turned to where you are; `/globe full` fills the screen with it, or goes back to a window; `/globe levels` colours the zones by level, or stops; `/globe quests` shows or hides the quest log beside it; `/globe find` finds a place; `/globe photo` takes a photo; `/globe ledger` opens the Explorer's Ledger; `/globe shared` turns it to a view someone in your group shared.
 - Drag the window's corner to size it. **Full Screen** fills the screen. Escape closes it.
 - Drag to turn it; it carries on a little after you let go. The mouse wheel zooms toward the pointer, and a double-click zooms in on a spot.
 - **Go To** lists the continents and their zones; picking one turns and fits the globe. It also lists the city and battleground maps, and the game's world map.
+- **Find A Place** (in Go To, and a key) is a box to type in: the zones, towns, camps and landmarks, and the flight points of your side, are listed as you type. Pick one, or press Enter for the first, and the globe turns to it, with a ring there for a while.
+- **Saved Views** (in Go To, and keys): four views to come back to, kept for every character.
+- A glide to somewhere far off pulls back on its way, so you see where it goes, and dives in again.
+- **Tools**, at the foot of the window: Measure, Take A Photo, the Explorer's Ledger, and sharing with your group.
+- **Measure**: Alt-drag from one place to another (or pick Measure in Tools and drag) and a pair of brass dividers is stretched between them, with how far it is in yards and how long that takes on foot and riding. The way is straight: roads, hills and water are not counted. Click the dividers to take them away.
 - **Show** turns each kind of mark off and on (guild members and friends among them), and the names, the coordinates, the fog of war, the zones' colours by level, the aged paper, and the light and movement.
 - Zoomed right out, the whole globe is in view inside its brass ring. Zooming in, the ball grows to fill the window and the ring slides out of it.
 - **Where I Am** glides it to your place, an arrow turned the way you face.
@@ -30,7 +35,16 @@ The game's continents are separate maps with no sea between them, so where each 
 - Your coordinates, and those of the place under the pointer, are at the lower edge of the picture (**Show Coordinates**).
 - Zoomed in, the minimap's pictures of the ground fade in over the parchment, in their true colours. They are drawn where there is land and fade out to the parchment sea a little way off the coast.
 - The numbers under it say how many pieces are drawn and how long that takes. `/globe stats` says them in chat.
+- **Text Size** and **Mark Size** make the words and the marks on the globe larger or smaller; **Name Backing** sets each name on a soft dark plate, to read over busy ground.
+- **Fade While Moving** (off as it comes) lets the world show through the window while your character moves. The **Show The Globe While Held** key opens it while held and closes it when let go.
 - Options: **Globe (Thread)** in Patchwerk Forever's options window, `/globe config`.
+
+## The furniture of a chart
+
+- **Curved Names**: the continents' and the seas' names are written along the curve of the globe, letter by letter, as on a painted globe.
+- **Cartouche**: once a zone or a continent fills the picture, an ink frame in its upper left corner holds its name, its levels, how much of it you have discovered, and an arrow to the north. With **Spoken Places** installed, the place's lore too: its first lines in the frame, the whole of it when you point at the frame, and **Read Aloud** where Spoken has a voice for it. The lore is Spoken Places' own (from warcraft.wiki.gg, CC BY-SA 4.0), read from it while it is installed; none of it is in this addon.
+- **Scale Bar**: a checkered bar at the lower left, as long as a round number of yards, with how long that takes on foot. Not while the whole globe is in view.
+- **Hour Circle**: a small brass dial at the top of the ring, its hand at the game's time. Point at it for the time.
 
 ## Land you have not discovered
 
@@ -43,6 +57,7 @@ Land you have not been to lies under a thin fog, where the world map leaves it b
 - The Show menu turns it on and off (**Zones Colored By Level**), and so do `/globe levels` and a key binding.
 - The levels are asked of the game a few zones at a time while the globe is open, so the washes come in over the first second or two. They are worked out again when you gain a level.
 - A zone the game gives no levels for has no wash. Neither have Orgrimmar, Thunder Bluff, Darnassus, Stormwind City, the Gates of Ahn'Qiraj, Gillijim's Isle and Gilneas: the game's map has no pictures of them for the globe to take their shape from.
+- **Level Colors: For Color Blindness** swaps the five colours, in the wash, its key and by a zone's name, for magenta, orange, yellow, teal and blue, which are told apart without red and green.
 - It lies over the parchment and the minimap's pictures alike, and under the marks and the names. It fades out as you zoom in toward the ground, and it is not drawn on a city's or battleground's own map.
 
 ## Cities and battlegrounds
@@ -67,9 +82,41 @@ Point at a mark for its name and what a click does. Marks on the far side of the
 - **Your group**: the members of your party or raid, each in the colour of their class.
 - **Guild members** and **friends** (**Show Guild Members** and **Show Friends**, both off as they come): one mark for each zone some of them are in, by the zone's name, with how many. Point at it for who they are, the guild's and the friends listed apart, each name in the colour of its class where the game says it, with the level. Click it and the globe turns and fits that zone. Only those online in this game are counted, never yourself, and a guild member who is also a friend is counted once. Battle.net friends are counted while they play this game. The game says which zone or town each is in and no more, so the mark is for the zone, not a spot in it; someone in a place the globe finds no zone for is left out. While the globe is open the lists are asked for again every 15 seconds, and the marks follow.
 - **Rares and treasures**: the rare creatures, treasures and events the game marks on the minimap while they are near you.
+- **The flight network** (with Routes (Thread)): at continent zoom, a smooth, faded, dashed arc joins each two flight points of your side that have a flight between them, stronger where you know both. Point at a flight point and its flights are picked out.
+- **Ships under way** (with Routes (Thread)): a small ink ship or zeppelin sails each boat's and zeppelin's way. The game does not say where its ships are: each is where it might be by the times Routes knows, and, once you have seen one leave, by that.
+- **Your hearthstone**: a hearth at the place your hearthstone is set to, with whether it is ready. The game names the place only, so the mark is at its middle.
+- **Places to discover**: zoomed in to a zone, a faded question mark at the middle of each part of it you have not discovered yet.
 - **Other addons' pins**: the pins other addons put on the world map through the pin library they share (HereBeDragons), such as quest helpers, guides and rare finders, with their own picture, tooltip and click. An addon that draws on the world map in a way of its own is not seen by the globe.
 
 The **Route** button lists what the route can follow, adds the map pin to My Route, and opens My Route's editor. A quest clicked in Tracker (Thread)'s list turns the globe to it.
+
+## Travel
+
+- **Dock Board**: standing at a dock or a zeppelin tower, a brass plate in the picture says where the ship goes, how long the ride is and when the next one leaves. It is a guess until you have seen one leave; after that it is learned, and the ships on the globe sail by it too.
+- **A journey under way**: on a flight, a boat or a zeppelin, the journey is drawn as on an adventurer's map: a bold red line grows behind you as you go, red dashes march on ahead to where you are going, your gryphon, boat or zeppelin rides on it, and the globe follows you (unless you turned it yourself a moment ago). The picture says where you are going and how long is left. A flight's time is kept once you have flown it, so the next one that way is right.
+- **Open At Flight Masters** (off as it comes): speaking to a flight master opens the globe beside the game's flight map, turned to your continent, the flight points you can fly to lit. Click one for its way and cost; click it again to fly there. It closes with the flight map.
+
+## Your story
+
+Kept for each character from the time this version is installed:
+
+- **Show Deaths And Levels** (off as it comes): a small ink cross where you died, a gold number where you gained each level. Point at one for when.
+- **Show Where You Have Walked** (off as it comes): faint pencil stipple over the ground you have been over, darker where you go often, as you zoom in to a zone.
+- **Explorer's Ledger** (Tools): how much of each continent you have discovered and the zones wholly discovered, the flights taken, deaths, levels and the ground walked.
+
+## With your group
+
+Only players with the globe see these: they go by addon messages to your party or raid.
+
+- **Pings**: Alt-click a place, and rings spread there on the globes of your group, in your class's colour, with a line in chat (**Show Pings From Your Group**).
+- **Share My Route With Your Group** (Tools): the stops of My Route show on their globes, numbered; a click on one has Copy To My Route.
+- **Share This View With Your Group** (Tools): a line in their chat names the place, and `/globe shared` turns their globe to it.
+- **Guild members and friends** within three levels of you are named as near your level, and a Ctrl-click on their mark opens a whisper to one of them.
+
+## Showing it off
+
+- **Take A Photo** (Tools, and a key): the globe fills the screen, its buttons and numbers are put away, a whole globe eases to a good angle, a signature goes in the corner (your name with **Sign Photos With Your Name**, your level, the date and how much of the world you have discovered), and the screenshot is taken. Then all is as it was. Not in a fight.
+- **Desk In Full Screen**: in full screen the globe stands on a wooden desk, with dividers (Measure), a quill (the Explorer's Ledger) and a letter (the quest log) on it while the whole globe is in view.
 
 ## The quest log
 
@@ -91,18 +138,21 @@ With or without it, each has a button to the other: **World Map** on the globe (
 
 ## Light and movement
 
-Each has a setting, under **Show → Light And Movement** and on the options page.
+Each has a setting, under **Show → Light And Movement** and on the options page. **Reduce Motion** keeps the globe still: a steady candle, nothing turning or drifting, no rings, no inking in, short glides.
 
-- **Candlelight**: the corners of the picture darken as by a candle, flickering a little, and more at night by the game clock. A soft shine lies on the ball while the whole globe is in view.
+- **Candlelight**: the corners of the picture darken as by a candle, flickering a little, and more at night by the game clock. A soft shine lies on the ball while the whole globe is in view, a glint slides along the brass ring as the candle flickers, and the brass warms at night.
 - **Moving Sea And Sky**: the Maelstrom turns in its place, and cloud shadows drift over the globe while it is zoomed out.
-- **Animate Opening**: the window fades in and the globe turns into place.
+- **Animate Opening And Closing**: the window fades in and the globe turns into place; closed by hand, it turns on a little, the candle dims and the window fades. New marks are inked in, and a new route draws itself along its length.
 - **Pulse Where You Are**: a ring spreads from your place every few seconds.
-- **Map Sounds**: the world map's sounds when the globe opens and closes.
+- **Map Sounds**: the world map's sounds when the globe opens and closes, paper as you turn it, a tick as it comes to rest on a zone.
+- **Night Side** (off as it comes): the half of the world where it is night by the game's clock lies in shadow, with dusk at its edge and a lamp in each town, moving round as the hours pass.
+- **Seasons And Holidays**: frost at the corners in winter and at the Feast of Winter Veil; the candle burns orange at Hallow's End, red at the Lunar Festival, brighter at Midsummer and amber in autumn.
+- **Turn When Left Alone** (off as it comes): zoomed right out and left alone for 20 seconds, the globe slowly turns by itself.
 - **Shade The Globe**: the ball darkens a little toward its edge.
 
 ## Keys and gamepad
 
-Everything the mouse does has a key binding, under **Options → Keybindings → Patchwerk Forever**: open or close, Where I Am, Full Screen Or Window, Go To, Show Menu, Fit The Zone At The Middle, Step Out, turning, zooming, Set Or Clear The Map Pin At The Middle, Next Mark, Route Menu, Color Zones By Level, Show Or Hide The Quest Log and Next Quest In The Quest Log. With keys the middle of the picture is the pointer: a cross marks it, and the zone and the mark there are named. On a city's or battleground's map, which does not turn, Next Mark moves the cross from mark to mark.
+Everything the mouse does has a key binding, under **Options → Keybindings → Patchwerk Forever**: open or close, Where I Am, Full Screen Or Window, Go To, Show Menu, Fit The Zone At The Middle, Step Out, turning, zooming, Set Or Clear The Map Pin At The Middle, Next Mark, Route Menu, Color Zones By Level, Show Or Hide The Quest Log, Next Quest In The Quest Log, Show The Globe While Held, Tools Menu, Find A Place, Take A Photo, Go To View 1 to 4 and Save This View As 1 to 4. With keys the middle of the picture is the pointer: a cross marks it, and the zone and the mark there are named. On a city's or battleground's map, which does not turn, Next Mark moves the cross from mark to mark.
 
 A gamepad turns the globe while it is open and you are not in combat: the left stick turns it, the right stick or the triggers zoom, and the four face buttons fit the zone at the middle (or press the mark there), step out (and close the window from the whole globe), go to the next mark, and set or clear the map pin. Every other button does what it is bound to. **Gamepad Turns The Globe** turns this off. With Console Port, the globe's bindings are also listed among its own.
 

@@ -133,7 +133,8 @@ Marks.Source('flights', {
 					local unknown = node.isUndiscovered and true or false
 					mark({ map = m, x = wx, y = wy, atlas = type(node.atlasName) == 'string' and node.atlasName or nil,
 						icon = Marks.Icon(unknown and 'flightoff' or 'flight'), size = 16, rank = unknown and 28 or 30,
-						from = FLIGHTS_FROM, name = node.name,
+						from = FLIGHTS_FROM, name = node.name, nodeID = node.nodeID,
+						relight = ns.Get('globeNetwork') and true or nil,      -- (its flights are picked out: Flights.lua)
 						lines = { unknown and 'Flight point, not discovered yet' or 'Flight point' } })
 				end
 			end

@@ -121,12 +121,18 @@ local function Key(on)
 			local swatch = key:CreateTexture(nil, 'ARTWORK')
 			swatch:SetSize(10, 10)
 			swatch:SetPoint('TOPLEFT', key, 'TOPLEFT', 6, -6 - (i - 1) * ROW)
-			swatch:SetColorTexture(c.r, c.g, c.b, 1)
 			local word = key:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
 			word:SetPoint('LEFT', swatch, 'RIGHT', 6, 0)
 			word:SetText(band[2])
-			key.rows[i] = { word = band[2], colour = { c.r, c.g, c.b } }
+			key.rows[i] = { word = band[2], game = { c.r, c.g, c.b }, swatch = swatch }
 		end
+	end
+	-- (in the colours chosen: the game's, or those for color blindness)
+	for _, row in ipairs(key.rows) do
+		local r, g, b = row.game[1], row.game[2], row.game[3]
+		if ns.LevelTint then r, g, b = ns.LevelTint(r, g, b) end
+		row.swatch:SetColorTexture(r, g, b, 1)
+		row.colour = { r, g, b }
 	end
 	key:Show()
 end
@@ -162,6 +168,15 @@ ns.GlobeOn('frame', function(elapsed)
 		end
 	end
 	if found then G.Changed() end
+end)
+
+-- (the colours changed: every zone's tint is worked out again)
+ns.OnSetting(function(setting)
+	if setting == 'globeLevelColors' then
+		colouredFor = nil
+		for _, zone in ipairs(zones or {}) do zone.colour = nil end
+		G.Changed()
+	end
 end)
 
 -- Color Zones By Level, by key or gamepad.

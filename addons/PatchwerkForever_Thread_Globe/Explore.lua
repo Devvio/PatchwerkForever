@@ -41,6 +41,7 @@ local veilOn, veilStale = false, false   -- the ground is kept off undiscovered 
 local veiled = 0                      -- ground pictures now shown in part or not at all
 local fogged = 0                      -- how much the fog hid at the last drawing (0 to 1)
 local plain = {}                      -- a ground picture as the globe made it: picture = { Fade, deepest, uneven } (false: none)
+local reads = 0                       -- how many times what you have discovered was read (Places To Discover follows it)
 
 local function Picture(entry, c, f)
 	local w, h = entry.w, entry.h
@@ -227,6 +228,7 @@ local function Read()
 		end
 	end
 	read, veilStale = true, true
+	reads = reads + 1
 end
 
 local function Wanted()
@@ -279,6 +281,62 @@ ns.GlobeOn('frame', function()
 	local on = Wanted() and ns.Get('globeStyle') == 'parchment'
 	if on ~= veilOn or (veilStale and on) then Veils(on) end
 end)
+
+-- How much of a zone (its map, ui) or of a continent (its map number) you have discovered: the pieces found,
+-- and how many there are. Nothing for a zone the game says nothing of (or whose picture is another here).
+function ns.ExploreCount(ui, map)
+	if not zones then return nil end
+	local found, total, any = 0, 0, false
+	for _, zone in ipairs(zones) do
+		if zone.known and ((ui and zone.entry.ui == ui) or (map and not ui and zone.entry.map == map)) then
+			any = true
+			for key in pairs(zone.pieces) do
+				total = total + 1
+				if zone.found[key] then found = found + 1 end
+			end
+		end
+	end
+	if not any then return nil end
+	return found, total
+end
+
+-- Places To Discover: zoomed in to a zone, a faded question mark at the middle of each part of the zone at the
+-- middle of the picture you have not discovered yet (the zones the game tells of, while the fog of war is on, or
+-- not). Only that zone's: all of them at once crowd the map.
+local function Middle()
+	local p = G.Under(0, -G.Lift())
+	return p and Marks.ZoneMap(p) or nil
+end
+local DISCOVER_FROM = VIEW * 1.6
+Marks.Source('discover', {
+	order = 8,
+	Shown = function()
+		return ns.Get('globeDiscover') and type(explore) == 'table' and type(explore.GetExploredMapTextures) == 'function'
+	end,
+	Key = function(r)
+		if r < DISCOVER_FROM then return 'far' end
+		return tostring(Middle()) .. ':' .. reads
+	end,
+	Fill = function(mark)
+		if Marks.Zoom() < DISCOVER_FROM then return end
+		if stale and GetTime() - readAt >= AGAIN then Read() end
+		local ui = Middle()
+		for _, zone in ipairs(zones or {}) do
+			if zone.known and ui and zone.entry.ui == ui then
+				local entry = zone.entry
+				local c = G.continents[entry.map]
+				for key, f in pairs(entry.pieces) do
+					if c and not zone.found[key] then
+						local column, row, columns, rows = f[5], f[6], f[7], f[8]
+						mark({ p = { G.OnGlobe(c, (column + columns / 2) / 16, (row + rows / 2) / 16) }, icon = Marks.Icon('ask'),
+							tint = { 0.30, 0.22, 0.14 }, alpha = 0.55, size = 13, rank = 2, from = DISCOVER_FROM,
+							name = 'Not Discovered Yet', lines = { 'Go there to discover it.' } })
+					end
+				end
+			end
+		end
+	end,
+})
 
 local function Stale() stale = true end
 ns.GlobeOn('show', Stale)

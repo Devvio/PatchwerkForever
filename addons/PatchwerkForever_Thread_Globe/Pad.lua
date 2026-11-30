@@ -8,6 +8,11 @@
 -- is passed on to whatever it is bound to. In combat the frame is hidden and the gamepad is the game's
 -- again: taking and passing on buttons are things the game lets an addon do only out of combat.
 --
+-- The sticks and the buttons are taken by two frames. The sticks' frame stands over everything and never
+-- passes them on, so your character neither walks nor turns the camera while you turn the globe (as Console
+-- Port's own rings hold the sticks). The buttons' frame passes on, one press at a time, those the globe has no
+-- use for: were it one frame, passing a button on would let the sticks through to the game as well.
+--
 -- The globe's key bindings (Bindings.xml) are also listed with Console Port's own, so its settings can
 -- give any of them to a button.
 local ADDON, ns = ...
@@ -21,7 +26,8 @@ local HOLD = { PADLTRIGGER = 'out', PADRTRIGGER = 'in' }
 local TURNS = { Movement = true, Left = true }
 local ZOOMS = { Camera = true, Right = true }
 
-local catcher
+local catcher                         -- the buttons
+local holder                          -- the sticks
 local zoomStick = 0
 local state = { taken = false, why = 'closed' }
 
@@ -72,8 +78,9 @@ local function ButtonDown(self, button)
 	end
 end
 
-local function ButtonUp(_, button)
+local function ButtonUp(self, button)
 	if HOLD[button] then ns.GlobeKey(HOLD[button], false) end
+	Pass(self, false)
 end
 
 local function Make()
@@ -81,7 +88,6 @@ local function Make()
 	catcher = CreateFrame('Frame', nil, window)
 	catcher:SetAllPoints(window)
 	catcher:Hide()
-	catcher:SetScript('OnGamePadStick', Stick)
 	catcher:SetScript('OnGamePadButtonDown', ButtonDown)
 	catcher:SetScript('OnGamePadButtonUp', ButtonUp)
 	catcher:SetScript('OnHide', function()
@@ -90,6 +96,13 @@ local function Make()
 		ns.GlobeKey('in', false)
 		ns.GlobeKey('out', false)
 	end)
+	-- (over everything, taking the sticks and passing none of them on)
+	holder = CreateFrame('Frame', nil, window)
+	holder:SetAllPoints(window)
+	holder:SetFrameStrata('TOOLTIP')
+	holder:Hide()
+	holder:SetScript('OnGamePadStick', Stick)
+	if holder.SetPropagateKeyboardInput then pcall(holder.SetPropagateKeyboardInput, holder, false) end
 end
 
 -- Take the gamepad, or give it back, as things stand now.
@@ -104,12 +117,17 @@ local function Set()
 	end
 	if want and not catcher.taking then
 		-- (the game may refuse: then nothing is taken, and the keys under Key Bindings still work)
-		local a = not catcher.EnableGamePadStick or pcall(catcher.EnableGamePadStick, catcher, true)
+		local a = not holder.EnableGamePadStick or pcall(holder.EnableGamePadStick, holder, true)
 		local b = not catcher.EnableGamePadButton or pcall(catcher.EnableGamePadButton, catcher, true)
 		catcher.taking = a and b
 		if not catcher.taking then want, why = false, 'refused' end
 	end
+	if want then
+		Pass(catcher, false)
+		if holder.SetPropagateKeyboardInput then pcall(holder.SetPropagateKeyboardInput, holder, false) end
+	end
 	catcher:SetShown(want)
+	holder:SetShown(want)
 	state.taken, state.why = want, want and nil or why
 end
 
@@ -118,6 +136,7 @@ ns.GlobeOn('hide', Set)
 ns.On('PLAYER_REGEN_DISABLED', function()
 	if catcher then
 		catcher:Hide()
+		holder:Hide()
 		state.taken, state.why = false, 'combat'
 	end
 end)
@@ -148,5 +167,5 @@ end)
 
 -- For the checks outside the game.
 function ns.PadState()
-	return { taken = state.taken, why = state.why, catcher = catcher, listed = listed }
+	return { taken = state.taken, why = state.why, catcher = catcher, holder = holder, listed = listed }
 end

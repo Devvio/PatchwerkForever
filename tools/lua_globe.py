@@ -500,6 +500,61 @@ end }
 LOCALIZED_CLASS_NAMES_MALE = { MAGE = 'Mage', WARRIOR = 'Warrior' }
 """
 
+# what the stand-in lacks for Globe 1.3.0: frames' children, letters that turn, Alt, the hearthstone, the date and the
+# calendar, addon messages, screenshots, a flight master's map and flying
+NEWER = r"""
+STUB.fontStrings, STUB.alt, STUB.sent, STUB.shots, STUB.chatOpened = {}, false, {}, 0, nil
+local made2 = CreateFrame
+function CreateFrame(kind, name, parent, template)
+    local f = made2(kind, name, parent, template)
+    if parent then
+        parent.kids = parent.kids or {}
+        table.insert(parent.kids, f)
+    end
+    function f:GetChildren() return unpack(self.kids or {}) end
+    function f:SetFocus() end
+    f.SetText = f.SetText or function(self, text) self.text = text end
+    local fsMake = f.CreateFontString
+    function f:CreateFontString(...)
+        local fs = fsMake(self, ...)
+        function fs:SetRotation(a) assert(a == a, 'a turn not a number') self.rotation = a end
+        function fs:GetStringWidth() return 8 * #(self.text or '') end
+        STUB.fontStrings[#STUB.fontStrings + 1] = fs
+        return fs
+    end
+    return f
+end
+function IsAltKeyDown() return STUB.alt end
+STUB.bind, STUB.hearth = nil, { 0, 0 }
+function GetBindLocation() return STUB.bind end
+C_Container = { GetItemCooldown = function(id) assert(id == 6948) return STUB.hearth[1], STUB.hearth[2], 1 end }
+STUB.date, STUB.holiday = nil, nil
+C_DateAndTime = { GetCurrentCalendarTime = function() return STUB.date end }
+C_Calendar = {
+    OpenCalendar = function() STUB.calendarOpened = true end,
+    GetNumDayEvents = function(offset, day) assert(offset == 0 and type(day) == 'number') return STUB.holiday and 1 or 0 end,
+    GetDayEvent = function(offset, day, i) return STUB.holiday and { title = STUB.holiday } or nil end,
+}
+C_ChatInfo = {
+    RegisterAddonMessagePrefix = function(prefix) assert(#prefix <= 16) STUB.prefix = prefix end,
+    SendAddonMessage = function(prefix, text, channel)
+        assert(prefix == STUB.prefix and #text <= 255 and (channel == 'PARTY' or channel == 'RAID'), 'a message the game would not send')
+        table.insert(STUB.sent, text)
+    end,
+}
+function Screenshot() STUB.shots = STUB.shots + 1 end
+function GetServerTime() return math.floor(STUB.time) end
+date = os.date
+time = function() return math.floor(STUB.time) end
+function ChatFrame_OpenChat(text) STUB.chatOpened = text end
+STUB.master, STUB.taxiMap, STUB.taken = {}, nil, nil
+function GetTaxiMapID() return STUB.taxiMap end
+C_TaxiMap.GetAllTaxiNodes = function(id) assert(id == STUB.taxiMap) return STUB.master end
+function TaxiNodeCost(slot) return 120 end
+function GetCoinTextureString(cost) return cost .. 'c' end
+function TakeTaxiNode(slot) STUB.taken = slot end
+"""
+
 TRAILS = r"""
 STUB.crossings = {
     { id = 241, kind = 'boat', sides = 'AH', wait = 172,
@@ -535,6 +590,7 @@ PatchwerkForever.Trails:Offer({
     List = function() return STUB.trailList end,
     Crossings = function() return STUB.crossings end,
     Lifts = function() return STUB.lifts end,
+    Flights = function() return STUB.flightLinks or {} end,
     NodesAround = function(map, x, y, reach, fn)
         STUB.nodeAsks = STUB.nodeAsks + 1
         for _, n in ipairs(STUB.nodes) do
@@ -584,6 +640,7 @@ def main():
     lua.execute(open(os.path.join(HERE, "wowstub.lua"), encoding="utf-8").read())
     lua.execute(MORE)
     lua.execute(KNOWN)
+    lua.execute(NEWER)
     meta = {}
     for addon in (BASE, GLOBE):
         meta[addon] = {}
@@ -1157,9 +1214,12 @@ def main():
 
     step("a gamepad: its sticks and buttons are taken while the globe is open, and given back in combat")
     pad = ns.PadState()
-    catcher = pad.catcher
-    assert pad.taken and catcher and catcher.shown, ("the gamepad is not taken", pad.why)
-    stick, down, up = catcher.scripts["OnGamePadStick"], catcher.scripts["OnGamePadButtonDown"], catcher.scripts["OnGamePadButtonUp"]
+    catcher, holder = pad.catcher, pad.holder
+    assert pad.taken and catcher and catcher.shown and holder.shown, ("the gamepad is not taken", pad.why)
+    # (the sticks are held by a frame of their own over everything, which never passes them on to the game)
+    assert holder.strata == "TOOLTIP" and holder.passes is False, "the sticks reach the game: your character would move"
+    stick = lambda _frame, *a: holder.scripts["OnGamePadStick"](holder, *a)
+    down, up = catcher.scripts["OnGamePadButtonDown"], catcher.scripts["OnGamePadButtonUp"]
     st = ns.GlobeState()
     lon, r = st.look.lon, st.look.r
     assert stick(catcher, "Left", 1, 0) is False, "the left stick was passed on"
@@ -1186,10 +1246,13 @@ def main():
     assert st.look.r == r, "it went on zooming after the trigger was let go"
     down(catcher, "PADDUP")
     assert catcher.passes is True, "a button the globe has no use for was kept from its binding"
+    assert holder.passes is False, "passing a button on let the sticks through to the game"
+    up(catcher, "PADDUP")
+    assert catcher.passes is False
     stick(catcher, "Left", 1, 0)
     stub.combat = True
     stub.Fire("PLAYER_REGEN_DISABLED")
-    assert not catcher.shown and ns.PadState().why == "combat", "the gamepad was kept in combat"
+    assert not catcher.shown and not holder.shown and ns.PadState().why == "combat", "the gamepad was kept in combat"
     lon = st.look.lon
     frames(10)
     assert st.look.lon == lon, "the stick went on turning the globe in combat"
@@ -1306,6 +1369,7 @@ def main():
 
     step("your route: Routes (Thread)'s trail in its colours, a flight a dashed arc, a boat joined over the sea")
     lua.execute(ROUTE)
+    frames(40)                                   # (a new trail is drawn along its length: inked in)
     trail = strokes("trail")
     cx, cy, _z = ns.GlobeWhere(1, -442, -2598)
     rx, ry, _z = ns.GlobeWhere(1, -1006, -3842)
@@ -1918,8 +1982,9 @@ def main():
     assert barrens.text == "2" and durotar.text == "1", (barrens.text, durotar.text)
     at(barrens, NAME_AT[0], NAME_AT[1], 13)
     assert barrens.icon.endswith("mark_badge") and [round(v, 2) for v in barrens.mark.tint.values()] == [0.35, 1, 0.35]
-    assert list(barrens.mark.lines.values()) == ["|cffffd100Guild (2)|r", "Pim, Level 18", "|cff40c7ebTessa|r, Level 23",
-                                                 "|cff66c2ffClick to fit this zone in the picture.|r"], list(barrens.mark.lines.values())
+    assert list(barrens.mark.lines.values()) == ["|cffffd100Guild (2)|r", "Pim, Level 18, near your level", "|cff40c7ebTessa|r, Level 23, near your level",
+                                                 "|cff66c2ffClick to fit this zone in the picture.|r",
+                                                 "|cff66c2ffCtrl-click to whisper someone here.|r"], list(barrens.mark.lines.values())
     assert ns.SocialState().areasRead, "a town's name was matched without reading which zone it lies in"
     # (Durotar's name is not written on this stand-in's globe: its mark is over the middle of the zone)
     assert ns.G.NameAt("Durotar") is None and ns.G.NameAt("The Barrens") is not None
@@ -1934,19 +1999,22 @@ def main():
     barrens, durotar = named(ms, "The Barrens"), named(ms, "Durotar")
     assert barrens.text == "3" and durotar.text == "3", (barrens.text, durotar.text)
     assert [round(v, 2) for v in barrens.mark.tint.values()] == [1, 0.86, 0.45]
-    assert list(barrens.mark.lines.values()) == ["|cffffd100Guild (2)|r", "Pim, Level 18", "|cff40c7ebTessa|r, Level 23",
+    assert list(barrens.mark.lines.values()) == ["|cffffd100Guild (2)|r", "Pim, Level 18, near your level",
+                                                 "|cff40c7ebTessa|r, Level 23, near your level",
                                                  "|cffffd100Friends (1)|r", "|cffc79c6eSam|r, Level 30",
-                                                 "|cff66c2ffClick to fit this zone in the picture.|r"], list(barrens.mark.lines.values())
+                                                 "|cff66c2ffClick to fit this zone in the picture.|r",
+                                                 "|cff66c2ffCtrl-click to whisper someone here.|r"], list(barrens.mark.lines.values())
     assert list(durotar.mark.lines.values()) == ["|cffffd100Guild (1)|r", "|cffc79c6eBrom|r, Level 12",
                                                  "|cffffd100Friends (2)|r", "Vex", "|cff40c7ebWren|r, Level 14",
-                                                 "|cff66c2ffClick to fit this zone in the picture.|r"], list(durotar.mark.lines.values())
+                                                 "|cff66c2ffClick to fit this zone in the picture.|r",
+                                                 "|cff66c2ffCtrl-click to whisper someone here.|r"], list(durotar.mark.lines.values())
     frames(1000)
     assert stub.friendAsks >= 1, "the friends list was not asked for"
     ns.Set("globeGuild", False)
     ms = marks("social")
     barrens = named(ms, "The Barrens")
     assert barrens.text == "2" and [round(v, 2) for v in barrens.mark.tint.values()] == [0.51, 0.77, 1]
-    assert list(barrens.mark.lines.values())[:3] == ["|cffffd100Friends (2)|r", "|cffc79c6eSam|r, Level 30", "|cff40c7ebTessa|r, Level 23"], \
+    assert list(barrens.mark.lines.values())[:3] == ["|cffffd100Friends (2)|r", "|cffc79c6eSam|r, Level 30", "|cff40c7ebTessa|r, Level 23, near your level"], \
         list(barrens.mark.lines.values())
     n = len(asks())
     frames(1000)
@@ -2157,7 +2225,12 @@ def main():
     boxes["Rares And Treasures"].click()
     assert ns.Get("globeRares") is True
     light = [k.text for k in boxes["Light And Movement"].kids.values()]
-    assert light == ["Candlelight", "Moving Sea And Sky", "Animate Opening", "Pulse Where You Are", "Map Sounds", "Shade The Globe"], light
+    assert light == ["Candlelight", "Moving Sea And Sky", "Animate Opening And Closing", "Pulse Where You Are", "Map Sounds",
+                     "Shade The Globe", "Night Side", "Seasons And Holidays", "Hour Circle", "Desk In Full Screen",
+                     "Turn When Left Alone", "Reduce Motion"], light
+    for text in ("The Flight Network", "Ships Under Way", "Your Hearthstone", "Places To Discover", "Deaths And Levels",
+                 "Where You Have Walked", "Pings From Your Group", "Curved Names", "Chart Lines", "Cartouche", "Scale Bar"):
+        assert text in boxes and boxes[text].selected, (text, "is not in the menu as a tick box")
     show_button = [f for f in stub.frames.values() if f.text == "Show"]
     assert len(show_button) == 1 and show_button[0].scripts["OnClick"], "no Show button on the window"
     lua.execute("STUB.menu = nil")
@@ -2371,6 +2444,7 @@ def main():
     def known():
         return {ui: k for ui, k in ns.WashState().known.items()}
 
+    ns.Set("globeCartouche", False)              # (it asks the levels of the zone in view too: counted apart, below)
     go(-1500, -3000, 700)
     n = stub.levelAsks
     frames(40)
@@ -2525,6 +2599,7 @@ def main():
     ns.LevelsForget()
     chat()
 
+    ns.Set("globeCartouche", True)
     step("light and movement: candlelight, more at night; the Maelstrom turning; cloud shadows; a ring from your place")
     fx = ns.EffectsState
     for _ in range(40):
@@ -2591,7 +2666,13 @@ def main():
     frames(5)
     drawn = state()[1]
     stains, small = [d for d in drawn if d["layer"] == "age"], [d for d in drawn if d["layer"] == "wear"]
-    assert stains and small and fx().aged == 2, "no aging over the whole globe"
+    # (the small things repeat twelve times round: zoomed right out that would be seen, so they come in nearer)
+    assert stains and not small and fx().aged == 1, "no stains over the whole globe, or the small things there"
+    within_globe(state()[0], stains)
+    go(-1500, -3000, 1200)
+    drawn = state()[1]
+    stains, small = [d for d in drawn if d["layer"] == "age"], [d for d in drawn if d["layer"] == "wear"]
+    assert stains and small and fx().aged == 2, "no small things, zoomed in a little"
     within_globe(state()[0], stains + small)
     seams = [t for t in stub.allTextures.values() if t.shown and t.wrap == "REPEAT"]
     assert seams and all(str(t.icon).endswith("wear") for t in seams), "the small things' picture does not repeat"
@@ -2915,6 +2996,385 @@ def main():
     assert chat() == "", "something was said"
     for key in ("globeFlights", "globeCrossings", "globeNodes"):
         ns.Set(key, True)
+
+    step("1.3.0, the look: chart lines and the tide, curved names, the cartouche, the scale bar, the hour circle")
+    chart = ns.ChartState
+    ns.Set("globeFxMove", True)
+    ns.Set("globeFxLight", True)
+    for _ in range(40):
+        view.scripts["OnMouseWheel"](view, -1)
+    frames(90)
+    look, drawn, labels = state()
+    assert chart().chart > 0.5 and [d for d in drawn if d["layer"] == "chart" and str(d["fdid"]).endswith("Fx\\chart")], "no chart lines on the whole globe"
+    assert [d for d in drawn if d["layer"] == "tide"], "no tide on the whole globe"
+    b0 = chart().breath
+    frames(150)
+    assert abs(chart().breath - b0) > 0.01, "the tide does not breathe"
+    assert chart().bar is None, "a scale bar over the whole globe"
+    assert chart().dial is not None and abs(chart().dial.angle) < 1e-6, "no hour circle at noon on the ring"
+    lua.execute("STUB.hour = 18")
+    frames(10)
+    assert abs(chart().dial.angle + math.pi / 2) < 1e-6, ("the hour circle's hand is not at six", chart().dial.angle)
+    lua.execute("STUB.hour = 12")
+    # (the continents' and seas' names written letter by letter, each letter turned along the globe)
+    seen = [l for l in labels.values() if l.kind == "continent" and l.shown]
+    turned = [fs for fs in stub.fontStrings.values() if fs.shown and fs.rotation is not None]
+    assert seen and len(turned) >= len(seen[0].text.replace(" ", "")) // 2, "the continents' names are not curved along the globe"
+    assert seen[0].text[0] in [fs.text for fs in turned], (seen[0].text, [fs.text for fs in turned])
+    ns.Set("globeCurved", False)
+    frames(3)
+    look, drawn, labels = state()
+    assert labels[seen[0].text].shown and not [fs for fs in stub.fontStrings.values() if fs.shown and fs.rotation is not None],         "curved names off, the letters stayed"
+    ns.Set("globeCurved", True)
+    go(-1500, -3000, 1400)
+    bar = chart().bar
+    assert bar and 0 < bar.length <= 130 and str(bar.yards)[0] in "125" and set(str(bar.yards)[1:]) <= {"0"}, bar and dict(bar)
+    assert "yards" in bar.text and "on foot" in bar.text, bar.text
+    go(-1500, -3000, fit_radius(0.15) * 2)
+    c = chart().cartouche
+    assert c and c.name == "The Barrens" and "Levels 10-25" in c.more and c.lore is None, c and (c.name, c.more)
+    # (with Spoken Places installed, its lore for the zone, and Read Aloud where it has a voice)
+    lua.execute("""
+        SpokenPlaces = {
+            GetLoreWithFallback = function(self, id) return { short = 'Dry plains.', full = 'Dry plains, wide and hot.' }, id end,
+            IsVoiceEnabled = function() return true end, GetAudioClip = function() return 'clip' end,
+            PlayLore = function(self, id) STUB.played = id end,
+        }
+    """)
+    ns.G.Changed()
+    frames(3)
+    assert chart().cartouche.lore == "Dry plains.", chart().cartouche.lore
+    reader = [f for f in stub.frames.values() if f.kind == "Button" and lua.eval(
+        "function(f) return type(f.text) == 'table' and f.text.text == 'Read Aloud' end")(f)]
+    assert reader and reader[0].shown, "no Read Aloud"
+    reader[0].scripts.OnClick(reader[0])
+    assert stub.played == 1413, stub.played
+    lua.execute("SpokenPlaces = nil")
+    ns.Set("globeChart", False)
+    frames(3)
+    assert chart().chart == 0
+    ns.Set("globeChart", True)
+
+    step("1.3.0, motion: far glides pull back; new marks are inked in; closing eased; turning when left alone; Reduce Motion")
+    G_ = ns.G
+    go(-1500, -3000, 2400)
+    G_.GlideTo(ns.Marks.Where(0, -9000, -100), 2400)
+    least = 1e9
+    for _ in range(80):
+        frames(1)
+        least = min(least, G_.look.r)
+    assert least < 2400 * 0.5, ("a long glide did not pull back", least)
+    assert abs(G_.look.r - 2400) < 1, "the glide did not end at its zoom"
+    go(-1500, -3000, 1400)
+    stub.ctrl = True
+    point_at(-1600, -3100)
+    click()
+    stub.ctrl = False
+    pins = marks("pin")
+    assert pins, "no pin to ink in"
+    lua.execute("STUB.pin = nil; STUB.Fire('USER_WAYPOINT_UPDATED')")
+    frames(3)
+    x, y = point_at(-1700, -3150)
+    stub.ctrl = True
+    view.scripts["OnMouseDown"](view, "LeftButton")
+    view.scripts["OnMouseUp"](view, "LeftButton")
+    stub.ctrl = False
+    frames(2)
+    young = marks("pin")
+    assert young and young[0].size < 26, ("a new pin is not inked in", [m.size for m in young])
+    frames(40)
+    assert marks("pin")[0].size == 26, "the pin did not settle at its size"
+    ns.Set("globeMarkSize", 150)
+    assert marks("pin")[0].size == 39, "Mark Size did not make the pin larger"
+    ns.Set("globeMarkSize", 100)
+    ns.Set("globeTextSize", 150)
+    assert ns.G.ZoneText().size == 30, ns.G.ZoneText().size
+    ns.Set("globeTextSize", 100)
+    lua.execute("STUB.pin = nil; STUB.Fire('USER_WAYPOINT_UPDATED')")
+    ns.Set("globeFxOpen", True)
+    ns.Toggle(None, True)
+    assert window.shown and ns.EffectsState().closing is not None, "closing by hand was not eased"
+    frames(40)
+    assert not window.shown and window.alpha == 1, "the eased close did not close"
+    ns.Toggle(True)
+    frames(60)
+    ns.Toggle(None, True)
+    view.scripts["OnMouseWheel"](view, 1)        # (anything done to it meanwhile closes it at once)
+    assert not window.shown
+    ns.Toggle(True)
+    frames(60)
+    ns.Set("globeTurntable", True)
+    for _ in range(40):
+        view.scripts["OnMouseWheel"](view, -1)
+    frames(60)
+    lon = ns.G.look.lon
+    frames(30)
+    assert ns.G.look.lon == lon, "it turned by itself before being left alone"
+    stub.time += 25
+    frames(30)
+    assert ns.G.look.lon > lon and ns.G.TurningAlone(), "left alone, it did not turn by itself"
+    view.scripts["OnMouseWheel"](view, -1)
+    frames(5)
+    assert not ns.G.TurningAlone(), "touched, it went on turning"
+    ns.Set("globeTurntable", False)
+    ns.Set("globeStill", True)
+    G_.GlideTo(ns.Marks.Where(0, -9000, -100), ns.G.look.r)
+    frames(25)
+    assert not ns.G.Gliding(), "with Reduce Motion the glide was not short"
+    stub.time += 25
+    ns.Set("globeTurntable", True)
+    frames(30)
+    assert not ns.G.TurningAlone(), "with Reduce Motion it turned by itself"
+    ns.Set("globeTurntable", False)
+    ns.Set("globeStill", False)
+
+    step("1.3.0, the sky: the night side and lamps in the towns; the seasons; the brass's glint")
+    lua.execute("STUB.hour = 0")
+    for _ in range(40):
+        view.scripts["OnMouseWheel"](view, -1)
+    ns.Set("globeNight", True)
+    frames(90)
+    look, drawn, labels = state()
+    assert ns.SkyState().night > 0.3 and [d for d in drawn if d["layer"] == "night"], "no night side"
+    mid = ns.SkyState().middle
+    assert abs(mid[2]) < 0.01 and mid[1] > 0.9, ("at midnight the night is not over the Great Sea", list(mid.values()))
+    assert marks("lamps"), "no lamps in the towns at night"
+    ns.Set("globeNight", False)
+    frames(3)
+    assert ns.SkyState().night == 0 and not marks("lamps")
+    lua.execute("STUB.hour = 12")
+    assert ns.EffectsState().glint, "no glint on the brass"
+    lua.execute("STUB.date = { month = 12, monthDay = 5 }")
+    ns.SeasonAgain()
+    frames(3)
+    assert ns.EffectsState().season == "winter" and ns.EffectsState().frost, "no frost in December"
+    lua.execute("STUB.date = { month = 10, monthDay = 25 }; STUB.holiday = \"Hallow's End\"")
+    ns.SeasonAgain()
+    frames(3)
+    assert ns.EffectsState().season == "hallow" and not ns.EffectsState().frost, ns.EffectsState().season
+    lua.execute("STUB.date = nil; STUB.holiday = nil")
+    ns.SeasonAgain()
+    frames(3)
+    assert ns.EffectsState().season == "none"
+
+    step("1.3.0, travel: the flight network, ships under way, the dock board learning, a flight under way, the flight master")
+    lua.execute("""
+        STUB.TaxiAt(1414, 9001, 'Crossroads, The Barrens', -437, -2596, 1)
+        STUB.TaxiAt(1414, 9002, 'Ratchet, The Barrens', -898, -3773, 1)
+        STUB.TaxiAt(1414, 9003, 'Far Point', -2500, -1500, 1, true)
+        STUB.flightLinks = { [1] = { { 9001, 9002, 70 }, { 9001, 9003, 90 } } }
+        PatchwerkForever.Trails:Changed()
+    """)
+    ns.Marks.Changed("flights")
+    go(-1500, -3000, 1400)
+    assert len(strokes("network")) >= 2, "no flight network"
+    ns.Set("globeNetwork", False)
+    assert not strokes("network")
+    ns.Set("globeNetwork", True)
+    cycle = 108 + 172 + 116 + 172
+    stub.time = cycle * 1000 + 8                 # (just out of Ratchet: in the picture)
+    ns.Marks.Changed("ships")
+    go(-1300, -4300, 900)
+    ships = marks("ships")
+    assert [m for m in ships if m.name == "Boat to Booty Bay"], [m.name for m in ships]
+    # (standing at Ratchet's dock: the board, guessed; seeing the boat leave with you: learned)
+    stub.player.map, stub.player.x, stub.player.y = 1, -1005.6, -3841.6
+    frames(70)
+    board = ns.SkyState().board
+    assert board and board.title == "Boat to Booty Bay" and not board.learned and "guessed" in list(board.lines.values())[1], board and dict(board)
+    stub.player.x, stub.player.y = -1209, -4534
+    for _ in range(4):
+        stub.time += 3
+        frames(70)
+    assert ns.SkyState().board is None and ns.Kept().departures, "the boat leaving was not seen"
+    # (on the boat: its way drawn as an adventurer's map would, red behind, dashes marching ahead, the globe following)
+    voyage = ns.Voyage()
+    assert voyage and voyage.to.name == "Booty Bay" and len(voyage.ahead) >= 2, "the voyage was not followed"
+    frames(10)
+    assert strokes("underway") and [m for m in marks("underway") if m.icon.endswith("mark_boat")], "the voyage is not drawn"
+    assert ns.FlightsState().banner.startswith("Sailing to Booty Bay"), ns.FlightsState().banner
+    stub.player.x, stub.player.y = -1005.6, -3841.6
+    frames(70)
+    board = ns.SkyState().board
+    assert board.learned and list(board.lines.values())[1].startswith("Next leaves in"), dict(board)
+    # (a flight taken at the flight master's, flown, landed: its time kept)
+    lua.execute("""
+        STUB.taxiMap = 1414
+        local function At(wx, wy) return CreateVector2D(STUB.ToMap(1414, wx, wy)) end
+        STUB.master = {
+            { nodeID = 9001, name = 'Crossroads, The Barrens', state = 0, slotIndex = 1, position = At(-437, -2596) },
+            { nodeID = 9002, name = 'Ratchet, The Barrens', state = 1, slotIndex = 2, position = At(-898, -3773) },
+        }
+        STUB.player.x, STUB.player.y = -437, -2596
+    """)
+    G.TakeTaxiNode(2)
+    fl = ns.FlightsState()
+    assert fl.flying and fl.flying.name == "Ratchet, The Barrens" and abs(fl.left - 70) < 1, "the flight taken was not followed"
+    stub.player.taxi = True
+    frames(70)
+    assert ns.FlightsState().banner.startswith("Flying to Ratchet"), ns.FlightsState().banner
+    assert marks("underway") and strokes("underway"), "the flight is not on the globe"
+    stub.time += 40
+    stub.player.x, stub.player.y, stub.player.taxi = -898, -3773, False
+    frames(70)
+    assert ns.FlightsState().flying is None and ns.Kept().flightTimes["9001>9002"] > 0 and ns.Mine().flights == 1, "the flight's time was not kept"
+    # (with Open At Flight Masters, the globe opens at the flight master's: a click shows the way, another flies)
+    ns.Toggle(False)
+    ns.Set("globeTaxi", True)
+    lua.execute("STUB.taken = nil")
+    stub.Fire("TAXIMAP_OPENED")
+    frames(90)
+    assert window.shown, "the globe did not open at the flight master's"
+    taxi = marks("taxi")
+    ratchet = named(taxi, "Ratchet, The Barrens")
+    assert "120c" in list(ratchet.mark.lines.values())[0]
+    ratchet.mark.click("LeftButton", ratchet.mark)
+    frames(3)
+    assert stub.taken is None and strokes("taxi"), "the first click flew, or showed no way"
+    named(marks("taxi"), "Ratchet, The Barrens").mark.click("LeftButton", named(marks("taxi"), "Ratchet, The Barrens").mark)
+    assert stub.taken == 2, "the second click did not fly"
+    stub.Fire("TAXIMAP_CLOSED")
+    assert not window.shown, "the globe opened at the flight master's stayed"
+    ns.Set("globeTaxi", False)
+    ns.Toggle(True)
+    frames(60)
+
+    step("1.3.0, useful: places to discover, your hearthstone, Measure, Find A Place, saved views")
+    lua.eval("function(ns) for art, e in pairs(ns.COVERS) do STUB.artOf[e.ui] = art end end")(ns)
+    lua.execute("STUB.explored = { [1413] = {} }")
+    go(-1500, -3000, fit_radius(0.15) * 2)
+    frames(120)
+    found, total = ns.ExploreCount(1413)
+    assert total and total > 5 and found == 0, (found, total)
+    assert len(marks("discover")) > 5, "no places to discover"
+    assert "Discovered 0 of %d" % total in chart().cartouche.more, chart().cartouche.more
+    lua.execute("STUB.bind = 'The Crossroads'; STUB.hearth = { STUB.time - 600, 3600 }")
+    ns.Marks.Changed("hearth")
+    hearth = marks("hearth")
+    assert len(hearth) == 1 and hearth[0].name == "Hearthstone: The Crossroads", [m.name for m in hearth]
+    x, y, _z = ns.GlobeWhere(1, -442, -2598)
+    assert math.hypot(hearth[0].x - x, hearth[0].y - y) < 60, "the hearthstone is not at the Crossroads"
+    lines = hearth[0].mark.lines(hearth[0].mark)
+    assert list(lines.values())[1] == "Ready in 50 min", list(lines.values())
+    # (Alt-drag measures; an Alt-click pings)
+    stub.alt = True
+    point_at(-1500, -3000)
+    view.scripts["OnMouseDown"](view, "LeftButton")
+    point_at(-1000, -3500)
+    frames(3)
+    view.scripts["OnMouseUp"](view, "LeftButton")
+    stub.alt = False
+    frames(3)
+    me = ns.MeasureState()
+    assert me.first and me.first.endswith("yards") and "on foot" in me.second, (me.first, me.second)
+    assert int(me.first.split()[0].replace(",", "")) in range(690, 730), me.first
+    assert strokes("measure"), "the dividers are not drawn"
+    ns.MeasureClear()
+    assert ns.MeasureState().first is None
+    stub.alt = True
+    point_at(-1500, -3000)
+    stub.time += 2
+    view.scripts["OnMouseDown"](view, "LeftButton")
+    view.scripts["OnMouseUp"](view, "LeftButton")
+    stub.alt = False
+    assert ns.TogetherState().pings == 1 and not ns.MeasureState().measuring, "an Alt-click did not ping"
+    ns.FindAPlace()
+    box = ns.FindState()
+    assert box.shown
+    finder = [f for f in stub.frames.values() if f.kind == "EditBox"][-1]
+    finder.text = "barr"
+    finder.scripts["OnTextChanged"](finder)
+    assert ns.FindState().list[1].name == "The Barrens", [o.name for o in ns.FindState().list.values()]
+    finder.scripts["OnEnterPressed"](finder)
+    frames(90)
+    assert not ns.FindState().shown and ns.FindState().found.name == "The Barrens" and marks("found")
+    ns.GlobeKey("save1")
+    assert ns.Kept().views[1].zoom > 1
+    go(-9000, -100, 700, 0)
+    G.PatchwerkForever_Thread_Globe_Key("view1")
+    frames(90)
+    x, y, z = ns.GlobeWhere(1, -2000, -2500)
+    assert z > 0.9, "Go To View 1 did not come back"
+
+    step("1.3.0, your story: deaths and levels, the ground walked, the Explorer's Ledger")
+    stub.player.map, stub.player.x, stub.player.y = 1, -2300, -2300
+    d0, l0 = ns.StoryState().deaths, ns.StoryState().levels      # (the steps before died and gained levels too)
+    stub.Fire("PLAYER_DEAD")
+    stub.player.x = -2600
+    stub.Fire("PLAYER_LEVEL_UP", 21)
+    stub.player.x = -2300
+    assert ns.StoryState().deaths == d0 + 1 and ns.StoryState().levels == l0 + 1
+    ns.Set("globeStory", True)
+    go(-2300, -2300, 1400)
+    story = marks("story")
+    assert "Died Here" in [m.name for m in story] and "Reached Level 21" in [m.name for m in story], [m.name for m in story]
+    ns.Set("globeSteps", True)
+    for _ in range(4):
+        stub.time += 4
+        frames(1)
+    go(-2300, -2300, 3600)
+    assert ns.StoryState().stipple >= 1, "the ground walked is not drawn"
+    ns.Set("globeSteps", False)
+    ns.Set("globeStory", False)
+    ns.ShowLedger()
+    text = ns.StoryState().ledger
+    assert ("Deaths: %d" % (d0 + 1)) in text and "Flights taken: 1" in text and "Kalimdor" in text, text
+
+    step("1.3.0, with others: pings, a route and a view shared; guild members near your level")
+    lua.execute("STUB.group = { party1 = { name = 'Ally', class = 'MAGE', className = 'Mage', x = -1500, y = -3000, map = 1 } }")
+    stub.Fire("CHAT_MSG_ADDON", "PWFGlobe", "P:1:-1500:-2900", "PARTY", "Ally-Realm")
+    assert "Ally pinged a place on the globe: The Barrens." in chat()
+    assert ns.TogetherState().pings >= 1
+    for text in ("R:0:2", "R:1:1:-1800:-2200:First", "R:2:1:-2100:-1900:Second"):
+        stub.Fire("CHAT_MSG_ADDON", "PWFGlobe", text, "PARTY", "Ally-Realm")
+    assert "Ally shared their route (2 stops)" in chat()
+    go(-1950, -2050, 1400)
+    assert sorted(m.name for m in marks("shared")) == ["First", "Second"], [(m.source, m.name) for m in marks()]
+    stub.Fire("CHAT_MSG_ADDON", "PWFGlobe", "V:0.2000:-1.0000:3.000", "PARTY", "Ally-Realm")
+    assert "Ally shared a view of" in chat()
+    slash("shared")
+    frames(90)
+    assert abs(ns.G.look.lat - 0.2) < 1e-3 and abs(ns.G.look.lon + 1) < 1e-3
+    ns.GlobeTools()
+    tools = [k.text for k in stub.menu.kids.values()]
+    assert "Share My Route With Your Group" in tools and "Take A Photo" in tools and "Explorer's Ledger" in tools, tools
+    n = len(stub.sent)
+    [k for k in stub.menu.kids.values() if k.text == "Share This View With Your Group"][0].click()
+    assert len(stub.sent) == n + 1 and list(stub.sent.values())[-1].startswith("V:")
+    lua.execute("STUB.group = {}")
+    stub.Fire("GROUP_ROSTER_UPDATE")
+    frames(3)
+    assert not marks("shared"), "the routes shared stayed after the group"
+
+    step("1.3.0, showing it off: photo mode, the desk in full screen; comfort: fading while moving, level colors")
+    ns.PhotoMode()
+    ph = ns.PhotoState()
+    assert ph.photo and "Walker" in ph.signature and ns.G.Full(), ph.signature
+    frames(160)                                  # (a second and a half to settle, half a second after)
+    assert stub.shots == 1 and not ns.PhotoState().photo and not ns.G.Full(), "the photo was not taken, or all was not put back"
+    ns.GlobeFull(True)
+    for _ in range(40):
+        view.scripts["OnMouseWheel"](view, -1)
+    frames(90)
+    ph = ns.PhotoState()
+    assert ph.desk and ph.props.letter and ph.props.quill, "no desk in full screen"
+    ns.GlobeFull(False)
+    frames(3)
+    assert not ns.PhotoState().desk
+    ns.Set("globeFade", True)
+    stub.Fire("PLAYER_STARTED_MOVING")
+    frames(90)
+    assert abs(window.alpha - 0.35) < 0.02, window.alpha
+    stub.Fire("PLAYER_STOPPED_MOVING")
+    frames(90)
+    assert window.alpha == 1
+    ns.Set("globeFade", False)
+    r1 = ns.LevelColour(10, 25)
+    ns.Set("globeLevelColors", "clear")
+    r2 = ns.LevelColour(10, 25)
+    assert r1 != r2, "the colors for color blindness are the game's"
+    ns.Set("globeLevelColors", "game")
+    chat()
 
     step("Minimap Pictures: no parchment, the ground at every zoom")
     ns.Set("globeStyle", "minimap")

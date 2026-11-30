@@ -1,5 +1,11 @@
 # Patchwerk Forever
 
+## 2.13.0
+
+- **A minimap button**: Patchwerk Forever's icon on the edge of the minimap. A click opens the options; drag it to move it round the minimap's edge, and it stays where you leave it. **Minimap Button** (on the first page of the options) hides it. It is the standard kind of minimap button (LibDataBroker and LibDBIcon, taken from the other addons that bring them), so addons that gather minimap buttons know it by its name; with no addon bringing those libraries, the base makes a button of its own.
+- **Easier to read options**: the dark words on the parchment pages no longer have a drop shadow, which blurred them; the light words on the leather column keep a softer one.
+- For the parts: `Trails:Flights()`, the flights between flight points that Routes (Thread) knows, so Globe (Thread) 1.3.0 can draw the flight network.
+
 ## 2.12.0
 
 - **QuestieDB.** Where QuestieDB (the database that comes with Questie) is installed, a quest's place is taken from it: the nearest spot of the creature, object or item drop the quest still needs, or the very NPC who takes it in, instead of the game's mark in the middle of the quest area. Routes, Tracker, Globe and My Route all get it. A guide step that names a quest but has no place goes to that quest's giver, objective or turn-in. Without QuestieDB, or for a quest it does not know, the game's marks are used as before. Nothing of QuestieDB's is changed.

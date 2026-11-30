@@ -5,6 +5,13 @@
 --   sea and sky   the Maelstrom turns in its place; cloud shadows drift over the globe, zoomed out
 --   opening       the window fades in and the globe turns into place; the map's own sounds
 --   your place    a ring spreads from where you are, every few seconds
+--   closing       closed by hand, the globe turns on a little, the candle dims and the window fades (a
+--                 fight, or anything done to it meanwhile, closes it at once)
+--   the brass     a glint slides along the ring as the candle flickers, and the brass warms at night
+--   seasons       frost at the corners in winter and at the Feast of Winter Veil; the candle burns orange
+--                 at Hallow's End, red at the Lunar Festival, bright at Midsummer, amber in autumn
+--   sounds        paper as a turn begins, a tick as a glide comes to rest
+--   Reduce Motion the candle steady, nothing turning or drifting, no ring from your place, no closing
 --   age           the paper of an old globe: stains, foxing, rubbed patches, and closer to, hairline
 --                 cracks, specks and the seams between the paper's twelve strips. Laid over the map, the
 --                 ink drawings and the fog alike; gone by the time the ground shows
@@ -31,15 +38,31 @@ local PING = 2.6                      -- seconds between two rings from your pla
 local AGE, WEAR = 0.95, 0.85          -- how much of the aging's two pictures shows at most
 local AGE_GONE = { VIEW * 3.5, VIEW * 6 }         -- zooming in to the ground, the stains fade out between these
 local WEAR_GONE = { VIEW * 1.8, VIEW * 3.6 }      -- and the small things sooner (their picture would show its pixels)
+-- the small things repeat twelve times round the globe: zoomed out, that would be seen, so they come in only as
+-- you zoom in, between these
+local WEAR_FROM = { VIEW * 0.7, VIEW * 1.2 }
 local STRIPS = 12                     -- the paper's strips round the globe (the small things' picture has the seam at its edge)
+local CLOSE = 0.35                    -- seconds the window takes to close, eased
+local SEASON_EVERY = 60               -- seconds between two looks at the date and the calendar
+-- the holidays the calendar is looked through for, by their names' beginnings, and what each does
+local HOLIDAYS = {
+	{ 'Feast of Winter Veil', 'winter' }, { 'Winter Veil', 'winter' }, { "Hallow's End", 'hallow' },
+	{ 'Lunar Festival', 'lunar' }, { 'Midsummer', 'summer' },
+}
+-- the candle's colour (the light's picture is tinted by it), for each season
+local TINTS = {
+	none = { 1, 1, 1 }, winter = { 0.80, 0.88, 1 }, hallow = { 1, 0.62, 0.22 }, lunar = { 1, 0.40, 0.32 },
+	summer = { 1, 0.95, 0.75 }, autumn = { 1, 0.80, 0.52 },
+}
 
-local state = { turn = 0, drift = 0, clock = 0, since = 0, fade = nil }
-local light, sheen, ping
+local state = { turn = 0, drift = 0, clock = 0, since = 0, fade = nil, season = 'none', seasonAt = -SEASON_EVERY }
+local light, sheen, ping, glint, frost
 local sky                             -- the clouds' pictures
 local aged, worn                      -- the aging's: stains for the whole sphere, and the small things, repeating
 local maelstrom                       -- the Maelstrom's picture (one of the globe's own ink pieces)
 
 local function On(key) return ns.Get(key) and true or false end
+local function Moves() return On('globeFxMove') and not ns.Still() end
 
 ---------------------------------------------------------------------------
 -- What moves in its place
@@ -126,7 +149,7 @@ ns.GlobeOn('pictures', function(r, shade, style)
 	state.aged = 0
 	if On('globeAge') and style == 'parchment' then
 		local stains = AGE * (1 - G.Smooth(AGE_GONE[1], AGE_GONE[2], r))
-		local small = WEAR * (1 - G.Smooth(WEAR_GONE[1], WEAR_GONE[2], r))
+		local small = WEAR * G.Smooth(WEAR_FROM[1], WEAR_FROM[2], r) * (1 - G.Smooth(WEAR_GONE[1], WEAR_GONE[2], r))
 		if stains >= 0.02 then
 			for _, pic in ipairs(aged) do G.Draw(pic, r, stains, false) end
 		end
@@ -135,7 +158,7 @@ ns.GlobeOn('pictures', function(r, shade, style)
 		end
 		state.aged = stains >= 0.02 and (small >= 0.02 and 2 or 1) or 0
 	end
-	local on = On('globeFxMove')
+	local on = Moves()
 	if (maelstrom and maelstrom.Moved ~= nil) ~= on then Moving(on) end
 	state.clouds = false
 	if not on or style ~= 'parchment' then return end
@@ -179,8 +202,54 @@ local function Build()
 	ping:SetDrawLayer('OVERLAY', -4)
 	ping:SetTexture(Marks.Icon('ring'))
 	ping:Hide()
+	glint = canvas:CreateTexture(nil, 'BACKGROUND', nil, 3)          -- (over the ring)
+	glint:SetTexture(FX .. 'glint')
+	if glint.SetBlendMode then glint:SetBlendMode('ADD') end
+	glint:Hide()
+	frost = canvas:CreateTexture(nil, 'ARTWORK')
+	frost:SetDrawLayer('ARTWORK', 7)
+	frost:SetAllPoints(view)
+	frost:SetTexture(FX .. 'frost')
+	frost:Hide()
 	return true
 end
+
+---------------------------------------------------------------------------
+-- Seasons and holidays
+---------------------------------------------------------------------------
+-- The season now: a holiday on the game's calendar today, else winter (December to February) or autumn
+-- (September to November), else none. Looked at once a minute while the globe is open.
+local calendarOpened = false
+local function Season()
+	local cal = rawget(_G, 'C_Calendar')
+	local dt = rawget(_G, 'C_DateAndTime')
+	local now
+	if type(dt) == 'table' and type(dt.GetCurrentCalendarTime) == 'function' then
+		local ok, got = pcall(dt.GetCurrentCalendarTime)
+		if ok and type(got) == 'table' then now = got end
+	end
+	local month, day = now and now.month, now and (now.monthDay or now.day)
+	if type(cal) == 'table' and type(cal.GetNumDayEvents) == 'function' and type(day) == 'number' then
+		if not calendarOpened and type(cal.OpenCalendar) == 'function' then
+			calendarOpened = true
+			pcall(cal.OpenCalendar)
+		end
+		local ok, n = pcall(cal.GetNumDayEvents, 0, day)
+		for i = 1, ok and type(n) == 'number' and n or 0 do
+			local okE, event = pcall(cal.GetDayEvent, 0, day, i)
+			local title = okE and type(event) == 'table' and event.title
+			if type(title) == 'string' then
+				for _, h in ipairs(HOLIDAYS) do
+					if title:sub(1, #h[1]) == h[1] then return h[2] end
+				end
+			end
+		end
+	end
+	if month == 12 or month == 1 or month == 2 then return 'winter' end
+	if month == 9 or month == 10 or month == 11 then return 'autumn' end
+	return 'none'
+end
+
 
 ns.GlobeOn('paint', function(r)
 	if not Build() then return end
@@ -217,22 +286,63 @@ ns.GlobeOn('frame', function(elapsed)
 			window:SetAlpha(state.fade)
 		end
 	end
+	-- the season, now and then
+	if state.clock - state.seasonAt >= SEASON_EVERY then
+		state.seasonAt = state.clock
+		state.season = On('globeSeasons') and Season() or 'none'
+	end
+	local season = On('globeSeasons') and state.season or 'none'
+	local tint = TINTS[season] or TINTS.none
 	-- candlelight
+	local night = Night()
+	local flicker = 0
 	if On('globeFxLight') then
-		local night = Night()
 		local t = state.clock
-		local flicker = sin(t * 7.3) * 0.5 + sin(t * 13.1 + 1) * 0.3 + sin(t * 3.7 + 2) * 0.2
+		if not ns.Still() then
+			flicker = sin(t * 7.3) * 0.5 + sin(t * 13.1 + 1) * 0.3 + sin(t * 3.7 + 2) * 0.2
+		end
 		local alpha = 0.34 + 0.34 * night + (0.02 + 0.035 * night) * flicker
+		if season == 'summer' then alpha = alpha * 0.75 end
+		if state.closing then alpha = alpha + (1 - alpha) * 0.6 * state.closing end      -- (the candle dims as it closes)
 		state.light = max(0, min(1, alpha))
 		light:SetAlpha(state.light)
+		light:SetVertexColor(tint[1], tint[2], tint[3])
 		if not light:IsShown() then light:Show() end
 	elseif light:IsShown() then
 		light:Hide()
 		state.light = nil
 	end
+	-- frost at the corners, in winter
+	local frosty = season == 'winter' and not (ns.FlatOn and ns.FlatOn())
+	if frosty ~= frost:IsShown() then frost:SetShown(frosty) end
+	if frosty then frost:SetAlpha(0.6) end
+	-- the brass: warmer at night by candle, cooler in winter; a glint where the candle catches it
+	local ring = G.Ring()
+	state.glint = false
+	if ring then
+		local warm = On('globeFxLight') and night or 0
+		local r, g, b = 1, 1 - 0.10 * warm, 1 - 0.22 * warm
+		if season == 'winter' then r, g = r * 0.88, g * 0.94 end
+		ring:SetVertexColor(r, g, b)
+		local side, R = G.RingSide()
+		if On('globeFxLight') and ring:IsShown() and side and R then
+			-- (on the middle of the band, 1.18 of the hole's radius out (Chart.lua), at the upper left, swaying with
+			-- the flame; the hole is round the globe's middle, which is the canvas's)
+			local at = 2.35 + 0.12 * flicker
+			local reach = R.inner * side * 1.18
+			local size = R.inner * side * 0.55
+			glint:SetSize(size, size)
+			glint:ClearAllPoints()
+			glint:SetPoint('CENTER', canvas, 'CENTER', reach * cos(at), reach * sin(at))
+			glint:SetAlpha(max(0, min(1, 0.35 + 0.25 * flicker - 0.15 * night)))
+			glint:Show()
+			state.glint = true
+		end
+	end
+	if not state.glint and glint:IsShown() then glint:Hide() end
 	-- the ring from your place
 	local shown = false
-	if On('globeFxPing') and not (ns.FlatOn and ns.FlatOn()) and G.Basis() then
+	if On('globeFxPing') and not ns.Still() and not (ns.FlatOn and ns.FlatOn()) and G.Basis() then
 		local _, me = G.MyPlace()
 		if me then
 			local x, y, z = G.Seen(me, G.look.r)
@@ -256,7 +366,7 @@ ns.GlobeOn('frame', function(elapsed)
 	end
 	-- what moves in its place, a few times a second
 	state.since = state.since + elapsed
-	if state.since >= TICK and On('globeFxMove') and not (ns.FlatOn and ns.FlatOn()) then
+	if state.since >= TICK and Moves() and not (ns.FlatOn and ns.FlatOn()) then
 		state.turn = (state.turn + state.since / TURN * 2 * pi) % (2 * pi)
 		state.drift = (state.drift + state.since / DRIFT) % 1
 		state.since = 0
@@ -280,6 +390,62 @@ local function Sound(name)
 	if On('globeFxSound') and type(kit) == 'table' and kit[name] and PlaySound then pcall(PlaySound, kit[name]) end
 end
 
+-- Closing, eased (a close by hand: the close button, the key, /globe). False where it is to close at once:
+-- Animate Opening And Closing off, Reduce Motion, or a fight.
+function ns.CloseSlowly()
+	if not On('globeFxOpen') or ns.Still() or (InCombatLockdown and InCombatLockdown()) or state.closing then return false end
+	state.closing = 0
+	Sound('IG_QUEST_LOG_CLOSE')
+	state.closeSounded = true
+	return true
+end
+function ns.Closing() return state.closing ~= nil end
+function ns.CloseCancel()
+	state.closing, state.closeSounded = nil, nil
+	local window = G.Frames()
+	if window then window:SetAlpha(1) end
+end
+local function CloseNow()
+	local window = G.Frames()
+	state.closing = nil
+	if window then window:Hide() end
+end
+ns.GlobeOn('frame', function(elapsed)
+	if not state.closing then return end
+	local window = G.Frames()
+	state.closing = state.closing + (elapsed or 0) / CLOSE
+	if state.closing >= 1 or (InCombatLockdown and InCombatLockdown()) then
+		CloseNow()
+		return
+	end
+	local t = state.closing
+	window:SetAlpha(1 - t * t)
+	if not (ns.FlatOn and ns.FlatOn()) then
+		local look = G.look
+		look.lon = look.lon + (elapsed or 0) * 0.5 * (1 - t)            -- (turning on, slowing down)
+		G.Changed()
+	end
+end)
+-- (anything done to the globe meanwhile closes it at once)
+ns.GlobeOn('input', function()
+	state.byHand = true
+	if state.closing then CloseNow() end
+end)
+
+-- Paper as a turn begins (no more than once a second or so), a tick as a glide comes to rest.
+local turned, glided, rustled = false, false, -10
+ns.GlobeOn('frame', function()
+	local turning, gliding = G.Turning(), G.Gliding()
+	if turning and not turned and state.clock - rustled > 1.2 then
+		rustled = state.clock
+		Sound('IG_ABILITY_PAGE_TURN')
+	end
+	-- (a glide begun by hand: a click on a zone, not the opening)
+	if glided and not gliding and not state.closing and state.byHand then Sound('U_CHAT_SCROLL_BUTTON') end
+	if not gliding then state.byHand = turning end
+	turned, glided = turning, gliding
+end)
+
 ns.GlobeOn('show', function()
 	Sound('IG_QUEST_LOG_OPEN')
 	if not On('globeFxOpen') then return end
@@ -295,17 +461,22 @@ ns.GlobeOn('show', function()
 end)
 
 ns.GlobeOn('hide', function()
-	Sound('IG_QUEST_LOG_CLOSE')
+	if not state.closeSounded then Sound('IG_QUEST_LOG_CLOSE') end
+	state.closeSounded, state.closing = nil, nil
 	state.fade = nil
 	local window = G.Frames()
 	if window then window:SetAlpha(1) end
 end)
+
+-- For the checks outside the game: the season is looked at again at the next frame.
+function ns.SeasonAgain() state.seasonAt = state.clock - SEASON_EVERY end
 
 -- For the checks outside the game.
 function ns.EffectsState()
 	local out = { turn = state.turn, drift = state.drift, light = state.light, fading = state.fade ~= nil,
 		sheen = sheen and sheen:IsShown() or false, ping = ping and ping:IsShown() or false,
 		maelstrom = maelstrom ~= nil, moving = maelstrom ~= nil and maelstrom.Moved ~= nil, sky = sky and #sky or 0,
-		aged = state.aged or 0 }
+		aged = state.aged or 0, season = state.season, frost = frost and frost:IsShown() or false, glint = state.glint or false,
+		closing = state.closing }
 	return out
 end

@@ -26,6 +26,9 @@ local P = ns.P;
 --     PatchwerkForever.Trails:NodesAround(map, x, y, reach, fn)
 --                                                 fn(x, y, name, icon, kind) for each remembered herb ('h') or
 --                                                 ore ('o') spot within `reach` yards of a place
+--     PatchwerkForever.Trails:Flights()           the flights between flight points, by continent, for the
+--                                                 continents whose map data is loaded: { [map] = { { from, to, seconds }, ... } }
+--                                                 (the game's numbers for the flight points)
 --     PatchwerkForever.Trails:OnChange(fn)        fn() when the trail has changed (and when Routes comes or goes)
 --     PatchwerkForever.Trails:Changed()           (Routes)
 
@@ -77,6 +80,10 @@ function Trails:Crossings() return Ask('Crossings') or {} end
 function Trails:Lifts()
 	-- (a provider need not have them)
 	return provider and type(provider.Lifts) == 'function' and Ask('Lifts') or {}
+end
+function Trails:Flights()
+	-- (a provider need not have them)
+	return provider and type(provider.Flights) == 'function' and Ask('Flights') or {}
 end
 function Trails:NodesAround(map, x, y, reach, fn)
 	if ( type(fn) == 'function' and map and x and y ) then Ask('NodesAround', map, x, y, tonumber(reach) or 500, fn) end

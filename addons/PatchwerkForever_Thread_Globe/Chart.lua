@@ -1,0 +1,511 @@
+-- Globe (Thread): the furniture of a chart.
+--
+--   chart lines   the parallels and meridians every 15 degrees in faint ink, the equator dashed, and from
+--                 the compass rose a fan of rhumb lines across the open sea, as on an old sea chart; gone
+--                 as you zoom in to a zone (Chart Lines)
+--   the tide      a second set of ripple lines off every coast, breathing slowly in and out while the
+--                 world or a continent is in view (with Moving Sea And Sky)
+--   scale bar     a checkered bar at the lower left, as long as a round number of yards, with how long it
+--                 takes on foot (Scale Bar); not while the whole globe is in view, where it would not hold
+--   cartouche     once a zone or a continent fills the picture, an ink frame in its upper left corner holds
+--                 its name, its levels, how much of it you have discovered, and an arrow to the north. With
+--                 Spoken Places installed, its lore too: the first lines in the frame, the whole of it when
+--                 you point at the frame, and Read Aloud where Spoken has a voice for it. The lore is Spoken
+--                 Places' own (from warcraft.wiki.gg, CC BY-SA 4.0), read from it where it is installed: none
+--                 of it is in this addon
+--   hour circle   a small brass dial at the top of the ring, its hand at the game's time (Hour Circle);
+--                 point at it for the time
+--
+-- The pictures are our own (tools/globe_more.py).
+local ADDON, ns = ...
+if not (ns.linked and ns.G and ns.Marks) then return end
+local G, Marks = ns.G, ns.Marks
+
+local sin, cos, floor, min, max, abs, pi = math.sin, math.cos, math.floor, math.min, math.max, math.abs, math.pi
+local asin, atan2 = math.asin, math.atan2 or math.atan
+local FX = 'Interface\\AddOns\\' .. ADDON .. '\\Art\\Fx\\'
+local VIEW, SEEN = G.VIEW, G.SEEN
+local CHART = 0.9                     -- how much of the chart's lines shows at most
+-- zooming in, they fade out between these: their picture is the whole world in 1024 pixels, and closer in it
+-- would show as broad blurred bands (the tide as a dark shadow round the coasts)
+local CHART_GONE = { VIEW * 0.8, VIEW * 1.4 }
+local TIDE = { 0.20, 0.50 }           -- the tide's ripples breathe between these
+local TIDE_GONE = { VIEW * 0.45, VIEW * 0.8 }     -- (gone as each continent's own pictures, with their own ripples, come in)
+local BREATH = 9                      -- seconds the tide takes to come in and go out
+local WALK = 7                        -- yards a second on foot
+local NICE = { 1, 2, 5 }              -- the scale bar is as long as one of these times a power of ten (yards)
+local BAR_MOST = 130                  -- and at most this long (points)
+-- the ring's band, in radii of its hole (measured on the ring's picture, from border.png): its middle, and how
+-- wide it is. The hour circle sits on the band at the top, over the north point's foot.
+local BAND, BAND_OUT = 1.18, 1.36    -- (and its outer edge, where the north point stands on it)
+
+local function On(key) return ns.Get(key) and true or false end
+
+---------------------------------------------------------------------------
+-- The chart's lines and the tide
+---------------------------------------------------------------------------
+-- (the sphere in four pieces round and two down, as the paper's age is laid)
+local chart, tide
+local function Sphere(file, layer)
+	local list = {}
+	for j = 0, 1 do
+		for i = 0, 3 do
+			local l0, l1 = -pi + pi / 2 * i, -pi + pi / 2 * (i + 1)
+			local a0, a1 = pi / 2 - pi / 2 * j, pi / 2 - pi / 2 * (j + 1)
+			list[#list + 1] = { fdid = FX .. file, layer = layer, coords = { i / 4, (i + 1) / 4, j / 2, (j + 1) / 2 },
+				At = function(fu, fv)
+					local lon, lat = l0 + (l1 - l0) * fu, a0 + (a1 - a0) * fv
+					return { cos(lat) * cos(lon), cos(lat) * sin(lon), sin(lat) }
+				end }
+		end
+	end
+	return list
+end
+
+local state = { clock = 0, breath = TIDE[1], chart = 0, tide = 0 }
+
+local function Breath()
+	if not (On('globeFxMove') and not ns.Still()) then return (TIDE[1] + TIDE[2]) / 2 end
+	local k = 0.5 - 0.5 * cos(state.clock / BREATH * 2 * pi)
+	return TIDE[1] + (TIDE[2] - TIDE[1]) * k
+end
+
+ns.GlobeOn('pictures', function(r, _, style)
+	state.chart, state.tide = 0, 0
+	if style ~= 'parchment' then return end
+	if not chart then
+		chart, tide = Sphere('chart', 'chart'), Sphere('tide', 'tide')
+		-- (a piece of the tide given its picture takes the breath it is at)
+		for _, pic in ipairs(tide) do pic.Moved = function(_, t) t:SetAlpha(state.breath) end end
+	end
+	if On('globeChart') then
+		local a = CHART * (1 - G.Smooth(CHART_GONE[1], CHART_GONE[2], r))
+		if a >= 0.02 then
+			state.chart = a
+			for _, pic in ipairs(chart) do G.Draw(pic, r, a, false) end
+		end
+	end
+	local a = On('globeTide') and (1 - G.Smooth(TIDE_GONE[1], TIDE_GONE[2], r)) or 0
+	if a >= 0.02 then
+		state.tide = a
+		for _, pic in ipairs(tide) do G.Draw(pic, r, a, false) end
+	end
+end)
+
+-- (the tide breathes by its pieces' own alpha: nothing is drawn again for it)
+local function Breathe(p, k)
+	if p.tex then p.tex:SetAlpha(k) end
+	if p.kids then
+		for i = 1, 4 do Breathe(p.kids[i], k) end
+	end
+end
+
+---------------------------------------------------------------------------
+-- The scale bar
+---------------------------------------------------------------------------
+local bar
+local function Bar()
+	if bar then return bar end
+	local _, view = G.Frames()
+	bar = CreateFrame('Frame', nil, view)
+	bar:SetSize(BAR_MOST + 4, 30)
+	bar:SetPoint('BOTTOMLEFT', view, 'BOTTOMLEFT', 10, 8)
+	bar:SetFrameLevel(view:GetFrameLevel() + 6)
+	bar.cells = {}
+	for i = 1, 4 do
+		local t = bar:CreateTexture(nil, 'OVERLAY')
+		t:SetHeight(5)
+		bar.cells[i] = t
+	end
+	bar.edge = bar:CreateTexture(nil, 'ARTWORK')
+	bar.edge:SetColorTexture(0.12, 0.08, 0.04, 0.9)
+	bar.text = bar:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
+	ns.GlobeText(bar.text, 'Fonts\\FRIZQT__.TTF', 10)
+	bar.text:SetPoint('BOTTOMLEFT', bar, 'BOTTOMLEFT', 0, 9)
+	bar.text:SetJustifyH('LEFT')
+	return bar
+end
+
+-- A round number of yards that is about as long as most points at the middle of the picture.
+local function Round(perYard)
+	local best = 1
+	local power = 1
+	while power < 1e6 do
+		for _, n in ipairs(NICE) do
+			if n * power * perYard <= BAR_MOST then best = n * power end
+		end
+		power = power * 10
+	end
+	return best
+end
+
+local function Grouped(n)
+	local s = tostring(floor(n))
+	while true do
+		local done
+		s, done = s:gsub('^(%d+)(%d%d%d)', '%1,%2')
+		if done == 0 then return s end
+	end
+end
+
+local function PaintBar(r)
+	local flat = ns.FlatOn and ns.FlatOn()
+	local show = On('globeScale') and not flat and G.Basis() and r > G.Least() * 1.6
+	if not show then
+		if bar then bar:Hide() end
+		state.bar = nil
+		return
+	end
+	local b = Bar()
+	local perYard = Marks.PointsAYard(r)
+	local yards = Round(perYard)
+	local length = yards * perYard
+	for i, t in ipairs(b.cells) do
+		t:ClearAllPoints()
+		t:SetPoint('BOTTOMLEFT', b, 'BOTTOMLEFT', 2 + (i - 1) * length / 4, 2)
+		t:SetWidth(max(1, length / 4))
+		if i % 2 == 1 then t:SetColorTexture(0.16, 0.10, 0.05, 0.95) else t:SetColorTexture(0.92, 0.85, 0.66, 0.95) end
+	end
+	b.edge:ClearAllPoints()
+	b.edge:SetPoint('BOTTOMLEFT', b, 'BOTTOMLEFT', 1, 1)
+	b.edge:SetSize(length + 2, 7)
+	local minutes = yards / WALK / 60
+	local walk
+	if minutes < 1 then
+		walk = ('%d sec on foot'):format(max(1, floor(yards / WALK + 0.5)))
+	elseif minutes < 90 then
+		walk = ('%d min on foot'):format(floor(minutes + 0.5))
+	else
+		walk = ('%.1f hours on foot'):format(minutes / 60)
+	end
+	b.text:SetText(('%s yards, %s'):format(Grouped(yards), walk))
+	b:Show()
+	state.bar = { yards = yards, length = length, text = b.text:GetText() }
+end
+
+---------------------------------------------------------------------------
+-- The cartouche
+---------------------------------------------------------------------------
+local frame
+local SMALL, LARGE = { 240, 120 }, { 380, 190 }   -- the frame without lore and with it (2:1, as its picture is drawn)
+-- the plain paper inside the frame's picture, in parts of its width and height (measured on cartouche.png: the
+-- scrolls and the ornaments are round it), a little inside it; and the share of it the north arrow stands in
+local PAPER_L, PAPER_R, PAPER_T, PAPER_B = 0.18, 0.82, 0.30, 0.69
+local ARROW_AT = 0.76
+local LINE = 11                       -- a line of lore (points)
+
+-- A place's lore, from Spoken Places where it is installed: the entry ({ short, full, source }) for one of
+-- the game's maps, falling back to the map it is part of.
+local function Lore(ui)
+	local spoken = rawget(_G, 'SpokenPlaces')
+	if not (ui and type(spoken) == 'table') then return nil end
+	local fn = spoken.GetLoreWithFallback or spoken.GetLore
+	if type(fn) ~= 'function' then return nil end
+	local ok, entry, at = pcall(fn, spoken, ui)
+	if ok and type(entry) == 'table' and type(entry.short) == 'string' and entry.short ~= '' then return entry, at or ui end
+	return nil
+end
+
+local function Voiced(ui)
+	local spoken = rawget(_G, 'SpokenPlaces')
+	if not (type(spoken) == 'table' and type(spoken.PlayLore) == 'function') then return false end
+	if type(spoken.IsVoiceEnabled) == 'function' then
+		local ok, on = pcall(spoken.IsVoiceEnabled, spoken)
+		if not (ok and on) then return false end
+	end
+	if type(spoken.GetAudioClip) == 'function' then
+		local ok, clip = pcall(spoken.GetAudioClip, spoken, ui)
+		if ok and not clip then return false end
+	end
+	return true
+end
+
+-- Everything laid inside the frame's plain paper, at its size now: the name, the line under it and the lore
+-- left of the north arrow, the lore as many lines as there is room for, Read Aloud at the paper's foot.
+local function Lay(f, w, h, lore, voiced)
+	local left, right, top, bottom = w * PAPER_L, w * PAPER_R, h * PAPER_T, h * PAPER_B
+	local text = w * ARROW_AT - 18     -- (the words' right edge, clear of the arrow)
+	f.name:ClearAllPoints()
+	f.name:SetPoint('TOPLEFT', f, 'TOPLEFT', left, -top)
+	f.name:SetWidth(text - left)
+	f.more:ClearAllPoints()
+	f.more:SetPoint('TOPLEFT', f, 'TOPLEFT', left, -(top + 19))
+	f.more:SetWidth(text - left)
+	local arrow = math.max(16, math.min(28, (bottom - top) * 0.55))
+	f.north:SetSize(arrow, arrow)
+	f.arrow = arrow
+	f.north:ClearAllPoints()
+	f.north:SetPoint('CENTER', f, 'TOPLEFT', w * ARROW_AT + 4, -(top + bottom) / 2 + 4)
+	if lore then
+		local from = top + 33
+		local room = bottom - from - (voiced and 12 or 0)
+		local lines = math.max(1, math.floor(room / LINE))
+		f.lines:ClearAllPoints()
+		f.lines:SetPoint('TOPLEFT', f, 'TOPLEFT', left, -from)
+		f.lines:SetWidth(text - left)
+		f.lines:SetHeight(lines * LINE)
+		f.lines:SetMaxLines(lines)
+		f.read:ClearAllPoints()
+		f.read:SetPoint('BOTTOMRIGHT', f, 'TOPLEFT', right, -bottom)
+	end
+end
+
+local function Frame()
+	if frame then return frame end
+	local _, view = G.Frames()
+	frame = CreateFrame('Frame', nil, view)
+	frame:SetSize(SMALL[1], SMALL[2])
+	frame:SetPoint('TOPLEFT', view, 'TOPLEFT', 6, -6)
+	frame:SetFrameLevel(view:GetFrameLevel() + 6)
+	frame:EnableMouse(true)
+	frame:SetScript('OnEnter', function(self)
+		local tip = rawget(_G, 'GameTooltip')
+		if not (type(tip) == 'table' and self.lore) then return end
+		tip:SetOwner(self, 'ANCHOR_BOTTOMRIGHT')
+		tip:SetText(self.name:GetText() or '', 1, 0.82, 0)
+		tip:AddLine(self.lore.full or self.lore.short, 1, 1, 1, true)
+		tip:AddLine('From Spoken Places (warcraft.wiki.gg, CC BY-SA 4.0)', 0.6, 0.6, 0.6, true)
+		tip:Show()
+	end)
+	frame:SetScript('OnLeave', function()
+		local tip = rawget(_G, 'GameTooltip')
+		if type(tip) == 'table' then tip:Hide() end
+	end)
+	local back = frame:CreateTexture(nil, 'BACKGROUND')
+	back:SetAllPoints(frame)
+	back:SetTexture(FX .. 'cartouche')
+	frame.name = frame:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
+	ns.GlobeText(frame.name, 'Fonts\\MORPHEUS.TTF', 16, 'plain', 14)
+	frame.name:SetTextColor(0.22, 0.13, 0.06)
+	frame.name:SetJustifyH('LEFT')
+	frame.name:SetWordWrap(false)
+	frame.more = frame:CreateFontString(nil, 'OVERLAY', 'GameFontNormalSmall')
+	ns.GlobeText(frame.more, 'Fonts\\FRIZQT__.TTF', 10, 'plain')
+	frame.more:SetTextColor(0.30, 0.20, 0.10)
+	frame.more:SetJustifyH('LEFT')
+	frame.more:SetWordWrap(false)
+	frame.lines = frame:CreateFontString(nil, 'OVERLAY', 'GameFontNormalSmall')
+	ns.GlobeText(frame.lines, 'Fonts\\FRIZQT__.TTF', 9, 'plain')
+	frame.lines:SetTextColor(0.26, 0.17, 0.08)
+	frame.lines:SetJustifyH('LEFT')
+	frame.lines:SetJustifyV('TOP')
+	frame.lines:SetMaxLines(4)
+	frame.read = CreateFrame('Button', nil, frame)
+	frame.read:SetSize(70, 12)
+	frame.read.text = frame.read:CreateFontString(nil, 'OVERLAY', 'GameFontNormalSmall')
+	ns.GlobeText(frame.read.text, 'Fonts\\FRIZQT__.TTF', 9, 'plain')
+	frame.read.text:SetTextColor(0.55, 0.12, 0.06)
+	frame.read.text:SetPoint('RIGHT', frame.read, 'RIGHT', 0, 0)
+	frame.read.text:SetJustifyH('RIGHT')
+	frame.read.text:SetText('Read Aloud')
+	frame.read:SetScript('OnClick', function()
+		local spoken = rawget(_G, 'SpokenPlaces')
+		if frame.loreAt and type(spoken) == 'table' then pcall(spoken.PlayLore, spoken, frame.loreAt) end
+	end)
+	-- the arrow to the north, larger, with an N at its point (turned with it)
+	frame.north = frame:CreateTexture(nil, 'OVERLAY')
+	frame.north:SetTexture(FX .. 'north')
+	frame.n = frame:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
+	ns.GlobeText(frame.n, 'Fonts\\MORPHEUS.TTF', 13, 'plain', 12)
+	frame.n:SetTextColor(0.55, 0.12, 0.06)
+	frame.n:SetText('N')
+	return frame
+end
+
+-- What fills the picture: the zone at its middle once it is about fitted, else the continent once it is.
+local function Filling(r)
+	local basis = G.Basis()
+	if not basis then return nil end
+	local p = G.Under(0, -G.Lift())
+	if not p then return nil end
+	local c, zone = G.ZoneAt(p)
+	if zone then
+		G.Outline(c, zone)
+		if r >= G.FitRadius(zone.reach) * 0.6 then return { c = c, zone = zone, p = p } end
+	end
+	if c and r >= G.Least() * 1.6 then return { c = c, p = p } end
+	-- (over the sea near a continent: the continent nearest the middle)
+	local best, most
+	for _, one in pairs(G.continents) do
+		local d = G.Dot(p, one.basis)
+		if not most or d > most then best, most = one, d end
+	end
+	if best and most > 0.9 and r >= G.Least() * 1.6 then return { c = best, p = p } end
+	return nil
+end
+
+local function ContinentName(c)
+	if c.shownName then return c.shownName end
+	local ui = G.UiMap(c.map)
+	local ok, info = pcall(C_Map.GetMapInfo, ui or 0)
+	c.shownName = ui and ok and type(info) == 'table' and type(info.name) == 'string' and info.name or c.name or ''
+	return c.shownName
+end
+
+local function PaintCartouche(r)
+	local flat = ns.FlatOn and ns.FlatOn()
+	local what = On('globeCartouche') and not flat and Filling(r) or nil
+	state.cartouche = nil
+	if not what then
+		if frame then frame:Hide() end
+		return
+	end
+	local f = Frame()
+	local name, more = nil, {}
+	local ui
+	if what.zone then
+		name = G.ZoneName(what.zone)
+		ui = Marks.ZoneMap(what.p)
+		local range = ui and ns.MapLevels and ns.MapLevels(ui)
+		if type(range) == 'table' then
+			more[#more + 1] = range[1] == range[2] and ('Level %d'):format(range[1]) or ('Levels %d-%d'):format(range[1], range[2])
+		end
+		local found, total = nil, nil
+		if ui and ns.ExploreCount then found, total = ns.ExploreCount(ui) end
+		if total and total > 0 then more[#more + 1] = ('Discovered %d of %d'):format(found, total) end
+	else
+		name = ContinentName(what.c)
+		ui = G.UiMap(what.c.map)
+		local found, total = nil, nil
+		if ns.ExploreCount then found, total = ns.ExploreCount(nil, what.c.map) end
+		if total and total > 0 then more[#more + 1] = ('%d%% discovered'):format(floor(found / total * 100 + 0.5)) end
+	end
+	f.name:SetText(name or '')
+	f.more:SetText(table.concat(more, ', '))
+	-- the lore, where Spoken Places has it
+	local lore, at = Lore(ui)
+	f.lore, f.loreAt = lore, at
+	local size = lore and LARGE or SMALL
+	f:SetSize(size[1], size[2])
+	local voiced = lore and Voiced(at) or false
+	Lay(f, size[1], size[2], lore, voiced)
+	if lore then
+		f.lines:SetText(lore.short)
+		f.lines:Show()
+		f.read:SetShown(voiced)
+	else
+		f.lines:Hide()
+		f.read:Hide()
+	end
+	-- the arrow to the north, as the north is seen at the middle of the picture
+	local p = what.p
+	local lat, lon = asin(max(-1, min(1, p[3]))), atan2(p[2], p[1])
+	local up = min(1.5, lat + 0.01)
+	local x0, y0 = G.Seen(p, r)
+	local x1, y1 = G.Seen({ cos(up) * cos(lon), cos(up) * sin(lon), sin(up) }, r)
+	local turn = atan2(y1 - y0, x1 - x0) - pi / 2
+	f.north:SetRotation(turn)
+	f.n:ClearAllPoints()
+	local reach = (f.arrow or 24) * 0.5 + 7
+	f.n:SetPoint('CENTER', f.north, 'CENTER', -sin(turn) * reach, cos(turn) * reach)
+	f:Show()
+	state.cartouche = { name = name, more = f.more:GetText(), lore = lore and lore.short or nil }
+	-- (the plain name at the top says the same of the same zone: the cartouche stands in for it)
+	local hover = G.Hover()
+	if what.zone and hover and hover.zone == what.zone then
+		local text = G.ZoneText()
+		if text then text:Hide() end
+	end
+end
+
+---------------------------------------------------------------------------
+-- The hour circle
+---------------------------------------------------------------------------
+local dial
+local function Time()
+	local h, m = 12, 0
+	if GetGameTime then
+		local ok, hh, mm = pcall(GetGameTime)
+		if ok and type(hh) == 'number' then h, m = hh, type(mm) == 'number' and mm or 0 end
+	end
+	return h, m
+end
+
+local function Dial()
+	if dial then return dial end
+	local _, _, canvas = G.Frames()
+	dial = CreateFrame('Frame', nil, canvas)
+	dial:SetSize(40, 40)
+	dial:EnableMouse(true)
+	dial.face = dial:CreateTexture(nil, 'ARTWORK')
+	dial.face:SetAllPoints(dial)
+	dial.face:SetTexture(FX .. 'dial')
+	dial.hand = dial:CreateTexture(nil, 'OVERLAY')
+	dial.hand:SetAllPoints(dial)
+	dial.hand:SetTexture(FX .. 'hand')
+	dial:SetScript('OnEnter', function(self)
+		local tip = rawget(_G, 'GameTooltip')
+		if type(tip) ~= 'table' then return end
+		local h, m = Time()
+		tip:SetOwner(self, 'ANCHOR_BOTTOM')
+		tip:SetText(('Game Time: %02d:%02d'):format(h, m), 1, 0.82, 0)
+		tip:AddLine((h >= 6 and h < 20) and 'Day' or 'Night', 1, 1, 1)
+		tip:Show()
+	end)
+	dial:SetScript('OnLeave', function()
+		local tip = rawget(_G, 'GameTooltip')
+		if type(tip) == 'table' then tip:Hide() end
+	end)
+	return dial
+end
+
+local function PaintDial()
+	local ring = G.Ring()
+	local side, R = G.RingSide()
+	local show = On('globeDial') and ring and ring:IsShown() and side and R and not (ns.FlatOn and ns.FlatOn())
+	if not show then
+		if dial then dial:Hide() end
+		state.dial = nil
+		return
+	end
+	local d = Dial()
+	local _, _, canvas = G.Frames()
+	-- (on the north point, where it stands on the band: as a desk globe's hour circle sits over its north pole,
+	-- clear of the globe in the hole. The ring's hole is round the globe's middle, which is the canvas's)
+	local hole = R.inner * side
+	local size = max(22, hole * 0.30)
+	d:SetSize(size, size)
+	d:ClearAllPoints()
+	d:SetPoint('CENTER', canvas, 'CENTER', 0, hole * BAND_OUT)
+	local h, m = Time()
+	local angle = -((h + m / 60) - 12) / 24 * 2 * pi
+	d.hand:SetRotation(angle)
+	d:Show()
+	state.dial = { hour = h, minute = m, angle = angle }
+end
+
+---------------------------------------------------------------------------
+-- Each drawing, each frame
+---------------------------------------------------------------------------
+ns.GlobeOn('paint', function(r)
+	PaintBar(r)
+	PaintCartouche(r)
+	PaintDial()
+end)
+
+local tick = 0
+ns.GlobeOn('frame', function(elapsed)
+	state.clock = state.clock + (elapsed or 0)
+	tick = tick + (elapsed or 0)
+	if tick < 0.1 then return end
+	tick = 0
+	-- the tide, breathing (held while the globe is turned or zoomed: its pieces are being cut afresh then)
+	local k = Breath()
+	if abs(k - state.breath) > 0.004 and tide and not (G.Turning() or G.Gliding() or G.Moving()) then
+		state.breath = k
+		for _, pic in ipairs(tide) do
+			if pic.root then Breathe(pic.root, k) end
+		end
+	end
+	-- the hand of the hour circle, now and then
+	if dial and dial:IsShown() then
+		local h, m = Time()
+		if not state.dial or state.dial.minute ~= m or state.dial.hour ~= h then PaintDial() end
+	end
+end)
+
+-- For the checks outside the game.
+function ns.ChartState()
+	return { chart = state.chart, tide = state.tide, breath = state.breath, bar = state.bar, cartouche = state.cartouche,
+		dial = state.dial }
+end

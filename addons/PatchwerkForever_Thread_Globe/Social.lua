@@ -26,6 +26,7 @@ local ROSTER = 15                     -- seconds between two asks for the guild'
 local SETTLE = 2                      -- the marks are made again at most this often (seconds), however often the game says a list changed
 local ABOVE = 13                      -- a mark is drawn this far above the zone's name (points; less than Marks.lua's NEAR)
 local MOST_NAMES = 12                 -- a mark lists this many guild members, and this many friends, at most
+local NEAR_LEVELS = 3                 -- someone this many levels from yours, or fewer, is near your level
 local MOST_FRIENDS = 400              -- no more of a list than this is read
 local KEPT = 300                      -- names matched before that are remembered
 local GUILD, FRIEND, BOTH = { 0.35, 1, 0.35 }, { 0.51, 0.77, 1 }, { 1, 0.86, 0.45 }
@@ -279,6 +280,7 @@ end
 local function Lines(at)
 	local colours = rawget(_G, 'RAID_CLASS_COLORS')
 	local lines = {}
+	local mine = ns.MyLevel and ns.MyLevel()
 	local function Part(v) return floor(math.max(0, min(1, v)) * 255 + 0.5) end
 	local function Group(who, heading)
 		if #who == 0 then return end
@@ -291,19 +293,44 @@ local function Lines(at)
 			if type(c) == 'table' and type(c.r) == 'number' and type(c.g) == 'number' and type(c.b) == 'number' then
 				name = ('|cff%02x%02x%02x%s|r'):format(Part(c.r), Part(c.g), Part(c.b), name)
 			end
-			lines[#lines + 1] = one.level and ('%s, Level %d'):format(name, one.level) or name
+			-- (within a few levels of you: someone to group with)
+			local near = one.level and mine and math.abs(one.level - mine) <= NEAR_LEVELS
+			lines[#lines + 1] = one.level and ('%s, Level %d%s'):format(name, one.level, near and ', near your level' or '') or name
 		end
 		if #who > MOST_NAMES then lines[#lines + 1] = ('and %d more'):format(#who - MOST_NAMES) end
 	end
 	Group(at.guild, Word('GUILD', 'Guild'))
 	Group(at.friend, Word('FRIENDS', 'Friends'))
 	lines[#lines + 1] = '|cff66c2ffClick to fit this zone in the picture.|r'
+	lines[#lines + 1] = '|cff66c2ffCtrl-click to whisper someone here.|r'
 	return lines
 end
 
+-- A whisper to someone: the chat line opened with it, for you to write and send.
+local function Whisper(name)
+	local open = rawget(_G, 'ChatFrame_OpenChat')
+	if type(open) == 'function' then open('/w ' .. name .. ' ') end
+end
+
 local function Fit(_, m)
+	if IsControlKeyDown and IsControlKeyDown() and m.people and #m.people > 0 then
+		local _, view = G.Frames()
+		G.Menu(view, function(root)
+			root:CreateTitle('Whisper')
+			for _, name in ipairs(m.people) do root:CreateButton(name, function() Whisper(name) end) end
+		end)
+		return
+	end
 	G.Outline(m.c, m.zone)
 	G.GlideTo(m.zone.mid, G.FitRadius(m.zone.reach))
+end
+
+-- Everyone in a zone's mark, by name: the guild's, then friends.
+local function People(at)
+	local out = {}
+	for _, one in ipairs(at.guild) do out[#out + 1] = one.name end
+	for _, one in ipairs(at.friend) do out[#out + 1] = one.name end
+	return out
 end
 
 local filledAt, pending = 0, false
@@ -322,7 +349,7 @@ Marks.Source('social', {
 			mark({ p = G.NameAt(name) or at.zone.mid, dy = ABOVE, icon = Marks.Icon('badge'), size = 18,
 				tint = (befriended == 0 and GUILD) or (guilded == 0 and FRIEND) or BOTH,
 				text = tostring(guilded + befriended), rank = 46, name = name, lines = Lines(at),
-				guild = guilded, friends = befriended, c = at.c, zone = at.zone, click = Fit })
+				guild = guilded, friends = befriended, c = at.c, zone = at.zone, click = Fit, people = People(at) })
 		end
 	end,
 })

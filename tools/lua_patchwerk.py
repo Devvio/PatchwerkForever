@@ -218,7 +218,18 @@ def main():
     assert len(parts) == 1 and parts[0].name == "Console Port (Stitch)" and not parts[0].open, [x.name for x in parts]
     assert "Not sewn on. It is for Console Port, which is running." == parts[0].says, parts[0].says
     switches = list(page.switches.values())
-    assert len(switches) == 1 and switches[0].key == "baseTellMissing" and switches[0].checked is True
+    assert sorted(w.key for w in switches) == ["baseMinimapButton", "baseTellMissing"], [w.key for w in switches]
+    button = s.g.PatchwerkForeverMinimapButton
+    assert button and button.shown, "no minimap button"
+    minimap_switch = [w for w in switches if w.key == "baseMinimapButton"][0]
+    minimap_switch.checked = False
+    minimap_switch.scripts.OnClick(minimap_switch)
+    assert not button.shown, "Minimap Button off, the button stayed"
+    minimap_switch.checked = True
+    minimap_switch.scripts.OnClick(minimap_switch)
+    assert button.shown
+    switches = [w for w in switches if w.key == "baseTellMissing"]
+    assert switches[0].checked is True
     assert switches[0].Label.text == "Notify About Missing Addons", switches[0].Label.text
     assert switches[0].name == "Notify About Missing Addons", "the tick box's tooltip has no name"
     switches[0].checked = False
@@ -309,7 +320,7 @@ def main():
     text = s.slash("set madeupsteps 99")
     assert s.g.PatchwerkForeverDB.settings.madeUpSteps == 5, "a number is not kept inside its range"
     text = s.slash("set")
-    assert sum(1 for t in text if t.startswith("  ")) == 3, text
+    assert sum(1 for t in text if t.startswith("  ")) == 4, text           # (the base's two, the made-up part's two)
     O.Close(O)
     s.slash("config")
     assert O.IsShown(O) and O.Current(O)[0] == MADE_UP, "the options were not opened at the page last shown"

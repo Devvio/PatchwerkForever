@@ -68,8 +68,12 @@ ns.ART = {
 	{ file = 'Interface\\AddOns\\' .. ADDON .. '\\Art\\decor_serpent', kind = 'decor', lat = -0.3000, lon = 2.4500, size = 0.5200 },
 	{ file = 'Interface\\AddOns\\' .. ADDON .. '\\Art\\decor_ship', kind = 'decor', lat = -0.4000, lon = -2.3500, size = 0.4300 },
 	{ file = 'Interface\\AddOns\\' .. ADDON .. '\\Art\\decor_serpent2', kind = 'decor', lat = 0.3500, lon = 3.0500, size = 0.4600, flip = true },
-	{ file = 'Interface\\AddOns\\' .. ADDON .. '\\Art\\decor_ship', kind = 'decor', lat = -0.1500, lon = 0.5500, size = 0.3400, flip = true },
+	{ file = 'Interface\\AddOns\\' .. ADDON .. '\\Art\\decor_ship2', kind = 'decor', lat = -0.1500, lon = 0.5500, size = 0.3400, flip = true },
 	{ file = 'Interface\\AddOns\\' .. ADDON .. '\\Art\\decor_maelstrom', kind = 'decor', lat = 0.0500, lon = 0.0000, size = 0.4000 },
+	{ file = 'Interface\\AddOns\\' .. ADDON .. '\\Art\\decor_ship3', kind = 'decor', lat = -0.5500, lon = 1.9000, size = 0.3200 },
+	{ file = 'Interface\\AddOns\\' .. ADDON .. '\\Art\\decor_kraken', kind = 'decor', lat = -0.7000, lon = -2.8500, size = 0.4600 },
+	{ file = 'Interface\\AddOns\\' .. ADDON .. '\\Art\\decor_whale', kind = 'decor', lat = 0.6200, lon = -2.0000, size = 0.4000 },
+	{ file = 'Interface\\AddOns\\' .. ADDON .. '\\Art\\decor_wind', kind = 'decor', lat = 0.9500, lon = 2.2000, size = 0.4400 },
 }
 
 -- the brass ring round the ball, and its stand where the picture has one: in parts of the picture's side, the middle of its hole (across
