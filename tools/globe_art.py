@@ -15,7 +15,7 @@ What it reads (the game's own files, through casc.py; the cells through world.py
 
 What it draws, in this order:
     land                   each zone a tint of its own from a palette like the world map's (ochres, olives,
-                           greens), shaded by the hills (light from the north-west)
+                           greens), raised by the relief (relief(): light from the north-west)
     sea and lakes          a pale grey-green, darker near the shore, with three ripple lines along the coast
     coastline              in ink
     zone borders           thin, in a lighter ink
@@ -166,6 +166,129 @@ def smooth_zones(zone):
     return out
 
 
+# ------------------------------------------------------------------ the relief: land that looks raised
+# One relief for every picture, worked out in yards, so the world picture (58 yards a pixel) and the detail
+# pictures (8.3 yards a pixel) show the same mountain alike. The broad shapes are always worked out on a grid of
+# about RELIEF_GRID yards (the detail pictures' heights are shrunk to it first); only the fine shading is each
+# picture's own. The light comes from the north-west. Water has no height here: every blur is of the land alone,
+# so the sea and the lakes stay flat and a coast is not shaded by the sea bed.
+RELIEF_GRID = 33.33           # yards: the grid the broad shapes are worked out on (a terrain chunk)
+# each scale of hill shading: how far the heights are blurred first (yards), how much steeper the slopes are
+# made (a blurred range is gentle: the wider the blur, the more), and how much it counts
+RELIEF_SCALES = ((20, 1.2, 0.30), (70, 2.2, 0.30), (220, 5.0, 0.35))
+RELIEF_FINE = (6, 1.0, 0.45)   # the same for the fine shading, at the picture's own spacing
+RELIEF_DARK = 0.42            # a slope turned full away from the light is this much darker
+RELIEF_LIGHT = 0.24           # a slope turned full to the light is this much lighter
+CLIFF_FROM, CLIFF_FULL = 0.8, 2.2     # a slope this steep (yards up to a yard along) begins to count as a cliff, and this steep is one
+CLIFF = 0.10                  # a cliff is this much darker, whichever way it faces (as an inked chart hatches its steep ground)
+RIDGE_NEAR, RIDGE_FAR = 60, 420     # ridges and valleys: the height near by against the height round about (yards blurred)
+RIDGE_YARDS = 90              # this much higher than round about is nearly a full ridge
+RIDGE = 0.09                  # a full ridge is this much lighter, a full valley this much darker
+HIGH_SOFT = 120               # high ground: the height blurred this far (yards)
+HIGH_YARDS = 900              # this much above the low land is fully high ground
+HIGH = (226, 208, 172)        # high ground's colour: paler and a touch browner
+HIGH_SHOWS = 0.15             # how much of it shows on the highest ground
+SHADE_LEAST, SHADE_MOST = 0.60, 1.24
+SHADOW = 0.30                 # how much darker the sea is in the land's shadow, at its darkest
+SHADOW_YARDS = 100            # how far the shadow lies on the sea (the world picture has its own: WORLD_SHADOW)
+
+
+def blur(a, sigma):
+    """a blurred (a Gaussian, sigma in pixels; the edges go on as they end). Heights in yards stay as they are:
+    soft() is for pictures of 0 to 1."""
+    if sigma < 0.2:
+        return a.astype(np.float32)
+    r = max(1, int(sigma * 3 + 0.5))
+    k = np.exp(-0.5 * (np.arange(-r, r + 1) / sigma) ** 2).astype(np.float32)
+    k /= k.sum()
+    out = a.astype(np.float32)
+    for axis in (0, 1):
+        pad = [(0, 0), (0, 0)]
+        pad[axis] = (r, r)
+        p = np.pad(out, pad, mode="edge")
+        out = np.zeros_like(out)
+        n = out.shape[axis]
+        for i, w in enumerate(k):
+            out += w * (p[i:i + n] if axis == 0 else p[:, i:i + n])
+    return out
+
+
+def land_blur(h, w, sigma):
+    """The land's heights blurred, the water left out (h: height times w; w: how much of each pixel is land)."""
+    return blur(h, sigma) / np.maximum(blur(w, sigma), 0.02)
+
+
+def lit(h, spacing, steep):
+    """How much each pixel of the heights h faces the light from the north-west: 1 full to it, -1 full away, 0
+    flat. steep: how many times steeper the slopes are made."""
+    gy, gx = np.gradient(h, spacing)
+    gx *= steep
+    gy *= steep
+    return ((gx + gy) * 0.7071 / np.sqrt(1 + gx * gx + gy * gy)).astype(np.float32)
+
+
+def larger(a, n):
+    """a made n times larger each way, smoothly."""
+    if n == 1:
+        return a
+    h, w = a.shape
+    return np.array(Image.fromarray(a.astype(np.float32), mode="F").resize((w * n, h * n), Image.BICUBIC), dtype=np.float32)
+
+
+def relief(hgt, land, spacing):
+    """The relief of a region: hgt (yards) and land (bool) a pixel apart by `spacing` yards. Gives (shade, high):
+    what the land's tint is multiplied by (hill shading at several scales, valleys darker and ridges lighter,
+    cliffs darker),
+    and how much each pixel is high ground (0 to 1)."""
+    w = land.astype(np.float32)
+    h = hgt.astype(np.float32) * w
+    n = max(1, int(round(RELIEF_GRID / spacing)))
+    hc, wc = (shrink(h, n).astype(np.float32), shrink(w, n).astype(np.float32)) if n > 1 else (h, w)
+    grid = spacing * n
+    light = np.zeros(hc.shape, np.float32)
+    for sigma, steep, counts in RELIEF_SCALES:
+        light += counts * lit(land_blur(hc, wc, sigma / grid), grid, steep)
+    ridge = np.tanh((land_blur(hc, wc, RIDGE_NEAR / grid) - land_blur(hc, wc, RIDGE_FAR / grid)) / RIDGE_YARDS)
+    level = land_blur(hc, wc, HIGH_SOFT / grid)
+    dry = wc > 0.5
+    low = np.percentile(level[dry], 10) if dry.any() else 0.0
+    high = np.clip((level - low) / HIGH_YARDS, 0, 1)
+    high = high * high * (3 - 2 * high)
+    light, ridge, high = larger(light, n), larger(ridge, n), np.clip(larger(high, n), 0, 1)
+    sigma, steep, counts = RELIEF_FINE
+    fine = land_blur(h, w, max(sigma / spacing, 0.6))
+    light += counts * lit(fine, spacing, steep)
+    gy, gx = np.gradient(fine, spacing)
+    cliff = np.clip((np.sqrt(gx * gx + gy * gy) - CLIFF_FROM) / (CLIFF_FULL - CLIFF_FROM), 0, 1)
+    shade = 1 + np.where(light > 0, RELIEF_LIGHT, RELIEF_DARK) * light + RIDGE * ridge - CLIFF * cliff
+    return np.clip(shade, SHADE_LEAST, SHADE_MOST).astype(np.float32), high.astype(np.float32)
+
+
+def raised(tint, shade, high):
+    """The land's tint with the relief on it: high ground a touch paler, then the shading."""
+    mix = (high * HIGH_SHOWS)[..., None]
+    return (tint * (1 - mix) + np.array(HIGH, np.float32) * mix) * shade[..., None]
+
+
+def coast_shadow(land, reach, wrap=False):
+    """The shadow the land casts on the water to its south-east (the light is from the north-west), so the land
+    seems to stand above the sea: 0 to 1 a pixel, strongest at the shore and gone `reach` pixels out. wrap: the
+    picture goes round left to right."""
+    w = land.astype(np.float32)
+    out = np.zeros(w.shape, np.float32)
+    steps = max(2, int(np.ceil(reach)))
+    for i in range(1, steps + 1):
+        k = max(1, int(round(i * reach / steps)))
+        moved = np.roll(w, (k, k), axis=(0, 1))
+        moved[:k] = 0
+        if not wrap:
+            moved[:, :k] = 0
+        out = np.maximum(out, moved * (1 - (i - 1) / steps))
+    out = blur(out, max(0.6, reach / 4))
+    out[land] = 0
+    return out
+
+
 def paint(kinds, heights, zones, size):
     """The picture (size x size x 4) of a square region: kinds and heights in cells, zones in cells."""
     n = kinds.shape[0] // size
@@ -175,17 +298,16 @@ def paint(kinds, heights, zones, size):
     hgt = shrink(heights, n)
     # zones, one a pixel (the commonest is near enough: take the middle cell's)
     zone = zones[n // 2::n, n // 2::n]
-    # land: the zone's tint, shaded by the hills (light from the north-west)
+    # land: the zone's tint, raised by the relief (light from the north-west)
     tint = np.zeros((size, size, 3), dtype=np.float32)
     for z in np.unique(zone):
         tint[zone == z] = LAND[int(z) * 7 % len(LAND)]
-    gy, gx = np.gradient(hgt, n * 4.17)
-    shade = np.clip(1 + 0.45 * (-gx * 0.7 + gy * 0.7) / np.sqrt(1 + gx * gx + gy * gy), 0.78, 1.18)
-    picture = tint * shade[..., None]
-    # sea and lakes: darker near the shore, ripple lines along the coast
+    picture = raised(tint, *relief(hgt, land, n * 4.17))
+    # sea and lakes: darker near the shore and in the land's shadow, ripple lines along the coast
     d = distance(land, 14)
     near = np.clip(1 - d / 14.0, 0, 1)[..., None]
     sea = SEA * (1 - near * 0.0) + (SEA_DEEP - SEA) * (1 - near) * 0.6
+    sea = sea * (1 - SHADOW * coast_shadow(land, SHADOW_YARDS / (n * 4.17))[..., None])
     picture = np.where(wet[..., None], sea, picture)
     for k, strength in ((3, 0.35), (6, 0.22), (9, 0.12)):
         line = soft((wet & (d == k)).astype(np.float32), 0.6)[..., None]
@@ -635,6 +757,10 @@ def ring_picture(art_dir, written):
     return ((yt + yb + 1) / 2 / H, (yb - yt + 1) / 2 / H, rows.min() / RING_SIDE, (rows.max() + 1) / RING_SIDE)
 
 
+WORLD_SOFT = 0.5              # the relief is blurred this far (chunks) before the world picture takes it
+WORLD_SHADOW = 2.5            # how far the land's shadow lies on the sea in the world picture (pixels; SHADOW_YARDS in the others)
+
+
 def world_picture(store):
     """The whole world, as one picture: longitude across (-pi to pi), latitude down (north to south)."""
     from globe import minimap_tiles
@@ -648,6 +774,7 @@ def world_picture(store):
     land = np.zeros((H, W), bool)
     zone = np.zeros((H, W), np.uint32)
     shade = np.ones((H, W), np.float32)
+    high = np.zeros((H, W), np.float32)
     layout = []
     for map_id, (plat, plon) in PLACE.items():
         base = continent_base(store, map_id, parents)
@@ -666,20 +793,23 @@ def world_picture(store):
         sel = ok.copy()
         sel[ok] = main_land(base["have"])[chy[ok], chx[ok]]
         dry = dry_chunks(base)
-        gyr, gxr = np.gradient(base["height"], 33.33)
-        relief = np.clip(1 + 0.45 * (-gxr * 0.7 + gyr * 0.7) / np.sqrt(1 + gxr * gxr + gyr * gyr), 0.78, 1.18)
+        # the relief on the chunks, blurred a little before a pixel (nearly two chunks) takes its chunk's
+        shaded, raise_ = relief(base["height"], dry, 33.33)
+        shaded, raise_ = blur(shaded, WORLD_SOFT), blur(raise_, WORLD_SOFT)
         land[sel] = dry[chy[sel], chx[sel]]
         zone[sel] = base["zone"][chy[sel], chx[sel]]
-        shade[sel] = relief[chy[sel], chx[sel]]
+        shade[sel] = shaded[chy[sel], chx[sel]]
+        high[sel] = raise_[chy[sel], chx[sel]]
         print("  %d: %d pixels of terrain" % (map_id, int(sel.sum())))
     wet = ~land
     tint = np.zeros((H, W, 3), np.float32)
     for z in np.unique(zone[land]):
         tint[land & (zone == z)] = LAND[int(z) * 7 % len(LAND)]
-    picture = tint * shade[..., None]
+    picture = raised(tint, shade, high)
     d = distance_wrap(land, 14)
     near = np.clip(1 - d / 14.0, 0, 1)[..., None]
     sea = SEA + (SEA_DEEP - SEA) * (1 - near) * 0.6
+    sea = sea * (1 - SHADOW * coast_shadow(land, WORLD_SHADOW, wrap=True)[..., None])
     picture = np.where(wet[..., None], sea, picture)
     for k, strength in ((2, 0.35), (4, 0.22), (6, 0.12)):
         line = soft((wet & (d == k)).astype(np.float32), 0.6)[..., None]
@@ -721,15 +851,12 @@ def style(land, zone, hgt, spacing, ripples, seed, paper=None):
     picture = np.zeros(land.shape + (3,), np.float32)
     for z in np.unique(zone[land]):
         picture[land & (zone == z)] = LAND[int(z) * 7 % len(LAND)]
-    gy, gx = np.gradient(hgt, spacing)
-    shade = np.clip(1 + 0.45 * (-gx * 0.7 + gy * 0.7) / np.sqrt(1 + gx * gx + gy * gy), 0.78, 1.18).astype(np.float32)
-    del gx, gy
-    picture *= shade[..., None]
-    del shade
+    picture = raised(picture, *relief(hgt, land, spacing))
     most = ripples[-1] + 5
     d = distance(land, most)
     near = np.clip(1 - d / float(most), 0, 1)[..., None]
     sea = SEA + (SEA_DEEP - SEA) * (1 - near) * 0.6
+    sea *= 1 - SHADOW * coast_shadow(land, SHADOW_YARDS / spacing)[..., None]
     picture[wet] = sea[wet]
     del sea, near
     for k, strength in zip(ripples, (0.35, 0.22, 0.12)):

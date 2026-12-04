@@ -94,10 +94,10 @@ local GLIDE = 1.1                     -- seconds Where I Am takes to turn the gl
 local CURVE = 1.5
 -- (what lies over the map with nothing in it to line up with the map's own lines is split less finely: a
 -- stain or a cloud a few points from where the sphere would have it looks the same, and costs a quarter)
-local CURVES = { age = 5, wear = 4, sky = 8, cover = 2.5, wash = 2.5, chart = 2.5, tide = 8, night = 8 }
+local CURVES = { age = 5, wear = 4, sky = 8, cover = 2.5, wash = 2.5, chart = 4, tide = 8 }
 local EDGE_PIECE = 10                 -- a piece crossing the globe's edge this small (points) is dropped: the sea disc shows there
 local DEEPEST = { art = 4, ours = 8, detail = 5, decor = 4, ground = 2, cover = 4, wash = 4, age = 4, wear = 4, sky = 5,
-	chart = 5, tide = 4, night = 5 }
+	chart = 5, tide = 4 }
 -- a ground tile that fades out toward a corner is cut smaller, since a piece can fade only straight
 -- across or straight down: as deep as this at most, and no smaller than this on the screen (points)
 local FADE_DEEPEST, FADE_PIECE = 4, 48
@@ -105,9 +105,9 @@ local NEAR_MOST = 10                  -- the ground is picked by place while the
 -- which is drawn over which: the map, the ground, the fog over undiscovered land, the wash that
 -- colours a zone by its levels (over the fog too: where to go next is mostly land not yet
 -- seen), then the paper's age and the clouds. (The tide's ripples lie with the ink drawings, the chart's
--- lines with the paper's age, and the night side with the clouds: Chart.lua, Sky.lua.)
+-- lines with the paper's age: Chart.lua; the night side, drawn flat over them all: Sky.lua.)
 local SUBLEVEL = { art = -3, ours = -2, detail = -1, decor = 0, ground = 1, cover = 2, wash = 3, age = 4, wear = 5, sky = 6,
-	tide = 0, chart = 4, night = 6 }
+	tide = 0, chart = 4 }
 -- zooming in: our detail pictures (8 yards a pixel) fade in over the world picture (58 yards a pixel) as
 -- its pixels would start to show, then the ground (the minimap's pictures, 2 yards a pixel) over the
 -- detail as its pixels would (by the globe's radius in points)
@@ -360,16 +360,46 @@ local function PrepareArt()
 	end
 end
 
+-- Raised Land: the map is not flat on the ball. Every point of it stands out from the middle by how high
+-- the land is there (Heights.lua, from the game's terrain: tools/globe_height.py), so mountains stand up
+-- from the plains and shift against them as the globe turns. What floats (clouds, marks, names) stands a
+-- little further out still, over the land (Floating Clouds And Marks).
+--   A point (a table { x, y, z }, a direction) keeps how far out it stands as p.h (a part of the globe's
+-- radius; nil for none), worked out once, and p.v, the count (Land.ver) it was worked out at: the settings
+-- changing makes a new count, and every point is worked out again. Seen and Corner draw it that far out.
+--   Toward the globe's edge the rise is taken away (Land.FADE), so the edge stays a clean circle, and what
+-- is said of a piece being in front of the edge or behind it stays true of it raised.
+-- (This file's main part is near the most local names a Lua function can hold: Land's numbers and
+-- functions are kept in it.)
+local Land = { ver = 1, raise = 0, float = 0, want = -1,
+	TOP = 0.075,                      -- how far out the highest land stands (a part of the globe's radius)
+	CURVE = 0.7,                      -- low land is raised more than its share (1: in proportion), or the plains would lie flat
+	-- the rise is all there half the way from the globe's edge to its middle (in depth), and none at the
+	-- edge: wider than that, and a mountain well in front would be seen past the edge of the ball
+	FADE = 1 / 0.5,
+	-- what floats over the land, and how far (a part of the globe's radius): marks, names (the clouds say
+	-- their own: Effects.lua)
+	MARKS = 0.014, NAMES = 0.022,
+	HELD = { __mode = 'v' },          -- (a picture's points are kept only while a piece holds them)
+	points = 0,                       -- how many points were worked out at this drawing
+	-- A soft picture (pic.soft: a cloud, its shadow) is cut evenly, every piece of it the same size at a
+	-- drawing, so no piece lies beside two smaller ones and no line shows between them; and it thins out
+	-- toward the globe's edge, between these depths, so that nothing of it need be cut fine there.
+	RIM = { SEEN + 0.10, SEEN + 0.38 },
+	BOW = 18,                         -- it is cut until a piece's middle is this near (points) the flat between its corners
+	WHOLE = { 1, 1, 1, 1 } }
+
 -- A piece of a picture: the part fu0..fu1 across, fv0..fv1 down; its corners and middle on the sphere,
 -- and how far its corners reach from its middle (radians, and straight through the sphere); its four
--- halves made when first needed. A point is { x, y, z } and is the picture's own (At makes it new): a
--- half's corners are the very points of the piece it was cut from, so that where each is seen is worked
--- out once a drawing for all the pieces that meet there (Corner keeps it in the point: [4] the drawing,
--- [5] [6] [7] where it was seen then).
+-- halves made when first needed. A point is { x, y, z } and is the picture's own (At makes it new), and
+-- there is one for each place of the picture, whichever of its pieces meet there (Land.Point keeps them
+-- by their place): neighbours share their corners, so that where each is seen is worked out once a
+-- drawing for all of them (Corner keeps it in the point: [4] the drawing, [5] [6] [7] where it was seen
+-- then), and two pieces side by side can never disagree about the corner between them.
 local function Piece(pic, fu0, fu1, fv0, fv1, depth, ul, ll, ur, lr)
-	local mid = pic.At((fu0 + fu1) / 2, (fv0 + fv1) / 2)
-	ul, ll = ul or pic.At(fu0, fv0), ll or pic.At(fu0, fv1)
-	ur, lr = ur or pic.At(fu1, fv0), lr or pic.At(fu1, fv1)
+	local mid = Land.Point(pic, (fu0 + fu1) / 2, (fv0 + fv1) / 2)
+	ul, ll = ul or Land.Point(pic, fu0, fv0), ll or Land.Point(pic, fu0, fv1)
+	ur, lr = ur or Land.Point(pic, fu1, fv0), lr or Land.Point(pic, fu1, fv1)
 	local least = min(Dot(mid, ul), Dot(mid, ll), Dot(mid, ur), Dot(mid, lr))
 	local reach = acos(max(-1, min(1, least)))
 	return { pic = pic, fu0 = fu0, fu1 = fu1, fv0 = fv0, fv1 = fv1, depth = depth, ul = ul, ll = ll, ur = ur, lr = lr, mid = mid,
@@ -387,7 +417,7 @@ local function Halves(p)
 		local pic, fu0, fu1, fv0, fv1, mid = p.pic, p.fu0, p.fu1, p.fv0, p.fv1, p.mid
 		local um, vm = (fu0 + fu1) / 2, (fv0 + fv1) / 2
 		local d = p.depth + 1
-		local top, bottom, left, right = pic.At(um, fv0), pic.At(um, fv1), pic.At(fu0, vm), pic.At(fu1, vm)
+		local top, bottom, left, right = Land.Point(pic, um, fv0), Land.Point(pic, um, fv1), Land.Point(pic, fu0, vm), Land.Point(pic, fu1, vm)
 		kids = { Piece(pic, fu0, um, fv0, vm, d, p.ul, left, top, mid), Piece(pic, um, fu1, fv0, vm, d, top, mid, p.ur, right),
 			Piece(pic, fu0, um, vm, fv1, d, left, p.ll, mid, bottom), Piece(pic, um, fu1, vm, fv1, d, mid, bottom, right, p.lr) }
 		p.kids = kids
@@ -481,7 +511,9 @@ local glide                           -- Where I Am on its way
 local coast                           -- a drag's turn carrying on after it: radians a second
 local last = { drawn = 0, ms = 0, made = 0, ground = 0, map = 0, names = 0 }
 local drawnNow, drawnBefore = {}, {}  -- the pieces drawn this time and the time before
-local pool = {}                       -- textures given back, for the next piece
+-- textures given back, for the next piece: kept by the picture they hold (so a piece of the same picture
+-- takes one with no new picture set), and which pictures have one spare; and how many are spare in all
+local pool, spareOf, spare = {}, {}, 0
 local owned = {}                      -- pieces holding a texture
 local labels                          -- the names on the globe (made at the first drawing)
 local hover                           -- the zone under the pointer: { c = its continent, zone = it }
@@ -519,7 +551,26 @@ local function Round(texture)
 end
 
 -- Where a direction on the sphere is seen: x, y from the middle of the picture (points), and its depth.
-local function Seen(p, r)
+-- (Raised as the land is there; float: this much further out, for what floats over the land. The depth is
+-- the direction's own, as if not raised: it says which side of the globe's edge the point is on.)
+local function Seen(p, r, float)
+	local b = basis
+	local z = p[1] * b[1] + p[2] * b[2] + p[3] * b[3]
+	local h = p.h
+	if p.v ~= Land.ver then h = Land.Lifted(p) end
+	if float then h = (h or 0) + float * Land.float end
+	local k
+	if h and z > SEEN then
+		local f = min(1, (z - SEEN) * Land.FADE)
+		local s = 1 + h * f * f
+		k = EYE / (EYE - z * s) * r * s
+	else
+		k = EYE / (EYE - z) * r
+	end
+	return (p[1] * b[4] + p[2] * b[5] + p[3] * b[6]) * k, (p[1] * b[7] + p[2] * b[8] + p[3] * b[9]) * k, z
+end
+-- (The same with nothing raised: for what is not a place on the map.)
+function Land.Plain(p, r)
 	local b = basis
 	local z = p[1] * b[1] + p[2] * b[2] + p[3] * b[3]
 	local k = EYE / (EYE - z) * r
@@ -538,23 +589,45 @@ local function Corner(p, r)
 	if p[4] == frame then return p[5], p[6], p[7] end
 	local px, py, pz = p[1], p[2], p[3]
 	local z = px * b1 + py * b2 + pz * b3
-	local k = EYE / (EYE - z) * r
+	local k
+	local h = p.h                     -- (a piece's point has it from its making: Land.Point)
+	if h and z > SEEN then
+		local f = min(1, (z - SEEN) * Land.FADE)
+		local s = 1 + h * f * f
+		k = EYE / (EYE - z * s) * r * s
+	else
+		k = EYE / (EYE - z) * r
+	end
 	local x, y = (px * b4 + py * b5 + pz * b6) * k, (px * b7 + py * b8 + pz * b9) * k
 	p[4], p[5], p[6], p[7] = frame, x, y, z
+	Land.points = Land.points + 1
 	return x, y, z
 end
 
 -- The point of the sphere seen at x, y (points from the middle), or nil off the globe.
+-- (On raised land the point seen there is a little nearer the middle of the picture than on the bare
+-- ball: found on the ball first, then on a ball as large as the land stands out there, twice.)
 local function Under(x, y)
 	if not basis then return nil end
 	local a, c = x / (EYE * look.r), y / (EYE * look.r)
 	local s = a * a + c * c
-	local disc = EYE * EYE - (s + 1) * (EYE * EYE - 1)
-	if disc < 0 then return nil end
-	local w = (EYE - sqrt(disc)) / (s + 1)             -- (the nearer of the two crossings)
-	local vx, vy, vz = a * w, c * w, EYE - w
 	local b = basis
-	return { vx * b[4] + vy * b[7] + vz * b[1], vx * b[5] + vy * b[8] + vz * b[2], vx * b[6] + vy * b[9] + vz * b[3] }
+	local out, p = 1, nil
+	for turn = 1, 3 do
+		local disc = EYE * EYE - (s + 1) * (EYE * EYE - out * out)
+		if disc < 0 then return p end
+		local w = (EYE - sqrt(disc)) / (s + 1)             -- (the nearer of the two crossings)
+		local vx, vy, vz = a * w / out, c * w / out, (EYE - w) / out
+		p = { vx * b[4] + vy * b[7] + vz * b[1], vx * b[5] + vy * b[8] + vz * b[2], vx * b[6] + vy * b[9] + vz * b[3] }
+		local h = Land.raise > 0 and vz > SEEN and Land.Of(p) or 0
+		if h <= 0 then
+			if turn == 1 then return p end
+			h = 0
+		end
+		local f = min(1, (vz - SEEN) * Land.FADE)
+		out = 1 + h * f * f
+	end
+	return p
 end
 
 -- Turn the globe by what the pointer moved (points): the ground under it follows it.
@@ -615,6 +688,68 @@ local function FromGlobe(c, p)
 	if h < 1e-9 then return c.cx, c.cy end
 	local d = acos(max(-1, min(1, Dot(p, b)))) * RW / TILE / h
 	return c.cx + e * d, c.cy - n * d
+end
+
+-- How far out the land stands at a point of the sphere (a part of the globe's radius; 0 on the sea and
+-- with Raised Land off): the four heights round it, each its share.
+do
+	local H = ns.HEIGHTS
+	local rise = {}                   -- what each step of height stands for (low land more than its share)
+	if H then
+		for step = 0, H.steps do rise[step] = Land.TOP * (step / H.steps) ^ Land.CURVE end
+	end
+	local byte = string.byte
+	function Land.Of(p)
+		if not H or Land.raise <= 0 then return 0 end
+		for map, grid in pairs(H.continents) do
+			local c = continents[map]
+			if c and Dot(p, c.basis) > 0.35 then
+				local gx, gy = FromGlobe(c, p)
+				local fx, fy = (gx - grid.x0) * H.per - 0.5, (gy - grid.y0) * H.per - 0.5
+				local i, j = floor(fx), floor(fy)
+				if i >= 0 and j >= 0 and i < grid.w - 1 and j < grid.h - 1 then
+					local top, bottom = grid.rows[j + 1], grid.rows[j + 2]
+					local a, b2 = byte(top, i + 1, i + 2)
+					local c2, d = byte(bottom, i + 1, i + 2)
+					if a + b2 + c2 + d > 4 * H.zero then
+						local u, v = fx - i, fy - j
+						local ra, rb, rc, rd = rise[a - H.zero], rise[b2 - H.zero], rise[c2 - H.zero], rise[d - H.zero]
+						return ((ra + (rb - ra) * u) * (1 - v) + (rc + (rd - rc) * u) * v) * Land.raise
+					end
+					return 0
+				end
+			end
+		end
+		return 0
+	end
+	-- A point's rise worked out and kept in it.
+	function Land.Lifted(p)
+		local h = Land.Of(p)
+		p.h, p.v = h > 0 and h or nil, Land.ver
+		return p.h
+	end
+	-- A point of a picture: as its At says, raised as the land is there (not a picture that keeps level,
+	-- as the clouds do), and further by what the picture floats over it.
+	-- (One point for each place of a picture, kept by the place while a piece holds it: a piece's halves
+	-- and the halves of the piece beside it meet at the same points, not at two that are equal.)
+	function Land.Point(pic, fu, fv)
+		local points = pic.points
+		if not points then
+			points = setmetatable({}, Land.HELD)
+			pic.points = points
+		end
+		-- (a piece's sides are halved again and again from 0 and 1: whole numbers of 4096ths, far deeper
+		-- than any picture is cut)
+		local key = fu * 4096 * 8192 + fv * 4096
+		local p = points[key]
+		if p then return p end
+		p = pic.At(fu, fv)
+		local h = (pic.float or 0) * Land.float
+		if not pic.level then h = h + Land.Of(p) end
+		p.h, p.v = h > 0 and h or nil, Land.ver
+		points[key] = p
+		return p
+	end
 end
 
 -- What a row of chunks says at a column: rows are kept as text ('count,value,count,value,...') until
@@ -713,8 +848,24 @@ local function Out(x1, x2, x3, x4, y1, y2, y3, y4)
 		or max(y1, y2, y3, y4) < yLow or min(y1, y2, y3, y4) > yHigh
 end
 
-local function Acquire(layer)
-	local t = table.remove(pool)
+-- A texture for a piece of this picture: a spare one that holds it already (true), else any spare one,
+-- else a new one. (A piece out of sight gives its texture back at once: kept, a turning globe made
+-- thousands of them, and the game pays for every one.)
+local function Acquire(pic)
+	local key = pic.wrap and pic.fdid .. '|' .. pic.wrap or pic.fdid
+	local list = pool[key]
+	local same = list and #list > 0
+	if not same then
+		key = next(spareOf)
+		list = key and pool[key]
+	end
+	local t
+	if list then
+		t = list[#list]
+		list[#list] = nil
+		spare = spare - 1
+		if #list == 0 then spareOf[key] = nil end
+	end
 	if not t then
 		t = canvas:CreateTexture(nil, 'ARTWORK')
 		if t.SetSnapToPixelGrid then
@@ -727,26 +878,75 @@ local function Acquire(layer)
 		t:SetSize(VIEW, VIEW)
 		last.made = last.made + 1
 	end
-	t:SetDrawLayer('ARTWORK', SUBLEVEL[layer])
+	local sub = SUBLEVEL[pic.layer]
+	if t.globeSub ~= sub then
+		t.globeSub = sub
+		t:SetDrawLayer('ARTWORK', sub)
+	end
 	t:SetAlpha(1)                     -- (a picture that breathes sets its own: Chart.lua's tide)
-	return t
+	return t, same
 end
 
 local function Give(p)
-	p.tex:Hide()
-	pool[#pool + 1] = p.tex
+	local t, pic = p.tex, p.pic
+	t:Hide()
+	local key = pic.wrap and pic.fdid .. '|' .. pic.wrap or pic.fdid
+	local list = pool[key]
+	if not list then
+		list = {}
+		pool[key] = list
+	end
+	list[#list + 1] = t
+	spareOf[key], spare = true, spare + 1
 	p.tex, p.shown, p.colourKey, p.tinted = nil, false, nil, nil
 	owned[p] = nil
 end
 
-local function Show(p, x1, y1, x2, y2, x3, y3, x4, y4, lit, alpha)
+-- A soft piece's colour: how much of it shows at each corner (its picture's own Fade there, and e: how
+-- it thins out toward the globe's edge), as the fade across it or down it that is nearest to that. Set
+-- only when it changes enough to see.
+function Land.Thin(p, t, alpha, e1, e2, e3, e4)
+	local cf = p.cf
+	if not cf then
+		local Fade = p.pic.Fade
+		cf = Fade and { Fade(p.fu0, p.fv0), Fade(p.fu0, p.fv1), Fade(p.fu1, p.fv0), Fade(p.fu1, p.fv1) } or Land.WHOLE
+		p.cf = cf
+	end
+	local a1, a2, a3, a4 = cf[1] * e1, cf[2] * e2, cf[3] * e3, cf[4] * e4      -- (upper left, lower left, upper right, lower right)
+	local across = abs(a1 + a2 - a3 - a4) >= abs(a1 + a3 - a2 - a4)
+	local from, to
+	if across then
+		from, to = (a1 + a2) / 2, (a3 + a4) / 2
+	else
+		from, to = (a2 + a4) / 2, (a1 + a3) / 2      -- (a fade down a picture begins at its bottom)
+	end
+	from, to = floor(from * alpha * 128 + 0.5), floor(to * alpha * 128 + 0.5)
+	local key = (across and 1e6 or 2e6) + from * 1000 + to
+	local tint = p.pic.tint
+	if key ~= p.colourKey or tint ~= p.tinted then
+		p.colourKey, p.tinted = key, tint
+		local r, g, b = 1, 1, 1
+		if tint then r, g, b = tint[1], tint[2], tint[3] end
+		local way = across and 'HORIZONTAL' or 'VERTICAL'
+		t:SetGradient(way, Colour(1, r, g, b, from / 128), Colour(2, r, g, b, to / 128))
+		local f = p.fade or {}
+		f[1], f[2], f[3] = way, from / 128, to / 128
+		p.fade = f
+	end
+end
+
+local function Show(p, x1, y1, x2, y2, x3, y3, x4, y4, lit, alpha, e1, e2, e3, e4)
 	local t = p.tex
 	if not t then
-		t = Acquire(p.pic.layer)
+		local pic = p.pic
+		local same
+		t, same = Acquire(pic)
 		p.tex = t
 		owned[p] = true
-		local c, pic = p.pic.coords, p.pic
-		if pic.wrap then t:SetTexture(pic.fdid, pic.wrap, pic.wrap) else t:SetTexture(pic.fdid) end
+		local c = pic.coords
+		if not same then
+			if pic.wrap then t:SetTexture(pic.fdid, pic.wrap, pic.wrap) else t:SetTexture(pic.fdid) end
+		end
 		local du, dv = c[2] - c[1], c[4] - c[3]
 		t:SetTexCoord(c[1] + du * p.fu0, c[1] + du * p.fu1, c[3] + dv * p.fv0, c[3] + dv * p.fv1)
 		if pic.Moved then pic.Moved(p, t) end      -- (a picture that turns or slides in its place: Effects.lua)
@@ -761,7 +961,9 @@ local function Show(p, x1, y1, x2, y2, x3, y3, x4, y4, lit, alpha)
 	lit, alpha = floor(lit * 48 + 0.5) / 48, floor(alpha * 64 + 0.5) / 64
 	local key = lit * 100 + alpha
 	local tint = p.pic.tint
-	if key ~= p.colourKey or tint ~= p.tinted then
+	if e1 then
+		Land.Thin(p, t, alpha, e1, e2, e3, e4)
+	elseif key ~= p.colourKey or tint ~= p.tinted then
 		p.colourKey, p.tinted = key, tint
 		local lr, lg, lb = lit, lit, lit
 		if tint then lr, lg, lb = lit * tint[1], lit * tint[2], lit * tint[3] end
@@ -887,9 +1089,71 @@ local function Visit(p, r, alpha, shade)
 			return
 		end
 	end
+	-- (raised land well round the globe can have a slope that faces away from the eye: its piece would be
+	-- seen from behind, turned inside out. Cut finer, so that only the part that does is left out, as the
+	-- far side of a mountain is hidden by the near.)
+	if front and Land.raise > 0
+		and ((x2 - x1) * (y3 - y1) - (y2 - y1) * (x3 - x1) < 0 or (x4 - x3) * (y2 - y3) - (y4 - y3) * (x2 - x3) > 0) then
+		if not deep then
+			local kids = p.kids or Halves(p)
+			Visit(kids[1], r, alpha, shade); Visit(kids[2], r, alpha, shade); Visit(kids[3], r, alpha, shade); Visit(kids[4], r, alpha, shade)
+		end
+		return
+	end
 	-- even light, darkening a little toward the globe's edge
 	local lit = shade and (0.62 + 0.38 * sqrt(max(0, (zm - SEEN) / (1 - SEEN)))) or 1
 	Show(p, x1, y1, x2, y2, x3, y3, x4, y4, lit, alpha)
+end
+
+-- A soft picture's piece (a cloud, its shadow): cut to the depth the whole picture is cut to at this
+-- drawing, whatever is seen of it, so its pieces are an even grid whose neighbours share every corner. A
+-- piece across the globe's edge is drawn as it is, its corners behind the edge slid onto it, and is not
+-- cut finer there: the picture has thinned out to nothing by the edge (Land.RIM), so what the corners
+-- cannot follow is not seen. (Cut by what is seen, as the map's pieces are, a cloud had small pieces beside
+-- large ones, each a little off the other's line, and a crowd of small ones all round the globe's edge.)
+function Land.Soft(p, r, alpha, depth)
+	local m = p.mid
+	local zm = m[1] * b1 + m[2] * b2 + m[3] * b3
+	if zm < p.hideBelow then return end
+	local chord = p.chord
+	if zm - chord > SEEN then
+		local mx, my = Corner(m, r)
+		local far = chord * r * REACH
+		if mx - far > xMost or mx + far < -xMost or my - far > yHigh or my + far < yLow then return end
+	end
+	if p.depth < depth then
+		local kids = p.kids or Halves(p)
+		Land.Soft(kids[1], r, alpha, depth); Land.Soft(kids[2], r, alpha, depth)
+		Land.Soft(kids[3], r, alpha, depth); Land.Soft(kids[4], r, alpha, depth)
+		return
+	end
+	local x1, y1, z1 = Corner(p.ul, r)
+	local x2, y2, z2 = Corner(p.ll, r)
+	local x3, y3, z3 = Corner(p.ur, r)
+	local x4, y4, z4 = Corner(p.lr, r)
+	local from, to = Land.RIM[1], Land.RIM[2]
+	local e1, e2, e3, e4 = Smooth(from, to, z1), Smooth(from, to, z2), Smooth(from, to, z3), Smooth(from, to, z4)
+	if e1 + e2 + e3 + e4 <= 0 then return end
+	if z1 <= SEEN then x1, y1 = OnEdge(p.ul, r) end
+	if z2 <= SEEN then x2, y2 = OnEdge(p.ll, r) end
+	if z3 <= SEEN then x3, y3 = OnEdge(p.ur, r) end
+	if z4 <= SEEN then x4, y4 = OnEdge(p.lr, r) end
+	if Out(x1, x2, x3, x4, y1, y2, y3, y4) then return end
+	-- (turned inside out by its slid corners: left out)
+	if (x2 - x1) * (y3 - y1) - (y2 - y1) * (x3 - x1) < 0 or (x4 - x3) * (y2 - y3) - (y4 - y3) * (x2 - x3) > 0 then return end
+	Show(p, x1, y1, x2, y2, x3, y3, x4, y4, 1, alpha, e1, e2, e3, e4)
+end
+-- How deep a soft picture is cut at this radius: as its Depth says, else until its pieces bow little
+-- enough (Land.BOW).
+function Land.Even(root, r)
+	local pic = root.pic
+	local most = pic.deepest or DEEPEST[pic.layer]
+	if pic.Depth then return max(0, min(most, pic.Depth(r))) end
+	local d, reach = 0, root.reach
+	while d < most and r * (1 - cos(reach)) > Land.BOW do
+		d, reach = d + 1, reach / 2
+	end
+	return d
 end
 
 -- The names: the continents, and the zones in each, from the game's map list.
@@ -978,12 +1242,13 @@ function Curved.Paint(label, style, a, r)
 		along = along + l.w + gap
 		local lon = lon0 + mid / k
 		local p = { cos(lat0) * cos(lon), cos(lat0) * sin(lon), sin(lat0) }
-		local x, y, z = Seen(p, r)
+		local float = not style.plain and Land.NAMES or nil
+		local x, y, z = Seen(p, r, float)
 		-- (near the globe's edge the letters crowd and slip under the ring: they fade out sooner than a name)
 		local shows = a * Smooth(SEEN + 0.10, SEEN + 0.34, z)
 		if l.ch ~= ' ' and shows > 0.02 and abs(x) < xMost and y > yLow and y < yHigh then
 			local q = { cos(lat0) * cos(lon + 0.002), cos(lat0) * sin(lon + 0.002), sin(lat0) }
-			local qx, qy = Seen(q, r)
+			local qx, qy = Seen(q, r, float)
 			l.fs:ClearAllPoints()
 			l.fs:SetPoint('CENTER', canvas, 'CENTER', x, y)
 			if l.fs.SetRotation then l.fs:SetRotation(atan2(qy - y, qx - x)) end
@@ -1006,7 +1271,7 @@ local function PaintLabels(r)
 	for _, label in ipairs(labels) do
 		local style = NAMES[label.kind]
 		local a = on and Smooth(style.from, style.full, r) * (1 - Smooth(style.fade, style.gone, r)) or 0
-		local x, y, z = Seen(label.at, r)
+		local x, y, z = Seen(label.at, r, not style.plain and Land.NAMES or nil)
 		local bent = curved and label.kind ~= 'zone' and label.fs.SetRotation ~= nil
 		if bent and a > 0.02 then
 			label.fs:Hide()
@@ -1055,12 +1320,12 @@ local function PaintMe()
 	if not basis or (ns.FlatOn and ns.FlatOn()) then return end
 	local c, me, wx, wy = MyPlace()
 	if not me then return end
-	local x, y, z = Seen(me, look.r)
+	local x, y, z = Seen(me, look.r, Land.MARKS)
 	if z <= SEEN or abs(x) > xMost or y < yLow or y > yHigh then return end
 	local facing = GetPlayerFacing and GetPlayerFacing()
 	if type(facing) == 'number' and not (issecretvalue and issecretvalue(facing)) then
 		-- (facing: 0 is north, turning toward the west; north is world x, west is world y)
-		local ax, ay = Seen(WorldOnGlobe(c, wx + 20 * cos(facing), wy + 20 * sin(facing)), look.r)
+		local ax, ay = Seen(WorldOnGlobe(c, wx + 20 * cos(facing), wy + 20 * sin(facing)), look.r, Land.MARKS)
 		arrow:ClearAllPoints()
 		arrow:SetPoint('CENTER', canvas, 'CENTER', x, y)
 		arrow:SetRotation(atan2(ay - y, ax - x) - math.pi / 2)
@@ -1136,10 +1401,15 @@ local function PaintZone(r)
 	for i = linesUsed + 1, before do lineTex[i]:Hide() end
 end
 
+-- (The drawing's time part by part: the map and the ground; what is laid over them, the fog, the wash, the
+-- paper's age, the clouds and the night; the names and the zone pointed at; the marks and the rest.)
 local function Stats()
 	if not ns.Get('globeStats') then statsText:Hide(); return end
-	statsText:SetText(('%d pieces (%d map, %d ground) in %.1f ms (names %.1f), %d fps, zoom %.1fx%s')
-		:format(last.drawn, last.map, last.drawn - last.map, last.ms, last.names, floor((GetFramerate() or 0) + 0.5), look.r / RMIN,
+	local marks = ns.Marks and ns.Marks.Shown and #ns.Marks.Shown() or 0
+	statsText:SetText(('%d pieces (%d map, %d ground, %d over), %d marks, %.1f ms (map %.1f, over %.1f, names %.1f, marks %.1f), %d fps, zoom %.1fx%s')
+		:format(last.drawn, last.map, last.drawn - last.map - (last.over or 0), last.over or 0, marks,
+			last.ms, last.mapMs or 0, last.overMs or 0, last.names, last.marksMs or 0,
+			floor((GetFramerate() or 0) + 0.5), look.r / RMIN,
 			(last.ground > 0 and last.ground < 1) and (', ground %d%%'):format(floor(last.ground * 100 + 0.5)) or ''))
 	statsText:Show()
 end
@@ -1148,19 +1418,20 @@ local function Paint()
 	dirty = false
 	local started = debugprofilestop()
 	frame = frame + 1
+	Land.points = 0
 	Look()
 	local r = look.r
 	local style = ns.Get('globeStyle') == 'minimap' and 'minimap' or 'parchment'
+	-- (Raised Land or Floating Clouds And Marks switched: every point is worked out again)
+	local want = (ns.Get('globeRaise') and 1 or 0) + (ns.Get('globeFloat') and 2 or 0)
+	if want ~= Land.want then Land.Again(want) end
 	local shade = ns.Get('globeLight')
 	local sea = SEAS[style]
 	if ns.FlatOn and ns.FlatOn() then
 		-- (a flat map is up: nothing of the globe is drawn; the marks are laid on the flat map)
 		for i = #drawnNow, 1, -1 do
 			local p = drawnNow[i]
-			if p.shown then
-				p.tex:Hide()
-				p.shown = false
-			end
+			if p.tex then Give(p) end
 			drawnNow[i] = nil
 		end
 		ocean:Hide()
@@ -1183,6 +1454,7 @@ local function Paint()
 		Fire('paint', ns.FlatOn())
 		PaintMe()
 		last.drawn, last.map, last.ms, last.names = 0, 0, debugprofilestop() - started, 0
+		last.over, last.points, last.mapMs, last.overMs, last.marksMs = 0, 0, 0, 0, last.ms
 		Stats()
 		return
 	end
@@ -1270,23 +1542,24 @@ local function Paint()
 		end
 	end
 	last.asked = asked
+	local own, laid = #drawnNow, debugprofilestop()
 	Fire('pictures', r, shade, style)
 	for _, p in ipairs(drawnBefore) do
-		if p.frame ~= frame and p.shown then
-			p.tex:Hide()
-			p.shown = false
-		end
+		if p.frame ~= frame and p.tex then Give(p) end
 	end
 	local named = debugprofilestop()
 	PaintLabels(r)
 	PaintZone(r)
+	local marked = debugprofilestop()
 	Fire('paint', r)
 	PaintMe()
 	local map = 0
-	for _, p in ipairs(drawnNow) do
-		if p.pic.layer ~= 'ground' then map = map + 1 end
+	for i = 1, own do
+		if drawnNow[i].pic.layer ~= 'ground' then map = map + 1 end
 	end
-	last.drawn, last.map, last.ms, last.names = #drawnNow, map, debugprofilestop() - started, debugprofilestop() - named
+	local done = debugprofilestop()
+	last.drawn, last.map, last.over, last.points = #drawnNow, map, #drawnNow - own, Land.points
+	last.ms, last.mapMs, last.overMs, last.names, last.marksMs = done - started, laid - started, named - laid, marked - named, done - marked
 	last.ground = style == 'parchment' and ground or 1
 	Stats()
 end
@@ -1294,6 +1567,32 @@ end
 -- Pieces unseen for a while give their textures back; and now and then the pieces cut from one that
 -- hold no texture any more are forgotten (a long look round the world would else keep them all).
 local others = {}                     -- the pictures laid on the globe by the files after this one (G.Draw)
+-- The land raised or not, things floating or not (want: 1 for the one and 2 for the other, added): a new
+-- count, so every point's rise is worked out again; and every picture cut afresh, its pieces' points being
+-- its own. (At a drawing's beginning, before any piece is drawn.)
+function Land.Again(want)
+	Land.want, Land.ver = want, Land.ver + 1
+	Land.raise, Land.float = want % 2 == 1 and 1 or 0, want >= 2 and 1 or 0
+	local function Drop(p)
+		if p.tex then Give(p) end
+		if p.kids then
+			for i = 1, 4 do Drop(p.kids[i]) end
+		end
+	end
+	local function Afresh(pic)
+		if pic.root then
+			Drop(pic.root)
+			pic.root = nil
+		end
+		pic.points = nil
+	end
+	for _, list in pairs(pictures) do
+		if type(list) == 'table' then
+			for _, pic in ipairs(list) do Afresh(pic) end
+		end
+	end
+	for pic in pairs(others) do Afresh(pic) end
+end
 local function Thin(p)
 	local holds, kids = p.tex ~= nil, p.kids
 	if kids then
@@ -1981,8 +2280,9 @@ end
 function ns.SayStats()
 	Prepare()
 	local style = ns.Get('globeStyle') == 'minimap' and 'Minimap pictures' or 'Parchment'
-	ns.Print(('%s: %d pieces drawn at the last drawing, in %.1f ms; %d textures made, %d spare; %d fps.')
-		:format(style, last.drawn, last.ms, last.made, #pool, floor((GetFramerate() or 0) + 0.5)))
+	ns.Print(('%s: %d pieces drawn at the last drawing (%d of them laid over the map), %d points worked out, in %.1f ms (the map %.1f, what is over it %.1f, the names %.1f, the marks %.1f); %d textures made, %d spare; %d fps.')
+		:format(style, last.drawn, last.over or 0, last.points or 0, last.ms, last.mapMs or 0, last.overMs or 0, last.names,
+			last.marksMs or 0, last.made, spare, floor((GetFramerate() or 0) + 0.5)))
 end
 
 -- The globe, for the files after this one.
@@ -1990,7 +2290,10 @@ ns.G = {
 	TILE = TILE, EDGE = EDGE, RW = RW, EYE = EYE, SEEN = SEEN, VIEW = VIEW, half = half,
 	continents = continents,          -- by the game's map number, once the window is built
 	look = look,                      -- lat, lon, r
-	Seen = Seen,                      -- (p, r): x, y from the globe's middle (points), depth
+	Seen = Seen,                      -- (p, r, float): x, y from the globe's middle (points), depth; raised as the land is there, and by float more
+	SeenPlain = Land.Plain,
+	FLOAT = Land.MARKS,               -- how far a mark floats over the land (the float to give Seen)
+	Floating = function() return Land.float > 0 end,            -- (p, r): the same with nothing raised (for what is not a place on the map)
 	Under = function(x, y)            -- (x, y): the point of the sphere seen there, or nil (on a flat map: the place there)
 		if ns.FlatOn and ns.FlatOn() then return ns.FlatUnder(x, y) end
 		return Under(x, y)
@@ -2009,13 +2312,18 @@ ns.G = {
 	end,
 	pictures = pictures,              -- the globe's own pictures, by layer
 	-- lay one more picture on the globe at this drawing (from a 'pictures' hook): { fdid, layer ('cover',
-	-- 'wash', 'sky'), coords, At, Fade, tint, wrap, Moved }
+	-- 'wash', 'sky'), coords, At, Fade, tint, wrap, Moved; soft: cut evenly and thinning out toward the
+	-- globe's edge (Land.Soft), as deep as its Depth(r) says }
 	Draw = function(pic, r, alpha, shade)
 		if not pic.root then
 			pic.root = Piece(pic, 0, 1, 0, 1, 0)
 			others[pic] = true
 		end
-		Visit(pic.root, r, alpha, shade)
+		if pic.soft then
+			Land.Soft(pic.root, r, alpha, Land.Even(pic.root, r))
+		else
+			Visit(pic.root, r, alpha, shade)
+		end
 	end,
 	-- can any of a picture be in the window at this drawing (from a 'pictures' hook: a quick look, before
 	-- many small pictures that lie within it are each asked for); slack: its reach taken this much larger
@@ -2039,6 +2347,7 @@ ns.G = {
 			Drop(pic.root)
 			pic.root = nil
 		end
+		pic.points = nil
 	end,
 	FADE_DEEPEST = FADE_DEEPEST,
 	Least = function() return RMIN end,   -- the globe's radius with the whole of it in the picture
@@ -2090,6 +2399,7 @@ end
 -- For the checks outside the game: what was drawn last, and where.
 function ns.GlobeState()
 	local out = { look = look, drawn = {}, labels = {}, rmin = RMIN, lift = lift, asked = last.asked, ms = last.ms,
+		points = last.points, over = last.over,
 		ground = last.ground, w = viewW, h = viewH, byKeys = byKeys, cross = cross and cross:IsShown() or false }
 	if ring and ring:IsShown() then
 		-- (the top and bottom of what the ring's picture draws, in points from the middle of the picture)
@@ -2099,15 +2409,20 @@ function ns.GlobeState()
 	end
 	for _, p in ipairs(drawnNow) do
 		local r = look.r
-		local x1, y1 = Seen(p.ul, r)
-		local x2, y2 = Seen(p.ll, r)
-		local x3, y3 = Seen(p.ur, r)
-		local x4, y4 = Seen(p.lr, r)
+		-- (as it is drawn: a corner behind the globe's edge is slid onto the edge)
+		local x1, y1, z1 = Seen(p.ul, r)
+		local x2, y2, z2 = Seen(p.ll, r)
+		local x3, y3, z3 = Seen(p.ur, r)
+		local x4, y4, z4 = Seen(p.lr, r)
+		if z1 <= SEEN then x1, y1 = OnEdge(p.ul, r) end
+		if z2 <= SEEN then x2, y2 = OnEdge(p.ll, r) end
+		if z3 <= SEEN then x3, y3 = OnEdge(p.ur, r) end
+		if z4 <= SEEN then x4, y4 = OnEdge(p.lr, r) end
 		local f = p.fade
 		out.drawn[#out.drawn + 1] = { fdid = p.pic.fdid, layer = p.pic.layer, depth = p.depth, tint = p.tinted,
 			fu0 = p.fu0, fu1 = p.fu1, fv0 = p.fv0, fv1 = p.fv1, x = { x1, x2, x3, x4 }, y = { y1, y2, y3, y4 },
 			-- (how much of it shows: one figure, or from one side to the other)
-			fade = f and { f[1] or 'FLAT', f[2], f[3] or f[2] } or nil }
+			fade = f and { f[1] or 'FLAT', f[2], f[3] or f[2] } or nil, soft = p.pic.soft and true or false }
 	end
 	for _, label in ipairs(labels or {}) do
 		local _, _, flags = label.fs:GetFont()

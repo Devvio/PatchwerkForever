@@ -1,9 +1,14 @@
 -- Globe (Thread): the sky over the globe, and the ships on its seas.
 --
---   night side    with Night Side (off as it comes), the half of the world where it is night by the game's
+--   night side    with Night Side (on as it comes), the half of the world where it is night by the game's
 --                 clock lies in shadow, with a soft band of dusk at its edge; it moves round as the hours
---                 pass, a little north or south by the time of year. The towns on the night side show a
---                 warm lamp. While the world or a continent is in view; it fades as you zoom in.
+--                 pass, a little north or south by the time of year. On the night side the places
+--                 that have light of their own are lit: the capitals and the towns in lamplight, lava and
+--                 burning places in red, demon fire in green, magic in violet (Lights.lua), and a small
+--                 lamp at each flight point and dock. With Quest Lights At Night and QuestieDB, the
+--                 lamplight is the quests' instead of the towns': a glow where quests are left for you,
+--                 by how many and of what kind (QuestLights.lua); what shines of itself stays lit.
+--                 While the world or a continent is in view; it all fades as you zoom in.
 --   ships         a small ink ship or zeppelin sails each boat's and zeppelin's way (Show Ships Under Way,
 --                 with Show Boats And Zeppelins). The game does not say where its ships are: each is shown
 --                 where it might be by the times Routes (Thread) knows, and its tooltip says so.
@@ -11,7 +16,8 @@
 --                 where the ship goes, how long the ride is, and when the next one leaves (Dock Board).
 --                 Guessed until you have seen one leave: then learned, and the ships sail by it too.
 --
--- The night's picture is our own (tools/globe_more.py); the ships are the boat's and zeppelin's marks, in ink.
+-- The night's picture and the lamp's are our own (tools/globe_more.py); the ships are the boat's and
+-- zeppelin's marks, in ink.
 local ADDON, ns = ...
 if not (ns.linked and ns.G and ns.Marks) then return end
 local G, Marks = ns.G, ns.Marks
@@ -23,10 +29,9 @@ local FX = 'Interface\\AddOns\\' .. ADDON .. '\\Art\\Fx\\'
 local VIEW = G.VIEW
 local NIGHT = 0.55                    -- how much of the night's picture shows at most
 local NIGHT_GONE = { VIEW * 2.0, VIEW * 4.0 }     -- zooming in, it fades out between these
-local NIGHT_REACH = pi / 2 + 0.26     -- the picture reaches this far from the middle of the night (radians): dusk past the half
-local DARK = pi / 2 - 0.12            -- a town nearer than this to the middle of the night has its lamp lit
+local DARK = pi / 2 - 0.12            -- a place nearer than this to the middle of the night is lit
 local TILT = 0.36                     -- the sun's furthest north and south over the year (radians)
-local MOVE = 0.01                     -- the night's picture is laid again once its middle has moved this far
+local MOVE = 0.01                     -- the night is drawn again once its middle has moved this far
 local SIDES = { Alliance = 'A', Horde = 'H' }
 local INK = { 0.30, 0.22, 0.14 }
 
@@ -58,27 +63,40 @@ local function NightMiddle()
 	return { cos(lat) * cos(lon), cos(lat) * sin(lon), sin(lat) }, lat, lon
 end
 
-local function Basis(lat, lon)
-	local cl, sl, co, so = cos(lat), sin(lat), cos(lon), sin(lon)
-	return { cl * co, cl * so, sl, -so, co, 0, -sl * co, -sl * so, cl }
+-- The night is drawn flat over the globe, not laid on the sphere in pieces (pieces across the globe's edge
+-- came and went as it turned, and flickered there). How dark a point is goes only by how far it is from the
+-- middle of the night; so the globe as the eye sees it, shaded so, is the same disc turned to face the
+-- night's middle, and differs only by how far that middle is tipped away from the eye. tools/globe_more.py
+-- draws the disc for 64 tips, 0 (facing the eye) to pi, in a sheet 8 by 8; the two nearest are drawn,
+-- blended, the size of the globe as seen, turned by their corners.
+local DISC = { frames = 64, grid = 8, file = FX .. 'nightdisc' }
+local LIMB = G.EYE / sqrt(G.EYE * G.EYE - 1)
+local discs                            -- the two textures
+local nightAt                         -- the middle of the night drawn round now
+local nightShown = 0
+local drawnThis = false               -- (the night was drawn at this drawing)
+
+local function Disc(t, frame, side, c, s, alpha)
+	local col, row = frame % DISC.grid, floor(frame / DISC.grid)
+	local inset = 0.5 / (128 * DISC.grid)           -- (half a pixel in from the edge of its square)
+	t:SetTexCoord(col / DISC.grid + inset, (col + 1) / DISC.grid - inset, row / DISC.grid + inset, (row + 1) / DISC.grid - inset)
+	if t.side ~= side then
+		t.side = side
+		t:SetSize(side, side)
+	end
+	-- (turned about its middle by its corners: upper left, lower left, upper right, lower right)
+	local h = side / 2
+	local function Off(i, x, y) t:SetVertexOffset(i, x * c - y * s - x, x * s + y * c - y) end
+	Off(1, -h, h); Off(2, -h, -h); Off(3, h, h); Off(4, h, -h)
+	t:SetAlpha(alpha)
+	if not t:IsShown() then t:Show() end
 end
 
-local night = { fdid = FX .. 'night', layer = 'night', coords = { 0, 1, 0, 1 } }
-local nightAt                         -- the middle of the night the picture is laid round now
-local nightShown = 0
-
-local function Lay(p, lat, lon)
-	nightAt = p
-	local b = Basis(lat, lon)
-	local size = 2 * NIGHT_REACH
-	night.At = function(fu, fv)
-		local e, n = (fu - 0.5) * size, (0.5 - fv) * size
-		local d = sqrt(e * e + n * n)
-		if d < 1e-9 then return { b[1], b[2], b[3] } end
-		local cr, sr = cos(d), sin(d) / d
-		return { cr * b[1] + sr * (e * b[4] + n * b[7]), cr * b[2] + sr * (e * b[5] + n * b[8]), cr * b[3] + sr * (e * b[6] + n * b[9]) }
+local function HideDiscs()
+	if discs then
+		discs[1]:Hide()
+		discs[2]:Hide()
 	end
-	G.Forget(night)
 end
 
 ns.GlobeOn('pictures', function(r)
@@ -86,72 +104,184 @@ ns.GlobeOn('pictures', function(r)
 	if not On('globeNight') then return end
 	local alpha = NIGHT * (1 - G.Smooth(NIGHT_GONE[1], NIGHT_GONE[2], r))
 	if alpha < 0.02 then return end
-	if not night.At then
-		Lay(NightMiddle())
+	if not nightAt then nightAt = NightMiddle() end
+	if not discs then
+		local _, _, canvas = G.Frames()
+		discs = {}
+		for i = 1, 2 do
+			local t = canvas:CreateTexture(nil, 'ARTWORK')
+			t:SetDrawLayer('ARTWORK', 6)
+			if t.SetSnapToPixelGrid then
+				t:SetSnapToPixelGrid(false)
+				t:SetTexelSnappingBias(0)
+			end
+			t:SetTexture(DISC.file)
+			t:SetPoint('CENTER', canvas, 'CENTER', 0, 0)
+			t:Hide()
+			discs[i] = t
+		end
 	end
-	nightShown = alpha
-	G.Draw(night, r, alpha, false)
+	-- (where the night's middle is, as the eye sees it: how far tipped away, and which way round)
+	local x, y, z = G.SeenPlain(nightAt, 1)
+	local k = (G.EYE - z) / G.EYE
+	local turn = math.atan2(y * k, x * k)
+	local f = acos(max(-1, min(1, z))) / pi * (DISC.frames - 1)
+	local i = min(DISC.frames - 2, floor(f))
+	local t = f - i
+	-- (the two blended so that where both are dark it is as dark as one: the far one shows t of the way,
+	-- the near one what makes it up)
+	local far = alpha * t
+	local near = 1 - (1 - alpha) / (1 - far)
+	local side, c, s = 2 * r * LIMB, cos(turn), sin(turn)
+	if near > 0.004 then Disc(discs[1], i, side, c, s, near) else discs[1]:Hide() end
+	if far > 0.004 then Disc(discs[2], i + 1, side, c, s, far) else discs[2]:Hide() end
+	nightShown, drawnThis = alpha, true
 end)
 
--- (the night moves on: laid again, between two drawings, once it has moved far enough to see)
+-- (not drawn at a drawing, it is put away: turned off, zoomed in, a flat map up)
+ns.GlobeOn('paint', function()
+	if not drawnThis then HideDiscs() end
+	drawnThis = false
+end)
+
+-- (turned on, it is drawn where the night is now)
+ns.OnSetting(function(key)
+	if key == 'globeNight' and On('globeNight') then
+		nightAt = nil
+		Marks.Changed('lamps')
+	end
+end)
+
+-- (the night moves on: drawn again once its middle has moved far enough to see)
 local since = 0
 ns.GlobeOn('frame', function(elapsed)
 	since = since + (elapsed or 0)
 	if since < 5 or not On('globeNight') then return end
 	since = 0
-	local p, lat, lon = NightMiddle()
+	local p = NightMiddle()
 	if not nightAt or acos(max(-1, min(1, G.Dot(p, nightAt)))) > MOVE then
-		Lay(p, lat, lon)
+		nightAt = p
 		Marks.Changed('lamps')
+		G.Changed()
 	end
 end)
 
--- The towns on the night side: a warm lamp at each flight point (of either side) and each dock.
+-- The lights on the night side. The places of ns.LIGHTS (Lights.lua: the capitals, the towns, and what
+-- shines of itself: lava, demon fire, magic) each have a glow in their kind's colour, as wide as the place
+-- and never smaller than a lamp seen from far off; every flight point (of either side) and every dock has
+-- a small lamp besides. A light is lit once its place is past the dusk, brighter the deeper into the night
+-- it is, and all of them fade with the night as you zoom in.
+local LAMP = FX .. 'lamp'
+local SPREAD = 1.7                    -- a glow is drawn this many times as wide as its place (it is faint toward its edge)
+local GLOW_MOST = 300                 -- the widest a glow is drawn (points)
+local LIGHT = {                       -- by kind: its colour, how bright it is, the smallest it is drawn (points)
+	city = { tint = { 1, 0.88, 0.60 }, alpha = 1, least = 24 },
+	town = { tint = { 1, 0.76, 0.38 }, alpha = 0.85, least = 11 },
+	fire = { tint = { 1, 0.38, 0.08 }, alpha = 0.95, least = 14 },
+	fel = { tint = { 0.52, 1, 0.20 }, alpha = 0.8, least = 13 },
+	arcane = { tint = { 0.66, 0.52, 1 }, alpha = 0.85, least = 13 },
+	dream = { tint = { 0.30, 1, 0.60 }, alpha = 0.75, least = 12 },
+	lamp = { tint = { 1, 0.78, 0.36 }, alpha = 0.7, size = 9 },
+	-- (the quests' lights, QuestLights.lua: an ordinary quest, a group's, PvP, your class's or a profession's)
+	quest = { tint = { 1, 0.82, 0.42 }, alpha = 1 },
+	group = { tint = { 0.36, 0.60, 1 }, alpha = 1 },
+	pvp = { tint = { 1, 0.28, 0.40 }, alpha = 1 },
+	own = { tint = { 0.28, 0.95, 0.88 }, alpha = 1 },
+}
+local OF_ITSELF = { fire = true, fel = true, arcane = true, dream = true }     -- (lit whatever the lamplight is)
+-- (for the legend, Legend.lua: the kinds' looks, the lamp's picture, and the kinds lit this night)
+ns.NightLights = { looks = LIGHT, lamp = LAMP, lit = nil }
+local LAMPS_EVERY = 300               -- seconds the flight points and docks are good for (they may come late)
+
 local function XY(position)
 	if type(position) ~= 'table' then return nil end
 	if position.GetXY then return position:GetXY() end
 	return position.x, position.y
 end
 
+-- (how much of the night shows at this zoom: 1 far out, 0 zoomed in)
+local function NightFade(r) return 1 - G.Smooth(NIGHT_GONE[1], NIGHT_GONE[2], r) end
+
+local places                          -- the places lit, made once: { p, kind, yards }
+local lamps, lampsAt                  -- the flight points and docks: { p }, and when they were listed
+local function Places()
+	if places then return places end
+	places = {}
+	for map, list in pairs(ns.LIGHTS or {}) do
+		for _, l in ipairs(list) do
+			local p = LIGHT[l[4]] and Marks.Where(map, l[1], l[2])
+			if p then places[#places + 1] = { p = p, kind = l[4], yards = l[3] } end
+		end
+	end
+	return places
+end
+local function Lamps()
+	local now = GetTime()
+	if lamps and now - lampsAt < LAMPS_EVERY then return lamps end
+	lamps, lampsAt = {}, now
+	local taxi = rawget(_G, 'C_TaxiMap')
+	local Guides = ns.Base and ns.Base.Guides
+	if type(taxi) == 'table' and taxi.GetTaxiNodesForMap and Guides and Guides.WorldOf then
+		for map in pairs(G.continents) do
+			local uiMap = G.UiMap(map)
+			local ok, nodes = pcall(taxi.GetTaxiNodesForMap, uiMap or 0)
+			for _, node in ipairs(uiMap and ok and type(nodes) == 'table' and nodes or {}) do
+				local x, y = XY(node.position)
+				if x then
+					local m, wx, wy = Guides.WorldOf(uiMap, x, y)
+					local p = m and Marks.Where(m, wx, wy)
+					if p then lamps[#lamps + 1] = p end
+				end
+			end
+		end
+	end
+	if HasTrails() then
+		for _, c in ipairs(Trails:Crossings()) do
+			for _, stop in ipairs(c.stops or {}) do
+				local p = Marks.Where(stop.map, stop.x, stop.y)
+				if p then lamps[#lamps + 1] = p end
+			end
+		end
+	end
+	return lamps
+end
+
 Marks.Source('lamps', {
 	order = 2,
 	plain = true,
-	every = 300,
-	Shown = function() return On('globeNight') end,
+	every = LAMPS_EVERY,
+	-- (the night is not laid on a flat map, so nothing is lit there)
+	Shown = function() return On('globeNight') and not (ns.FlatMap and ns.FlatMap()) end,
+	-- (made again as the night fades, zooming in: in ten steps)
+	Key = function(r) return floor(NightFade(r) * 10 + 0.5) end,
 	Fill = function(mark)
+		local fade = floor(NightFade(G.look.r) * 10 + 0.5) / 10
+		local lit = {}
+		ns.NightLights.lit = lit
+		if fade <= 0 then return end
 		local middle = nightAt or NightMiddle()
 		local cosDark = cos(DARK)
-		local function Lamp(p)
+		local function Lit(p, kind, yards, least, bright, count)
 			local d = G.Dot(p, middle)
-			if d > cosDark then
-				local glow = min(1, (d - cosDark) / 0.25)
-				mark({ p = p, icon = Marks.Icon('dot'), tint = { 1, 0.78, 0.36 }, alpha = 0.35 + 0.55 * glow, size = 6,
-					under = true, upto = VIEW * 2.5 })
-			end
+			if d <= cosDark then return end
+			local look = LIGHT[kind]
+			local deep = min(1, (d - cosDark) / 0.25)
+			lit[kind] = true
+			mark({ p = p, icon = LAMP, glow = true, tint = look.tint,
+				alpha = look.alpha * (bright or 1) * (0.3 + 0.7 * deep) * fade,
+				size = look.size, yards = yards and yards * SPREAD, least = least or look.least, most = GLOW_MOST,
+				under = true, light = kind, quests = count })
 		end
-		local taxi = rawget(_G, 'C_TaxiMap')
-		local Guides = ns.Base and ns.Base.Guides
-		if type(taxi) == 'table' and taxi.GetTaxiNodesForMap and Guides and Guides.WorldOf then
-			for map in pairs(G.continents) do
-				local uiMap = G.UiMap(map)
-				local ok, nodes = pcall(taxi.GetTaxiNodesForMap, uiMap or 0)
-				for _, node in ipairs(uiMap and ok and type(nodes) == 'table' and nodes or {}) do
-					local x, y = XY(node.position)
-					if x then
-						local m, wx, wy = Guides.WorldOf(uiMap, x, y)
-						local p = m and Marks.Where(m, wx, wy)
-						if p then Lamp(p) end
-					end
-				end
-			end
+		-- (by quests where they are known: then the towns' lamplight is theirs, and only what shines of
+		-- itself is lit besides)
+		local quests = ns.QuestLights and ns.QuestLights()
+		for _, l in ipairs(Places()) do
+			if not quests or OF_ITSELF[l.kind] then Lit(l.p, l.kind, l.yards) end
 		end
-		if HasTrails() then
-			for _, c in ipairs(Trails:Crossings()) do
-				for _, stop in ipairs(c.stops or {}) do
-					local p = Marks.Where(stop.map, stop.x, stop.y)
-					if p then Lamp(p) end
-				end
-			end
+		if quests then
+			for _, l in ipairs(quests) do Lit(l.p, l.kind, l.yards, l.least, l.bright, l.count) end
+		else
+			for _, p in ipairs(Lamps()) do Lit(p, 'lamp') end
 		end
 	end,
 })
@@ -423,5 +553,5 @@ end
 
 -- For the checks outside the game.
 function ns.SkyState()
-	return { night = nightShown, middle = nightAt, board = boardShown, near = near, voyage = voyage }
+	return { night = nightShown, discs = discs and { discs[1]:IsShown(), discs[2]:IsShown() } or nil, middle = nightAt, board = boardShown, near = near, voyage = voyage }
 end

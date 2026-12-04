@@ -70,6 +70,7 @@ local function Bendable(t)
     end
     function t:SetAtlas(name) assert(type(name) == 'string') self.atlas, self.icon = name, nil end
     function t:SetTexCoord(a, b, c, d, e, f, g, h)
+        STUB.coords = (STUB.coords or 0) + 1
         if e ~= nil then
             -- (eight figures: each corner's own place in the picture, as a turned picture has)
             assert(a == a and b == b and c == c and d == d and e == e and f == f and g == g and h == h, 'a corner not a number')
@@ -763,7 +764,7 @@ def main():
     assert len(on) >= 5, len(on)                  # (its settings are on its page; the button is not one)
     slash = G.SlashCmdList.PATCHWERKFOREVER_GLOBE
     LATER = ("globeFxOpen", "globeFxMove", "globeFxPing", "globeFxLight", "globeFxSound", "globeExplore", "globeFlat",
-             "globeAge")
+             "globeAge", "globeFloat")
     for key in LATER:
         assert ns.Get(key) is True, (key, "is not on as it comes")
         ns.Set(key, False)
@@ -969,7 +970,8 @@ def main():
     zone, lines = zone_state()
     assert zone.id == 17 and abs(look.r / fit_radius(zone.reach) - 1) < 0.01, ("the Barrens not fitted", look.r, zone.reach)
     far = max(max(math.hypot(a[0], a[1]), math.hypot(a[2], a[3])) for a in lines)
-    assert 0.82 * 300 * 0.85 < far < 0.82 * 300 + 4, ("the zone does not fill the picture", far)
+    # (raised land is seen a little larger than it would be on the bare ball: a few points more are let pass)
+    assert 0.82 * 300 * 0.85 < far < 0.82 * 300 + 12, ("the zone does not fill the picture", far)
     point_at(*RAZOR_HILL)
     click()
     point_at(*RAZOR_HILL)
@@ -2226,7 +2228,9 @@ def main():
     assert ns.Get("globeRares") is True
     light = [k.text for k in boxes["Light And Movement"].kids.values()]
     assert light == ["Candlelight", "Moving Sea And Sky", "Animate Opening And Closing", "Pulse Where You Are", "Map Sounds",
-                     "Shade The Globe", "Night Side", "Seasons And Holidays", "Hour Circle", "Desk In Full Screen",
+                     "Shade The Globe", "Raised Land", "Floating Clouds And Marks", "Night Side", "Quest Lights At Night", "Night Lights Legend",
+                     "Seasons And Holidays",
+                     "Hour Circle", "Desk In Full Screen",
                      "Turn When Left Alone", "Reduce Motion"], light
     for text in ("The Flight Network", "Ships Under Way", "Your Hearthstone", "Places To Discover", "Deaths And Levels",
                  "Where You Have Walked", "Pings From Your Group", "Curved Names", "Chart Lines", "Cartouche", "Scale Bar"):
@@ -2618,13 +2622,14 @@ def main():
     ns.Set("globeFxMove", True)
     frames(30)
     sky = [d for d in state()[1] if d["layer"] == "sky"]
-    assert sky and fx().sky == 6 and fx().drift > 0, "no cloud shadows over the whole globe"
+    assert sky and fx().sky == 12 and fx().drift > 0, "no cloud shadows over the whole globe"
     within_globe(state()[0], sky)
     cloud = [t for t in stub.allTextures.values() if t.shown and t.wrap == "REPEAT"]
     assert cloud and all(str(t.icon).endswith("clouds") for t in cloud), "the clouds' picture does not repeat"
     before = [list(t.part.values()) for t in cloud]
     frames(30)
     assert [list(t.part.values()) for t in cloud] != before, "the clouds do not drift"
+    assert fx().air > 0 and fx().layers == 2, "the air does not move"
     lua.eval("function(G) G.GlideTo({ math.cos(0.05), 0, math.sin(0.05) }, 900) end")(ns.G)     # (the Maelstrom)
     frames(90)
     assert fx().maelstrom and fx().moving and fx().turn > 0
@@ -3132,16 +3137,44 @@ def main():
     lua.execute("STUB.hour = 0")
     for _ in range(40):
         view.scripts["OnMouseWheel"](view, -1)
+    ns.Set("globeNight", False)        # (on as it comes: turned on again, it is laid at the hour now)
     ns.Set("globeNight", True)
     frames(90)
     look, drawn, labels = state()
-    assert ns.SkyState().night > 0.3 and [d for d in drawn if d["layer"] == "night"], "no night side"
+    assert ns.SkyState().night > 0.3 and ns.SkyState().discs and any(ns.SkyState().discs.values()), "no night side"
+    assert not [d for d in drawn if d["layer"] == "night"], "the night is drawn flat now, not in pieces"
     mid = ns.SkyState().middle
     assert abs(mid[2]) < 0.01 and mid[1] > 0.9, ("at midnight the night is not over the Great Sea", list(mid.values()))
     assert marks("lamps"), "no lamps in the towns at night"
+    # (the places with light of their own: each a glow added to the map, under the other marks, in its kind's
+    # colour; a capital's the widest)
+    lit = marks("lamps")
+    kinds = {}
+    for m in lit:
+        kinds.setdefault(m.mark.light, []).append(m)
+        assert m.glow and m.under and m.icon.endswith("lamp"), "a light is not a glow under the marks"
+    assert {"city", "town", "fire", "fel"} <= set(kinds), ("not every kind of place is lit", sorted(kinds))
+    # (toward the globe's edge a light is drawn smaller, as much as there is room for: none falls outside it)
+    edge = LIMB * look.r
+    room = lambda m: edge - math.hypot(m.x, m.y)
+    for m in lit:
+        assert m.size / 2 <= room(m) * 1.1 + 1e-6, ("a light reaches past the globe's edge", m.mark.light, m.size, room(m))
+    inner = [m for m in kinds["city"] if room(m) > 20]
+    assert inner and min(m.size for m in inner) >= 24 > max(m.size for m in kinds["town"]), "a capital glows no wider than a town"
+    assert [m for m in lit if m.size / 2 < room(m)] and len(lit) > 20, "no lights well inside the globe"
+    assert kinds["fire"][0].mark.tint[2] < 0.5 < kinds["city"][0].mark.tint[2], "lava glows no redder than a city"
+    for _ in range(40):
+        view.scripts["OnMouseWheel"](view, 1)
+    frames(90)
+    assert not marks("lamps"), "zoomed in, where the night is gone, the lights stayed"
+    for _ in range(40):
+        view.scripts["OnMouseWheel"](view, -1)
+    frames(90)
+    assert marks("lamps"), "zoomed out again, the lights did not come back"
     ns.Set("globeNight", False)
     frames(3)
     assert ns.SkyState().night == 0 and not marks("lamps")
+    assert not any(ns.SkyState().discs.values()), "turned off, the night stayed"
     lua.execute("STUB.hour = 12")
     assert ns.EffectsState().glint, "no glint on the brass"
     lua.execute("STUB.date = { month = 12, monthDay = 5 }")
@@ -3375,6 +3408,177 @@ def main():
     assert r1 != r2, "the colors for color blindness are the game's"
     ns.Set("globeLevelColors", "game")
     chat()
+
+    step("depth: the land raised by its height; clouds, marks and names floating over it")
+    go(-1500, -3000, 330)
+    HYJAL, AT_SEA = (5400, -3300), (-1500, -7500)
+    assert ns.Get("globeRaise") is True, "Raised Land is not on as it comes"
+    up, sea_up = ns.GlobeWhere(1, *HYJAL), ns.GlobeWhere(1, *AT_SEA)
+    within_globe(*state()[:2])
+    ns.Set("globeRaise", False)
+    frames(3)
+    flat, sea_flat = ns.GlobeWhere(1, *HYJAL), ns.GlobeWhere(1, *AT_SEA)
+    assert math.hypot(up[0], up[1]) > math.hypot(flat[0], flat[1]) + 4, ("Hyjal is not raised", up[:2], flat[:2])
+    assert abs(sea_up[0] - sea_flat[0]) < 1e-6 and abs(sea_up[1] - sea_flat[1]) < 1e-6, "the sea is raised"
+    ns.Set("globeRaise", True)
+    frames(3)
+    again = ns.GlobeWhere(1, *HYJAL)
+    assert abs(again[0] - up[0]) < 1e-6 and abs(again[1] - up[1]) < 1e-6, "raised again, the land is elsewhere"
+    # (the point under the pointer is the one seen there, raised as it is)
+    under = lua.eval("function(G, x, y) local p = G.Under(x, y); local sx, sy = G.Seen(p, G.look.r); return sx, sy end")(ns.G, up[0], up[1])
+    assert abs(under[0] - up[0]) < 0.5 and abs(under[1] - up[1]) < 0.5, ("the pointer finds another place on raised land", under, up[:2])
+    low = [(m.name, m.x, m.y) for m in marks() if not m.under][:40]
+    assert low, "no marks to float"
+    ns.Set("globeFloat", True)
+    ns.Set("globeFxMove", True)
+    frames(5)
+    high = {m.name: (m.x, m.y) for m in marks() if not m.under}
+    moved = [math.hypot(high[n][0] - x, high[n][1] - y) for n, x, y in low if n in high]
+    assert moved and max(moved) > 0.5 and max(moved) < 12, ("the marks do not float a little over the land", moved[:5])
+    assert [m for m in marks() if m.shade], "no shadows under the floating marks"
+    assert not [m for m in marks() if m.shade and m.under], "a mark on the land has a shadow"
+    go(-1500, -3000, ns.GlobeState().rmin)
+    frames(10)
+    # (the clouds themselves are their shadows' picture, pale; and the high wisps, a layer of their own)
+    tops = [d for d in state()[1] if d["layer"] == "sky" and d["tint"] and d["tint"][1] > 0.9]
+    assert tops and fx().tops == 24 and fx().layers == 2, "no clouds over their shadows"
+    assert {str(d["fdid"]).split("\\")[-1] for d in tops} == {"clouds", "cirrus"}, "not both layers of cloud are up"
+    within_globe(state()[0], tops)
+    # (what the clouds cost: their pieces, and the parts of pictures set anew as they drift)
+    for r in (ns.GlobeState().rmin, 500, 760):
+        go(-1500, -3000, r)
+        frames(10)
+        cloud = [d for d in state()[1] if d["layer"] == "sky"]
+        lua.execute("STUB.coords = 0")
+        frames(60)
+        by_layer = {}
+        for d in state()[1]:
+            by_layer[d["layer"]] = by_layer.get(d["layer"], 0) + 1
+        print("      clouds at radius %d: %d pieces of %d drawn, %d points worked out; %d parts of pictures set in 60 frames; %s"
+              % (r, len(cloud), len(state()[1]), ns.GlobeState().points, lua.eval("STUB.coords"),
+                 ", ".join("%s %d" % kv for kv in sorted(by_layer.items()))))
+    go(-1500, -3000, ns.GlobeState().rmin)
+    frames(10)
+    ns.Set("globeFloat", False)
+    frames(5)
+    assert not [d for d in state()[1] if d["layer"] == "sky" and d["tint"] and d["tint"][1] > 0.9], "the clouds stayed up"
+    assert not [m for m in marks() if m.shade], "the shadows stayed"
+    ns.Set("globeFxMove", False)
+    frames(3)
+
+    step("quest lights: the night lit by the quests left for you, by how many and of what kind")
+    lua.execute("""
+    local quests = {
+        [9001] = { name = 'One', startedBy = { { 1 } }, requiredLevel = 18, questLevel = 20 },
+        [9002] = { name = 'Two', startedBy = { { 1 } }, requiredLevel = 15, questLevel = 18 },
+        [9003] = { name = 'For later', startedBy = { { 1 } }, requiredLevel = 30, questLevel = 32 },
+        [9004] = { name = 'A dungeon', startedBy = { { 3 } }, requiredLevel = 15, questLevel = 20 },
+        [9005] = { name = 'A class', startedBy = { { 4 } }, requiredLevel = 10, questLevel = 20, requiredClasses = 1 },
+        [9006] = { name = 'A battleground', startedBy = { { 5 } }, requiredLevel = 10, questLevel = 20, zoneOrSort = -25 },
+        [9007] = { name = 'Done', startedBy = { { 6 } }, requiredLevel = 10, questLevel = 20 },
+        [9008] = { name = 'Again and again', startedBy = { { 6 } }, requiredLevel = 10, questLevel = 20, specialFlags = 1 },
+        [9009] = { name = 'Grey', startedBy = { { 6 } }, requiredLevel = 1, questLevel = 5 },
+        [9010] = { name = 'The other side', startedBy = { { 7 } }, requiredLevel = 10, questLevel = 20 },
+        [9011] = { name = 'A holiday', startedBy = { { 6 } }, requiredLevel = 10, questLevel = 20, zoneOrSort = -366 },
+        [9012] = { name = 'After one not done', startedBy = { { 3 } }, requiredLevel = 10, questLevel = 20, preQuestSingle = { 9004 } },
+        [9013] = { name = 'A dungeon the game has no tag for', startedBy = { { 3 } }, requiredLevel = 10, questLevel = 20, zoneOrSort = 1717 },
+    }
+    local npcs = {
+        [1] = { name = 'A', spawns = { [17] = { { 50, 50 } } } }, [3] = { name = 'C', spawns = { [17] = { { 30, 30 } } } },
+        [4] = { name = 'D', spawns = { [17] = { { 70, 40 } } } }, [5] = { name = 'E', spawns = { [17] = { { 40, 70 } } } },
+        [6] = { name = 'F', spawns = { [17] = { { 80, 80 } } } },
+        [7] = { name = 'G', spawns = { [17] = { { 20, 80 } } }, friendlyToFaction = 'A' },
+    }
+    local function Entity(rows)
+        return setmetatable({}, { __index = function(_, field)
+            return function(id) local row = rows[id]; return row and row[field] end
+        end })
+    end
+    local Quest = Entity(quests)
+    Quest.GetAllIds = function() local ids = {}; for id in pairs(quests) do ids[#ids + 1] = id end; table.sort(ids); return ids end
+    LibQuestieDB = {
+        Quest = Quest, Npc = Entity(npcs), Object = Entity({}), Item = Entity({}),
+        RequireContract = function() return true end,
+        Enum = { raceMaskById = {} },
+        Support = { Get = function(name)
+            if name == 'ZoneDB' then return { private = {
+                areaIdToUiMapId = 'return { [17] = 1413 }', areaIdToUiMapIdOverride = 'return {}',
+                subZoneToParentZone = 'return {}', subZoneToParentZoneOverride = 'return {}',
+                dungeons = { [491] = { 'Razorfen Kraul', { 1717 }, 17, { { 17, 42.9, 90.2 } } } } } } end
+        end },
+    }
+    bit = bit or { band = function(a, b)
+        local r, p = 0, 1
+        while a > 0 and b > 0 do
+            if a % 2 == 1 and b % 2 == 1 then r = r + p end
+            a, b, p = math.floor(a / 2), math.floor(b / 2), p * 2
+        end
+        return r
+    end }
+    STUB.done = { [9007] = true }
+    C_QuestLog.IsQuestFlaggedCompleted = function(id) return STUB.done[id] == true end
+    C_QuestLog.GetQuestTagInfo = function(id) if id == 9004 then return { tagID = 81, tagName = 'Dungeon' } end end
+    STUB.hour, STUB.level = 0, 20
+    """)
+    ns.Set("globeNight", False)
+    ns.Set("globeNight", True)
+    assert ns.Get("globeQuestLights") is True, "Quest Lights At Night is not on as it comes"
+    go(-1765, -2443, 700)
+    frames(30)
+    state_of = ns.QuestLightsState()
+    assert not state_of.reading and state_of.lights, "the quests were not read"
+    found = sorted((l.kind, round(l.count, 6), round(l.weight, 6)) for l in state_of.lights.values())
+    # (two for now and one for later at one giver; two dungeons' quests, and beside them an ordinary one that
+    # comes after it: for later; none for the quest done, the repeatable, the grey, the holiday's, the other side's)
+    assert found == [("group", 2, 2), ("own", 1, 1), ("pvp", 1, 1), ("quest", 1, 0.35), ("quest", 3, 2.35)], (
+        "the quests left are not counted as they should be", found)
+    by_kind = {l.kind: l for l in state_of.lights.values() if l.count != 1 or l.kind != "quest"}
+    assert by_kind["quest"].yards > by_kind["own"].yards and by_kind["quest"].bright > by_kind["own"].bright, "more quests glow no wider or brighter"
+    later = [l for l in state_of.lights.values() if l.kind == "quest" and l.count == 1][0]
+    assert later.bright < by_kind["own"].bright, "a quest for later glows as bright as one for now"
+    lit = {}
+    for m in marks("lamps"):
+        lit.setdefault(m.mark.light, []).append(m)
+    assert {"quest", "group", "pvp", "own"} <= set(lit), ("the quests' lights are not on the night side", sorted(lit))
+    assert not {"city", "town", "lamp"} & set(lit), ("with the quests lit, the towns' lamplight stayed", sorted(lit))
+    assert lit["group"][0].mark.tint[3] > 0.9 > lit["quest"][0].mark.tint[3], "a dungeon's quest is not lit blue"
+    assert max(m.size for m in lit["quest"]) > lit["own"][0].size, "three quests are drawn no wider than one"
+    # (the legend: the kinds lit this night by name, the quests' first, and what size and brightness mean)
+    legend = ns.LegendState()
+    rows = list(legend.rows.values())
+    assert legend.shown and rows[:4] == ["Quests", "Group, dungeon and raid quests", "PvP quests", "Class and profession quests"], (
+        "the legend does not list the quests' lights", rows)
+    assert legend.hint and "Cities" not in rows and "Towns" not in rows, "the legend lists the towns while the quests are lit"
+    assert ns.Get("globeLegend") is True, "Night Lights Legend is not on as it comes"
+    ns.Set("globeLegend", False)
+    frames(3)
+    assert not ns.LegendState().shown, "turned off, the legend stayed"
+    ns.Set("globeLegend", True)
+    frames(3)
+    assert ns.LegendState().shown, "turned on again, the legend did not come back"
+    # (a quest handed in: read again, and its light is fainter by it)
+    lua.execute("STUB.done[9001] = true")
+    stub.Fire("QUEST_TURNED_IN", 9001)
+    frames(30)
+    again = max(l.count for l in ns.QuestLightsState().lights.values() if l.kind == "quest")
+    assert abs(again - 2) < 1e-6, ("a quest handed in is still lit", again)
+    # (turned off, and without QuestieDB: the towns again)
+    ns.Set("globeQuestLights", False)
+    frames(5)
+    kinds = {m.mark.light for m in marks("lamps")}
+    assert not {"quest", "group", "pvp", "own"} & kinds, ("turned off, the quests stayed lit", sorted(kinds))
+    ns.Set("globeQuestLights", True)
+    lua.eval("function(ns) ns.Base.QuestDB:SetEnabled(false) end")(ns)
+    frames(5)
+    kinds = {m.mark.light for m in marks("lamps")}
+    assert not {"quest", "group", "pvp", "own"} & kinds, ("without QuestieDB, the quests stayed lit", sorted(kinds))
+    legend = ns.LegendState()
+    rows = list(legend.rows.values())
+    assert legend.shown and "Quests" not in rows and not legend.hint and ("Towns" in rows or "Cities" in rows), (
+        "with the towns lit, the legend does not list them", rows)
+    ns.Set("globeNight", False)
+    frames(3)
+    assert not ns.LegendState().shown, "with no night, the legend stayed"
 
     step("Minimap Pictures: no parchment, the ground at every zoom")
     ns.Set("globeStyle", "minimap")

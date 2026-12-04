@@ -19,6 +19,9 @@
 --                 from =, upto =,           -- shown between these zooms (the globe's radius, points)
 --                 yards = 120,              -- (in place of size) as wide as this many yards of the world, twice over
 --                 under = true,             -- drawn under the other marks, and not pointed at
+--                 glow = true,              -- a light: added to what is under it (not laid over it), under the
+--                                           -- other marks, not pointed at, smaller toward the globe's edge
+--                 least = 12, most = 400,   -- (with yards) the smallest and the largest it is drawn, points
 --                 dy = 10,                  -- drawn this many points above its place (a pin's point is at its foot)
 --                 relight = true,           -- the globe is drawn again when the pointer comes to it or leaves it
 --                 click = function(button, mark) end })
@@ -53,9 +56,11 @@ local BEND = 0.02                     -- a line's stretch longer than this (radi
 local BEND_ARC, ARC_MOST = 0.003, 256 -- an arc finer, so it stays a smooth curve close in (and in this many points at most)
 local BOW, BOW_MOST = 0.18, 0.05      -- an arc bows out this much of its length to one side (radians at most)
 local DASH, GAP = 9, 6                -- a dashed line's dashes and gaps (points)
-local MOST_LINES, MOST_MARKS = 2500, 400
+local MOST_LINES, MOST_MARKS, MOST_GLOWS = 2500, 400, 400
+local LIMB = EYE / sqrt(EYE * EYE - 1)                            -- how far out the globe's edge is seen (of its radius)
 local NEAR = 14                       -- with keys, the mark this near the middle of the picture is the one meant
 local INK, INK_LINE = 0.35, 0.5       -- seconds a new mark takes to be inked in, and a new line to be drawn along its length
+local SHADE = 0.32                    -- how dark a floating mark's shadow on the land is
 local BLOT = 'Interface\\AddOns\\' .. ADDON .. '\\Art\\Fx\\blot'
 
 local Marks = {}
@@ -69,6 +74,7 @@ local sources, order = {}, {}
 local placed = {}                     -- the marks shown at the last drawing
 local widgets, lineTex = {}, {}       -- the pictures marks and lines are drawn with
 local marksUsed, linesUsed = 0, 0
+local glows, glowsUsed = {}, 0        -- and the lights (marks that glow): pictures of their own, Shine
 local counts = {}                     -- lines drawn for each source at the last drawing
 local hot                             -- the mark under the pointer
 local tipUp = false
@@ -254,6 +260,7 @@ local function Refresh(s)
 		end
 		if m.p then
 			m.source = s.name
+			if m.glow then m.under = true end
 			marks[#marks + 1] = m
 		end
 	end
@@ -283,6 +290,8 @@ end
 
 -- The mark under the pointer now (or at the middle of the picture, by keys).
 function Marks.Hot() return hot end
+-- The marks shown at the last drawing (a list to read, not to change).
+function Marks.Shown() return placed end
 
 ---------------------------------------------------------------------------
 -- Drawing
@@ -361,8 +370,7 @@ local function PaintLine(l, r, b, now)
 		if z <= SEEN + 0.01 then
 			px = nil                                -- (behind the globe's edge: the line breaks off)
 		else
-			local k = EYE / (EYE - z) * r
-			local x, y = (p[1] * b[4] + p[2] * b[5] + p[3] * b[6]) * k, (p[1] * b[7] + p[2] * b[8] + p[3] * b[9]) * k
+			local x, y = G.Seen(p, r)                 -- (on the land, raised as it is there)
 			if not px then
 				px, py = x, y
 			elseif i == n or abs(x - px) + abs(y - py) >= step then
@@ -404,7 +412,12 @@ local function Widget(i)
 end
 
 local function Look(w, m)
-	local key = (m.atlas or '') .. '|' .. tostring(m.icon or '') .. '|' .. (m.coords and table.concat(m.coords, ',') or '')
+	-- (what picture it is, written once for a mark: not at every drawing)
+	local key = m.look
+	if not key then
+		key = (m.atlas or '') .. '|' .. tostring(m.icon or '') .. '|' .. (m.coords and table.concat(m.coords, ',') or '')
+		m.look = key
+	end
 	if w.key ~= key then
 		w.key = key
 		local t = w.tex
@@ -418,6 +431,63 @@ local function Look(w, m)
 			t:SetTexCoord(c and c[1] or 0, c and c[2] or 1, c and c[3] or 0, c and c[4] or 1)
 		end
 	end
+	if w.glow ~= (m.glow or false) then
+		w.glow = m.glow or false
+		if w.tex.SetBlendMode then w.tex:SetBlendMode(w.glow and 'ADD' or 'BLEND') end
+	end
+end
+
+-- A light (a mark that glows) at x, y, as deep as z: drawn at once, in a picture kept for lights alone.
+-- The other marks are sorted by rank at every drawing, thinned where they crowd, and each takes whichever
+-- picture comes next, set to its own look and put in its place; a few hundred lights among them were most
+-- of that work, and need none of it: a light is never crowded out, all of them are one look, and each is
+-- moved by its picture's corners, as the map's pieces are (far cheaper for the game than placing it).
+--   Toward the globe's edge a light is drawn smaller, as much as there is room for: none of it falls
+-- outside the globe.
+local function Shine(m, r, x, y, z, scale)
+	if glowsUsed >= MOST_GLOWS then return end
+	local size = m.yards and max(m.least or 12, min(m.most or 400, 2 * m.yards * Marks.PointsAYard(r))) or (m.size or 16) * scale
+	local h = min(size / 2, (LIMB * r - sqrt(x * x + y * y)) * 1.1)
+	if h < 2 or abs(x) - h > xMost or y + h < yLow or y - h > yHigh then return end
+	glowsUsed = glowsUsed + 1
+	local w = glows[glowsUsed]
+	if not w then
+		local _, _, canvas = G.Frames()
+		local t = canvas:CreateTexture(nil, 'OVERLAY', nil, -3)
+		if t.SetSnapToPixelGrid then
+			t:SetSnapToPixelGrid(false)
+			t:SetTexelSnappingBias(0)
+		end
+		-- (it rests on the whole picture, once: after that only its corners are moved)
+		t:SetPoint('TOPLEFT', canvas, 'TOPLEFT', 0, 0)
+		t:SetSize(VIEW, VIEW)
+		if t.SetBlendMode then t:SetBlendMode('ADD') end
+		w = { tex = t, glow = true, under = true, atlas = false }
+		glows[glowsUsed] = w
+	end
+	local t = w.tex
+	local icon = m.icon or DOT
+	if w.icon ~= icon then
+		w.icon = icon
+		t:SetTexture(icon)
+	end
+	t:SetVertexOffset(1, x - h + half, y + h - half)
+	t:SetVertexOffset(2, x - h + half, y - h + half)
+	t:SetVertexOffset(3, x + h - half, y + h - half)
+	t:SetVertexOffset(4, x + h - half, y - h + half)
+	-- (its colour is set only when it changes enough to see)
+	local tint = m.tint
+	local alpha = floor(G.Smooth(SEEN + 0.02, SEEN + 0.12, z) * (m.alpha or 1) * 128 + 0.5)
+	if w.tint ~= tint or w.alpha ~= alpha then
+		w.tint, w.alpha = tint, alpha
+		t:SetVertexColor(tint and tint[1] or 1, tint and tint[2] or 1, tint and tint[3] or 1, alpha / 128)
+	end
+	if not w.on then
+		w.on = true
+		t:Show()
+	end
+	m.sx, m.sy, m.sz, m.shown, m.widget = x, y, z, 2 * h, w
+	placed[#placed + 1] = m
 end
 
 local cand, taken = {}, {}
@@ -429,8 +499,9 @@ local function Paint(r)
 	local now = GetTime()
 	local scale = ns.MarkScale and ns.MarkScale() or 1
 	inking = false
-	local beforeLines, beforeMarks = linesUsed, marksUsed
-	linesUsed, marksUsed = 0, 0
+	local floating = not Project and G.Floating()
+	local beforeLines, beforeMarks, beforeGlows = linesUsed, marksUsed, glowsUsed
+	linesUsed, marksUsed, glowsUsed = 0, 0, 0
 	for k in pairs(counts) do counts[k] = nil end
 	for i = #cand, 1, -1 do cand[i] = nil end
 	for k in pairs(taken) do taken[k] = nil end
@@ -464,9 +535,14 @@ local function Paint(r)
 							cand[#cand + 1] = m
 						end
 					elseif not m.on and z > SEEN + 0.02 then
-						local x, y = G.Seen(p, r)
-						if abs(x) < xMost + 8 and y > yLow - 8 and y < yHigh + 8 then
+						-- (a mark floats a little over the land, its shadow on it where it truly is; one
+						-- that lies under the others is on the land itself)
+						local x, y = G.Seen(p, r, not m.under and G.FLOAT or nil)
+						if m.glow then
+							Shine(m, r, x, y + (m.dy or 0), z, scale)
+						elseif abs(x) < xMost + 8 and y > yLow - 8 and y < yHigh + 8 then
 							m.sx, m.sy, m.sz = x, y + (m.dy or 0), z
+							if floating and not m.under then m.gx, m.gy = G.Seen(p, r) else m.gx = nil end
 							cand[#cand + 1] = m
 						end
 					end
@@ -529,7 +605,7 @@ local function Paint(r)
 			elseif w.blot then
 				w.blot:Hide()
 			end
-			m.shown = size
+			m.shown, m.widget = size, w
 			if w.under ~= (m.under or false) then
 				w.under = m.under or false
 				t:SetDrawLayer('OVERLAY', m.under and -3 or -2)
@@ -541,6 +617,22 @@ local function Paint(r)
 			local alpha = G.Smooth(SEEN + 0.02, SEEN + 0.12, m.sz) * (m.alpha or 1) * inked
 			t:SetVertexColor(tint and tint[1] or 1, tint and tint[2] or 1, tint and tint[3] or 1, alpha)
 			t:Show()
+			-- (its shadow on the land: a soft dark spot, a little down and to the right of where it stands)
+			if floating and m.gx and not m.on then
+				if not w.shade then
+					w.shade = canvas:CreateTexture(nil, 'OVERLAY', nil, -5)
+					w.shade:SetTexture(DOT)
+					w.shade:SetVertexColor(0.08, 0.05, 0.02)
+				end
+				local wide = size * 0.72
+				w.shade:SetSize(wide, wide * 0.6)
+				w.shade:ClearAllPoints()
+				w.shade:SetPoint('CENTER', canvas, 'CENTER', m.gx + size * 0.10, m.gy + (m.dy or 0) - size * 0.36)
+				w.shade:SetAlpha(min(1, alpha) * SHADE)
+				w.shade:Show()
+			elseif w.shade then
+				w.shade:Hide()
+			end
 			if m.text then
 				if not w.fs then
 					w.fs = canvas:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
@@ -563,6 +655,11 @@ local function Paint(r)
 		widgets[i].tex:Hide()
 		if widgets[i].fs then widgets[i].fs:Hide() end
 		if widgets[i].blot then widgets[i].blot:Hide() end
+		if widgets[i].shade then widgets[i].shade:Hide() end
+	end
+	for i = glowsUsed + 1, beforeGlows do
+		glows[i].tex:Hide()
+		glows[i].on = false
 	end
 	for i = linesUsed + 1, beforeLines do lineTex[i]:Hide() end
 end
@@ -768,9 +865,10 @@ end)
 function Marks.State()
 	local out = { marks = {}, lines = {}, strokes = {}, hot = hot and hot.name or nil }
 	for i, m in ipairs(placed) do
-		local w = widgets[i]
+		local w = m.widget
 		out.marks[i] = { source = m.source, name = m.name, text = m.text, x = m.sx, y = m.sy, size = m.shown,
-			icon = w.atlas and m.atlas or m.icon or DOT, atlas = w.atlas, mark = m }
+			icon = w.atlas and m.atlas or m.icon or DOT, atlas = w.atlas, mark = m, under = m.under or false, glow = w.glow or false,
+			shade = w.shade ~= nil and w.shade:IsShown() }
 	end
 	for i = 1, linesUsed do
 		local t = lineTex[i]

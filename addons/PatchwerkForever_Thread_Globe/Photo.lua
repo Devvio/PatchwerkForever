@@ -204,6 +204,9 @@ ns.GlobeOn('show', Desk)
 ns.GlobeOn('paint', Desk)
 
 -- For the checks outside the game.
+-- Whether photo mode is on.
+function ns.PhotoOn() return photo ~= nil end
+
 function ns.PhotoState()
 	local shown = {}
 	for name, b in pairs(props or {}) do shown[name] = b:IsShown() end

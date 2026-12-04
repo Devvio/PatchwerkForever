@@ -34,7 +34,7 @@ The game's continents are separate maps with no sea between them, so where each 
 - Point at a zone and it is outlined, its name and levels at the top; zoomed in, the smaller place under the pointer is named under it. Click a zone and the globe turns and zooms to fit it. A right-click steps back out: to the whole continent, then the whole globe.
 - Your coordinates, and those of the place under the pointer, are at the lower edge of the picture (**Show Coordinates**).
 - Zoomed in, the minimap's pictures of the ground fade in over the parchment, in their true colours. They are drawn where there is land and fade out to the parchment sea a little way off the coast.
-- The numbers under it say how many pieces are drawn and how long that takes. `/globe stats` says them in chat.
+- The numbers under it say how many pieces are drawn and how long that takes, part by part: the map, what is laid over it (fog, wash, clouds, the night), the names, and the marks. `/globe stats` says them in chat.
 - **Text Size** and **Mark Size** make the words and the marks on the globe larger or smaller; **Name Backing** sets each name on a soft dark plate, to read over busy ground.
 - **Fade While Moving** (off as it comes) lets the world show through the window while your character moves. The **Show The Globe While Held** key opens it while held and closes it when let go.
 - Options: **Globe (Thread)** in Patchwerk Forever's options window, `/globe config`.
@@ -136,16 +136,25 @@ Tracker (Thread)'s list is no longer moved beside the globe: it stays where you 
 
 With or without it, each has a button to the other: **World Map** on the globe (and in Go To), **Globe** on the world map, which opens the globe at the map you were looking at.
 
+## Depth
+
+The map is not flat on the ball.
+
+- **Raised Land**: the map is raised by how high the land is, from the game's own terrain: mountains stand up from the plains and shift against them as you turn the globe. Marks, routes, names and the pointer follow the land. The land is also painted in relief: shaded by its hills, with a soft shadow on the sea along its coasts.
+- **Floating Clouds And Marks**: pale clouds drift a little above the globe over their own shadows; marks and names stand a little above the map, each mark with a soft shadow where it truly is.
+
+Each has a setting, under **Depth** on the options page and in **Show → Light And Movement**.
+
 ## Light and movement
 
 Each has a setting, under **Show → Light And Movement** and on the options page. **Reduce Motion** keeps the globe still: a steady candle, nothing turning or drifting, no rings, no inking in, short glides.
 
 - **Candlelight**: the corners of the picture darken as by a candle, flickering a little, and more at night by the game clock. A soft shine lies on the ball while the whole globe is in view, a glint slides along the brass ring as the candle flickers, and the brass warms at night.
-- **Moving Sea And Sky**: the Maelstrom turns in its place, and cloud shadows drift over the globe while it is zoomed out.
+- **Moving Sea And Sky**: the Maelstrom turns in its place, and clouds drift round the globe while it is zoomed out: heaped clouds, flat banks, small puffs and storms, with thin high wisps above them that go round faster.
 - **Animate Opening And Closing**: the window fades in and the globe turns into place; closed by hand, it turns on a little, the candle dims and the window fades. New marks are inked in, and a new route draws itself along its length.
 - **Pulse Where You Are**: a ring spreads from your place every few seconds.
 - **Map Sounds**: the world map's sounds when the globe opens and closes, paper as you turn it, a tick as it comes to rest on a zone.
-- **Night Side** (off as it comes): the half of the world where it is night by the game's clock lies in shadow, with dusk at its edge and a lamp in each town, moving round as the hours pass.
+- **Night Side**: the half of the world where it is night by the game's clock lies in shadow, with dusk at its edge, moving round as the hours pass. The places with light of their own are lit there: the capitals and towns in lamplight, lava and burning places in red, demon fire in green, magic in violet. With **Quest Lights At Night** and QuestieDB, the lamplight is the quests' in place of the towns': a glow wherever quests are left for you, wider the more there are, bright where you can take them now and faint where they are for later; gold for ordinary quests, blue for group, dungeon and raid quests, red for PvP, teal for class and profession quests. **Night Lights Legend** names the colors in the lower right of the globe.
 - **Seasons And Holidays**: frost at the corners in winter and at the Feast of Winter Veil; the candle burns orange at Hallow's End, red at the Lunar Festival, brighter at Midsummer and amber in autumn.
 - **Turn When Left Alone** (off as it comes): zoomed right out and left alone for 20 seconds, the globe slowly turns by itself.
 - **Shade The Globe**: the ball darkens a little toward its edge.

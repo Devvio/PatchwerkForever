@@ -195,7 +195,7 @@ function CreateFrame(kind, name, parent, template)
 		function tex:SetTexture(icon) assert(icon ~= nil) self.icon = icon end
 		function tex:GetTexture() return self.icon end
 		function tex:GetAtlas() return self.atlas end
-		function tex:SetBlendMode(mode) assert(mode == 'ADD' or mode == 'BLEND') end
+		function tex:SetBlendMode(mode) assert(mode == 'ADD' or mode == 'BLEND') self.blend = mode end
 		function tex:SetVertexColor(r, g, b) assert(r and g and b) self.colour = { r, g, b } end
 		function tex:SetRotation(angle) assert(angle == angle) end
 		function tex:SetAlpha(alpha) assert(alpha >= 0 and alpha <= 1, 'alpha out of range: ' .. tostring(alpha)) end

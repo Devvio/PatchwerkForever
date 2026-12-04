@@ -1,7 +1,7 @@
 """The pictures of the globe's chart lines, tide, night, seasons, desk and furniture (Globe (Thread) 1.3.0).
 All our own, drawn here; stand-ins for hand-made ones where a hand would do better (art/PROMPTS.md).
 
-    python globe_more.py      writes into Art/Fx: chart, tide, night, frost, glint, dial, hand, cartouche,
+    python globe_more.py      writes into Art/Fx: chart, tide, nightdisc, frost, glint, lamp, dial, hand, cartouche,
                               blot, stipple, cross, hearth, plaque, wood, dividers, quill, letter, north;
                               and world/look_more.png to look at
 
@@ -10,10 +10,11 @@ All our own, drawn here; stand-ins for hand-made ones where a hand would do bett
                compass rose a fan of 32 rhumb lines out across the open sea, cut at the coasts
     tide       a second set of ripple lines off every coast, further out than the painted ones: the addon
                lets them breathe in and out
-    night      the night side: dark in the middle, a soft band of dusk round its edge (laid on the sphere
-               round the point the sun is furthest from)
-    frost      frost creeping in at a picture's corners, for winter
+    nightdisc  the night side as the eye sees it on the globe, dark with a soft band of dusk round it: 64
+               discs, one for each tip of the night's middle away from the eye (drawn flat, turned in the game)
+    frost      frost creeping in at a picture's corner (one: the top left, turned for the others), for winter
     glint      a soft spot of light, added to the brass ring where the candle catches it
+    lamp       a light seen from far off: a bright middle in a soft glow, white, for the places lit at night
     dial, hand the hour circle at the top of the ring: a brass dial of 24 hours with the sun and moon on it,
                and its hand
     cartouche  an ink frame on old paper, for the name of the zone or continent in view
@@ -201,41 +202,87 @@ def radial(size):
     return np.hypot((x + 0.5) / size - 0.5, (y + 0.5) / size - 0.5) / 0.5     # 0 in the middle, 1 at the sides' middles
 
 
-def night():
-    # The picture is laid round the point the sun is furthest from, out to NIGHT_REACH radians (Sky.lua):
-    # dark to 0.80 of the way, then dusk out to the edge.
-    size = 256
-    d = radial(size)
+# The night side is drawn flat on the screen, not laid on the sphere in pieces (pieces crossing the globe's
+# edge came and went as it turned, and flickered there): how dark a point is goes only by how far it is from
+# the middle of the night, so one disc, turned in the game to face the night's middle, shows it truly. The
+# disc depends on one thing more, how far the night's middle is tipped away from the eye: a sheet of
+# NIGHT_FRAMES discs, from the middle facing the eye (0) to facing away (pi), each as the eye sees the globe
+# (from EYE radii) with the night's middle to the right. In the game each disc is drawn the size of the
+# globe as seen (2 x its radius x LIMB), and the two nearest the tip blended.
+NIGHT_REACH = math.pi / 2 + 0.26        # (Sky.lua: how far from the middle of the night the dusk reaches)
+NIGHT_EYE = 4.0                         # (Globe.lua: EYE)
+NIGHT_FRAMES, NIGHT_GRID, NIGHT_CELL = 64, 8, 128
+
+
+def night_shade(angle):
+    """How dark (0 to 1) and how warm the dusk is (0 to 1), at this angle from the middle of the night:
+    dark to 0.80 of the reach, then dusk out to it, with a warm band at 0.86."""
+    d = angle / NIGHT_REACH
     dark = 1 - np.clip((d - 0.80) / 0.20, 0, 1)
     dark = dark * dark * (3 - 2 * dark)
-    rgba = np.zeros((size, size, 4), np.uint8)
-    rgba[..., 0], rgba[..., 1], rgba[..., 2] = 14, 16, 40
-    rgba[..., 3] = (dark * 255).astype(np.uint8)
-    # (a warm edge to the dusk)
     band = np.clip(1 - abs(d - 0.86) / 0.08, 0, 1) * (d < 1)
-    rgba[..., 0] = np.clip(14 + band * 90, 0, 255).astype(np.uint8)
-    rgba[..., 1] = np.clip(16 + band * 40, 0, 255).astype(np.uint8)
-    return rgba
+    return dark, band
+
+
+def night():
+    cell, grid, eye = NIGHT_CELL, NIGHT_GRID, NIGHT_EYE
+    limb = eye / math.sqrt(eye * eye - 1)
+    sub = 3                                 # (each pixel looked at 3 x 3 times, for a smooth edge)
+    k = (np.arange(cell * sub, dtype=np.float64) + 0.5) / (cell * sub) * 2 - 1
+    u = k[None, :] * limb
+    v = -k[:, None] * limb
+    a, c = u / eye, v / eye
+    s = a * a + c * c
+    disc = eye * eye - (s + 1) * (eye * eye - 1)
+    inside = disc >= 0
+    w = (eye - np.sqrt(np.maximum(disc, 0))) / (s + 1)
+    px, pz = a * w, eye - w                 # (east and out; north does not matter, the middle lying east)
+    sheet = np.zeros((cell * grid, cell * grid, 4), np.uint8)
+    for i in range(NIGHT_FRAMES):
+        tip = math.pi * i / (NIGHT_FRAMES - 1)
+        angle = np.arccos(np.clip(px * math.sin(tip) + pz * math.cos(tip), -1, 1))
+        dark, band = night_shade(angle)
+        dark, band = dark * inside, band * inside
+        # (averaged down: colour weighted by how much shows)
+        def down(x):
+            return x.reshape(cell, sub, cell, sub).mean(axis=(1, 3))
+        alpha = down(dark)
+        warm = down(band * dark) / np.maximum(alpha, 1e-6)
+        rgba = np.zeros((cell, cell, 4), np.uint8)
+        rgba[..., 0] = np.clip(14 + warm * 90, 0, 255).astype(np.uint8)
+        rgba[..., 1] = np.clip(16 + warm * 40, 0, 255).astype(np.uint8)
+        rgba[..., 2] = 40
+        rgba[..., 3] = np.clip(alpha * 255 + 0.5, 0, 255).astype(np.uint8)
+        row, col = divmod(i, grid)
+        sheet[row * cell:(row + 1) * cell, col * cell:(col + 1) * cell] = rgba
+    return sheet
+
+
+def corner_fade(alpha):
+    """A corner's frost thinned away toward its two inner edges (right and bottom), so the four turned
+    copies never meet in a hard line."""
+    h, w = alpha.shape
+    ramp = lambda n: np.clip((1 - (np.arange(n) + 0.5) / n) / 0.22, 0, 1) ** 1.5
+    return alpha * ramp(w)[None, :] * ramp(h)[:, None]
 
 
 def frost():
+    """One corner of frost (the top left), thick in the corner: the game turns it for the other three."""
     size = 256
     rng = np.random.default_rng(11)
     img = Image.new("L", (size, size), 0)
     dr = ImageDraw.Draw(img)
-    for _ in range(140):                    # crystals, thick in the corners
+    for _ in range(140):                    # crystals, thick in the corner
         cx, cy = rng.random(2) ** 2.2
-        corner = rng.integers(4)
-        x = cx * size * 0.45 if corner in (0, 2) else size - cx * size * 0.45
-        y = cy * size * 0.45 if corner in (0, 1) else size - cy * size * 0.45
+        x, y = cx * size * 0.9, cy * size * 0.9
         r = 3 + rng.random() * 12
         for k in range(6):
             ang = k * np.pi / 3 + rng.random() * 0.3
             dr.line([(x, y), (x + r * np.cos(ang), y + r * np.sin(ang))], fill=int(120 + rng.random() * 135), width=1)
     crystals = np.asarray(img.filter(ImageFilter.GaussianBlur(0.6)), np.float32) / 255
-    d = radial(size)
-    haze = np.clip((d - 0.75) / 0.6, 0, 1)
-    a = np.clip(np.maximum(crystals * np.clip((d - 0.55) / 0.4, 0, 1), haze * 0.55), 0, 1)
+    yy, xx = np.mgrid[0:size, 0:size] / size
+    near = np.clip(1 - np.sqrt(xx * xx + yy * yy) / 1.1, 0, 1)
+    a = corner_fade(np.clip(np.maximum(crystals * np.clip(near / 0.5, 0, 1), (near ** 3) * 0.4), 0, 1))
     rgba = np.zeros((size, size, 4), np.uint8)
     rgba[..., 0], rgba[..., 1], rgba[..., 2] = 225, 238, 255
     rgba[..., 3] = (a * 255).astype(np.uint8)
@@ -249,6 +296,16 @@ def glint():
     rgba = np.zeros((size, size, 4), np.uint8)
     rgba[..., 0], rgba[..., 1], rgba[..., 2] = 255, 236, 190
     rgba[..., 3] = (a * 255).astype(np.uint8)
+    return rgba
+
+
+def lamp():
+    """A light seen from far off at night: a small bright middle in a wide soft glow. White: the addon tints it."""
+    size = 64
+    d = radial(size)
+    a = 0.55 * np.clip(1 - d, 0, 1) ** 2.4 + 0.45 * np.exp(-(d / 0.24) ** 2) * np.clip(1 - d, 0, 1)
+    rgba = np.full((size, size, 4), 255, np.uint8)
+    rgba[..., 3] = (np.clip(a, 0, 1) * 255).astype(np.uint8)
     return rgba
 
 
@@ -483,6 +540,8 @@ def letter_drawing(d, s, S):
 # (prompts in art/PROMPTS.md): its name there, the size it is made, and how its background is taken away.
 #   magenta   drawn on flat magenta (#FF00FF), which is cut away, softly at its edge
 #   black     light on pure black: how bright it is, is how much shows (frost)
+#   corner    as black, and only the picture's top-left quarter is kept, thinned toward its inner edges: one
+#             corner, turned in the game for the other three (frost, so it is never stretched)
 #   solid     as it is, every pixel shown (the wood, which repeats)
 HAND_MADE = {
     "cartouche": ("cartouche", (512, 256), "magenta"), "dial": ("dial", (256, 256), "magenta"),
@@ -490,7 +549,7 @@ HAND_MADE = {
     "plaque": ("plaque", (256, 128), "magenta"), "hearth": ("hearth", (128, 128), "magenta"),
     "cross": ("death_cross", (128, 128), "magenta"), "dividers": ("dividers", (256, 256), "magenta"),
     "quill": ("quill", (256, 256), "magenta"), "letter": ("letter", (256, 256), "magenta"),
-    "wood": ("desk_wood", (512, 512), "solid"), "frost": ("frost", (512, 512), "black"),
+    "wood": ("desk_wood", (512, 512), "solid"), "frost": ("frost", (512, 512), "corner"),
 }
 
 
@@ -503,6 +562,8 @@ def hand_made(name):
     if not os.path.exists(path):
         return None
     img = Image.open(path).convert("RGB")
+    if how == "corner":
+        img = img.crop((0, 0, img.width // 2, img.height // 2))
     # (the picture is made the size wanted, keeping its shape: what does not fit is the background)
     scale = min(w / img.width, h / img.height)
     img = img.resize((max(1, round(img.width * scale)), max(1, round(img.height * scale))), Image.LANCZOS)
@@ -514,8 +575,10 @@ def hand_made(name):
         # (the magenta that tints the edge taken back out of its colour)
         rgb = np.where(alpha[..., None] > 0, a, 0)
         rgb[..., 1] = np.maximum(rgb[..., 1], np.minimum(rgb[..., 0], rgb[..., 2]) * (1 - alpha))
-    elif how == "black":
+    elif how in ("black", "corner"):
         alpha = np.clip(a.max(axis=2) / 255, 0, 1)
+        if how == "corner":
+            alpha = corner_fade(alpha)
         rgb = np.full(a.shape, 255, np.float32)
         rgb[..., :] = a / np.maximum(alpha[..., None], 1e-3)
     else:
@@ -559,7 +622,8 @@ def main():
     (rlat, rlon), arms = rose()
     print("  the rose's middle: latitude %.4f, longitude %.4f; its points reach %.3f radians" % (rlat, rlon, arms))
     pictures = [
-        ("chart", chart(land)), ("tide", tide(land)), ("night", night()), ("frost", frost()), ("glint", glint()),
+        ("chart", chart(land)), ("tide", tide(land)), ("nightdisc", night()), ("frost", frost()), ("glint", glint()),
+        ("lamp", lamp()),
         ("dial", dial()), ("hand", hand()), ("north", north()), ("cartouche", cartouche()), ("blot", blot()),
         ("stipple", stipple()), ("cross", cross()), ("hearth", hearth()), ("plaque", plaque()), ("wood", wood()),
         ("dividers", thing(dividers_drawing)), ("quill", thing(quill_drawing)), ("letter", thing(letter_drawing)),

@@ -2,7 +2,11 @@
 --
 --   candlelight   the corners of the picture darkened and flickering a little, more so at night by the
 --                 game's clock; a soft shine on the ball while the whole of it is in view
---   sea and sky   the Maelstrom turns in its place; cloud shadows drift over the globe, zoomed out
+--   sea and sky   the Maelstrom turns in its place; clouds drift over the globe, zoomed out: heaped
+--                 clouds, flat banks, flocks of small puffs and three storms, all one picture that goes
+--                 once round the globe, and high wisps above them that go round faster. Each layer
+--                 wanders a little north and south as it goes. The clouds lie on the map as shadows; with
+--                 Floating Clouds And Marks they are seen themselves, pale, a little above their shadows
 --   opening       the window fades in and the globe turns into place; the map's own sounds
 --   your place    a ring spreads from where you are, every few seconds
 --   closing       closed by hand, the globe turns on a little, the candle dims and the window fades (a
@@ -19,6 +23,9 @@
 -- Each has its setting. None of it is drawn again by the globe: a moving picture's pieces are given
 -- new parts of their texture where they lie (the Maelstrom's turned about its middle, the clouds' slid
 -- along), which costs far less than a drawing. The pictures are our own (tools/globe_fx.py).
+--   The sky's pictures are soft ones: cut to an even grid of few, large pieces, and thinning out toward
+-- the globe's edge (Globe.lua: Land.Soft). Cut as the map is, by what is seen, they were two fifths of all
+-- the globe's pieces, most of them small ones crowded along its edge, and tore there as it turned.
 local ADDON, ns = ...
 if not (ns.linked and ns.G and ns.Marks) then return end
 local G, Marks = ns.G, ns.Marks
@@ -27,8 +34,24 @@ local sin, cos, min, max, pi = math.sin, math.cos, math.min, math.max, math.pi
 local FX = 'Interface\\AddOns\\' .. ADDON .. '\\Art\\Fx\\'
 local VIEW, SEEN = G.VIEW, G.SEEN
 local TURN = 48                       -- seconds the Maelstrom takes to turn once
-local DRIFT = 300                     -- seconds a cloud takes to cross its own picture
-local BANDS = 6                       -- the clouds are laid round the globe in this many pieces, their picture twice across each
+-- the clouds are laid round the globe in this many pieces, and that many from north to south, a part of
+-- their picture on each
+local BANDS, ROWS = 6, 2
+-- how finely the sky's pictures are cut: each in four up to this many times the whole globe's size, in
+-- sixteen up to this many, beyond that in sixty-four (few and large: a cloud is soft, and a piece of it a
+-- little off where the sphere would have it is not seen)
+local GRID = { 1.6, 6 }
+-- The clouds' layers, the lowest first. file: its picture (white, tinted here); round: seconds it takes to
+-- drift once round the globe; sway, swayEvery: how far it wanders north and south (a part of its picture's
+-- height) and the seconds there and back; high: how far above the globe it floats (a part of its radius);
+-- show: how much of it shows, of CLOUDS; shadow: it lies on the map as a shadow too, this much of CLOUDS.
+local LAYERS = {
+	{ file = 'clouds', round = 1800, sway = 0.012, swayEvery = 410, high = 0.05, show = 0.75, shadow = 0.55,
+		tint = { 0.99, 0.97, 0.93 } },
+	{ file = 'cirrus', round = 1040, sway = 0.020, swayEvery = 290, high = 0.085, show = 0.9, tint = { 1, 0.99, 0.96 } },
+}
+local SHADOW = { 0.17, 0.13, 0.09 }   -- a cloud's shadow: the clouds' picture in this colour
+local SHADOW_OFF = { 0.004, 0.014 }   -- and slid this far east and south (parts of the picture): the light is from the north-west
 local SKY_TOP = 1.15                  -- and from this latitude south to the same north
 local CLOUDS_GONE = { VIEW * 1.3, VIEW * 3.2 }    -- zooming in, the clouds thin out between these
 local CLOUDS = 0.6                    -- how much of their picture shows at most
@@ -55,8 +78,18 @@ local TINTS = {
 	summer = { 1, 0.95, 0.75 }, autumn = { 1, 0.80, 0.52 },
 }
 
-local state = { turn = 0, drift = 0, clock = 0, since = 0, fade = nil, season = 'none', seasonAt = -SEASON_EVERY }
+local state = { turn = 0, drift = 0, air = 0, clock = 0, since = 0, fade = nil, season = 'none', seasonAt = -SEASON_EVERY }
 local light, sheen, ping, glint, frost
+-- The frost's corners: where each sits, and the corner picture turned there (SetTexCoord's corners: upper
+-- left, lower left, upper right, lower right), a quarter turn clockwise each; and how large, against the
+-- window's shorter side.
+local FROST_CORNERS = {
+	{ 'TOPLEFT', { 0, 0, 0, 1, 1, 0, 1, 1 } },
+	{ 'TOPRIGHT', { 0, 1, 1, 1, 0, 0, 1, 0 } },
+	{ 'BOTTOMRIGHT', { 1, 1, 1, 0, 0, 1, 0, 0 } },
+	{ 'BOTTOMLEFT', { 1, 0, 0, 0, 1, 1, 0, 1 } },
+}
+local FROST_SIZE = 0.48
 local sky                             -- the clouds' pictures
 local aged, worn                      -- the aging's: stains for the whole sphere, and the small things, repeating
 local maelstrom                       -- the Maelstrom's picture (one of the globe's own ink pieces)
@@ -81,12 +114,24 @@ local function Turned(p, t)
 	t:SetTexCoord(a1, b1, a2, b2, a3, b3, a4, b4)
 end
 
--- A cloud piece shows its part of the picture, slid along.
+-- A cloud piece shows its part of the picture, slid along by as far as its layer has drifted (and a
+-- little north or south); a shadow a little further, to the side the light throws it.
 local function Slid(p, t)
-	local c = p.pic.coords
+	local pic = p.pic
+	local c, layer, off = pic.coords, pic.cloud, pic.off
 	local du, dv = c[2] - c[1], c[4] - c[3]
-	local s = state.drift
-	t:SetTexCoord(c[1] + du * p.fu0 + s, c[1] + du * p.fu1 + s, c[3] + dv * p.fv0, c[3] + dv * p.fv1)
+	local s, v = layer.s or 0, layer.v or 0
+	if off then s, v = s + off[1], v + off[2] end
+	t:SetTexCoord(c[1] + du * p.fu0 + s, c[1] + du * p.fu1 + s, c[3] + dv * p.fv0 + v, c[3] + dv * p.fv1 + v)
+end
+
+-- Where each layer has drifted to, by the seconds the air has moved.
+local function Drift()
+	for _, layer in ipairs(LAYERS) do
+		layer.s = (state.air / layer.round) % 1
+		layer.v = layer.sway * sin(2 * pi * state.air / layer.swayEvery)
+	end
+	state.drift = LAYERS[1].s
 end
 
 -- (every piece that holds a texture, shown or not: one kept for a moment out of the picture comes back
@@ -102,15 +147,42 @@ local function Prepare()
 	if sky then return end
 	sky = {}
 	local top = SKY_TOP
-	for i = 0, BANDS - 1 do
+	Drift()
+	-- (level: laid on the bare ball, not raised with the land: their pieces are large, and a soft shadow or
+	-- a stain a few points from where the land would carry it looks the same)
+	-- (soft: every picture of the sky is cut to the same even grid, a sixth of the way round in two at the
+	-- whole globe and finer as you zoom in, and thins out toward the globe's edge: Globe.lua, Land.Soft. All
+	-- the sky's pictures are cut alike, so their pieces meet corner to corner all the way round.)
+	local function Depth(r)
+		local zoom = r / G.Least()
+		return zoom <= GRID[1] and 1 or zoom <= GRID[2] and 2 or 3
+	end
+	local function Band(i, j, layer, more)
 		local l0, l1 = -pi + 2 * pi * i / BANDS, -pi + 2 * pi * (i + 1) / BANDS
-		sky[#sky + 1] = { fdid = FX .. 'clouds', layer = 'sky', wrap = 'REPEAT', coords = { 0, 2, 0, 4 }, Moved = Slid,
+		local v0, v1 = j / ROWS, (j + 1) / ROWS       -- (how far down the whole picture this row begins and ends)
+		local pic = { fdid = FX .. layer.file, layer = 'sky', wrap = 'REPEAT', coords = { i / BANDS, (i + 1) / BANDS, v0, v1 },
+			Moved = Slid, level = true, cloud = layer, soft = true, Depth = Depth,
 			At = function(fu, fv)
-				local lon, lat = l0 + (l1 - l0) * fu, top - 2 * top * fv
+				local lon, lat = l0 + (l1 - l0) * fu, top - 2 * top * (v0 + (v1 - v0) * fv)
 				return { cos(lat) * cos(lon), cos(lat) * sin(lon), sin(lat) }
 			end,
 			-- (thinning out toward the top and the bottom, where the picture is squeezed)
-			Fade = function(_, fv) return max(0, sin(pi * fv)) ^ 0.6 end }
+			Fade = function(_, fv) return max(0, sin(pi * (v0 + (v1 - v0) * fv))) ^ 0.6 end }
+		for k, v in pairs(more) do pic[k] = v end
+		sky[#sky + 1] = pic
+	end
+	local function Bands(layer, more)
+		for j = 0, ROWS - 1 do
+			for i = 0, BANDS - 1 do Band(i, j, layer, more) end
+		end
+	end
+	-- the shadows on the map first, then the clouds themselves, pale, floating above the globe and level over
+	-- land and sea: each drifts over its own shadow and shifts against it as the globe turns
+	for _, layer in ipairs(LAYERS) do
+		if layer.shadow then Bands(layer, { tint = SHADOW, off = SHADOW_OFF, show = layer.shadow }) end
+	end
+	for _, layer in ipairs(LAYERS) do
+		Bands(layer, { tint = layer.tint, float = layer.high, top = true, show = layer.show })
 	end
 	for _, pic in ipairs(G.pictures.decor or {}) do
 		if type(pic.fdid) == 'string' and pic.fdid:find('decor_maelstrom', 1, true) then maelstrom = pic end
@@ -126,10 +198,10 @@ local function Prepare()
 				local lon, lat = l0 + (l1 - l0) * fu, a0 + (a1 - a0) * fv
 				return { cos(lat) * cos(lon), cos(lat) * sin(lon), sin(lat) }
 			end
-			aged[#aged + 1] = { fdid = FX .. 'age', layer = 'age', coords = { i / 4, (i + 1) / 4, j / 2, (j + 1) / 2 }, At = At }
+			aged[#aged + 1] = { fdid = FX .. 'age', layer = 'age', coords = { i / 4, (i + 1) / 4, j / 2, (j + 1) / 2 }, At = At, level = true }
 			-- (half a strip along, so that no seam runs down the middle of a continent; thinning out toward
 			-- the poles, where the strips narrow to nothing)
-			worn[#worn + 1] = { fdid = FX .. 'wear', layer = 'wear', wrap = 'REPEAT', coords = { 0.5, across + 0.5, 0, across }, At = At,
+			worn[#worn + 1] = { fdid = FX .. 'wear', layer = 'wear', wrap = 'REPEAT', coords = { 0.5, across + 0.5, 0, across }, At = At, level = true,
 				Fade = function(_, fv) return 1 - G.Smooth(1.1, 1.45, math.abs(a0 + (a1 - a0) * fv)) end }
 		end
 	end
@@ -165,7 +237,11 @@ ns.GlobeOn('pictures', function(r, shade, style)
 	local alpha = CLOUDS * (1 - G.Smooth(CLOUDS_GONE[1], CLOUDS_GONE[2], r))
 	if alpha < 0.02 then return end
 	state.clouds = true
-	for _, pic in ipairs(sky) do G.Draw(pic, r, alpha, false) end
+	local tops = G.Floating()
+	for _, pic in ipairs(sky) do
+		-- (the clouds themselves, over their shadows, with Floating Clouds And Marks)
+		if tops or not pic.top then G.Draw(pic, r, alpha * pic.show, false) end
+	end
 end)
 
 ---------------------------------------------------------------------------
@@ -206,11 +282,29 @@ local function Build()
 	glint:SetTexture(FX .. 'glint')
 	if glint.SetBlendMode then glint:SetBlendMode('ADD') end
 	glint:Hide()
-	frost = canvas:CreateTexture(nil, 'ARTWORK')
-	frost:SetDrawLayer('ARTWORK', 7)
-	frost:SetAllPoints(view)
-	frost:SetTexture(FX .. 'frost')
-	frost:Hide()
+	-- (the frost's picture is one corner, the top left: each of the four is a copy of it turned there, and
+	-- square, so it is never stretched however the window is shaped)
+	frost = { size = 0 }
+	for i, at in ipairs(FROST_CORNERS) do
+		local t = canvas:CreateTexture(nil, 'ARTWORK')
+		t:SetDrawLayer('ARTWORK', 7)
+		t:SetPoint(at[1], view, at[1], 0, 0)
+		t:SetTexture(FX .. 'frost')
+		t:SetTexCoord((unpack or table.unpack)(at[2]))
+		t:Hide()
+		frost[i] = t
+	end
+	function frost:IsShown() return self[1]:IsShown() end
+	function frost:SetShown(on) for i = 1, 4 do self[i]:SetShown(on) end end
+	function frost:SetAlpha(a) for i = 1, 4 do self[i]:SetAlpha(a) end end
+	function frost:Fit()
+		local w, h = view:GetWidth() or 0, view:GetHeight() or 0
+		local size = math.floor(min(w, h) * FROST_SIZE + 0.5)
+		if size ~= self.size and size > 0 then
+			self.size = size
+			for i = 1, 4 do self[i]:SetSize(size, size) end
+		end
+	end
 	return true
 end
 
@@ -315,7 +409,10 @@ ns.GlobeOn('frame', function(elapsed)
 	-- frost at the corners, in winter
 	local frosty = season == 'winter' and not (ns.FlatOn and ns.FlatOn())
 	if frosty ~= frost:IsShown() then frost:SetShown(frosty) end
-	if frosty then frost:SetAlpha(0.6) end
+	if frosty then
+		frost:Fit()
+		frost:SetAlpha(0.6)
+	end
 	-- the brass: warmer at night by candle, cooler in winter; a glint where the candle catches it
 	local ring = G.Ring()
 	state.glint = false
@@ -368,7 +465,8 @@ ns.GlobeOn('frame', function(elapsed)
 	state.since = state.since + elapsed
 	if state.since >= TICK and Moves() and not (ns.FlatOn and ns.FlatOn()) then
 		state.turn = (state.turn + state.since / TURN * 2 * pi) % (2 * pi)
-		state.drift = (state.drift + state.since / DRIFT) % 1
+		state.air = state.air + state.since
+		Drift()
 		state.since = 0
 		if maelstrom and maelstrom.root then Walk(maelstrom.root, Turned) end
 		-- (the clouds only while they are drawn: zoomed in past them there is nothing to slide)
@@ -475,7 +573,9 @@ function ns.SeasonAgain() state.seasonAt = state.clock - SEASON_EVERY end
 function ns.EffectsState()
 	local out = { turn = state.turn, drift = state.drift, light = state.light, fading = state.fade ~= nil,
 		sheen = sheen and sheen:IsShown() or false, ping = ping and ping:IsShown() or false,
-		maelstrom = maelstrom ~= nil, moving = maelstrom ~= nil and maelstrom.Moved ~= nil, sky = sky and #sky or 0,
+		maelstrom = maelstrom ~= nil, moving = maelstrom ~= nil and maelstrom.Moved ~= nil,
+		sky = sky and BANDS * ROWS or 0, tops = sky and #sky - BANDS * ROWS or 0,
+		layers = #LAYERS, air = state.air,
 		aged = state.aged or 0, season = state.season, frost = frost and frost:IsShown() or false, glint = state.glint or false,
 		closing = state.closing }
 	return out
