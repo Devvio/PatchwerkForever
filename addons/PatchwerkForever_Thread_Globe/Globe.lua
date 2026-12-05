@@ -129,7 +129,7 @@ local NAMES = {
 -- the sea's own name south of that)
 local SEAS_NAMED = {
 	{ 'The Great Sea', -0.42, 0.0 }, { 'The Veiled Sea', 0.15, -2.35 }, { 'The Forbidding Sea', 0.30, 2.25 },
-	{ 'The South Seas', -0.95, -1.2 }, { 'The Maelstrom', -0.20, 0.0 },
+	{ 'The South Seas', -0.95, -1.2 }, { 'The Maelstrom', -0.25, 0.0 },
 }
 -- zones (Zones.lua, made by tools/globe_art.py from the area of each terrain chunk)
 local ZONES = ns.ZONES or {}
@@ -402,10 +402,15 @@ local function Piece(pic, fu0, fu1, fv0, fv1, depth, ul, ll, ur, lr)
 	ur, lr = ur or Land.Point(pic, fu1, fv0), lr or Land.Point(pic, fu1, fv1)
 	local least = min(Dot(mid, ul), Dot(mid, ll), Dot(mid, ur), Dot(mid, lr))
 	local reach = acos(max(-1, min(1, least)))
+	-- (how far its middle stands from the flat between its corners, in radii of the globe: by the sphere's
+	-- curve, and by the land's rise there against its rise at the corners. What it is cut by: Visit)
+	local ax, ay, az = (ul[1] + ll[1] + ur[1] + lr[1]) / 4 - mid[1], (ul[2] + ll[2] + ur[2] + lr[2]) / 4 - mid[2], (ul[3] + ll[3] + ur[3] + lr[3]) / 4 - mid[3]
+	local bow = sqrt(ax * ax + ay * ay + az * az) + abs((mid.h or 0) - ((ul.h or 0) + (ll.h or 0) + (ur.h or 0) + (lr.h or 0)) / 4)
 	return { pic = pic, fu0 = fu0, fu1 = fu1, fv0 = fv0, fv1 = fv1, depth = depth, ul = ul, ll = ll, ur = ur, lr = lr, mid = mid,
 		reach = reach, chord = 2 * sin(reach / 2),
 		hideBelow = cos(min(math.pi, HIDDEN + reach)),    -- (wholly behind while its middle is seen less than this)
 		deep = depth >= (pic.deepest or DEEPEST[pic.layer]), curve = CURVES[pic.layer] or CURVE,
+		bow = bow, loose = Land.LOOSE[pic.layer],    -- (cut more coarsely while the globe moves: Land.Pace)
 		-- (a picture that shows unevenly says of each piece: 0 none of it shows, 1 cut it smaller, 2 cut it
 		-- smaller while it is large; Explore.lua does, for the ground over land you have not discovered)
 		cut = pic.Cut and pic.Cut(fu0, fu1, fv0, fv1, depth) or nil }
@@ -421,6 +426,7 @@ local function Halves(p)
 		kids = { Piece(pic, fu0, um, fv0, vm, d, p.ul, left, top, mid), Piece(pic, um, fu1, fv0, vm, d, top, mid, p.ur, right),
 			Piece(pic, fu0, um, vm, fv1, d, left, p.ll, mid, bottom), Piece(pic, um, fu1, vm, fv1, d, mid, bottom, right, p.lr) }
 		p.kids = kids
+		Land.cuts = (Land.cuts or 0) + 1      -- (how many pieces have been cut in four: what the first drawing of new ground costs)
 	end
 	return kids
 end
@@ -548,6 +554,7 @@ local function Round(texture)
 	mask:SetTexture('Interface\\CHARACTERFRAME\\TempPortraitAlphaMask', 'CLAMPTOBLACKADDITIVE', 'CLAMPTOBLACKADDITIVE')
 	mask:SetAllPoints(texture)
 	texture:AddMaskTexture(mask)
+	return mask
 end
 
 -- Where a direction on the sphere is seen: x, y from the middle of the picture (points), and its depth.
@@ -602,6 +609,27 @@ local function Corner(p, r)
 	p[4], p[5], p[6], p[7] = frame, x, y, z
 	Land.points = Land.points + 1
 	return x, y, z
+end
+
+-- Where a point behind the globe's edge is put when its piece is cut off at the edge by the round mask
+-- (Land.mask): past the edge, the way it lies from the globe's middle, as far out from the edge as a
+-- point as much in front of the edge as this one is behind it is seen in from it. So a piece that lies
+-- across the edge is laid flat over it, the edge about where it truly crosses the piece, with no fold;
+-- and as it is the point's own place, two pieces that share the point agree about it. Worked out once
+-- a drawing (kept in the point: pf the drawing, px py the place; again: not kept, for a look afterward).
+function Land.Past(p, r, again)
+	if p.pf == frame and not again then return p.px, p.py end
+	local px, py, pz = p[1], p[2], p[3]
+	local z = px * b1 + py * b2 + pz * b3
+	local lx, ly = px * b4 + py * b5 + pz * b6, px * b7 + py * b8 + pz * b9
+	local l = sqrt(lx * lx + ly * ly)
+	local zz = 2 * SEEN - z           -- (as deep in front of the edge)
+	local out = 2 * LIMB
+	if zz < 1 then out = out - EYE * sqrt(1 - zz * zz) / (EYE - zz) end
+	local x, y = out * r, 0           -- (straight behind the globe it lies no way from the middle: any will do)
+	if l > 1e-9 then x, y = lx * out * r / l, ly * out * r / l end
+	if not again then p.pf, p.px, p.py = frame, x, y end
+	return x, y
 end
 
 -- The point of the sphere seen at x, y (points from the middle), or nil off the globe.
@@ -951,6 +979,12 @@ local function Show(p, x1, y1, x2, y2, x3, y3, x4, y4, lit, alpha, e1, e2, e3, e
 		t:SetTexCoord(c[1] + du * p.fu0, c[1] + du * p.fu1, c[3] + dv * p.fv0, c[3] + dv * p.fv1)
 		if pic.Moved then pic.Moved(p, t) end      -- (a picture that turns or slides in its place: Effects.lua)
 	end
+	-- (a piece across the globe's edge is cut off there by the sea disc's round mask: Visit)
+	local masked = p.past == frame
+	if (t.globeMasked or false) ~= masked then
+		t.globeMasked = masked
+		if masked then t:AddMaskTexture(Land.round) else t:RemoveMaskTexture(Land.round) end
+	end
 	-- each corner moved from where it rests (the picture's corners) to where it is seen
 	t:SetVertexOffset(1, x1 + half, y1 - half)
 	t:SetVertexOffset(2, x2 + half, y2 + half)
@@ -1031,8 +1065,61 @@ local function InView(p, r, slack)
 end
 
 -- One piece: dropped when it is wholly behind or out of the window, split while it is too large to lie
--- flat, else drawn. One across the globe's edge with its middle in front is drawn with its corners
--- behind the edge slid onto it (once it is small enough), so it neither folds over nor leaves a gap.
+-- flat, else drawn.
+--   Too large to lie flat: its middle stands further from the flat between its corners (p.bow, by the
+-- sphere's curve and the land's rise) than Land.FLAT times its picture's curve, in points, seen as
+-- slantwise as anything in the window can be (Land.slant). That is the piece's own and the zoom's, not
+-- where the globe is turned to: so as the globe turns, a picture is cut into the same pieces at every
+-- drawing, and nothing of it shifts. (Cut by how each piece was seen at that drawing, which was the way
+-- before, a piece was split or joined to its neighbours as it went round, and the map on it jumped a
+-- point or two each time: by the globe's edge, where most was let pass, the coasts and their shadows
+-- were seen to warp and jitter as it turned.)
+--   One across the globe's edge is cut off at the edge by the sea disc's round mask (Land.mask), its
+-- corners behind the edge put past it (Land.Past): so it need not be small there, only flat enough, and
+-- the edge is as round as the sea's however few pieces lie along it. (Before, each picture had some
+-- hundred small pieces all round the edge, half of all there were on a whole globe.)
+--   On a client without masks for it (and for the checks: ns.GlobeEdge) it is drawn as it was before: split
+-- while large, then with its corners behind the edge slid onto it, so it neither folds over nor leaves a gap.
+Land.FLAT, Land.slant = 2, 1
+Land.SLIVER = 2                       -- a piece across the edge this small (points, squared) is too small to be seen turned inside out
+-- How near the globe's middle the straight line from a to b comes (points, squared).
+function Land.Near(ax, ay, bx, by)
+	local dx, dy = bx - ax, by - ay
+	local t = max(0, min(1, -(ax * dx + ay * dy) / max(1e-9, dx * dx + dy * dy)))
+	local x, y = ax + t * dx, ay + t * dy
+	return x * x + y * y
+end
+function Land.Edge(p, r, alpha, shade, x1, y1, z1, x2, y2, z2, x3, y3, z3, x4, y4, z4, zm)
+	if z1 <= SEEN then x1, y1 = Land.Past(p.ul, r) end
+	if z2 <= SEEN then x2, y2 = Land.Past(p.ll, r) end
+	if z3 <= SEEN then x3, y3 = Land.Past(p.ur, r) end
+	if z4 <= SEEN then x4, y4 = Land.Past(p.lr, r) end
+	if Out(x1, x2, x3, x4, y1, y2, y3, y4) then return end
+	local deep, cut = p.deep, p.cut
+	local size = max(max(x1, x2, x3, x4) - min(x1, x2, x3, x4), max(y1, y2, y3, y4) - min(y1, y2, y3, y4))
+	if not deep and (cut == 1 or p.bow * r * Land.slant > (p.loose and p.curve * Land.coarse or p.curve) * Land.FLAT
+		or ((cut == 2 or p.pic.uneven) and size > FADE_PIECE)) then
+		return true
+	end
+	if zm <= SEEN and z1 <= SEEN and z2 <= SEEN and z3 <= SEEN and z4 <= SEEN then
+		-- (its corners and middle all behind the edge, and so past it: any of it is within the round of the
+		-- edge only where a side of it cuts straight across the round. Drawn then like any other, not
+		-- split: so it is the same piece that comes over the edge as the globe turns)
+		local limb = LIMB * r
+		if min(Land.Near(x1, y1, x2, y2), Land.Near(x2, y2, x4, y4), Land.Near(x4, y4, x3, y3), Land.Near(x3, y3, x1, y1)) >= limb * limb then return end
+	end
+	-- (turned inside out: split, or left out. One seen edge-on, right at the edge, is a sliver of no size
+	-- that may be turned either way by a hair: it is left out, not cut down to nothing after it)
+	local one, two = (x2 - x1) * (y3 - y1) - (y2 - y1) * (x3 - x1), (x4 - x3) * (y3 - y2) - (y4 - y3) * (x3 - x2)
+	if one < 0 or two < 0 then
+		return (one < -Land.SLIVER or two < -Land.SLIVER or one + two > Land.SLIVER) and not deep or nil
+	end
+	-- (lit as the part of it in front of the edge is, about its middle)
+	local lit = shade and (0.62 + 0.38 * sqrt(max(0, (max(z1, z2, z3, z4, zm) - SEEN) / (2 * (1 - SEEN))))) or 1
+	p.past = frame
+	Show(p, x1, y1, x2, y2, x3, y3, x4, y4, lit, alpha)
+end
+
 local function Visit(p, r, alpha, shade)
 	local cut = p.cut
 	if cut == 0 then return end
@@ -1052,11 +1139,19 @@ local function Visit(p, r, alpha, shade)
 	local x3, y3, z3 = Corner(p.ur, r)
 	local x4, y4, z4 = Corner(p.lr, r)
 	local front = z1 > SEEN and z2 > SEEN and z3 > SEEN and z4 > SEEN and zm > SEEN
+	if not front and Land.mask then
+		-- (across the edge, or behind it: cut off at the edge by the mask; true: to be split)
+		if Land.Edge(p, r, alpha, shade, x1, y1, z1, x2, y2, z2, x3, y3, z3, x4, y4, z4, zm) then
+			local kids = p.kids or Halves(p)
+			Visit(kids[1], r, alpha, shade); Visit(kids[2], r, alpha, shade); Visit(kids[3], r, alpha, shade); Visit(kids[4], r, alpha, shade)
+		end
+		return
+	end
 	if Out(x1, x2, x3, x4, y1, y2, y3, y4) and (front or zm < SEEN) then return end
 	local deep = p.deep
 	if not front then
-		-- (across the edge: split while large, then drawn with its corners on the edge; dropped if its
-		-- middle is behind and it can be split no more)
+		-- (across the edge, with no mask: split while large, then drawn with its corners on the edge;
+		-- dropped if its middle is behind and it can be split no more)
 		local size = max(max(x1, x2, x3, x4) - min(x1, x2, x3, x4), max(y1, y2, y3, y4) - min(y1, y2, y3, y4))
 		if not deep and (zm <= SEEN or size > EDGE_PIECE * 8) then
 			local kids = p.kids or Halves(p)
@@ -1078,10 +1173,7 @@ local function Visit(p, r, alpha, shade)
 			return
 		end
 	elseif not deep then
-		-- (toward the globe's edge, where everything is squeezed, more is let pass)
-		if not mx then mx, my = Corner(m, r) end
-		local edge = 1 - zm
-		if cut == 1 or abs(mx - (x1 + x2 + x3 + x4) / 4) + abs(my - (y1 + y2 + y3 + y4) / 4) > p.curve * (1 + 10 * edge * edge)
+		if cut == 1 or p.bow * r * Land.slant > (p.loose and p.curve * Land.coarse or p.curve) * Land.FLAT
 			or ((cut == 2 or p.pic.uneven) and max(max(x1, x2, x3, x4) - min(x1, x2, x3, x4),
 				max(y1, y2, y3, y4) - min(y1, y2, y3, y4)) > FADE_PIECE) then
 			local kids = p.kids or Halves(p)
@@ -1414,12 +1506,49 @@ local function Stats()
 	statsText:Show()
 end
 
+-- While the globe moves, the soft pictures laid over the map (the paper's stains and wear, the ripples
+-- off the coasts: Land.LOOSE) are cut more coarsely: a piece may bow Land.COARSE times as far from the
+-- sphere before it is split, so there are fewer pieces to place at every drawing, and placing them is what
+-- a drawing costs. Once it has been still for Land.REST seconds it is drawn once more, finely. (Turning by
+-- itself, slowly, it is drawn finely: there is time to look at it.)
+--   Not the map itself, nor anything drawn sharp or that must lie on it exactly (the chart's lines, the
+-- ink pieces, the fog and the washes): cut coarsely, the land lay two or three points from its place, more
+-- by the globe's edge, and differently at each drawing as its pieces changed size, so that the coasts and
+-- their shadows on the sea were seen to warp as the globe turned.
+Land.LOOSE = { age = true, wear = true, tide = true }
+Land.COARSE, Land.REST, Land.coarse, Land.movedAt = 2, 0.15, 1, -1
+function Land.Pace()
+	local now = GetTime()
+	if look.lat ~= Land.lat or look.lon ~= Land.lon or look.r ~= Land.r then
+		if Land.lat and not ns.G.TurningAlone() then Land.movedAt = now end
+		Land.lat, Land.lon, Land.r = look.lat, look.lon, look.r
+	end
+	Land.coarse = Land.forced or (now - Land.movedAt < Land.REST and Land.COARSE) or 1
+	-- (how slantwise the ground can be seen at most: all the way on a globe that is wholly in the window;
+	-- zoomed in, only as far as the window's corners reach round it, twice over to be safe)
+	Land.slant = min(1, 2 * (sqrt(viewW * viewW + viewH * viewH) / 2 + abs(lift)) * (EYE - 1) / (EYE * look.r))
+end
+-- For the checks outside the game, and the probe: the pieces across the globe's edge drawn the old way,
+-- cut small with their corners slid onto the edge (true), or cut off there by the round mask.
+function ns.GlobeEdge(old)
+	Land.slid = old and true or nil
+	Land.mask = not old and ocean and type(ocean.RemoveMaskTexture) == 'function' and Land.round or nil
+	dirty = true
+	return Land.mask ~= nil
+end
+-- For the checks outside the game: cut this coarsely at every drawing (nil: as the globe moves or rests).
+function ns.GlobeCoarse(times)
+	Land.forced = times
+	dirty = true
+end
+
 local function Paint()
 	dirty = false
 	local started = debugprofilestop()
 	frame = frame + 1
 	Land.points = 0
 	Look()
+	Land.Pace()
 	local r = look.r
 	local style = ns.Get('globeStyle') == 'minimap' and 'minimap' or 'parchment'
 	-- (Raised Land or Floating Clouds And Marks switched: every point is worked out again)
@@ -1560,6 +1689,7 @@ local function Paint()
 	local done = debugprofilestop()
 	last.drawn, last.map, last.over, last.points = #drawnNow, map, #drawnNow - own, Land.points
 	last.ms, last.mapMs, last.overMs, last.names, last.marksMs = done - started, laid - started, named - laid, marked - named, done - marked
+	last.cuts, Land.cutsBefore = (Land.cuts or 0) - (Land.cutsBefore or 0), Land.cuts or 0
 	last.ground = style == 'parchment' and ground or 1
 	Stats()
 end
@@ -1865,6 +1995,8 @@ local function Update(_, elapsed)
 	end
 	Fire('frame', elapsed)
 	since, tidied = since + elapsed, tidied + elapsed
+	-- (drawn coarsely while it moved, and still since: once more, finely)
+	if Land.coarse ~= 1 and not Land.forced and GetTime() - Land.movedAt >= Land.REST then dirty = true end
 	if dirty then
 		ns.Try('the globe', Paint)
 		since = 0
@@ -2149,7 +2281,9 @@ local function Build()
 	Round(halo)
 	ocean = canvas:CreateTexture(nil, 'BACKGROUND', nil, 1)
 	ocean:SetPoint('CENTER', canvas, 'CENTER', 0, 0)
-	Round(ocean)
+	-- (the sea disc's round mask also cuts off the pieces that lie across the globe's edge: Visit)
+	Land.round = Round(ocean)
+	Land.mask = not Land.slid and type(ocean.RemoveMaskTexture) == 'function' and Land.round or nil
 	if RING then
 		ring = canvas:CreateTexture(nil, 'BACKGROUND', nil, 2)
 		ring:SetTexture(RING.file)
@@ -2355,6 +2489,7 @@ ns.G = {
 	Lift = function() return lift end,
 	Edges = function() return xMost, yLow, yHigh end,
 	Frames = function() return window, view, canvas, cross end,
+	Last = function() return last end,    -- what the last drawing cost and held (for the probe: Core.lua)
 	ByKeys = function() return byKeys end,
 	Turning = function() return drag ~= nil end,
 	Whole = function()                -- the whole globe is in view
@@ -2399,6 +2534,7 @@ end
 -- For the checks outside the game: what was drawn last, and where.
 function ns.GlobeState()
 	local out = { look = look, drawn = {}, labels = {}, rmin = RMIN, lift = lift, asked = last.asked, ms = last.ms,
+		coarse = Land.coarse, cuts = Land.cuts or 0,
 		points = last.points, over = last.over,
 		ground = last.ground, w = viewW, h = viewH, byKeys = byKeys, cross = cross and cross:IsShown() or false }
 	if ring and ring:IsShown() then
@@ -2409,20 +2545,24 @@ function ns.GlobeState()
 	end
 	for _, p in ipairs(drawnNow) do
 		local r = look.r
-		-- (as it is drawn: a corner behind the globe's edge is slid onto the edge)
+		-- (as it is drawn: a corner behind the globe's edge is put past the edge, the piece cut off there by
+		-- the round mask; or without masks slid onto the edge)
 		local x1, y1, z1 = Seen(p.ul, r)
 		local x2, y2, z2 = Seen(p.ll, r)
 		local x3, y3, z3 = Seen(p.ur, r)
 		local x4, y4, z4 = Seen(p.lr, r)
-		if z1 <= SEEN then x1, y1 = OnEdge(p.ul, r) end
-		if z2 <= SEEN then x2, y2 = OnEdge(p.ll, r) end
-		if z3 <= SEEN then x3, y3 = OnEdge(p.ur, r) end
-		if z4 <= SEEN then x4, y4 = OnEdge(p.lr, r) end
+		local masked = p.past ~= nil and p.past == p.frame
+		local Behind = masked and Land.Past or OnEdge
+		if z1 <= SEEN then x1, y1 = Behind(p.ul, r, true) end
+		if z2 <= SEEN then x2, y2 = Behind(p.ll, r, true) end
+		if z3 <= SEEN then x3, y3 = Behind(p.ur, r, true) end
+		if z4 <= SEEN then x4, y4 = Behind(p.lr, r, true) end
 		local f = p.fade
 		out.drawn[#out.drawn + 1] = { fdid = p.pic.fdid, layer = p.pic.layer, depth = p.depth, tint = p.tinted,
 			fu0 = p.fu0, fu1 = p.fu1, fv0 = p.fv0, fv1 = p.fv1, x = { x1, x2, x3, x4 }, y = { y1, y2, y3, y4 },
 			-- (how much of it shows: one figure, or from one side to the other)
-			fade = f and { f[1] or 'FLAT', f[2], f[3] or f[2] } or nil, soft = p.pic.soft and true or false }
+			fade = f and { f[1] or 'FLAT', f[2], f[3] or f[2] } or nil, soft = p.pic.soft and true or false,
+			masked = masked, cut = p.tex and p.tex.globeMasked or false }
 	end
 	for _, label in ipairs(labels or {}) do
 		local _, _, flags = label.fs:GetFont()

@@ -180,6 +180,7 @@ local function Help()
 	ns.Print("  /globe ledger: open the Explorer's Ledger")
 	ns.Print('  /globe shared: see the view someone in your group shared')
 	ns.Print('  /globe stats: say how the last drawing went')
+	ns.Print('  /globe probe: try what this game client can draw with (for testing)')
 	ns.Print('  /globe config: open the options')
 end
 
@@ -211,6 +212,8 @@ SlashCmdList.PATCHWERKFOREVER_GLOBE = function(text)
 		ns.Try('the globe', ns.SeeSharedView)
 	elseif word == 'stats' then
 		ns.Try('the globe', ns.SayStats)
+	elseif word == 'probe' then
+		ns.Try('the globe', ns.Probe, (text or ''):lower():match('^%s*%S+%s+(%S+)'))
 	elseif word == 'config' or word == 'settings' or word == 'options' then
 		if not ns.OpenSettings() then
 			ns.Print(InCombatLockdown() and 'Options cannot be opened in combat.'
@@ -268,5 +271,647 @@ function PatchwerkForever_Thread_Globe_Key(what, down)
 		end)
 	else
 		ns.Try('the globe', ns.GlobeKey, what, down)
+	end
+end
+
+---------------------------------------------------------------------------
+-- The probe: /globe probe
+--
+-- Not all of what this game client lets an addon draw with is written down: some of what Blizzard's own
+-- list of functions names is closed to addons, or does nothing here. The probe tries each thing the globe
+-- could be made better with, says in chat what it found, keeps that with the settings (probe, in the saved
+-- file) and shows a panel of small trials to look at:
+--   /globe probe          the checks and the panel (a screenshot is taken of it after a moment)
+--   /globe probe fps      with the globe open: frames a second as it is, then drawn each other way
+--   /globe probe turn     the same while the probe turns the globe itself, with what each drawing cost
+--   /globe probe snapshot the globe's kind of picture drawn out of sight and copied (the game may refuse it)
+--   /globe probe buffer   the globe drawn as one picture (a frame buffer), on or off, to look at
+--   /globe probe flat     its layers flattened, on or off
+--   /globe probe mask     every picture of it cut by one round mask, on or off
+--   /globe probe edge     the pieces across the globe's edge drawn the old way (cut small, no mask), on or off
+--   /globe probe window   a window of its own outside the game's, if the client gives one
+--   /globe probe off      the panel away, and the globe drawn as it was
+-- (Here for now, so that a /reload brings it in: to be a file of its own.)
+local Probe = { on = {}, cells = {} }
+local PROBE_ART = 'Interface\\AddOns\\' .. ADDON .. '\\Art\\'
+local ROUND_MASK = 'Interface\\CHARACTERFRAME\\TempPortraitAlphaMask'
+local WEATHER = { [0] = 'Clear', 'Rain', 'Snow', 'Sandstorm', 'Miscellaneous' }
+local CELL, GAP = 140, 12
+
+-- A line of what was found: said in chat and kept, under the part of the probe it belongs to.
+local function Part(part, fresh)
+	local kept = ns.Kept()
+	if type(kept.probe) ~= 'table' then kept.probe = {} end
+	if fresh or type(kept.probe[part]) ~= 'table' then kept.probe[part] = {} end
+	return kept.probe[part]
+end
+local function Note(part, text)
+	local list = Part(part)
+	if #list < 200 then list[#list + 1] = text end
+	ns.Print(text)
+end
+local function Short(err) return (tostring(err):gsub('^.-:%d+: ', '')):sub(1, 90) end
+
+-- Which of these functions a thing has.
+local function Has(object, name) return type(object) == 'table' and type(object[name]) == 'function' end
+local function Functions(what, object, names)
+	local has, lacks = {}, {}
+	for _, name in ipairs(names) do
+		local list = Has(object, name) and has or lacks
+		list[#list + 1] = name
+	end
+	Note('checks', ('%s has: %s. Lacks: %s.'):format(what, #has > 0 and table.concat(has, ', ') or 'none',
+		#lacks > 0 and table.concat(lacks, ', ') or 'none'))
+end
+
+-- A kind of frame, made once (a frame cannot be thrown away again): the frame, or nil and why not.
+local function Make(kind)
+	Probe.made = Probe.made or {}
+	local made = Probe.made[kind]
+	if not made then
+		local ok, frame = pcall(CreateFrame, kind)
+		made = { frame = ok and frame or nil, why = not ok and Short(frame) or nil }
+		if made.frame then pcall(made.frame.Hide, made.frame) end      -- (out of sight until a trial shows it)
+		Probe.made[kind] = made
+	end
+	return made.frame, made.why
+end
+
+local function WeatherNow()
+	local weather = rawget(_G, 'C_Weather')
+	if not (type(weather) == 'table' and type(weather.GetCurrentWeather) == 'function') then return 'the client has no C_Weather.GetCurrentWeather' end
+	local ok, info = pcall(weather.GetCurrentWeather)
+	if not ok then return 'error: ' .. Short(info) end
+	if type(info) ~= 'table' then return 'it gave ' .. tostring(info) end
+	-- (everything it gives, whether written down or not)
+	local all = {}
+	for k, v in pairs(info) do all[#all + 1] = tostring(k) .. ' = ' .. tostring(v) end
+	table.sort(all)
+	return ('%s (%s)'):format(WEATHER[info.type] or 'unknown', table.concat(all, ', '))
+end
+local function Zone()
+	local zone = rawget(_G, 'GetRealZoneText')
+	if type(zone) ~= 'function' then return 'somewhere' end
+	local ok, name = pcall(zone)
+	return ok and type(name) == 'string' and name ~= '' and name or 'somewhere'
+end
+
+---------------------------------------------------------------------------
+-- The checks: what there is, without drawing anything
+local function Checks()
+	Part('checks', true)
+	local build = rawget(_G, 'GetBuildInfo')
+	if type(build) == 'function' then
+		local ok, version, number, _, toc = pcall(build)
+		if ok then Note('checks', ('Probe of game client %s (%s), interface %s.'):format(tostring(version), tostring(number), tostring(toc))) end
+	end
+	Note('checks', ('Weather in %s: %s.'):format(Zone(), WeatherNow()))
+
+	local holder = Probe.holder or CreateFrame('Frame', nil, UIParent)
+	Probe.holder = holder
+	holder:Hide()
+	local texture = Probe.texture or holder:CreateTexture(nil, 'ARTWORK')
+	Probe.texture = texture
+	Functions('A picture', texture, { 'SetVertexOffset', 'AddMaskTexture', 'RemoveMaskTexture', 'SetSpriteSheetCell', 'SetRotation',
+		'SetGradient', 'SetMask', 'SetSVG', 'CreateAnimationGroup' })
+	Functions('A frame', holder, { 'SetIsFrameBuffer', 'SetFlattensRenderLayers', 'SetAlphaGradient', 'RotateTextures', 'CreateLine',
+		'CreateMaskTexture', 'SetOnUpdateMode', 'SetWindow', 'GetRegions' })
+	Functions('The game', _G, { 'CreateWindow', 'GetScriptBucketThrottleLimits', 'Screenshot', 'GetFrameCPUUsage' })
+
+	-- kinds of frame
+	local can, cannot = {}, {}
+	for _, kind in ipairs({ 'OffScreenFrame', 'ModelScene', 'PlayerModel', 'Model', 'UnitPositionFrame', 'FogOfWarFrame', 'QuestPOIFrame' }) do
+		local frame, why = Make(kind)
+		if frame then can[#can + 1] = kind else cannot[#cannot + 1] = kind .. ' (' .. tostring(why) .. ')' end
+	end
+	Note('checks', ('Frames that can be made: %s. That cannot: %s.'):format(#can > 0 and table.concat(can, ', ') or 'none',
+		#cannot > 0 and table.concat(cannot, ', ') or 'none'))
+
+	-- kinds of animation the game runs by itself
+	if Has(texture, 'CreateAnimationGroup') then
+		local ok, group = pcall(texture.CreateAnimationGroup, texture)
+		local yes, no = {}, {}
+		for _, kind in ipairs({ 'Alpha', 'Rotation', 'Scale', 'Translation', 'TextureCoordTranslation', 'FlipBook', 'VertexColor', 'Path' }) do
+			local made = ok and Has(group, 'CreateAnimation') and pcall(group.CreateAnimation, group, kind)
+			local list = made and yes or no
+			list[#list + 1] = kind
+		end
+		Note('checks', ('Animations that can be made: %s. That cannot: %s.'):format(#yes > 0 and table.concat(yes, ', ') or 'none',
+			#no > 0 and table.concat(no, ', ') or 'none'))
+	end
+
+	-- events
+	local heard, unheard = {}, {}
+	local ears = Probe.ears or CreateFrame('Frame')
+	for _, event in ipairs({ 'WEATHER_CHANGED', 'DIEL_CYCLE_CHANGED', 'FOG_OF_WAR_UPDATED', 'MAP_EXPLORATION_UPDATED' }) do
+		local list = pcall(ears.RegisterEvent, ears, event) and heard or unheard
+		list[#list + 1] = event
+	end
+	-- (and what the game refuses an addon: it says whose call it was, and which)
+	pcall(ears.RegisterEvent, ears, 'ADDON_ACTION_FORBIDDEN')
+	pcall(ears.RegisterEvent, ears, 'ADDON_ACTION_BLOCKED')
+	if not Probe.ears then
+		Probe.ears = ears
+		-- (from now until the next /reload, each of them is noted as it comes: the weather with what it is)
+		ears:SetScript('OnEvent', function(_, event, ...)
+			local stamp = type(date) == 'function' and date('%H:%M:%S') or ''
+			if event == 'WEATHER_CHANGED' then
+				Note('weather', ('%s %s: %s.'):format(stamp, Zone(), WeatherNow()))
+			elseif event == 'ADDON_ACTION_FORBIDDEN' or event == 'ADDON_ACTION_BLOCKED' then
+				local whose, call = ...
+				Note('refused', ('%s The game refused %s a call: %s (%s).'):format(stamp, tostring(whose), tostring(call), event))
+			else
+				Note('events', ('%s %s %s'):format(stamp, event, tostring((...))))
+			end
+		end)
+	end
+	Note('checks', ('Events that can be listened for: %s. That cannot: %s. They are noted as they come, until you reload.')
+		:format(#heard > 0 and table.concat(heard, ', ') or 'none', #unheard > 0 and table.concat(unheard, ', ') or 'none'))
+
+	-- measuring
+	local profiler = rawget(_G, 'C_AddOnProfiler')
+	if type(profiler) == 'table' and type(profiler.MeasureCall) == 'function' then
+		local ok, results = pcall(profiler.MeasureCall, function()
+			local t = {}
+			for i = 1, 1000 do t[i] = i end
+		end)
+		if ok and type(results) == 'table' then
+			Note('checks', ('C_AddOnProfiler.MeasureCall works: filling a list of 1,000 took %s ms and %s bytes.')
+				:format(tostring(results.elapsedMilliseconds), tostring(results.allocatedBytes)))
+		else
+			Note('checks', 'C_AddOnProfiler.MeasureCall did not work: ' .. Short(results))
+		end
+	else
+		Note('checks', 'The client has no C_AddOnProfiler.MeasureCall.')
+	end
+	local limits = rawget(_G, 'GetScriptBucketThrottleLimits')
+	if type(limits) == 'function' then
+		local ok, got = pcall(limits)
+		if ok and type(got) == 'table' then
+			local all = {}
+			for k, v in pairs(got) do all[#all + 1] = tostring(k):gsub('^luaScriptBucketThrottle', '') .. ' = ' .. tostring(v) end
+			table.sort(all)
+			Note('checks', 'Limits on the time addons are given: ' .. (#all > 0 and table.concat(all, ', ') or 'none said') .. '.')
+		else
+			Note('checks', 'GetScriptBucketThrottleLimits did not work: ' .. Short(got))
+		end
+	end
+end
+
+---------------------------------------------------------------------------
+-- The panel: small trials to look at
+local function Cell(panel, i, title, look)
+	local cell = CreateFrame('Frame', nil, panel)
+	cell:SetSize(CELL, CELL)
+	cell:SetPoint('TOPLEFT', panel, 'TOPLEFT', GAP + (i - 1) * (CELL + GAP), -52)
+	local back = cell:CreateTexture(nil, 'BACKGROUND')
+	back:SetAllPoints(cell)
+	back:SetColorTexture(0.22, 0.24, 0.28, 1)
+	local name = panel:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
+	name:SetPoint('BOTTOMLEFT', cell, 'TOPLEFT', 0, 4)
+	name:SetText(i .. '  ' .. title)
+	local under = panel:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
+	under:SetPoint('TOPLEFT', cell, 'BOTTOMLEFT', 0, -6)
+	under:SetWidth(CELL)
+	under:SetJustifyH('LEFT')
+	under:SetText(look)
+	cell.title, cell.under, cell.look = title, under, look
+	Probe.cells[i] = cell
+	return cell
+end
+-- (a trial that could not be set up says so under its box, and in what is kept)
+local function Trial(i, fn)
+	local cell = Probe.cells[i]
+	local ok, err = pcall(fn, cell)
+	if ok and err == nil then
+		Note('panel', ('Box %d, %s: set up. Look for: %s'):format(i, cell.title, cell.look))
+	else
+		local why = ok and tostring(err) or Short(err)       -- (what the trial said of itself, or the error)
+		cell.under:SetText('|cffff6060Not set up:|r ' .. why)
+		Note('panel', ('Box %d, %s: not set up: %s.'):format(i, cell.title, why))
+	end
+end
+
+-- Calls made one by one, so that one the client lacks is named and the rest are still tried.
+local function Calls(list)
+	local failed = {}
+	for _, call in ipairs(list) do
+		local ok, err = pcall(call[2])
+		if not ok then failed[#failed + 1] = call[1] .. ' (' .. Short(err) .. ')' end
+	end
+	if #failed > 0 then return 'these failed: ' .. table.concat(failed, '; ') end
+end
+
+local function Panel()
+	Part('panel', true)
+	if Probe.panel then
+		Probe.panel:Show()
+		Note('panel', 'The panel is shown again as it was set up.')
+		return Probe.panel
+	end
+	local panel = CreateFrame('Frame', nil, UIParent)
+	Probe.panel = panel
+	panel:SetFrameStrata('DIALOG')
+	panel:SetSize(GAP + 5 * (CELL + GAP), 52 + CELL + 64)
+	panel:SetPoint('TOP', UIParent, 'TOP', 0, -60)
+	local back = panel:CreateTexture(nil, 'BACKGROUND')
+	back:SetAllPoints(panel)
+	back:SetColorTexture(0.06, 0.06, 0.08, 0.96)
+	local title = panel:CreateFontString(nil, 'OVERLAY', 'GameFontNormalLarge')
+	title:SetPoint('TOPLEFT', panel, 'TOPLEFT', GAP, -8)
+	title:SetText('Globe (Thread) probe: is each box as the line under it says?')
+	local close = CreateFrame('Button', nil, panel, 'UIPanelCloseButton')
+	close:SetPoint('TOPRIGHT', panel, 'TOPRIGHT', 0, 0)
+	close:SetScript('OnClick', function() panel:Hide() end)
+
+	Cell(panel, 1, 'Round mask', 'A clean round disc of map, its left half paler. Nothing outside the circle.')
+	Cell(panel, 2, 'Moved by the game', 'Clouds sliding sideways without a jump, and a light pulsing.')
+	Cell(panel, 3, 'Snapshot', 'Empty until you type /globe probe snapshot: then a small map picture with a gold square.')
+	Cell(panel, 4, 'Model', 'Your character.')
+	Cell(panel, 5, 'Model scene', 'Your character, seen from a camera of our own.')
+
+	-- 1: a picture bent well past a circle, as a piece across the globe's edge would be, cut by a round
+	-- mask; and a second picture cut by the same mask
+	Trial(1, function(cell)
+		local t = cell:CreateTexture(nil, 'ARTWORK')
+		t:SetTexture(PROBE_ART .. 'world_0_1')
+		t:SetAllPoints(cell)
+		t:SetVertexOffset(1, -50, 40)
+		t:SetVertexOffset(2, -20, -60)
+		t:SetVertexOffset(3, 60, 20)
+		t:SetVertexOffset(4, 30, -45)
+		local pale = cell:CreateTexture(nil, 'ARTWORK', nil, 1)
+		pale:SetColorTexture(1, 1, 1, 0.35)
+		pale:SetPoint('TOPLEFT', cell, 'TOPLEFT', -40, 40)
+		pale:SetPoint('BOTTOMRIGHT', cell, 'BOTTOM', 0, -40)
+		local mask = cell:CreateMaskTexture()
+		mask:SetTexture(ROUND_MASK, 'CLAMPTOBLACKADDITIVE', 'CLAMPTOBLACKADDITIVE')
+		mask:SetSize(CELL - 20, CELL - 20)
+		mask:SetPoint('CENTER', cell, 'CENTER', 0, 0)
+		t:AddMaskTexture(mask)
+		pale:AddMaskTexture(mask)
+	end)
+
+	-- 2: the game slides a picture's texture and fades another, with nothing done from here per frame
+	Trial(2, function(cell)
+		local t = cell:CreateTexture(nil, 'ARTWORK')
+		local lamp = cell:CreateTexture(nil, 'OVERLAY')
+		local slide, a, pulse, b
+		return Calls({
+			{ 'the clouds\' picture', function()
+				t:SetTexture(PROBE_ART .. 'Fx\\clouds', 'REPEAT', 'REPEAT')
+				t:SetAllPoints(cell)
+				t:SetTexCoord(0, 0.25, 0, 1)
+			end },
+			{ 'bending it', function()                  -- (a little: the globe's pieces are)
+				t:SetVertexOffset(1, 12, -12)
+				t:SetVertexOffset(4, -12, 12)
+			end },
+			{ 'CreateAnimationGroup', function() slide = t:CreateAnimationGroup() end },
+			{ 'CreateAnimation TextureCoordTranslation', function() a = slide:CreateAnimation('TextureCoordTranslation') end },
+			{ 'its SetOffset', function() a:SetOffset(1, 0) end },
+			{ 'its SetDuration', function() a:SetDuration(12) end },
+			{ 'SetLooping REPEAT', function() slide:SetLooping('REPEAT') end },
+			{ 'Play', function() slide:Play() end },
+			{ 'the light\'s picture', function()
+				lamp:SetTexture(PROBE_ART .. 'Fx\\lamp')
+				lamp:SetBlendMode('ADD')
+				lamp:SetVertexColor(1, 0.8, 0.4)
+				lamp:SetSize(48, 48)
+				lamp:SetPoint('TOPLEFT', cell, 'TOPLEFT', 4, -4)
+			end },
+			{ 'the light\'s CreateAnimationGroup', function() pulse = lamp:CreateAnimationGroup() end },
+			{ 'CreateAnimation Alpha', function() b = pulse:CreateAnimation('Alpha') end },
+			{ 'its SetFromAlpha', function() b:SetFromAlpha(1) end },
+			{ 'its SetToAlpha', function() b:SetToAlpha(0.15) end },
+			{ 'its SetDuration', function() b:SetDuration(0.9) end },
+			{ 'SetLooping BOUNCE', function() pulse:SetLooping('BOUNCE') end },
+			{ 'the light\'s Play', function() pulse:Play() end },
+		})
+	end)
+
+	-- 3: a frame drawn out of sight, a snapshot of it taken, and that shown in a picture. The snapshot is
+	-- taken only when asked for (/globe probe snapshot): the first run's was followed by the game's warning
+	-- that the addon was refused something, and this way what it refuses is named (see 'refused').
+	Trial(3, function(cell)
+		local off, why = Make('OffScreenFrame')
+		if not off then return 'an OffScreenFrame cannot be made: ' .. tostring(why) end
+		off:SetSize(128, 128)
+		local map = off:CreateTexture(nil, 'ARTWORK')
+		map:SetTexture(PROBE_ART .. 'world_0_1')
+		map:SetAllPoints(off)
+		local square = off:CreateTexture(nil, 'OVERLAY')
+		square:SetColorTexture(1, 0.82, 0, 1)
+		square:SetSize(40, 40)
+		square:SetPoint('CENTER', off, 'CENTER', 0, 0)
+		off:Show()
+		local t = cell:CreateTexture(nil, 'ARTWORK')
+		t:SetAllPoints(cell)
+		Probe.Snapshot = function()
+			local ok, id = pcall(off.TakeSnapshot, off)
+			if not (ok and id) then
+				cell.under:SetText('|cffff6060No snapshot:|r ' .. Short(id))
+				Note('panel', 'Box 3: TakeSnapshot gave ' .. Short(id) .. '.')
+				return
+			end
+			local ok2, done = pcall(off.ApplySnapshot, off, t, id)
+			local most = Has(off, 'GetMaxSnapshots') and select(2, pcall(off.GetMaxSnapshots, off)) or '?'
+			Note('panel', ('Box 3: snapshot %s taken, put in a picture: %s (it keeps %s snapshots).'):format(tostring(id),
+				ok2 and tostring(done) or Short(done), tostring(most)))
+		end
+	end)
+
+	-- 4: one of the game's models, the plain way
+	Trial(4, function(cell)
+		local model, why = Make('PlayerModel')
+		if not model then return 'a PlayerModel cannot be made: ' .. tostring(why) end
+		model:SetParent(cell)
+		model:SetAllPoints(cell)
+		model:SetUnit('player')
+		model:Show()
+	end)
+
+	-- 5: a scene with a camera and a light of our own, and where a point of it falls on the screen
+	Trial(5, function(cell)
+		local scene, why = Make('ModelScene')
+		if not scene then return 'a ModelScene cannot be made: ' .. tostring(why) end
+		scene:SetParent(cell)
+		scene:SetAllPoints(cell)
+		scene:Show()
+		scene:SetCameraPosition(9, 0, 1.2)
+		scene:SetCameraOrientationByYawPitchRoll(math.pi, 0, 0)
+		scene:SetCameraFieldOfView(0.8)
+		scene:SetCameraNearClip(0.1)
+		scene:SetCameraFarClip(100)
+		scene:SetLightDirection(0, 1, -0.6)
+		local actor = scene:CreateActor()
+		if not actor then return 'the scene gave no actor' end
+		local shown = actor:SetModelByUnit('player')
+		local function Where(when)
+			local ok, x, y, depth = pcall(scene.Project3DPointTo2D, scene, 0, 0, 1)
+			Note('panel', ('Box 5, %s: a point a yard over the model\'s feet falls at %s, %s on the screen (depth %s).')
+				:format(when, ok and tostring(x) or Short(x), tostring(y), tostring(depth)))
+		end
+		Note('panel', ('Box 5: the model was set: %s.'):format(tostring(shown)))
+		Where('at once')
+		C_Timer.After(1.5, function() Where('once drawn') end)
+	end)
+
+	-- a screenshot of it, once the trials have had a moment
+	C_Timer.After(2.5, function()
+		local shot = rawget(_G, 'Screenshot')
+		if panel:IsShown() and type(shot) == 'function' and pcall(shot) then
+			Note('panel', 'A screenshot of the panel was taken (in the game\'s Screenshots folder).')
+		end
+	end)
+	return panel
+end
+
+---------------------------------------------------------------------------
+-- Other ways to draw the globe, on the globe itself
+local function GlobeFrames()
+	local window, view, canvas = ns.G.Frames()
+	if not (window and window:IsShown() and view and canvas) then return nil end
+	return view, canvas
+end
+
+-- Every picture of the globe cut by one round mask at the globe's edge (the ring round it is cut too:
+-- this is only to see what masking costs and whether the edge is clean).
+local function MaskAll(on)
+	local _, _, canvas = ns.G.Frames()
+	if Probe.masked then
+		for _, region in ipairs(Probe.masked) do pcall(region.RemoveMaskTexture, region, Probe.round) end
+		Probe.masked = nil
+	end
+	if not on then return end
+	local mask = Probe.round or canvas:CreateMaskTexture()
+	Probe.round = mask
+	mask:SetTexture(ROUND_MASK, 'CLAMPTOBLACKADDITIVE', 'CLAMPTOBLACKADDITIVE')
+	local look = ns.GlobeState().look
+	local side = 2 * look.r * 4 / math.sqrt(15)           -- (the globe's edge as seen: Globe.lua's LIMB)
+	mask:ClearAllPoints()
+	mask:SetSize(side, side)
+	mask:SetPoint('CENTER', canvas, 'CENTER', 0, 0)
+	Probe.masked = {}
+	for _, region in ipairs({ canvas:GetRegions() }) do
+		if region ~= mask and Has(region, 'AddMaskTexture') and Has(region, 'GetObjectType') and region:GetObjectType() == 'Texture' then
+			if pcall(region.AddMaskTexture, region, mask) then Probe.masked[#Probe.masked + 1] = region end
+		end
+	end
+	return #Probe.masked
+end
+
+local WAYS = {
+	buffer = { name = 'as one picture (a frame buffer)', Set = function(on)
+		local view = ns.G.Frames and select(2, ns.G.Frames())
+		view:SetIsFrameBuffer(on)
+	end },
+	flat = { name = 'with its layers flattened', Set = function(on)
+		local view = select(2, ns.G.Frames())
+		view:SetFlattensRenderLayers(on)
+	end },
+	mask = { name = 'with every picture cut by one round mask', Set = MaskAll },
+	edge = { name = 'with the edge the old way (small pieces, no mask)', Set = function(on) ns.GlobeEdge(on) end },
+}
+-- one way on or off: true if it took, or nil and why not
+local function Way(key, on)
+	local ok, err = pcall(WAYS[key].Set, on)
+	if not ok then return nil, Short(err) end
+	Probe.on[key] = on or nil
+	return true
+end
+
+local function Toggle(key)
+	if not GlobeFrames() then
+		ns.Print('Open the globe first (/globe), then type this again.')
+		return
+	end
+	local on = not Probe.on[key]
+	local ok, why = Way(key, on)
+	if ok then
+		Note('ways', ('The globe is %s drawn %s. Does it look the same? /globe probe %s again puts it back.')
+			:format(on and 'now' or 'no longer', WAYS[key].name, key))
+	else
+		Note('ways', ('The globe cannot be drawn %s on this client: %s.'):format(WAYS[key].name, tostring(why)))
+	end
+end
+
+-- Frames a second each way, a few seconds each, the globe left as it was at the end. As it is comes
+-- between every two ways, so that a way that stays on after it is turned off would show.
+--   At rest the globe is drawn once or twice a second, and what is timed is the game showing its pieces.
+-- Turning (/globe probe turn) the probe holds Turn Left and Turn Right by turns, as the keys do, so the
+-- globe is drawn at every frame over the same stretch each time: what is timed is our own work, and
+-- each line says what a drawing cost and which part of it (Globe.lua's own count: G.Last). There the
+-- edge is timed both ways: cut off by the round mask, as it is, and the old way.
+local LASTS, SETTLES = 4, 1
+local RESTING = { { name = 'as it is' }, { key = 'buffer' }, { name = 'as it is, in between' }, { key = 'mask' },
+	{ name = 'as it is, in between' }, { key = 'flat' }, { name = 'as it is, again' } }
+local TURNING = { { name = 'turning, as it is', turn = 'left' }, { name = 'turning back, as it is', turn = 'right' },
+	{ key = 'edge', turn = 'left' }, { key = 'edge', turn = 'right' }, { name = 'turning, as it is, again', turn = 'left' } }
+local function Timing(turning)
+	if not GlobeFrames() then
+		ns.Print('Open the globe first (/globe), then type this again.')
+		return
+	end
+	if Probe.timing then return end
+	local part = turning and 'turn' or 'fps'
+	Part(part, true)
+	for key in pairs(WAYS) do
+		if Probe.on[key] then Way(key, false) end
+	end
+	if not Probe.counting then
+		Probe.counting, Probe.drawings = true, 0
+		ns.GlobeOn('paint', function() Probe.drawings = Probe.drawings + 1 end)
+	end
+	local steps = {}
+	for i, step in ipairs(turning and TURNING or RESTING) do steps[i] = { name = step.name, key = step.key, turn = step.turn } end
+	local driver = Probe.driver or CreateFrame('Frame')
+	Probe.driver = driver
+	local i, began, frames, counted, drawn, seen = 0, 0, 0, 0, nil, 0
+	-- (what the drawings cost, added up: all of a drawing, the map, what is over it, the names, the marks;
+	-- pieces; pieces cut in four for the first time)
+	local cost = { 0, 0, 0, 0, 0, 0, 0, n = 0 }
+	local function Next()
+		local was = steps[i]
+		if was then
+			if was.turn then ns.GlobeKey(was.turn, false) end
+			if was.key and was.took then Way(was.key, false) end
+			if was.why then
+				Note(part, ('  %s: cannot be done on this client (%s).'):format(WAYS[was.key].name, was.why))
+			else
+				local d = cost.n > 0 and cost.n or 1
+				local fps = counted > 0 and frames / counted or 0
+				Note(part, ('  %s%s: %.1f frames a second (%.1f ms a frame); the globe drawn %.1f times a second.')
+					:format(was.key and turning and 'turning, ' or '', was.name or WAYS[was.key].name, fps, fps > 0 and 1000 / fps or 0,
+						counted > 0 and (Probe.drawings - (drawn or Probe.drawings)) / counted or 0))
+				if cost.n > 0 then
+					Note(part, ('      A drawing: %d pieces, %.1f of them cut for the first time, %.1f ms (the map %.1f, what is over it %.1f, the names %.1f, the marks %.1f).')
+						:format(cost[6] / d, cost[7] / d, cost[1] / d, cost[2] / d, cost[3] / d, cost[4] / d, cost[5] / d))
+				end
+			end
+		end
+		i = i + 1
+		local step = steps[i]
+		if not step then
+			driver:SetScript('OnUpdate', nil)
+			Probe.timing = nil
+			Note(part, 'Done: the globe is drawn as it was. (With a cap on frames a second, or vertical sync, a faster way cannot show.)')
+			return
+		end
+		began, frames, counted, drawn = GetTime(), 0, 0, nil
+		for k = 1, 7 do cost[k] = 0 end
+		cost.n = 0
+		if step.key then
+			local ok, why = Way(step.key, true)
+			step.took, step.why = ok, why
+			if not ok then return Next() end
+		end
+		if step.turn then ns.GlobeKey(step.turn, true) end
+	end
+	Probe.timing = true
+	if turning then
+		local ok, st = pcall(ns.GlobeState)
+		local zoom = ok and type(st) == 'table' and st.look and st.rmin and st.look.r / st.rmin or 0
+		Note(part, ('Timing the globe while it turns (zoom %.1fx), %d seconds each way, %d seconds in all. Leave it be until this says Done.')
+			:format(zoom, LASTS, LASTS * #steps))
+	else
+		Note(part, ('Timing the globe each way, %d seconds each, about half a minute in all. Leave it be until this says Done.'):format(LASTS))
+	end
+	Next()
+	driver:SetScript('OnUpdate', function(_, elapsed)
+		local since = GetTime() - began
+		if since >= SETTLES then
+			drawn = drawn or Probe.drawings
+			frames, counted = frames + 1, counted + elapsed
+			-- (a drawing since the last look: its cost, as Globe.lua counted it)
+			local last = ns.G.Last and ns.G.Last()
+			if last and Probe.drawings ~= seen then
+				cost[1], cost[2], cost[3] = cost[1] + (last.ms or 0), cost[2] + (last.mapMs or 0), cost[3] + (last.overMs or 0)
+				cost[4], cost[5], cost[6] = cost[4] + (last.names or 0), cost[5] + (last.marksMs or 0), cost[6] + (last.drawn or 0)
+				cost[7] = cost[7] + (last.cuts or 0) * 4
+				cost.n = cost.n + 1
+			end
+		end
+		seen = Probe.drawings
+		if since >= LASTS then Next() end
+	end)
+	driver:Show()
+end
+
+-- A window outside the game's own, with a frame of ours in it.
+local function Window()
+	Part('window', true)
+	local make = rawget(_G, 'CreateWindow')
+	if type(make) ~= 'function' then
+		Note('window', 'The client has no CreateWindow: no window outside the game\'s.')
+		return
+	end
+	if Probe.window then
+		Note('window', 'The probe\'s window was made already (close it with its own button).')
+		return
+	end
+	local ok, window = pcall(make, false, false)
+	if not (ok and window) then
+		Note('window', 'CreateWindow gave no window: ' .. Short(window) .. '.')
+		return
+	end
+	Probe.window = window
+	local frame = CreateFrame('Frame', nil, UIParent)
+	local back = frame:CreateTexture(nil, 'BACKGROUND')
+	back:SetAllPoints(frame)
+	back:SetColorTexture(0.06, 0.06, 0.08, 1)
+	local text = frame:CreateFontString(nil, 'OVERLAY', 'GameFontNormalLarge')
+	text:SetPoint('CENTER', frame, 'CENTER', 0, 20)
+	text:SetText('Globe (Thread) probe: a window of its own.')
+	local close = CreateFrame('Button', nil, frame, 'UIPanelButtonTemplate')
+	close:SetSize(120, 24)
+	close:SetPoint('CENTER', frame, 'CENTER', 0, -20)
+	close:SetText('Close')
+	close:SetScript('OnClick', function()
+		pcall(window.Close, window)
+		frame:Hide()
+		Probe.window = nil
+	end)
+	local said = {}
+	for _, call in ipairs({ { 'SetTitle', 'Globe (Thread) probe' }, { 'SetWindowSize', 480, 320 } }) do
+		local did, err = pcall(window[call[1]] or error, window, call[2], call[3])
+		said[#said + 1] = call[1] .. (did and ' worked' or ' failed (' .. Short(err) .. ')')
+	end
+	local moved, err = pcall(frame.SetWindow, frame, window)
+	pcall(frame.SetAllPoints, frame, window)
+	Note('window', ('A window was made. %s. Our frame moved into it: %s.'):format(table.concat(said, ', '),
+		moved and 'yes' or 'no (' .. Short(err) .. ')'))
+end
+
+function ns.Probe(what)
+	if what == 'fps' or what == 'turn' then
+		Timing(what == 'turn')
+	elseif WAYS[what] then
+		Toggle(what)
+	elseif what == 'window' then
+		Window()
+	elseif what == 'snapshot' then
+		if not (Probe.panel and Probe.panel:IsShown()) then
+			Checks()
+			local ok, err = pcall(Panel)
+			if not ok then Note('panel', 'The panel could not be made: ' .. Short(err) .. '.') end
+		end
+		if Probe.Snapshot then
+			ns.Print('Taking a snapshot. If the game warns that the addon was blocked, choose Ignore: what it refused is noted.')
+			Probe.Snapshot()
+		else
+			ns.Print('No snapshot can be tried on this client (see box 3).')
+		end
+	elseif what == 'off' then
+		if Probe.panel then Probe.panel:Hide() end
+		for key in pairs(WAYS) do
+			if Probe.on[key] then Way(key, false) end
+		end
+		ns.Print('The probe\'s panel is away and the globe is drawn as it was.')
+	else
+		Checks()
+		local ok, err = pcall(Panel)
+		if not ok then Note('panel', 'The panel could not be made: ' .. Short(err) .. '.') end
+		ns.Print('Next, with the globe open: /globe probe turn. What was found is kept when you /reload or log out.')
 	end
 end

@@ -1,5 +1,15 @@
 # Patchwerk Forever: Globe (Thread)
 
+## 1.4.1
+
+Steadier as it turns, and less to draw.
+
+- **The land no longer shifts as the globe turns.** The coasts and their shadows on the sea used to warp and jitter a little while the globe was turning, most of all near its edge. The map is drawn in pieces, and each piece was cut smaller or left whole by how it was seen at that moment, so pieces changed as they went round and the map on them moved a point or two each time. A piece is now cut by its own shape and by how far you are zoomed in, so turning the globe draws the same pieces every time. Only zooming changes them.
+- **A cleaner edge with fewer pieces**: a piece of the map that lies across the globe's edge is now cut off there by the same round mask as the sea, where before it was cut into many small pieces to follow the edge. With the whole globe in view there are about 600 pieces to draw where there were 840, and turning to ground not yet seen is much quicker the first time.
+- While the globe moves, the paper's stains and wear and the ripples off the coasts are drawn a little more coarsely, and once more finely when it comes to rest. The map itself, the chart's lines, the fog and the washes are not.
+- **The Maelstrom** now lies exactly on the equator and the compass line, and its name has moved with it.
+- `/globe probe` (for testing) tries what this game client can draw with, and `/globe probe turn` times the globe while turning it.
+
 ## 1.4.0
 
 Depth: the map is no longer flat on the ball.

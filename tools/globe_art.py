@@ -347,8 +347,9 @@ ART_IN = os.path.join(HERE, "..", "art", "PatchwerkForever_Thread_Globe", "globe
 # the other way.
 DECOR = [("compass", 0.62, 0.0, 0.46), ("serpent", -0.30, 2.45, 0.52), ("ship", -0.40, -2.35, 0.43),
          ("serpent", 0.35, 3.05, 0.46), ("ship", -0.15, 0.55, 0.34),
-         # the Maelstrom, in the middle of the Great Sea between Kalimdor and the Eastern Kingdoms
-         ("maelstrom", 0.05, 0.0, 0.40),
+         # the Maelstrom, in the middle of the Great Sea between Kalimdor and the Eastern Kingdoms: where the
+         # chart's equator and the line south from its compass rose cross (tools/globe_more.py)
+         ("maelstrom", 0.0, 0.0, 0.40),
          # on the globe only once their pictures are made
          ("ship", -0.55, 1.90, 0.32), ("kraken", -0.70, -2.85, 0.46), ("whale", 0.62, -2.00, 0.40),
          ("wind", 0.95, 2.20, 0.44)]

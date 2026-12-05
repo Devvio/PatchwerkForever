@@ -63,7 +63,15 @@ local function Bendable(t)
     function t:SetShown(on) if on then self:Show() else self:Hide() end end
     function t:SetSnapToPixelGrid(on) assert(on == false) end
     function t:SetTexelSnappingBias(b) assert(b == 0) end
-    function t:AddMaskTexture(m) assert(m and m.mask) end
+    function t:AddMaskTexture(m)
+        assert(m and m.mask and not (self.masks and self.masks[m]), 'a mask added twice')
+        self.masks = self.masks or {}
+        self.masks[m] = true
+    end
+    function t:RemoveMaskTexture(m)
+        assert(m and m.mask and self.masks and self.masks[m], 'a mask taken off that was not on')
+        self.masks[m] = nil
+    end
     function t:SetDrawLayer(layer, sub)
         assert((layer == 'ARTWORK' or layer == 'OVERLAY') and sub >= -8 and sub <= 7)
         self.layer, self.sub = layer, sub
@@ -697,6 +705,8 @@ def main():
                           # (how much of it shows: None for all of it, else the way it fades and its two ends)
                           "fade": (d.fade[1], d.fade[2], d.fade[3]) if d.fade else None,
                           "tint": tuple(d.tint.values()) if d.tint else None,     # (the colour it is drawn in, if any)
+                          # (across the globe's edge: laid past it, and cut off there by the round mask)
+                          "masked": bool(d.masked), "cut": bool(d.cut),
                           "pts": list(zip(list(d.x.values()), list(d.y.values())))})   # ul, ll, ur, lr
         labels = {l.text: l for l in st.labels.values()}
         return st.look, drawn, labels
@@ -748,8 +758,21 @@ def main():
 
     def within_globe(look, drawn):
         for d in drawn:
-            for x, y in d["pts"]:
-                assert math.hypot(x, y) <= look.r * LIMB * 1.0001, ("a piece drawn past the globe's edge", d)
+            # (only a piece cut off at the edge by the round mask reaches past it, and part of it is inside)
+            assert d["masked"] == d["cut"], ("a piece's mask is not as it is drawn", d)
+            reach = [math.hypot(x, y) for x, y in d["pts"]]
+            if d["masked"]:
+                # (a corner within the edge, or at least a side that cuts across the round of it)
+                def near(a, b):
+                    (ax, ay), (bx, by) = a, b
+                    dx, dy = bx - ax, by - ay
+                    t = max(0, min(1, -(ax * dx + ay * dy) / max(1e-9, dx * dx + dy * dy)))
+                    return math.hypot(ax + t * dx, ay + t * dy)
+                ul, ll, ur, lr = d["pts"]
+                inner = min(near(ul, ll), near(ll, lr), near(lr, ur), near(ur, ul))
+                assert inner < look.r * LIMB < max(reach) * 1.0001, ("a masked piece does not cross the globe's edge", d)
+            else:
+                assert max(reach) <= look.r * LIMB * 1.0001, ("a piece drawn past the globe's edge", d)
             # (a folded piece's corners wind the other way: down from its upper left, then across)
             (x1, y1), (x2, y2), (x3, y3), _ = d["pts"]
             # (one seen edge-on at the very rim may wind a hair either way: a hair for its size is let pass)
@@ -763,6 +786,9 @@ def main():
     on = [s for s in stub.settings.values() if s.page == "Globe (Thread)"]
     assert len(on) >= 5, len(on)                  # (its settings are on its page; the button is not one)
     slash = G.SlashCmdList.PATCHWERKFOREVER_GLOBE
+    # (the checks look at the globe cut finely, whether it has just moved or not: the step for a moving
+    # globe, cut more coarsely, sets this aside for itself)
+    ns.GlobeCoarse(1)
     LATER = ("globeFxOpen", "globeFxMove", "globeFxPing", "globeFxLight", "globeFxSound", "globeExplore", "globeFlat",
              "globeAge", "globeFloat")
     for key in LATER:
@@ -801,6 +827,111 @@ def main():
     within_globe(look, drawn)
     slash("stats")
     assert "Parchment:" in chat()
+
+    step("while the globe moves the soft pictures over the map are cut more coarsely; the map itself is not (it would warp)")
+    fine = state()[1]
+    was = ns.GlobeState().look
+    was = (was.lat, was.lon, was.r)
+    ns.GlobeCoarse(None)
+    frames(30)
+    st = ns.GlobeState()
+    assert st.coarse == 1 and len(state()[1]) == len(fine), ("at rest it is not cut finely", st.coarse, len(state()[1]), len(fine))
+    # (turned a little at every frame, as a drag or a key would: by its view alone, so that nothing of the
+    # keys or the pointer is left changed for the steps after)
+    turned = ns.GlobeState().look
+    for _ in range(20):
+        turned["lon"] = turned["lon"] + 0.01
+        ns.GlobeCoarse(None)                       # (asks for a drawing, as a turn does)
+        frames(1)
+    st = ns.GlobeState()
+    look2, moving, _labels = state()                # (look, drawn and labels are the first step's still: the next step reads them)
+    assert st.coarse == 2, ("turning, it is not cut more coarsely", st.coarse)
+    within_globe(look2, moving)
+    frames(40)                                     # (more than a moment at rest: drawn again by itself)
+    st = ns.GlobeState()
+    assert st.coarse == 1, ("at rest again, it stayed coarse", st.coarse)
+    still = state()[1]
+    rested = len(still)
+    ns.GlobeCoarse(2)                              # (the same view, cut as if moving)
+    frames(3)
+    look2, coarse, _labels = state()
+    within_globe(look2, coarse)
+    # (the paper's stains and wear and the coasts' ripples are cut coarsely; the land, the chart's lines, the
+    # ink pieces and all else lie piece for piece as at rest, so nothing of them shifts as the globe turns)
+    LOOSE = ("age", "wear", "tide")
+    cut = lambda ds, loose: sorted((d["fdid"], d["fu0"], d["fv0"], d["fu1"], d["fv1"]) for d in ds if (d["layer"] in LOOSE) == loose)
+    assert cut(coarse, False) == cut(still, False), "moving, the map's own pieces are not as at rest: it would warp"
+    assert cut(still, True) and len(cut(coarse, True)) < len(cut(still, True)),         ("cut coarsely, the soft pictures have no fewer pieces", len(cut(coarse, True)), len(cut(still, True)))
+    assert len(coarse) < rested
+    print("      %d pieces at rest, %d while it moves (the soft pictures %d and %d)"
+          % (rested, len(coarse), len(cut(still, True)), len(cut(coarse, True))))
+    now = ns.GlobeState().look                     # (the view put back as it was: the steps after start from there)
+    now["lat"], now["lon"], now["r"] = was
+    ns.GlobeCoarse(1)
+    frames(3)
+    assert len(state()[1]) == len(fine), ("the view was not put back", len(state()[1]), len(fine))
+
+    step("a piece across the globe's edge is cut off there by the sea's round mask, not cut small; the old way is still there")
+    look2, masked, _labels = state()
+    across = [d for d in masked if d["masked"]]
+    assert across and all(d["cut"] for d in across), ("no piece across the edge is cut off by the mask", len(across))
+    within_globe(look2, masked)                    # (and only those reach past the edge, each with part of it inside)
+    cuts = ns.GlobeState().cuts
+    assert ns.GlobeEdge(True) is False             # (the old way: cut small, the corners behind the edge slid onto it)
+    frames(3)
+    look2, slid, _labels = state()
+    assert not [d for d in slid if d["masked"] or d["cut"]], "the old way, a piece is still cut off by the mask"
+    within_globe(look2, slid)
+    old_cuts = ns.GlobeState().cuts - cuts
+    assert len(slid) > len(masked) * 1.15, ("the mask saves hardly a piece", len(slid), len(masked))
+    assert ns.GlobeEdge(False) is True
+    frames(3)
+    look2, again, _labels = state()
+    assert len(again) == len(masked) and len([d for d in again if d["masked"]]) == len(across), (len(again), len(masked))
+    within_globe(look2, again)
+    # (turning, the map is cut into the same pieces at every drawing: none is split or joined to its
+    # neighbours as it goes round, which made the map on it jump and the coasts warp. Only at the very edge,
+    # where a piece is seen edge-on or a slope of raised land turns away, may one be. The land's own
+    # pictures are looked at: each has a file of its own, so a piece is known by its file and its part)
+    def nested(a, b):
+        return a[0] == b[0] and a != b and ((a[1] <= b[1] and a[2] <= b[2] and a[3] >= b[3] and a[4] >= b[4])
+                                            or (b[1] <= a[1] and b[2] <= a[2] and b[3] >= a[3] and b[4] >= a[4]))
+    turned, before, recut, seen_pieces = ns.GlobeState().look, None, 0, 0
+    for _ in range(12):
+        turned["lon"] = turned["lon"] + 0.03
+        ns.GlobeCoarse(1)
+        frames(1)
+        now_cut = [(d["fdid"], d["fu0"], d["fv0"], d["fu1"], d["fv1"]) for d in state()[1] if d["layer"] in ("ours", "decor")]
+        if before:
+            seen_pieces += len(now_cut)
+            recut += sum(1 for a in now_cut if any(nested(a, b) for b in before if b[0] == a[0]))
+        before = now_cut
+    turned["lon"] = was[1]
+    ns.GlobeCoarse(1)
+    frames(3)
+    assert seen_pieces > 1000 and recut <= seen_pieces * 0.03, ("turning, the map is cut anew", recut, seen_pieces)
+    print("      turning, %d of %d pieces of the land were cut anew" % (recut, seen_pieces))
+    # (turning: the mask leaves far less to be cut for the first time, which was what the first drawing of
+    # new ground cost; each way over ground of its own, the globe put back after)
+    turned, new_cuts = ns.GlobeState().look, []
+    for old in (False, True):
+        ns.GlobeEdge(old)
+        frames(2)
+        cuts = ns.GlobeState().cuts
+        for _ in range(25):
+            turned["lon"] = turned["lon"] + (0.02 if old else -0.02)
+            ns.GlobeCoarse(1)
+            frames(1)
+        within_globe(*state()[:2])
+        new_cuts.append(ns.GlobeState().cuts - cuts)
+        turned["lon"] = was[1]
+    ns.GlobeEdge(False)
+    ns.GlobeCoarse(1)
+    frames(3)
+    assert new_cuts[0] * 4 < new_cuts[1], ("turning, the mask saves little cutting", new_cuts)
+    print("      %d pieces with the mask (%d across the edge), %d the old way; turning, %d and %d cut for the first time"
+          % (len(masked), len(across), len(slid), new_cuts[0] * 4, new_cuts[1] * 4))
+    assert len(state()[1]) == len(fine), ("the view was not put back", len(state()[1]), len(fine))
 
     step("zoomed right out: the whole ring (and a stand, if it has one) in the picture, the ball in its hole, ink on the sea")
     st = ns.GlobeState()
@@ -1918,7 +2049,8 @@ def main():
     assert [round(v, 2) for v in ilse.mark.tint.values()] == [0.6, 0.6, 0.6] and list(ilse.mark.lines.values()) == ["Warrior", "Dead"]
     assert not [m for m in marks("places") if m.name == "The Crossroads"], "a town kept over the friend standing in it"
     lua.execute("STUB.group.party1.x = -650")
-    frames(80)                                   # (more than a second: they are looked for again)
+    # (they are looked for again once a second has passed, which is seen within the half second after)
+    frames(100)
     at(named(marks("people"), "Tessa"), -650, -2700)
     lua.execute("""
         STUB.raid = true
@@ -2630,7 +2762,7 @@ def main():
     frames(30)
     assert [list(t.part.values()) for t in cloud] != before, "the clouds do not drift"
     assert fx().air > 0 and fx().layers == 2, "the air does not move"
-    lua.eval("function(G) G.GlideTo({ math.cos(0.05), 0, math.sin(0.05) }, 900) end")(ns.G)     # (the Maelstrom)
+    lua.eval("function(G) G.GlideTo({ 1, 0, 0 }, 900) end")(ns.G)     # (the Maelstrom)
     frames(90)
     assert fx().maelstrom and fx().moving and fx().turn > 0
     pool = [t for t in stub.allTextures.values() if t.shown and str(t.icon).endswith("decor_maelstrom")]
@@ -2642,7 +2774,7 @@ def main():
     go(-1500, -3000, 3000)
     assert not [d for d in state()[1] if d["layer"] == "sky"], "clouds over the land, zoomed in"
     ns.Set("globeFxMove", False)
-    lua.eval("function(G) G.GlideTo({ math.cos(0.05), 0, math.sin(0.05) }, 900) end")(ns.G)
+    lua.eval("function(G) G.GlideTo({ 1, 0, 0 }, 900) end")(ns.G)
     frames(90)
     pool = [t for t in stub.allTextures.values() if t.shown and str(t.icon).endswith("decor_maelstrom")]
     assert pool and not fx().moving, "switched off, the Maelstrom still turns"
@@ -3012,9 +3144,11 @@ def main():
     look, drawn, labels = state()
     assert chart().chart > 0.5 and [d for d in drawn if d["layer"] == "chart" and str(d["fdid"]).endswith("Fx\\chart")], "no chart lines on the whole globe"
     assert [d for d in drawn if d["layer"] == "tide"], "no tide on the whole globe"
-    b0 = chart().breath
-    frames(150)
-    assert abs(chart().breath - b0) > 0.01, "the tide does not breathe"
+    breaths = [chart().breath]                   # (in and out: looked at all the way, as two looks may fall alike)
+    for _ in range(15):
+        frames(10)
+        breaths.append(chart().breath)
+    assert max(breaths) - min(breaths) > 0.01, "the tide does not breathe"
     assert chart().bar is None, "a scale bar over the whole globe"
     assert chart().dial is not None and abs(chart().dial.angle) < 1e-6, "no hour circle at noon on the ring"
     lua.execute("STUB.hour = 18")
@@ -3590,6 +3724,30 @@ def main():
     assert len(drawn) > 200, ("zoomed right out, the world is gone", len(drawn))
     within_globe(look, drawn)
     assert chat() == "", "something was said"
+    step("/globe probe: where almost none of what it tries is there, it says what is missing and keeps what it found")
+    slash("probe")
+    frames(80, 0.05)
+    told = chat()
+    kept = G.PatchwerkForever_Thread_GlobeDB.probe
+    assert kept and len(list(kept.checks.values())) >= 5, "the probe kept nothing of its checks"
+    assert "Weather in" in told and "Frames that can be made" in told, told
+    assert len(list(kept.panel.values())) >= 5, "the probe's panel said nothing of its boxes"
+    slash("probe fps")
+    frames(450, 0.05)
+    told = chat()
+    assert "as it is, in between" in told and "times a second" in told, told
+    assert "as it is, again" in told and "Done" in told, told
+    slash("probe turn")
+    frames(460, 0.05)
+    told = chat()
+    assert "turning, as it is, again" in told and "A drawing:" in told and "Done" in told, told
+    assert "turning, with the edge the old way" in told and "cut for the first time" in told, told
+    assert not ns.G.Turning(), "the probe left the globe turning"
+    for way in ("buffer", "flat", "mask", "edge", "window", "snapshot", "off"):
+        slash("probe " + way)
+    frames(3)
+    chat()
+    assert ns.GlobeEdge(False) is True, "the probe left the edge drawn the old way"
     print("Globe (Thread): all passed.")
 
 
