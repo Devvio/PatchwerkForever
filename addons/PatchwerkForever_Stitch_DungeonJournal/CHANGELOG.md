@@ -1,5 +1,12 @@
 # Patchwerk Forever: Dungeon Journal (Stitch)
 
+## 1.3.2
+
+Brought up to DungeonJournal 3.0.2.
+
+- **The spot you put on the journal's map comes first again.** DungeonJournal 3.0 took out its own map arrow, which the list read to put the spot you asked for first; since then that spot was left out without a word. 3.0 still tells an arrow of each spot it puts on its map and each one it takes off, when there is one to tell, so this addon now listens there in its place. Nothing else of the journal is changed. A spot where a quest is turned in still counts only once that quest is complete.
+- Everything else the list reads (the dungeons you track, their quests, where each starts and is turned in, the quests needed first, and the journal's word on what is turned in and what is for you) was checked against 3.0.2 and is unchanged.
+
 ## 1.3.1
 
 - **A quest chain page you track is routed again at its hand-ins** (the Cozy Sleeping Bag). When the journal's arrow pointed at the hand-in of one of the chain's steps ("... and that note you found"), the route had nowhere to go: the step's quest was looked for only in the dungeons' quest lists, and the journal keeps a chain's steps apart from them. It is now found there too.

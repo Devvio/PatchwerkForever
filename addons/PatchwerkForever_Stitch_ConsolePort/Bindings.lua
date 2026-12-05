@@ -8,10 +8,10 @@ if not ctx then return end;
 -- bind them. CPAPI.SetBinding already writes each action to its
 -- own context. One Console Port lists itself is left to it (since
 -- 3.3.16 it has the two targeting modifiers, as Target Friendly and
--- Target Hostile).
+-- Target Hostile; since 3.3.19 they are in its Targeting list).
 
 local function Listed(action)
-	for _, list in ipairs({ db.Bindings.Primary, db.Bindings.Special }) do
+	for _, list in ipairs({ db.Bindings.Primary, db.Bindings.Special, db.Bindings.Targeting }) do
 		for _, set in ipairs(type(list) == 'table' and list or {}) do
 			if ( type(set) == 'table' and set.binding == action ) then
 				return true;

@@ -17,7 +17,9 @@ if not ns.linked then return end;
 --   * the dungeons you track in it, and their quests;
 --   * where a quest starts and where it is handed in;
 --   * the quests that must be done before another is offered;
---   * the spot its own map arrow is on, when it has one.
+--   * the spot its own map arrow is on, when it has one (from
+--     DungeonJournal 3.0, which has no arrow, the spot you last put
+--     on its map, told by the journal as it puts it there).
 -- Whether you have a quest or have finished it is asked of the
 -- game. Whether it is handed in, and whether it is one for this
 -- character at all, is asked of the journal's own functions, as its
@@ -27,7 +29,9 @@ if not ns.linked then return end;
 -- leaves out other classes' quests, quests no longer available, and
 -- quests its RPG Mode keeps locked.
 --
--- Nothing of the journal is changed, and nothing of it is kept:
+-- Nothing of the journal is changed (save the two arrow functions
+-- 3.0 asks for and lacks, filled in only to listen), and nothing of
+-- it is kept:
 -- its places and names are shown from its tables at that moment
 -- and are not stored in ours or shipped with this addon. Every
 -- read is wary: a table that is not there, or not shaped as
@@ -108,6 +112,32 @@ local function Journal()
 	local journal = rawget(_G, 'ForeverDungeonJournal_NS');
 	if ( type(journal) == 'table' and type(journal.DB) == 'table' ) then return journal end;
 	return nil;
+end
+
+-- The spot you last put on the journal's map. Up to DungeonJournal 2.x its map arrow pointed at it,
+-- and WaypointArrowTarget said where. 3.0 has no arrow of its own, but still hands each spot you put
+-- on its map to SetWaypointArrow, and each one taken off to ClearWaypointArrow, when something has
+-- them. Where neither is there they are filled in here, and only remember that spot.
+local placed;
+
+local function Arrow(journal)
+	if ( type(journal.WaypointArrowTarget) == 'function' ) then return Ask(journal.WaypointArrowTarget) end;
+	return placed;
+end
+
+do local journal = rawget(_G, 'ForeverDungeonJournal_NS');
+	if ( type(journal) == 'table' and journal.WaypointArrowTarget == nil
+	and journal.SetWaypointArrow == nil and journal.ClearWaypointArrow == nil ) then
+		journal.SetWaypointArrow = function(target)
+			if ( type(target) == 'table' ) then placed = target end;
+		end
+		journal.ClearWaypointArrow = function(target)
+			if ( placed and ( target == nil or target == placed
+			or ( type(target) == 'table' and target._fdjKey ~= nil and target._fdjKey == placed._fdjKey ) ) ) then
+				placed = nil;
+			end
+		end
+	end
 end
 
 -- The dungeons ticked in the journal, in its order.
@@ -345,7 +375,7 @@ local function Read(count)
 	-- the spot the journal's own map arrow is on comes first: you asked it to point there. On a listed
 	-- stop it is that stop, which keeps its own words and can be skipped as any other.
 	local arrow;
-	local spot = Ask(journal.WaypointArrowTarget);
+	local spot = Arrow(journal);
 	local place = Place(spot);
 	if ( place and not spot.corpse and FollowArrow(journal, spot) ) then
 		arrow = ArrowKey(place);

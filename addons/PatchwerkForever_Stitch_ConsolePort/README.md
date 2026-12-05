@@ -18,7 +18,7 @@ Fixes for **Console Port** on **World of Warcraft: Forever**. Console Port's sup
 
 **It needs two addons:** [Console Port](https://github.com/seblindfors/ConsolePort) itself, and **Patchwerk Forever**, the base that holds the settings page and the saved data. (Until Patchwerk Forever 1.0.1 these fixes were inside that addon; your settings carry over.)
 
-Nothing in Console Port's own files is changed: the fixes hook it while the game runs, so its updates don't undo them. Last checked against Console Port 3.3.16.
+Nothing in Console Port's own files is changed: the fixes hook it while the game runs, so its updates don't undo them. Last checked against Console Port 3.3.20.
 
 ## What it fixes
 

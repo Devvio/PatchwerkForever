@@ -1016,6 +1016,32 @@ def main():
     s.stub.loaded["ForeverDungeonJournal"] = False
     s.g.PatchwerkForever_Stitch_DungeonJournal_Route()
     assert any("Dungeon Journal is not running" in t for t in s.chat())
+    # DungeonJournal 3.0: no arrow of its own, but it tells SetWaypointArrow and ClearWaypointArrow of the
+    # spots put on its map and taken off; those are filled in, and the spot put there last comes first
+    s = Session(running=["ForeverDungeonJournal"])
+    s.lua.execute(JOURNAL.replace("WaypointArrowTarget = function() return STUB.arrow end,", ""))
+    s.addon(BASE)
+    s.addon(DJ)
+    s.login()
+    s.chat()
+    J, G = s.g.ForeverDungeonJournal_NS, s.g.PatchwerkForever.Guides
+    assert J.SetWaypointArrow is not None and J.ClearWaypointArrow is not None, "the arrow functions not filled in"
+    first = G.Read(G, 0, "fdj").lines[1].text
+    s.lua.execute("STUB.placed = STUB.spot(-2000, -2000); STUB.placed.questTitle = 'The Unsent Letter'; STUB.placed._fdjKey = 'k1'"
+                  "; ForeverDungeonJournal_NS.SetWaypointArrow(STUB.placed)")
+    assert G.Read(G, 0, "fdj").lines[1].text == "Go to: The Unsent Letter", "the spot put on the map did not lead"
+    s.lua.execute("ForeverDungeonJournal_NS.ClearWaypointArrow({ _fdjKey = 'other' })")
+    assert G.Read(G, 0, "fdj").lines[1].text == "Go to: The Unsent Letter", "another spot taken off let go of this one"
+    s.lua.execute("ForeverDungeonJournal_NS.ClearWaypointArrow({ _fdjKey = 'k1' })")
+    assert G.Read(G, 0, "fdj").lines[1].text == first, "the spot taken off the map still leads"
+    # a journal that has its own arrow functions keeps them
+    s = Session(running=["ForeverDungeonJournal"])
+    s.lua.execute(JOURNAL.replace("WaypointArrowTarget = function() return STUB.arrow end,",
+                                  "SetWaypointArrow = function() STUB.own = true end,"))
+    s.addon(BASE)
+    s.addon(DJ)
+    s.lua.execute("ForeverDungeonJournal_NS.SetWaypointArrow({})")
+    assert s.lua.eval("STUB.own") is True and s.g.ForeverDungeonJournal_NS.ClearWaypointArrow is None
     # the journal running without this part: the base says which addon to get, once
     s = Session(running=["ForeverDungeonJournal"])
     s.addon(BASE)
@@ -1194,6 +1220,43 @@ def main():
     s.stub.RunAfters()
     assert s.lua.eval("STUB.cursorFrame == PatchwerkForeverOptions and STUB.cursorFrame ~= nil"), "Console Port's cursor was not told of the options window"
     assert env.Applied["Options window"] is True
+
+    step("Console Port 3.3.19's Targeting list: the modifiers not listed twice, Interact (tap) after Interact")
+    INTERACT = "CLICK GamepadReserved1:LeftButton"
+    for targeting in (True, False):
+        s = Session(running=["ConsolePort"], console_port=True)
+        s.addon(BASE)
+        s.lua.execute("""
+            local B = STUB.cpdb.Bindings
+            B.Proxied, B.DefaultIcons, B.Custom.Interact = { ExtraActionButton = 'EXTRAACTIONBUTTON1' }, {}, '%s'
+            B.Primary = { { binding = 'JUMP' } }
+            local modifiers = { { binding = 'GAMEPADLEFTTARGETMODIFIER' }, { binding = 'GAMEPADRIGHTTARGETMODIFIER' } }
+            local interact = { binding = '%s' }
+            if %s then
+                B.Targeting = { { binding = 'INTERACTTARGET' }, interact, modifiers[1], modifiers[2] }
+            else
+                B.Special = { interact, modifiers[1], modifiers[2] }
+            end
+            GetNumBindings = function() return 0 end
+            hooksecurefunc = hooksecurefunc or function() end
+            local Make = CreateFrame
+            CreateFrame = function(...)
+                local f = Make(...)
+                f.SetAttribute = f.SetAttribute or function() end
+                f.RegisterForClicks = f.RegisterForClicks or function() end
+                return f
+            end
+        """ % (INTERACT, INTERACT, "true" if targeting else "false"))
+        env = s.addon("PatchwerkForever_Stitch_ConsolePort", only=["Link.lua", "Database.lua", "Bindings.lua", "Interact.lua"])
+        B = s.g.STUB.cpdb.Bindings
+        lists = [B.Special] + ([B.Targeting] if targeting else [])
+        bound = [x.binding for l in lists for x in l.values()]
+        for modifier in ("GAMEPADLEFTTARGETMODIFIER", "GAMEPADRIGHTTARGETMODIFIER"):
+            assert bound.count(modifier) == 1, (targeting, bound)
+        home = list((B.Targeting if targeting else B.Special).values())
+        at = [x.binding for x in home].index(INTERACT)
+        assert home[at + 1].binding == "CLICK PatchwerkInteractTap:LeftButton", (targeting, [x.binding for x in home])
+        assert bound.count("CLICK PatchwerkInteractTap:LeftButton") == 1
 
     step("MelloUI Route's five actions are named for the game's Key Bindings list")
     xml = open(os.path.join(ADDONS, "PatchwerkForever_Stitch_MelloUIRoute", "Bindings.xml"), encoding="utf-8").read()

@@ -27,7 +27,7 @@ Nothing in DungeonJournal's own files is changed, and none of its data is in thi
 - **Click that section** and **Routes (Thread)** leads you along the list in its selected-route color, nearest stop first, moving on as you accept or turn in each quest. Click it again to go back to your guide. The stop that leads keeps the lead until another is clearly nearer.
 - **A quest that needs another done first** sends you to that one.
 - **A quest you hold and have not finished** has no stop: its work is inside the dungeon.
-- **Point the journal's own map arrow at something** and that spot comes first; on a listed stop, it is that stop. An arrow to where a quest is turned in counts only once that quest is complete.
+- **Put a spot on the journal's map** (with DungeonJournal 2.x, point its map arrow at it) and that spot comes first; on a listed stop, it is that stop. A spot where a quest is turned in counts only once that quest is complete.
 - **Skip a stop** from the right-click menu in the tracker, or click the stop shown next to go there instead; skips last until you log out or reload. **Previous Step** or `/tracker back` takes the last one back, and when every stop is skipped the key binding brings them all back.
 - **Make the journal your focus** with the Dungeon Journal button above Tracker (Thread) or on the world map, and the route follows the list until you choose another focus.
 - **Put its quests in My Route**: right-click a stop in the tracker and choose **Add To My Route**. A quest you have not picked up yet is routed to where it starts; once you take it, it is a quest in your log like any other. Quests of the other faction are never routed to.

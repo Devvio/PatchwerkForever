@@ -31,8 +31,24 @@ db.Bindings.Macroable.PatchwerkInteract = true;
 db.Bindings.Macroable.Interact = nil;
 db.Bindings.DefaultIcons[TAP_BINDING] = db.Bindings.DefaultIcons[INTERACT];
 
-tinsert(db.Bindings.Special, {
+local TAP = {
 	binding = TAP_BINDING;
 	name    = ('%s (tap)'):format(env.L.NAME_INTERACT or INTERACT);
 	desc    = 'Interact with a tap, for rings and macros. Holding to auto loot only works with the Interact binding itself.';
-})
+};
+
+-- Listed right after Interact: since 3.3.19 Console Port keeps it in
+-- its Targeting list, before that with its special bindings.
+local function InsertAfterInteract(list)
+	for index, set in ipairs(type(list) == 'table' and list or {}) do
+		if ( type(set) == 'table' and set.binding == INTERACT ) then
+			tinsert(list, index + 1, TAP)
+			return true;
+		end
+	end
+	return false;
+end
+
+if not ( InsertAfterInteract(db.Bindings.Targeting) or InsertAfterInteract(db.Bindings.Special) ) then
+	tinsert(db.Bindings.Special, TAP)
+end

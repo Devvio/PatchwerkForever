@@ -1,5 +1,13 @@
 # Patchwerk Forever: Console Port (Stitch)
 
+## 2.4.1
+
+Brought up to Console Port 3.3.20.
+
+- **The two targeting modifiers are no longer listed twice** in Console Port's binding list. Console Port 3.3.19 moved its targeting bindings (Target Friendly, Target Hostile, Interact and the rest) into a Targeting list of their own, where this addon did not look, so it added the two modifiers a second time.
+- **Interact (tap) is listed right after Interact**, which Console Port 3.3.19 moved into the Targeting list.
+- The rest was checked against 3.3.20 and still holds: the menu ring, the game menu, the bag bar and micro menu, the item menu and the Extra Action Button.
+
 ## 2.4.0
 
 Brought up to Console Port 3.3.16.
