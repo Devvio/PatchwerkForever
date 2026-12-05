@@ -20,7 +20,6 @@ One parent and two tracks. Each addon is its own download (a CurseForge project 
 | `addons/PatchwerkForever_Thread_Routes` | **Routes (Thread)**: a route planner with its own map data, and herb and ore spots. It follows the focus you choose (your guide, the Dungeon Journal list, your quests or My Route). Its plan and early log are in `tools/PLAN.md`. | the base |
 | `addons/PatchwerkForever_Thread_Routes_Kalimdor`, `_EasternKingdoms`, `_ZephrasIsle` | Routes' map data, one folder a continent, loaded on demand. Written by `tools/pack.py`; not edited by hand. They ship in Routes' zip. | Routes (Thread) |
 | `addons/PatchwerkForever_Thread_Sparkle` | **Sparkle (Thread)**: a sparkle and a name on things you can use, and a wisp that carries what you loot into your bag. | the base |
-| `addons/PatchwerkForever_Thread_Races` | **Races (Thread)**: race courses of your own: checkpoints placed as you ride, a marker on the next one in the world, split times and best runs, courses shared with your party. | the base |
 | `addons/PatchwerkForever_Thread_Plainsrunning` | **Immersive Plainsrunning (Thread)**: for Tauren: the interface fades away as Plainsrunning stacks up, then speed streaks rush across the screen; it all comes back when the run ends, a fight starts or a window opens. | the base |
 | `addons/PatchwerkForever_Thread_Tracker` | **Tracker (Thread)**: a quest tracker of our own: quests by zone, the guide's steps, item buttons, recipes, gathering, the focus buttons and My Route. Its plan is in `tools/PLAN-tracker.md`, focus and My Route in `TRACKING-BLUEPRINT.md`. | the base |
 | `addons/PatchwerkForever_Thread_Globe` | **Globe (Thread)**: the world on a parchment globe that can stand in for the world map, drawn from pictures our own tools paint from the game's terrain. Its plan is in `GLOBE-BLUEPRINT.md`. | the base |
@@ -53,7 +52,7 @@ The repository is kept outside the game's folder. The game loads addons from `_f
 
 | Command (in `tools`) | Does |
 |---|---|
-| `python build.py` | builds every addon into the game's AddOns folder (`patchwerk`, `consoleport`, `melloui`, `melloroute`, `dungeonjournal`, `routes`, `sparkle`, `tracker`, `races` or `plains` for one) |
+| `python build.py` | builds every addon into the game's AddOns folder (`patchwerk`, `consoleport`, `melloui`, `melloroute`, `dungeonjournal`, `routes`, `sparkle`, `tracker` or `plains` for one) |
 | `python build.py watch` | keeps running, and builds again whenever a source file or a picture in `art/` is saved |
 | `python build.py check` | says what a build would change, and writes nothing |
 
@@ -83,7 +82,7 @@ The tools need Python 3 and the package `lupa` (a Lua 5.1 interpreter). Run them
 | `python lua_patchwerk.py` | runs the base and the Stitches through pretend logins: a Stitch's settings, saved data and load order; what someone who had 1.x is told; a Stitch with no base |
 | `python lua_shell.py` | runs the base with Routes (Thread) and Sparkle (Thread) through a pretend play session against a stand-in for the game: routes, the step text, gathering, the focus, My Route |
 | `python lua_tracker.py` | runs the base with Tracker (Thread) through pretend logins against a stand-in quest log, guide, Dungeon Journal list, party and secure buttons (which it fails on any touch of during a fight) |
-| `python lua_races.py` | runs the base with Races (Thread) and Sparkle's loot wisp through a pretend session: a course made, raced three times and sent to a party member; items looted, gathered and bought |
+| `python lua_wisp.py` | runs the base with Sparkle's loot wisp through a pretend session: items looted, gathered and bought, many at once, and the wisp disabled |
 | `python lua_plainsrunning.py` | runs the base with Immersive Plainsrunning (Thread) through a pretend run: the buff stacking to 30, the interface fading and coming back for a fight, a window, typing, standing still, the buff ending, the preview, each effect, the parts kept, the camera, the run records, a problem mid-run |
 | `python lua_trips.py 1 horde` | checks Routes' planner against the prototype, trip by trip (`0 alliance` for the Eastern Kingdoms) |
 | `python lua_journeys.py` | checks Routes' journeys by boat and zeppelin against a brute-force reckoning |
@@ -106,7 +105,7 @@ Passing these says the code runs; only playing says it works. `tools/PLAN.md` re
 1. Add an entry to the top of the addon's `CHANGELOG.md` and raise the version in its TOC (for Routes: in all four TOCs and in `tools/pack.py`). `release.py` refuses a changelog that does not open with `# <the addon's title>` or whose first entry is not the TOC's version, and a base whose README does not name every part. Every addon has a version of its own; raise only what changed. A change to the base's API that an addon needs means raising `api` in that addon's `Link.lua` and `P.API` in the base.
 2. Commit, then `python release.py`. Each project's upload is written to `release/<its folder>` here. The zip holds the same bytes a build puts in the game, build line included; it warns when built from files that are not committed.
 3. Upload: by hand on CurseForge, or with `python upload.py <project>` (below). `release/UPLOAD.md` and `CurseForge-notes.txt` in each release folder say what to set; every project but the base must name **Patchwerk Forever** as a required dependency.
-4. Tag the commit with the project's tag and version, as `release/UPLOAD.md` gives it: `patchwerk-forever-`, `stitch-consoleport-`, `stitch-melloui-`, `stitch-melloroute-`, `stitch-dungeonjournal-`, `thread-routes-`, `thread-sparkle-`, `thread-tracker-`, `thread-races-` or `thread-plainsrunning-`, then the version (`thread-routes-1.1.0`).
+4. Tag the commit with the project's tag and version, as `release/UPLOAD.md` gives it: `patchwerk-forever-`, `stitch-consoleport-`, `stitch-melloui-`, `stitch-melloroute-`, `stitch-dungeonjournal-`, `thread-routes-`, `thread-sparkle-`, `thread-tracker-` or `thread-plainsrunning-`, then the version (`thread-routes-1.1.0`).
 
 ### Uploading with the tool
 

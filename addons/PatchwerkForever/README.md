@@ -43,7 +43,6 @@ Tools made here, needing nothing but this base.
 | **Patchwerk Forever: Sparkle (Thread)** | A sparkle and a name on the herb, vein, chest or quest object you are coming up to, and on the waypoint you follow. |
 | **Patchwerk Forever: Tracker (Thread)** | A quest tracker: your quests by zone with distances, your guide's steps, quest item buttons, recipes and a gathering list, the focus buttons and My Route. |
 | **Patchwerk Forever: Immersive Plainsrunning (Thread)** | For Tauren: as Plainsrunning stacks up, the interface fades away and speed effects rush past; it all comes back when the run ends, a fight starts or you open a window. |
-| **Patchwerk Forever: Races (Thread)** | Race courses of your own: checkpoints placed as you ride, a marker on the next one, split times and best runs, courses shared with your party. A beta. |
 | **Patchwerk Forever: Globe (Thread)** | The world on a parchment globe you can spin and zoom, with everything the world map shows on it: your route, quests, places, your group, unexplored land and other addons' pins. It can take the map key. |
 
 ## Settings

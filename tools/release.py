@@ -7,7 +7,6 @@
     python release.py routes        Patchwerk Forever: Routes (Thread) (four folders: the tool and its map data)
     python release.py sparkle       Patchwerk Forever: Sparkle (Thread)
     python release.py tracker       Patchwerk Forever: Tracker (Thread)
-    python release.py races         Patchwerk Forever: Races (Thread)
     python release.py globe         Patchwerk Forever: Globe (Thread)
     python release.py plains        Patchwerk Forever: Immersive Plainsrunning (Thread)
     python release.py dungeonjournal   Patchwerk Forever: Dungeon Journal (Stitch)
@@ -130,16 +129,6 @@ PROJECTS = {
         "needs": ("README.md", "CHANGELOG.md", "LICENSE", "Bindings.xml", "Media/icon.tga", "Link.lua"),
         "summary": "A quest tracker for WoW Forever: your quests by zone with distances, your guide's steps, "
                    "quest item buttons, recipes and a gathering list. Needs Patchwerk Forever.",
-    },
-    "races": {
-        "main": "PatchwerkForever_Thread_Races",
-        "more": [],
-        "requires": ["PatchwerkForever"],
-        "stale": PRIVATE + ("wayfinder", "pathfinder", "wayfarer"),
-        "needs": ("README.md", "CHANGELOG.md", "LICENSE", "Bindings.xml", "Media/icon.tga", "Link.lua"),
-        "summary": "Race courses of your own on WoW Forever: place checkpoints as you ride, then race them against "
-                   "the clock with a marker on each checkpoint, split times and your best run. Share them with "
-                   "your party. Needs Patchwerk Forever.",
     },
     "globe": {
         "main": "PatchwerkForever_Thread_Globe",
@@ -450,9 +439,9 @@ def listing(main, out):
 # the tag a project's release commit gets
 TAGS = {"patchwerk": "patchwerk-forever", "consoleport": "stitch-consoleport", "melloui": "stitch-melloui",
         "melloroute": "stitch-melloroute", "routes": "thread-routes", "sparkle": "thread-sparkle",
-        "tracker": "thread-tracker", "dungeonjournal": "stitch-dungeonjournal", "races": "thread-races",
+        "tracker": "thread-tracker", "dungeonjournal": "stitch-dungeonjournal",
         "plains": "thread-plainsrunning", "globe": "thread-globe"}
-ORDER = ["consoleport", "melloui", "melloroute", "dungeonjournal", "routes", "sparkle", "tracker", "races", "plains", "globe", "patchwerk"]
+ORDER = ["consoleport", "melloui", "melloroute", "dungeonjournal", "routes", "sparkle", "tracker", "plains", "globe", "patchwerk"]
 
 
 def checklist():

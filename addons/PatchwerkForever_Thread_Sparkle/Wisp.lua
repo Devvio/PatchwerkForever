@@ -394,7 +394,7 @@ local function Money()
 	Launch(ax, ay, bx, by, nil, COIN, nil, GOLD)
 end
 
--- How many wisps are in the air, and how many wait for a free one (for the checks in tools/lua_races.py).
+-- How many wisps are in the air, and how many wait for a free one (for the checks in tools/lua_wisp.py).
 function ns.WispsInAir()
 	local flying = 0
 	for _, w in ipairs(wisps) do

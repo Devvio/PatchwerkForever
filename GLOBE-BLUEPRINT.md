@@ -297,7 +297,6 @@ Every entry of the world map's own list (`WorldMapMixin:AddStandardDataProviders
 ### Not needed for parity
 
 Left out on purpose; each can be asked for later.
-- Race courses' checkpoints on the globe (Races (Thread) puts nothing on the world map today).
 - Relief you can tilt, a night side, or anything else a real globe program has and the world map has not. (Cloud shadows, candlelight and the turning Maelstrom came in with 0.10.0, when light and movement were asked for.)
 - Land the game does not have.
 

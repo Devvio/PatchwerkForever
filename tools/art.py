@@ -192,15 +192,6 @@ def _side(x, y, ax, ay, bx, by):
     return ((x - ax) * dy - (y - ay) * dx) / n
 
 
-def flag(x, y):
-    """Races (Thread): a pennant on a pole, for a checkpoint."""
-    pole = box(x, y, -0.30, -0.01, 0.045, 0.47, 0.02)
-    # the pennant: a triangle from the top of the pole, pointing right (corners taken anticlockwise)
-    a, b, c = (-0.27, 0.46), (-0.27, 0.02), (0.42, 0.24)
-    tri = max(_side(x, y, *a, *b), _side(x, y, *b, *c), _side(x, y, *c, *a))
-    return min(pole, tri), 1.0
-
-
 def speed(x, y):
     """Immersive Plainsrunning (Thread): speed lines streaming behind a double chevron, pointing ahead."""
     d = min(stroke(x, y, -0.50, 0.26, -0.12, 0.26, 0.045),
@@ -221,7 +212,6 @@ ICONS = {
     "PatchwerkForever_Thread_Routes":     ((42, 100, 118), (20, 54, 68), compass),
     "PatchwerkForever_Thread_Sparkle":    ((122, 58, 96), (66, 28, 54), glints),
     "PatchwerkForever_Thread_Tracker":    ((150, 108, 62), (92, 60, 32), checklist),
-    "PatchwerkForever_Thread_Races":      ((40, 112, 72), (20, 60, 38), flag),
     "PatchwerkForever_Thread_Plainsrunning": ((140, 112, 46), (80, 60, 22), speed),
     "PatchwerkForever_Thread_Globe":      ((38, 84, 148), (16, 40, 86), globe),
 }

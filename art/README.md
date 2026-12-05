@@ -10,7 +10,7 @@ The addons' icons are drawn by `tools/art.py`. A PNG put here is used in place o
 | `art/PatchwerkForever_Thread_Globe/globe/*` | the hand-made pieces of the globe's pictures (paper, compass rose, serpent, ship, ring and stand: `art/PROMPTS.md`). They do not go into the addon as they are: `python globe_art.py world` makes the globe's pictures from them. |
 | `art/<addon folder>/listing/*` | pictures for the CurseForge listing (screenshots, a banner): copied as they are to `release/<addon folder>/listing/` by `python release.py`. They do not go into the addon. |
 
-The addon folders are `PatchwerkForever`, `PatchwerkForever_Stitch_ConsolePort`, `PatchwerkForever_Stitch_MelloUI`, `PatchwerkForever_Stitch_MelloUIRoute`, `PatchwerkForever_Stitch_DungeonJournal`, `PatchwerkForever_Thread_Routes`, `PatchwerkForever_Thread_Sparkle`, `PatchwerkForever_Thread_Tracker`, `PatchwerkForever_Thread_Races` and `PatchwerkForever_Thread_Plainsrunning`.
+The addon folders are `PatchwerkForever`, `PatchwerkForever_Stitch_ConsolePort`, `PatchwerkForever_Stitch_MelloUI`, `PatchwerkForever_Stitch_MelloUIRoute`, `PatchwerkForever_Stitch_DungeonJournal`, `PatchwerkForever_Thread_Routes`, `PatchwerkForever_Thread_Sparkle`, `PatchwerkForever_Thread_Tracker` and `PatchwerkForever_Thread_Plainsrunning`.
 
 ## What to save
 
