@@ -114,8 +114,11 @@ Marks.Source('places', {
 			local x, y = XY(type(info) == 'table' and info.position)
 			if x and type(info.name) == 'string' and info.name ~= '' then
 				local raid = info.atlasName == 'Raid'
+				-- (a click on it opens the dungeon's own map, where the game has the pictures for one: Inside.lua)
+				local inside = ns.InsideNamed and ns.InsideNamed(info.name)
 				mark(Picture(At({ size = 20, rank = 28, from = ZONE_FROM, name = info.name,
-					lines = { raid and Word('RAID', 'Raid') or Word('DUNGEON', 'Dungeon') } }, zone, x, y), info, 'place'))
+					lines = { raid and Word('RAID', 'Raid') or Word('DUNGEON', 'Dungeon'), inside and 'Click for its map' or nil },
+					click = inside and function() ns.InsideOpen(inside) end or nil }, zone, x, y), info, 'place'))
 			end
 		end
 	end,

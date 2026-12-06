@@ -53,6 +53,12 @@ C_Map.GetAreaInfo = function(id) if id == 17 then return 'The Barrens' end end  
 function GetCursorPosition() return STUB.cursor[1], STUB.cursor[2] end
 function GetFramerate() return 60 end
 function GetPlayerFacing() return STUB.facing end
+-- (indoors or out, the dungeon you are in, the minimap's words; STUB.noPlace: the game does not say where you are)
+function IsIndoors() return STUB.indoors == true end
+function GetInstanceInfo() return 'A Dungeon', 'party', 1, 'Normal', 5, 0, false, STUB.instanceId end
+function GetMinimapZoneText() return STUB.minimapZone or '' end
+local placeOf = UnitPosition
+function UnitPosition(unit) if STUB.noPlace then return nil end return placeOf(unit) end
 UISpecialFrames = {}
 local function Bendable(t)
     function t:SetVertexOffset(i, x, y)
@@ -73,7 +79,7 @@ local function Bendable(t)
         self.masks[m] = nil
     end
     function t:SetDrawLayer(layer, sub)
-        assert((layer == 'ARTWORK' or layer == 'OVERLAY') and sub >= -8 and sub <= 7)
+        assert((layer == 'BACKGROUND' or layer == 'ARTWORK' or layer == 'OVERLAY') and sub >= -8 and sub <= 7)
         self.layer, self.sub = layer, sub
     end
     function t:SetAtlas(name) assert(type(name) == 'string') self.atlas, self.icon = name, nil end
@@ -371,6 +377,7 @@ end
 WORLD_MAPS[1454] = { 1, -3680.6, -5083.2, 2273.3, 1338.5 }
 WORLD_MAPS[1460] = { 489, 2041.7, 895.8, 2087.5, 1323.6 }
 NAMES[1454], NAMES[1460] = 'Orgrimmar', 'Warsong Gulch'
+NAMES[1426], NAMES[1429], NAMES[1436] = 'Dun Morogh', 'Elwynn Forest', 'Westfall'      -- (three zones' own maps)
 local layers, pictures = C_Map.GetMapArtLayers, C_Map.GetMapArtLayerTextures
 C_Map.GetMapArtLayers = function(id)
     if id == 1454 or id == 1460 then return { { layerWidth = 1002, layerHeight = 668, tileWidth = 256, tileHeight = 256 } } end
@@ -513,6 +520,7 @@ LOCALIZED_CLASS_NAMES_MALE = { MAGE = 'Mage', WARRIOR = 'Warrior' }
 # calendar, addon messages, screenshots, a flight master's map and flying
 NEWER = r"""
 STUB.fontStrings, STUB.alt, STUB.sent, STUB.shots, STUB.chatOpened = {}, false, {}, 0, nil
+STUB.prefixes, STUB.told, STUB.refused = {}, {}, 0       -- (the prefixes registered; each message sent with its channel)
 local made2 = CreateFrame
 function CreateFrame(kind, name, parent, template)
     local f = made2(kind, name, parent, template)
@@ -538,17 +546,24 @@ STUB.bind, STUB.hearth = nil, { 0, 0 }
 function GetBindLocation() return STUB.bind end
 C_Container = { GetItemCooldown = function(id) assert(id == 6948) return STUB.hearth[1], STUB.hearth[2], 1 end }
 STUB.date, STUB.holiday = nil, nil
-C_DateAndTime = { GetCurrentCalendarTime = function() return STUB.date end }
+C_DateAndTime = { GetCurrentCalendarTime = function() return STUB.date end,
+    IsDayTime = function() return STUB.day end }           -- (nil: a game client that does not say)
+C_Weather = { GetCurrentWeather = function() return STUB.weather end }
 C_Calendar = {
     OpenCalendar = function() STUB.calendarOpened = true end,
     GetNumDayEvents = function(offset, day) assert(offset == 0 and type(day) == 'number') return STUB.holiday and 1 or 0 end,
     GetDayEvent = function(offset, day, i) return STUB.holiday and { title = STUB.holiday } or nil end,
 }
 C_ChatInfo = {
-    RegisterAddonMessagePrefix = function(prefix) assert(#prefix <= 16) STUB.prefix = prefix end,
+    RegisterAddonMessagePrefix = function(prefix) assert(#prefix <= 16) STUB.prefixes[prefix] = true end,
     SendAddonMessage = function(prefix, text, channel)
-        assert(prefix == STUB.prefix and #text <= 255 and (channel == 'PARTY' or channel == 'RAID'), 'a message the game would not send')
+        local can = channel == 'PARTY' or channel == 'RAID' or (channel == 'GUILD' and text:sub(1, 2) == 'W:')
+        if not (STUB.prefixes[prefix] and prefix ~= 'WTRF' and #text <= 255 and can) then
+            STUB.refused = STUB.refused + 1          -- (the addon sends under pcall: counted, and looked at by the checks)
+            error('a message the game would not send')
+        end
         table.insert(STUB.sent, text)
+        table.insert(STUB.told, channel .. ' ' .. text)
     end,
 }
 function Screenshot() STUB.shots = STUB.shots + 1 end
@@ -2016,11 +2031,18 @@ def main():
     assert named(ms, "Camp Taurajo").icon.endswith("mark_place"), "a picture this game lacks was not replaced by ours"
     cave, raid = named(ms, "Wailing Caverns"), named(ms, "Razorfen Downs")
     at(cave, -740, -2214)
-    assert list(cave.mark.lines.values()) == ["Dungeon"] and cave.icon.endswith("mark_place")
-    assert list(raid.mark.lines.values()) == ["Raid"] and raid.icon == "Raid"
+    assert list(cave.mark.lines.values()) == ["Dungeon", "Click for its map"] and cave.icon.endswith("mark_place")
+    assert list(raid.mark.lines.values()) == ["Raid", "Click for its map"] and raid.icon == "Raid"
     stub.cursor[1], stub.cursor[2] = cave.x, cave.y + ns.GlobeState().lift
     frames(2)
-    assert stub.tip.title == "Wailing Caverns" and list(stub.tip.lines.values()) == ["Dungeon"], stub.tip.title
+    assert stub.tip.title == "Wailing Caverns" and list(stub.tip.lines.values()) == ["Dungeon", "Click for its map"], stub.tip.title
+    # (a click on a dungeon's entrance opens the dungeon's own map; a right-click goes back to the globe as it was)
+    before = (ns.G.look.lat, ns.G.look.lon)
+    click()
+    opened = ns.FlatState()
+    assert opened and opened.ui == "inside:43" and opened.name == "Wailing Caverns" and opened.inside.rooms >= 20, "no map of the dungeon"
+    click("RightButton")
+    assert ns.FlatState() is None and (ns.G.look.lat, ns.G.look.lon) == before
     go(-1200, -2800, 600)
     assert not marks("places"), "places shown from further out than a zone"
     go(-1200, -2800, 900)
@@ -3724,6 +3746,518 @@ def main():
     assert len(drawn) > 200, ("zoomed right out, the world is gone", len(drawn))
     within_globe(look, drawn)
     assert chat() == "", "something was said"
+    step("dungeon and building maps: opened where you are in one, dragged and zoomed, floors taken off; from the globe")
+    def reopen():
+        if window.shown:
+            ns.Toggle()
+            frames(120)
+        assert not window.shown
+        ns.Toggle()
+        frames(60)
+        assert window.shown
+
+    flat = ns.FlatState
+    assert flat() is None
+    assert ns.InsideNamed("The Deadmines") == 36 and ns.InsideNamed("The Stockade") == 34
+    assert ns.InsideNamed("Zul'Farrak") == 209 and ns.InsideNamed("Nowhere At All") is None
+    # (inside a dungeon, where the game says which it is but not where you are in it)
+    lua.execute("STUB.instance, STUB.instanceId, STUB.noPlace, STUB.bestMap = true, 409, true, nil")
+    reopen()
+    st = flat()
+    assert st and st.ui == "inside:409" and st.name == "Molten Core" and st.auto and st.map is None, "the dungeon's map did not open"
+    ins = st.inside
+    assert ins.id == 409 and ins.rooms >= 40 and ins.ground == 0, (ins.rooms, ins.ground)
+    assert st.w == 600 and st.h == 600 and st.back and not st.me and zone_text.text == "Molten Core"
+    assert not state()[1], "the globe is still drawn under the dungeon's map"
+    # (the wheel zooms on what is under the pointer)
+    stub.cursor[1], stub.cursor[2] = 100, 50
+    under = (ins.north + 50 / ins.k, ins.west - 100 / ins.k)
+    view.scripts["OnMouseWheel"](view, 1)
+    frames(2)
+    zoomed = flat().inside
+    assert abs(zoomed.k / ins.k - 1.25) < 1e-9, "the wheel did not zoom the dungeon's map"
+    assert abs(zoomed.north + 50 / zoomed.k - under[0]) < 1e-6 and abs(zoomed.west - 100 / zoomed.k - under[1]) < 1e-6, \
+        "the place under the pointer moved as the map was zoomed"
+    # (a drag takes the map with it, and is no click)
+    view.scripts["OnMouseDown"](view, "LeftButton")
+    stub.cursor[1], stub.cursor[2] = 160, 20
+    frames(2)
+    view.scripts["OnMouseUp"](view, "LeftButton")
+    frames(2)
+    dragged = flat().inside
+    assert abs(dragged.west - zoomed.west - 60 / zoomed.k) < 1e-6 and abs(dragged.north - zoomed.north - 30 / zoomed.k) < 1e-6, \
+        "the map did not go with the pointer"
+    # (floors: all at first; a click takes the top one off, a right-click puts it back)
+    if dragged.floors >= 2:
+        assert dragged.button == "All Floors" and dragged.cap is None
+        ns.InsideFloor(-1)
+        frames(2)
+        fewer = flat().inside
+        assert fewer.cap == dragged.floors - 1 and fewer.rooms <= dragged.rooms and fewer.button != "All Floors"
+        ns.InsideFloor(1)
+        frames(2)
+        assert flat().inside.cap is None and flat().inside.rooms == dragged.rooms
+    else:
+        assert dragged.button is None
+    # (where the game does say where you are, you are drawn there)
+    lua.execute("STUB.noPlace = false")
+    stub.player.map, stub.player.x, stub.player.y = 409, dragged.north + 20, dragged.west - 30
+    frames(8)
+    st = flat()
+    assert st.me and abs(st.me[1] - 30 * dragged.k) < 0.01 and abs(st.me[2] - 20 * dragged.k) < 0.01, "you are not where you stand in the dungeon"
+    # (zoomed out past all there is, it is left)
+    stub.cursor[1], stub.cursor[2] = 0, 0
+    for _ in range(40):
+        if flat() is None:
+            break
+        view.scripts["OnMouseWheel"](view, -1)
+        frames(2)
+    assert flat() is None, "zooming out did not leave the dungeon's map"
+    # (one opened by its number, as Go To and a click on its entrance do: with its own ground; a right-click leaves it)
+    assert ns.InsideOpen(209)
+    frames(3)
+    st = flat()
+    assert st.ui == "inside:209" and st.name == "Zul'Farrak" and not st.auto and st.inside.ground >= 2, "no ground under Zul'Farrak"
+    used = st.inside.rooms + st.inside.spare
+    click("RightButton")
+    assert flat() is None
+    assert ns.InsideOpen(409)
+    frames(3)
+    assert flat().inside.rooms + flat().inside.spare <= max(used, flat().inside.rooms), "the pictures were not used again"
+    click("RightButton")
+    # (inside a building out in the world: its rooms over the ground, with you in it)
+    lua.execute("STUB.instance, STUB.instanceId, STUB.indoors, STUB.minimapZone = false, nil, true, \"Lion's Pride Inn\"")
+    stub.player.map, stub.player.x, stub.player.y = 0, -9465.0, 24.0
+    reopen()
+    st = flat()
+    assert st and st.ui.startswith("inside:0:") and st.name == "Lion's Pride Inn" and st.auto and st.map == 0, "the inn's map did not open"
+    assert st.inside.rooms >= 3 and st.inside.ground >= 1 and st.me, (st.inside.rooms, st.inside.ground, st.me)
+    assert abs(st.me[1] - (st.inside.west - 24.0) * st.inside.k) < 0.01 and abs(st.me[2] - (-9465.0 - st.inside.north) * st.inside.k) < 0.01
+    # (it is a place on the globe: the point at its middle is the world's there)
+    got = ns.Marks.Place(ns.G.Under(0, 0))
+    assert got[0] == 0 and abs(got[1] - st.inside.north) < 1 and abs(got[2] - st.inside.west) < 1, got
+    # (walking out of the door takes it down)
+    lua.execute("STUB.indoors = false")
+    stub.Fire("MINIMAP_UPDATE_ZOOM")
+    frames(3)
+    assert flat() is None, "out of the door, the inn's map stayed up"
+    # (switched off, it does not open by itself)
+    lua.execute("STUB.indoors = true")
+    ns.Set("globeInside", False)
+    reopen()
+    assert flat() is None, "switched off, the inn's map opened by itself"
+    ns.Set("globeInside", True)
+    # (from the globe: as close as it goes, the wheel once more over the inn opens its rooms)
+    lua.execute("STUB.indoors = false")
+    ns.CenterOnMe()
+    frames(150)
+    stub.cursor[1], stub.cursor[2] = 0, ns.GlobeState().lift
+    for _ in range(60):
+        if flat():
+            break
+        view.scripts["OnMouseWheel"](view, 1)
+        frames(40)
+        stub.cursor[1], stub.cursor[2] = 0, ns.GlobeState().lift
+    st = flat()
+    assert st and st.ui.startswith("inside:0:") and not st.auto and st.inside.rooms >= 3, "zooming in on the inn did not open its rooms"
+    # (the keys move and zoom it; held out, they leave it, with the globe at the same place)
+    west = st.inside.west
+    ns.GlobeKey("left", True)
+    frames(10)
+    ns.GlobeKey("left", False)
+    assert flat().inside.west > west, "the keys did not move the map"
+    ns.GlobeKey("out", True)
+    frames(400)
+    ns.GlobeKey("out", False)
+    assert flat() is None, "zooming out by key did not leave the inn's map"
+    frames(120)
+    got = ns.Marks.Place(ns.G.Under(0, 0))
+    assert got[0] == 0 and abs(got[1] - -9465) < 200 and abs(got[2] - 24) < 200, ("the globe is not at the inn", list(got))
+    assert chat() == "", "something was said"
+
+    step("day and night as the game has it, the sun by its dawn and dusk; the weather where you are")
+    weather = ns.WeatherState
+    hour_was = lua.eval("STUB.hour")
+    lua.execute("STUB.hour = 12")
+
+    def over(m, wx, wy):               # (the weather's mark is over that place of the Eastern Kingdoms)
+        x, y, _z = ns.GlobeWhere(0, wx, wy)
+        assert abs(m.x - x) < 2 and abs(m.y - y - 30) < 2, ("the weather's mark is not over your place", m.x - x, m.y - y)
+
+    # (a game client that says neither: day by the clock, the sun by the clock, no weather, nothing over you)
+    assert weather().said is False and weather().words is None and not marks("weather")
+    assert weather().day is True and abs(weather().sun - 12) < 1e-6 and weather().dawn is None
+    for _ in range(40):
+        view.scripts["OnMouseWheel"](view, -1)
+    frames(90)
+    dial = [f for f in stub.frames.values() if f.hand and f.face]
+    assert len(dial) == 1 and dial[0].shown, "no hour circle"
+    tip_of = lambda: (dial[0].scripts["OnEnter"](dial[0]), (stub.tip.title, list(stub.tip.lines.values())))[1]
+    assert tip_of() == ("Game Time: 12:00", ["Day"]), tip_of()
+    lua.execute("STUB.hour = 21")
+    assert tip_of() == ("Game Time: 21:00", ["Night"]), tip_of()
+    # (the game's own word, whatever the clock: night at noon; and the weather named, clear too)
+    lua.execute("STUB.hour = 12; STUB.day = false; STUB.weather = { type = 0, intensity = 0 }")
+    assert weather().day is False and weather().words == "Clear" and not marks("weather")
+    assert tip_of() == ("Game Time: 12:00", ["Night", "Weather here: Clear"]), tip_of()
+    # (a turn of the day told as you come into the world is not one seen; later ones are kept, by the clock)
+    lua.execute("STUB.day = true")
+    stub.Fire("PLAYER_ENTERING_WORLD", False, False)
+    lua.execute("STUB.hour = 9; STUB.day = false")
+    stub.Fire("DIEL_CYCLE_CHANGED", False)
+    assert ns.Kept().sun is None, "a turn of the day was kept as you came in"
+    frames(240, 0.05)
+    lua.execute("STUB.hour = 5; STUB.day = true")
+    stub.Fire("DIEL_CYCLE_CHANGED", True)
+    assert weather().dawn is None and abs(weather().sun - 5) < 1e-6, "the sun went by a dawn alone"
+    lua.execute("STUB.hour = 21; STUB.day = false")
+    stub.Fire("DIEL_CYCLE_CHANGED", False)
+    assert weather().dawn == 5 and weather().long == 16, (weather().dawn, weather().long)
+    assert abs(weather().sun - 18) < 1e-6, weather().sun
+    # (the sun at its highest half way through the game's day, and the night's middle half way through its night)
+    lua.execute("STUB.hour = 13")
+    assert abs(weather().sun - 12) < 1e-6, weather().sun
+    lua.execute("STUB.hour = 1")
+    assert abs(weather().sun % 24) < 1e-6, weather().sun
+    was = ns.Get("globeNight"), ns.Get("globeFxLight")
+    ns.Set("globeNight", False)
+    ns.Set("globeNight", True)
+    ns.Set("globeFxLight", True)
+    frames(90)
+    mid = ns.SkyState().middle
+    assert abs(mid[2]) < 0.01 and mid[1] > 0.9, ("half way through the game's night, the night is not over the Great Sea", list(mid.values()))
+    assert ns.EffectsState().light > 0.6, "the candle is not at its darkest half way through the game's night"
+    ns.Set("globeNight", was[0])
+    ns.Set("globeFxLight", was[1])
+    # (a day learned wrong, far too short, is not gone by)
+    ns.Kept().sun.dusk = 7
+    assert weather().dawn is None and abs(weather().sun - 1) < 1e-6
+    ns.Kept().sun = None
+    lua.execute("STUB.hour = 12; STUB.day = true")
+    # (rain where you are: its mark over your place, named by how hard it rains; it goes where you go)
+    lua.execute("STUB.weather = { type = 1, intensity = 0.3 }")
+    stub.Fire("WEATHER_CHANGED")
+    ms = marks("weather")
+    assert len(ms) == 1 and ms[0].name == "Light Rain" and ms[0].icon.endswith("Fx\weather"), [m.name for m in ms]
+    over(ms[0], stub.player.x, stub.player.y)
+    assert list(ms[0].mark.coords.values()) == [0, 0.25, 0, 1], list(ms[0].mark.coords.values())
+    assert tip_of()[1] == ["Day", "Weather here: Light Rain"], tip_of()
+    stub.player.x, stub.player.y = -11500.0, -1500.0
+    stub.time += 2                    # (the marks are listed again a second after the last time)
+    frames(80)
+    over(named(marks("weather"), "Light Rain"), -11500.0, -1500.0)
+    stub.player.x, stub.player.y = -9465.0, 24.0
+    frames(80)
+    ns.Kept().weather = None          # (the zone walked to: the weather last seen there is the next step's)
+    for kind, much, words, cell in ((1, 0.5, "Rain", 0), (1, 0.9, "Heavy Rain", 0), (2, 0.2, "Light Snow", 1),
+                                    (3, 0.9, "Sandstorm", 2), (4, 0.2, "Unusual Weather", 3)):
+        lua.execute("STUB.weather = { type = %d, intensity = %s }" % (kind, much))
+        stub.Fire("WEATHER_CHANGED")
+        ms = marks("weather")
+        assert len(ms) == 1 and ms[0].name == words, (words, [m.name for m in ms])
+        assert abs(list(ms[0].mark.coords.values())[0] - cell / 4) < 1e-9, (words, list(ms[0].mark.coords.values()))
+    # (a kind with no name here is unusual weather; turned off, or where the globe does not know your place: nothing)
+    lua.execute("STUB.weather = { type = 9, intensity = 1 }")
+    stub.Fire("WEATHER_CHANGED")
+    assert marks("weather")[0].name == "Unusual Weather" and weather().words == "Unusual Weather"
+    lua.execute("STUB.weather = { type = 2, intensity = 0.5 }")
+    stub.Fire("WEATHER_CHANGED")
+    assert marks("weather")
+    ns.Set("globeWeather", False)
+    assert not marks("weather"), "turned off, the weather's mark stayed"
+    ns.Set("globeWeather", True)
+    assert marks("weather")
+    stub.player.map = 5555
+    frames(80)
+    assert [m.name for m in marks("weather")] == ["Elwynn Forest: Snow"], "weather marked over you where the globe does not know your place"
+    stub.player.map = 0
+    frames(80)
+
+    step("the weather last seen in each zone: kept, told to your group and guild, taken from them; Forever Weather Forecast's reports")
+    indoors_was = lua.eval("STUB.indoors")
+    lua.execute("STUB.indoors = false")
+    ns.Kept().weather = None
+    told = lambda: list(stub.told.values())
+    seen = lambda zone: ns.Kept().weather[zone]
+    names = lambda: sorted(m.name for m in marks("weather"))
+    storms = ns.StormsState             # (the weather moving over its zones: Storms.lua)
+    lines = lambda name: list(named(marks("weather"), name).mark.lines.values())
+
+    def sky(kind, much, wait=11):      # (the weather where you are changes, so long after the last time)
+        stub.time += wait
+        lua.execute("STUB.weather = { type = %d, intensity = %s }" % (kind, much))
+        stub.Fire("WEATHER_CHANGED")
+
+    # (rain in Elwynn Forest: kept for the zone, and told to the guild; not again while it stays as it is,
+    # nor twice in a few seconds; again when it rains much harder, and now and then while it lasts)
+    n = len(told())
+    sky(1, 0.3, 400)
+    assert told()[n:] == ["GUILD W:12:1:30"], told()[n:]
+    assert weather().here == 12 and seen(12).kind == 1 and seen(12).by is None and names() == ["Light Rain"]
+    sky(1, 0.3, 0)
+    sky(1, 0.35, 20)
+    assert len(told()) == n + 1, told()[n:]
+    sky(1, 0.5, 5)
+    assert told()[n + 1:] == ["GUILD W:12:1:50"], told()[n:]
+    sky(1, 0.9, 5)
+    assert len(told()) == n + 2, "told twice in a few seconds"
+    sky(1, 0.9, 6)
+    assert told()[n + 2:] == ["GUILD W:12:1:90"], told()[n:]
+    # (a storm is over the zone, and rain this hard has lightning in it, now and then)
+    flashed = 0
+    for _ in range(640):
+        frames(1)
+        flashed += 1 if storms().flashes else 0
+    st = storms()
+    assert list(st.list.keys()) == [12] and st.list[12].kind == 1 and st.list[12].on and st.storms == 1, list(st.list.keys())
+    assert 0 < flashed < 200, ("lightning in heavy rain", flashed)
+    sky(1, 0.9, 200)
+    assert len(told()) == n + 3
+    sky(1, 0.9, 101)
+    assert told()[n + 3:] == ["GUILD W:12:1:90"], told()[n:]
+    # (in a party it is told there too; in a raid with no guild, to the raid alone)
+    lua.execute("STUB.group = { party1 = { name = 'Ally', class = 'MAGE', className = 'Mage', x = -9400, y = 30, map = 0 } }")
+    sky(2, 0.8)
+    assert told()[n + 4:] == ["PARTY W:12:2:80", "GUILD W:12:2:80"], told()[n:]
+    lua.execute("STUB.raid, STUB.inGuild = true, false")
+    sky(2, 0.4)
+    assert told()[n + 6:] == ["RAID W:12:2:40"], told()[n:]
+    lua.execute("STUB.group, STUB.raid, STUB.inGuild = {}, false, true")
+    sky(2, 0.8)
+    assert told()[n + 7:] == ["GUILD W:12:2:80"], told()[n:]
+    # (you walk to another zone: the snow goes with you, and Elwynn Forest keeps what was seen there, under its name)
+    stub.player.x, stub.player.y = -11500.0, -1500.0
+    stub.time += 2
+    frames(80)
+    far = weather().here
+    assert far not in (None, 12) and seen(far).kind == 2 and len(told()) == n + 8, (far, told()[n:])
+    assert names() == ["Elwynn Forest: Heavy Snow", "Heavy Snow"], names()
+    zone = named(marks("weather"), "Elwynn Forest: Heavy Snow")
+    assert list(zone.mark.lines.values()) == ["Seen just now."] and zone.mark.alpha > 0.99 and zone.mark.zone == 12
+    assert zone.mark.keep and list(zone.mark.coords.values())[0] == 0.25
+    # (and each zone has its storm: a shadow and two heaps of cloud, and snow coming down; no lightning in snow)
+    frames(80)
+    st = storms()
+    assert sorted(st.list.keys()) == sorted([12, far]) and st.storms == 2, (list(st.list.keys()), st.storms)
+    for one in st.list.values():
+        assert one.kind == 2 and one.on and one.a == 1 and 6 <= one.R <= 190, (one.kind, one.on, one.a, one.R)
+    assert st.bits >= 6 and st.flashes == 0 and st.pics == 3 * st.storms + st.bits, (st.bits, st.flashes, st.pics)
+    was = st.clock
+    frames(10)
+    assert storms().clock > was + 0.1, "the storms do not move"
+    # (Reduce Motion: the clouds stand and nothing falls)
+    ns.Set("globeStill", True)
+    frames(5)
+    st = storms()
+    assert st.storms == 2 and st.bits == 0 and st.pics == 6, (st.storms, st.bits, st.pics)
+    was = st.clock
+    frames(5)
+    assert storms().clock == was, "the storms move with Reduce Motion on"
+    ns.Set("globeStill", False)
+    # (Animate The Weather off: the storms fade away and the marks stay; on again, they come back)
+    ns.Set("globeWeatherMove", False)
+    frames(120)
+    st = storms()
+    assert st.pics == 0 and not list(st.list.keys()), (st.pics, list(st.list.keys()))
+    assert names() == ["Elwynn Forest: Heavy Snow", "Heavy Snow"], names()
+    ns.Set("globeWeatherMove", True)
+    frames(120)
+    st = storms()
+    assert st.storms == 2 and st.list[12].a == 1 and st.pics > 6, (st.storms, st.list[12].a, st.pics)
+    stub.time += 11
+    frames(80)
+    assert told()[n + 8:] == ["GUILD W:%d:2:80" % far], told()[n:]
+    # (fainter as it gets older, and forgotten after half an hour)
+    stub.time += 600
+    frames(80)
+    zone = named(marks("weather"), "Elwynn Forest: Heavy Snow")
+    assert list(zone.mark.lines.values()) == ["Seen 10 min ago."] and 0.8 < zone.mark.alpha < 0.86, (list(zone.mark.lines.values()), zone.mark.alpha)
+    assert 0.8 < storms().list[12].dim < 0.86, "an older storm is not fainter"
+    stub.time += 1300
+    frames(80)
+    assert names() == ["Heavy Snow"] and seen(12) is None, names()
+    # (what a player of your guild or group tells: marked with their name; not for the zone you are in,
+    # not your own come back, not by a whisper, and nothing that is not a zone's weather)
+    tell = lambda text, channel="GUILD", who="Ally-Realm": stub.Fire("CHAT_MSG_ADDON", "PWFGlobe", text, channel, who)
+    tell("W:40:1:90")
+    assert names() == ["Heavy Snow", "Westfall: Heavy Rain"] and lines("Westfall: Heavy Rain") == ["Seen by Ally just now."]
+    tell("W:%d:3:50" % far)
+    assert seen(far).kind == 2 and seen(far).by is None
+    tell("W:1:2:50", who="Walker-Realm")
+    tell("W:1:2:50", channel="WHISPER")
+    for text in ("W:99999:1:50", "W:1:7:50", "W:1:1:500", "W:1:x:50", "W:1:1", "W:", "W:1:1:50:9"):
+        tell(text)
+    assert seen(1) is None and names() == ["Heavy Snow", "Westfall: Heavy Rain"], names()
+    # (told that it cleared: the mark goes)
+    tell("W:40:0:0", channel="PARTY")
+    assert seen(40).kind == 0 and names() == ["Heavy Snow"]
+    # (Share The Weather off: nothing is taken and nothing told; what you see yourself is still kept)
+    ns.Set("globeWeatherShare", False)
+    tell("W:1:2:50")
+    k = len(told())
+    sky(1, 0.5, 400)
+    assert seen(1) is None and len(told()) == k and seen(far).kind == 1 and names() == ["Rain"]
+    ns.Set("globeWeatherShare", True)
+    sky(1, 0.5, 0)
+    assert told()[k:] == ["GUILD W:%d:1:50" % far], told()[k:]
+    # (clear weather is told where it puts something right: here, what you told of; then no more)
+    sky(0, 0)
+    assert told()[k + 1:] == ["GUILD W:%d:0:0" % far] and seen(far).kind == 0 and not names(), told()[k:]
+    frames(120)
+    assert storms().pics == 0 and not list(storms().list.keys()), "a storm stayed over a zone that cleared"
+    sky(0, 0, 400)
+    assert len(told()) == k + 2
+    # (and what another told of: Ally says it rains in Elwynn Forest; you walk there and see that it does not)
+    tell("W:12:1:50")
+    assert names() == ["Elwynn Forest: Rain"]
+    stub.player.x, stub.player.y = -9465.0, 24.0
+    stub.time += 11
+    frames(80)
+    assert told()[k + 2:] == ["GUILD W:12:0:0"] and seen(12).kind == 0 and seen(12).by is None and not names(), told()[k:]
+
+    # (Forever Weather Forecast's users tell each other the weather: what one sees, what one answers when
+    # asked, and what one passes on, with how old it is. Read here; a zone by the name of its map)
+    now = lua.eval("GetServerTime()")
+    their = lambda text, channel="CHANNEL": stub.Fire("CHAT_MSG_ADDON", "WTRF", text, channel, "Someone-Realm")
+    k = len(told())
+    their("WF1:1436:1:80:%d:0:0:PVE:abc:h1" % (now - 1200))
+    assert names() == ["Westfall: Heavy Rain"], names()
+    assert lines("Westfall: Heavy Rain") == ["Reported just now (Forever Weather Forecast).", "It began about 20 min ago."], lines("Westfall: Heavy Rain")
+    assert seen(40).by is None, "the sender of another addon's report was kept"
+    their("WF1:1436:2:-1:0:0:0:PVE:abc:h1", "GUILD")          # (how hard not known; when it began not said)
+    assert lines("Westfall: Snow") == ["Reported just now (Forever Weather Forecast)."]
+    their("WFR:st_1:1426:3:60:0:0:0:PVE:A:600:n1")
+    assert lines("Dun Morogh: Sandstorm") == ["Reported 10 min ago (Forever Weather Forecast)."]
+    their("WFR:st_1:1436:1:60:0:0:0:PVE:A:900:n1")             # (older than what is known: not taken)
+    assert seen(40).kind == 2
+    their("WF_PONG:1426:1:30:0:1.5.4:0:0:PVE:abc:h1", "WHISPER")
+    assert names() == ["Dun Morogh: Light Rain", "Westfall: Snow"], names()
+    # (not the zone you are in, a map the globe has no zone for, a kind it does not know, a report too old,
+    # its other messages, and nonsense)
+    for text in ("WF1:1429:1:80:0:0:0:PVE:a:h", "WF1:9999:1:80:0:0:0:PVE:a:h", "WF1:1436:5:80:0:0:0:PVE:a:h",
+                 "WF1:1436:-1:80:0:0:0:PVE:a:h", "WFR:st_1:1436:1:60:0:0:0:PVE:A:1800:n1", "WFR:st_1:1436:1:60:0:0:0:PVE:A:-5:n1",
+                 "WF_PING", "WFH:PVE|1436,5,1;", "WFE:1436:end:5:5:0:PVE:n1", "", "WF1", "WF1:1436", "WF1:x:y:z", "W:1:1:50"):
+        their(text)
+    assert seen(12).kind == 0 and seen(40).kind == 2 and seen(1).kind == 1 and names() == ["Dun Morogh: Light Rain", "Westfall: Snow"]
+    # (a realm of another kind has weather of its own: its reports are left, where the game says the realm's kind)
+    assert weather().rules is None
+    lua.execute("Enum.GameRule = { PvPRuleset = 1, RPRuleset = 2, HardcoreRuleset = 3 }; "
+                "C_GameRules = { IsGameRuleActive = function(rule) return rule == 1 end }")
+    assert weather().rules == "PVP"
+    their("WF1:1436:3:50:0:0:0:PVE:a:h")
+    assert seen(40).kind == 2, "a report of another kind of realm was taken"
+    their("WF1:1436:3:50:0:0:0:pvp:a:h")
+    assert seen(40).kind == 3
+    their("WF1:1436:1:50:0:0:0::a:h")                          # (an old version of it, that does not say)
+    assert seen(40).kind == 1
+    lua.execute("Enum.GameRule, C_GameRules = nil, nil")
+    ns.Set("globeWeatherShare", False)
+    their("WF1:1436:2:50:0:0:0:PVP:a:h")
+    assert seen(40).kind == 1, "another addon's report was taken with Share The Weather off"
+    ns.Set("globeWeatherShare", True)
+    assert len(told()) == k, "something was sent in answer to another addon's messages"
+
+    # (on a flight a zone's weather is not believed until you have been over it a few seconds)
+    ns.Kept().weather = None
+    lua.execute("STUB.player.taxi = true; STUB.weather = { type = 1, intensity = 0.5 }")
+    stub.player.x, stub.player.y = -11500.0, -1500.0
+    stub.time += 2
+    frames(80)
+    assert weather().here == far and seen(far) is None and not names(), names()
+    stub.time += 5
+    frames(80)
+    assert names() == ["Rain"] and seen(far).kind == 1
+    lua.execute("STUB.player.taxi = nil")
+    # (under a roof the game says clear while it rains: the rain seen outside stays over you for a while,
+    # and is neither kept as seen now nor told to have cleared)
+    sky(1, 0.5)
+    seen_at, k = seen(far).at, len(told())
+    lua.execute("STUB.indoors = true")
+    sky(0, 0, 60)
+    assert names() == ["Rain"] and lines("Rain") == ["The weather outside: you are under a roof."], names()
+    assert weather().words == "Rain" and seen(far).kind == 1 and seen(far).at == seen_at and len(told()) == k
+    stub.time += 900                  # (a quarter of an hour on, it is not known any more: nothing over you)
+    frames(80)
+    assert not names() and weather().words == "Clear" and seen(far).kind == 1 and len(told()) == k, names()
+    lua.execute("STUB.indoors = false")       # (out of the door: it has cleared, and that is told)
+    sky(0, 0)
+    assert seen(far).kind == 0 and told()[k:] == ["GUILD W:%d:0:0" % far], told()[k:]
+
+    # (other game clients: the weather from another of the game's functions, as two numbers or as a table;
+    # and where no function says it, what the event itself told, for the zone it was told in)
+    lua.execute("STUB.realWeather = C_Weather; C_Weather = { GetWeatherInfo = function() return 2, 0.5 end }")
+    assert weather().words == "Snow"
+    lua.execute("C_Weather = nil; GetWeatherInfo = function() return { type = 3, intensity = 1 } end")
+    assert weather().words == "Sandstorm"
+    lua.execute("GetWeatherInfo = nil")
+    ns.Kept().weather = None
+    stub.time += 11
+    stub.Fire("WEATHER_CHANGED")
+    assert weather().said is False and weather().words is None and not names() and seen(far) is None
+    stub.Fire("WEATHER_CHANGED", 1, 0.2)
+    assert weather().said is True and names() == ["Light Rain"] and seen(far).kind == 1
+    stub.player.x, stub.player.y = -9465.0, 24.0
+    stub.Fire("ZONE_CHANGED_NEW_AREA")
+    frames(80)
+    assert weather().said is False and seen(12) is None, "what the event told in one zone was kept for the next"
+    assert len(names()) == 1 and names()[0].endswith(": Light Rain"), names()
+    lua.execute("C_Weather = STUB.realWeather")
+
+    # (a zone just entered is looked at once more a moment later: the game is behind with its weather)
+    ns.Kept().weather = None
+    lua.execute("STUB.weather = { type = 0, intensity = 0 }; STUB.waiting = #STUB.afters")
+    stub.Fire("ZONE_CHANGED_NEW_AREA")
+    assert seen(12).kind == 0 and lua.eval("#STUB.afters - STUB.waiting") >= 2
+    lua.execute('''
+        STUB.weather = { type = 2, intensity = 0.5 }
+        local list, from = STUB.afters, STUB.waiting
+        STUB.afters = {}
+        for i, fn in ipairs(list) do
+            if i > from then fn() else STUB.afters[#STUB.afters + 1] = fn end
+        end
+    ''')
+    assert seen(12).kind == 2, "the zone's weather was not looked at again"
+    assert stub.refused == 0, "a message the game would not send was sent"
+    ns.Kept().weather = None
+    lua.execute("STUB.indoors = %s" % ("true" if indoors_was else "false"))
+    lua.execute("STUB.weather = nil; STUB.day = nil; STUB.hour = %d" % hour_was)
+    stub.Fire("WEATHER_CHANGED")
+    assert not marks("weather")
+    frames(120)
+    assert storms().pics == 0, "a storm's pictures stayed"
+    # (/globe storm: a storm to look at with no weather about, each kind; off takes it away)
+    slash = lua.eval("SlashCmdList.PATCHWERKFOREVER_GLOBE")
+    assert chat() == "", "something was said"
+    slash("storm rain")
+    frames(120)
+    st = storms()
+    one = list(st.list.values())
+    assert len(one) == 1 and one[0].kind == 1 and one[0].much == 0.9 and one[0].a == 1 and st.storms == 1 and st.bits > 3, (len(one), st.storms)
+    said_now = chat()
+    assert "A test storm is over " in said_now and said_now.endswith(": Heavy Rain. /globe storm off takes it away."), said_now
+    assert not marks("weather"), "a test storm left a mark"
+    slash("storm snow light")
+    frames(10)
+    one = list(storms().list.values())
+    assert len(one) == 1 and one[0].kind == 2 and one[0].much == 0.3, len(one)
+    assert chat().endswith(": Light Snow. /globe storm off takes it away.")
+    ns.Set("globeWeatherMove", False)   # (asked for, it shows with Animate The Weather off too)
+    slash("storm sand")
+    frames(10)
+    assert list(storms().list.values())[0].kind == 3 and storms().storms == 1 and "Sandstorm. /globe" in chat()
+    ns.Set("globeWeatherMove", True)
+    slash("storm hail")
+    assert chat().startswith("|cff66c2ffGlobe|r: Type /globe storm rain, snow, sand or other")
+    slash("storm off")
+    frames(120)
+    assert storms().pics == 0 and not list(storms().list.keys()) and "The test storm is gone." in chat()
+    slash("storm off")
+    assert "There is no test storm." in chat()
+    for _ in range(40):
+        view.scripts["OnMouseWheel"](view, 1)
+    frames(90)
+    assert chat() == "", "something was said"
+
     step("/globe probe: where almost none of what it tries is there, it says what is missing and keeps what it found")
     slash("probe")
     frames(80, 0.05)

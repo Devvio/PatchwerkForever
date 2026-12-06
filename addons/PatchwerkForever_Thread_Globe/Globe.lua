@@ -1889,11 +1889,16 @@ local function MouseWheel(_, delta)
 	byKeys = false
 	Touched()
 	if ns.FlatOn and ns.FlatOn() then
-		-- (the wheel turned back steps out of a flat map, as a right-click does)
+		-- (a dungeon's or a building's map is zoomed by it: Inside.lua; turned back on any other, it
+		-- steps out of the flat map, as a right-click does)
+		local x, y = Pointer()
+		if ns.FlatWheel and ns.FlatWheel(delta, x, y) then return end
 		if delta < 0 then Fire('press', 'RightButton', 0, 0) end
 		return
 	end
 	local x, y = Pointer()
+	-- (as close as the globe goes, and closer still asked for over a building: its rooms, Inside.lua)
+	if delta > 0 and aim.r >= RMAX and look.r >= RMAX * 0.97 and ns.InsideAt and ns.InsideAt(Under(x, y), x, y + lift) then return end
 	aim.r = max(RMIN, min(RMAX, aim.r * (delta > 0 and 1.3 or 1 / 1.3)))
 	aim.p, aim.x, aim.y = Under(x, y), x, y + lift
 	Changed()
@@ -1914,6 +1919,7 @@ local function Update(_, elapsed)
 		end
 	elseif drag and drag.flat then
 		local x, y = Pointer()
+		if ns.FlatDrag then ns.FlatDrag(x - drag.x, y - drag.y) end       -- (a dungeon's or a building's map goes with the pointer)
 		drag.moved = drag.moved + abs(x - drag.x) + abs(y - drag.y)
 		drag.x, drag.y = x, y
 	elseif drag then
@@ -1939,8 +1945,13 @@ local function Update(_, elapsed)
 	end
 	local tx, ty, tz = max(-1, min(1, held.x + pad.x)), max(-1, min(1, held.y + pad.y)), max(-1, min(1, held.z + pad.z))
 	if flat then
-		-- (zooming out with a key or a stick steps out of the flat map)
-		if tz < -0.5 then Fire('press', 'RightButton', 0, 0, true) end
+		-- (a dungeon's or a building's map is moved and zoomed by them: Inside.lua; on any other, zooming
+		-- out with a key or a stick steps out of the flat map)
+		if ns.FlatKeys and ns.FlatKeys(tx, ty, tz, elapsed) then
+			tz = 0
+		elseif tz < -0.5 then
+			Fire('press', 'RightButton', 0, 0, true)
+		end
 		tx, ty, tz = 0, 0, 0
 	end
 	if tx ~= 0 or ty ~= 0 then
@@ -2438,6 +2449,7 @@ ns.G = {
 	Pointer = Pointer,                -- the pointer, from the globe's middle
 	Smooth = Smooth, Dot = Dot, Changed = Changed, GlideTo = GlideTo, FitRadius = FitRadius, Menu = Menu,
 	ZoneAt = ZoneAt, ZoneName = ZoneName, MyPlace = MyPlace, PrepareArt = PrepareArt,
+	Prepare = Prepare,                -- the continents made ready (the globe's own data alone: nothing is asked of the game)
 	Outline = Outline,                -- (c, zone): its outlines; the zone then has its middle (mid) and reach
 	NameAt = function(text)           -- where a zone's name is written on the globe: a direction, or nil (no such name, or none made yet)
 		for _, label in ipairs(labels or {}) do

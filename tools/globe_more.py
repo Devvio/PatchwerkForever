@@ -2,7 +2,8 @@
 All our own, drawn here; stand-ins for hand-made ones where a hand would do better (art/PROMPTS.md).
 
     python globe_more.py      writes into Art/Fx: chart, tide, nightdisc, frost, glint, lamp, dial, hand, cartouche,
-                              blot, stipple, cross, hearth, plaque, wood, dividers, quill, letter, north;
+                              blot, stipple, cross, hearth, weather, storm, plaque, wood, dividers, quill,
+                              letter, north;
                               and world/look_more.png to look at
 
     chart      the lines of a sea chart for the whole sphere (longitude across, latitude down): parallels and
@@ -22,6 +23,9 @@ All our own, drawn here; stand-ins for hand-made ones where a hand would do bett
     stipple    pencil stipple, for the ground you have walked
     cross      a small ink cross, where you died
     hearth     the mark of your hearthstone's inn
+    weather    the marks of the weather where you are, four in a row: rain, snow, a sandstorm, other weather
+    storm      the weather as it moves over a zone: two storm clouds seen from above, and under them a drop
+               of rain, a snowflake, a gust of sand and a bolt of lightning (white: the addon colours them)
     plaque     a brass plate, for the dock board and the backing of names
     wood       the desk the globe stands on, in full screen (repeats)
     dividers, quill, letter   the things on the desk
@@ -462,6 +466,140 @@ def hearth():
     return np.asarray(img.resize((size, size), Image.LANCZOS))
 
 
+def weather():
+    """The weather's marks, four side by side (Weather.lua: its KINDS): rain, snow, a sandstorm, other weather.
+    Each a paper disc with an ink edge, as the hearth's, and the weather drawn on it."""
+    size, S = 64, 4
+    s = size * S
+    sheet = Image.new("RGBA", (s * 4, s), (0, 0, 0, 0))
+    ink = INK + (255,)
+
+    def cell(i):
+        img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+        d = ImageDraw.Draw(img)
+        d.ellipse([6 * S, 6 * S, s - 6 * S, s - 6 * S], fill=(240, 228, 200, 255), outline=ink, width=3 * S)
+        return img, d
+
+    def cloud(d, top, fill):
+        # (three heaps on a flat foot, the ink edge first and the cloud's colour a little inside it)
+        for grow, colour in ((1.5 * S, ink), (0, fill)):
+            for cx, cy, r in ((24, top + 9, 7), (33, top + 6, 9), (41, top + 10, 6)):
+                d.ellipse([cx * S - r * S - grow, cy * S - r * S - grow, cx * S + r * S + grow, cy * S + r * S + grow], fill=colour)
+            d.rounded_rectangle([18 * S - grow, (top + 9) * S - grow, 46 * S + grow, (top + 16) * S + grow], radius=3 * S, fill=colour)
+
+    # rain: a grey cloud, drops falling aslant under it
+    img, d = cell(0)
+    cloud(d, 14, (150, 158, 172, 255))
+    for x in (23, 31, 39):
+        d.line([(x * S, 35 * S), ((x - 3) * S, 45 * S)], fill=(52, 104, 190, 255), width=3 * S)
+    sheet.alpha_composite(img, (0, 0))
+    # snow: a pale cloud, flakes under it
+    img, d = cell(1)
+    cloud(d, 14, (214, 222, 232, 255))
+    for x, y in ((23, 38), (32, 43), (41, 38)):
+        for k in range(3):
+            a = k * math.pi / 3
+            dx, dy = 4 * S * math.cos(a), 4 * S * math.sin(a)
+            d.line([(x * S - dx, y * S - dy), (x * S + dx, y * S + dy)], fill=(70, 118, 190, 255), width=int(1.5 * S))
+    sheet.alpha_composite(img, (s, 0))
+    # a sandstorm: three gusts curling over, grains flying before them
+    img, d = cell(2)
+    for y, x0, x1 in ((23, 16, 42), (32, 20, 47), (41, 15, 38)):
+        d.line([(x0 * S, y * S), (x1 * S, y * S)], fill=(176, 122, 50, 255), width=3 * S)
+        d.arc([(x1 - 4) * S, (y - 8) * S, (x1 + 4) * S, y * S], -90, 90, fill=(176, 122, 50, 255), width=3 * S)
+    for x, y in ((46, 37), (44, 44), (20, 27), (48, 22)):
+        d.ellipse([x * S - 1.5 * S, y * S - 1.5 * S, x * S + 1.5 * S, y * S + 1.5 * S], fill=(140, 92, 36, 255))
+    sheet.alpha_composite(img, (2 * s, 0))
+    # other weather: a dark cloud and a bolt out of it
+    img, d = cell(3)
+    cloud(d, 13, (96, 96, 112, 255))
+    bolt = [(34, 31), (27, 41), (32, 41), (29, 50), (39, 38), (34, 38), (37, 31)]
+    d.polygon([(x * S, y * S) for x, y in bolt], fill=(244, 196, 54, 255), outline=ink)
+    sheet.alpha_composite(img, (3 * s, 0))
+    return np.asarray(sheet.resize((size * 4, size), Image.LANCZOS))
+
+
+def storm():
+    """The weather as it moves over a zone (Storms.lua), on one sheet of 256 x 256. The top half: two storm
+    clouds seen from above, 128 each, white heaps with greyer rims (the addon colours them: grey for rain,
+    pale for snow, ochre for sand). Under them four pieces of 64: a drop of rain as a streak with its head
+    down, a snowflake, a gust of sand with grains before it, and a bolt of lightning. Everything is white
+    where it is clear too, so that nothing darkens at an edge."""
+    sheet = np.zeros((256, 256, 4), np.float32)
+    sheet[..., :3] = 255
+    rng = np.random.default_rng(58)
+
+    def cloud(heaps):
+        n = 128
+        y, x = np.mgrid[0:n, 0:n].astype(np.float32)
+        thick, fine = np.zeros((n, n), np.float32), np.zeros((n, n), np.float32)
+        for _ in range(heaps):
+            a, d = rng.uniform(0, 2 * math.pi), 30 * math.sqrt(rng.uniform(0, 1))
+            cx, cy, r = 64 + d * math.cos(a), 64 + d * math.sin(a) * 0.85, rng.uniform(11, 20)
+            thick += np.exp(-((x - cx) ** 2 + (y - cy) ** 2) / (2 * (r * 0.62) ** 2))
+            # (the heaps' tops: each a little up and to the left of its middle, where the light comes from)
+            fine += np.exp(-((x - cx + r * 0.25) ** 2 + (y - cy + r * 0.25) ** 2) / (2 * (r * 0.34) ** 2))
+        ramp = lambda lo, hi, v: np.clip((v - lo) / (hi - lo), 0, 1) ** 2 * (3 - 2 * np.clip((v - lo) / (hi - lo), 0, 1))
+        alpha = ramp(0.45, 1.15, thick) * ramp(62, 48, np.hypot(x - 64, y - 64))
+        light = 0.66 + 0.20 * ramp(0.8, 2.2, thick) + 0.14 * ramp(0.5, 1.6, fine)
+        out = np.zeros((n, n, 4), np.float32)
+        out[..., :3] = (255 * np.clip(light, 0, 1))[..., None]
+        out[..., 3] = 255 * alpha
+        return out
+
+    sheet[0:128, 0:128] = cloud(15)
+    sheet[0:128, 128:256] = cloud(11)
+
+    S = 4
+
+    def piece(draw_fn, blur):
+        img = Image.new("L", (64 * S, 64 * S), 0)
+        draw_fn(ImageDraw.Draw(img))
+        img = img.filter(ImageFilter.GaussianBlur(blur * S)).resize((64, 64), Image.LANCZOS)
+        return np.asarray(img, np.float32)
+
+    def put(col, alpha):
+        sheet[128:192, col * 64:(col + 1) * 64, 3] = np.clip(alpha, 0, 255)
+
+    # a drop of rain: a streak, strongest at its head (down), thinning out to nothing behind it
+    def drop(d):
+        for i in range(40):
+            f = i / 39
+            y, w = (10 + 44 * f) * S, (1.0 + 2.2 * f) * S
+            d.ellipse([32 * S - w, y - w, 32 * S + w, y + w], fill=int(40 + 215 * f ** 1.5))
+    put(0, piece(drop, 0.7))
+
+    # a snowflake: six arms and a soft middle
+    def flake(d):
+        for k in range(3):
+            a = k * math.pi / 3 + 0.26
+            dx, dy = 15 * S * math.cos(a), 15 * S * math.sin(a)
+            d.line([(32 * S - dx, 32 * S - dy), (32 * S + dx, 32 * S + dy)], fill=235, width=int(3.2 * S))
+        d.ellipse([24 * S, 24 * S, 40 * S, 40 * S], fill=255)
+    put(1, piece(flake, 1.6))
+
+    # a gust of sand: a long streak blown to the right, thin at both ends, grains flying before it
+    def gust(d):
+        for i in range(60):
+            f = i / 59
+            x, w = (6 + 44 * f) * S, (0.6 + 3.0 * math.sin(math.pi * f) ** 0.7) * S
+            d.ellipse([x - w, 32 * S - w * 0.8, x + w, 32 * S + w * 0.8], fill=int(60 + 170 * f))
+        for x, y, r in ((55, 27, 1.6), (58, 35, 1.3), (52, 40, 1.4), (47, 24, 1.1), (60, 30, 1.0)):
+            d.ellipse([(x - r) * S, (y - r) * S, (x + r) * S, (y + r) * S], fill=255)
+    put(2, piece(gust, 0.8))
+
+    # a bolt of lightning: a jagged line from the cloud down, a fork off it, and its glow round it
+    bolt = [(34, 4), (27, 20), (35, 24), (25, 42), (31, 45), (26, 60)]
+    fork = [(35, 24), (43, 34), (41, 44)]
+    def line(width):
+        def draw(d):
+            d.line([(x * S, y * S) for x, y in bolt], fill=255, width=int(width * S), joint="curve")
+            d.line([(x * S, y * S) for x, y in fork], fill=255, width=int(width * 0.7 * S), joint="curve")
+        return draw
+    put(3, piece(line(2.4), 0.5) + 0.55 * piece(line(7), 3.5))
+    return np.clip(sheet, 0, 255).astype(np.uint8)
+
+
 def plaque():
     w, h = 128, 64
     y, x = np.mgrid[0:h, 0:w].astype(np.float32)
@@ -625,7 +763,7 @@ def main():
         ("chart", chart(land)), ("tide", tide(land)), ("nightdisc", night()), ("frost", frost()), ("glint", glint()),
         ("lamp", lamp()),
         ("dial", dial()), ("hand", hand()), ("north", north()), ("cartouche", cartouche()), ("blot", blot()),
-        ("stipple", stipple()), ("cross", cross()), ("hearth", hearth()), ("plaque", plaque()), ("wood", wood()),
+        ("stipple", stipple()), ("cross", cross()), ("hearth", hearth()), ("weather", weather()), ("storm", storm()), ("plaque", plaque()), ("wood", wood()),
         ("dividers", thing(dividers_drawing)), ("quill", thing(quill_drawing)), ("letter", thing(letter_drawing)),
     ]
     total = 0

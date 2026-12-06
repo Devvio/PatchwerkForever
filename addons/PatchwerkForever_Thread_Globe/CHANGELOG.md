@@ -1,5 +1,22 @@
 # Patchwerk Forever: Globe (Thread)
 
+## 1.5.0
+
+Maps of dungeons, and of the insides of buildings; the weather where you are and where it was last seen, and the game's own day and night.
+
+- **Dungeon maps.** This game has no maps of dungeons, but it has a minimap picture of every room. The globe now puts them together into a map of each dungeon and raid, with the dungeon's own ground under it where it has some (Zul'Farrak, Zul'Gurub, Stratholme's streets).
+- **Inside buildings** out in the world the same: an inn, a mine, a keep, the rooms of a city, drawn over the ground they stand on, with the route, quests and other marks on them.
+- **It opens by itself** when you open the globe, or press Where I Am, while you are in a dungeon or inside a building. **Dungeon And Building Maps** in the options turns that off.
+- **Go To** lists the dungeons and raids, a click on a dungeon's entrance opens its map, and zooming in on a building once the globe is as close as it goes opens its rooms.
+- **Drag and zoom**: drag the map to move it, zoom with the mouse wheel on what is under the pointer, or with the zoom keys or a gamepad. Zooming out past all there is to see goes back to the globe, as a right-click and the Globe button do.
+- **Floors**: the game does not say which floor you are on, so every floor is drawn, the higher over the lower. The All Floors button takes the top floor off at each click; a right-click puts it back.
+- Inside a dungeon, you and your group are drawn where the game says where you are. Many game clients do not say, and then the map is shown without you on it.
+- **The weather**: while it rains, snows or a sandstorm blows where you are, a small mark over your place shows it, and its tooltip says how hard. **Show The Weather** turns it off. Under a roof, where the game stops saying that it rains, the mark stays for a while.
+- **The weather in other zones**: the game tells the weather only where you stand, so the globe keeps each zone's weather as it was last seen, by you or by a player in your group or guild who has the globe, and marks it under the zone's name with who saw it and how long ago. The mark fades as it gets older and goes after half an hour. **Share The Weather** turns off the telling and the taking.
+- **Storms**: every zone with weather has a storm moving over it: clouds with their shadow on the land, rain, snow or blown sand, and lightning in heavy rain. Zoomed in, the cloud thins to a haze. **Animate The Weather** turns it off, and **Reduce Motion** holds it still. `/globe storm rain` shows a test storm, to see each kind without waiting for the weather.
+- **Forever Weather Forecast**: the weather its users report to each other is read and marked as well. Nothing is sent to them, and the addon does not have to be installed: it is an optional dependency.
+- **Day and night as the game has it**: the hour circle's tooltip now says Day or Night as the badge by the minimap does, and names the weather where you are. The globe also keeps the times it sees the day turn: once it has seen a dawn and a dusk, the night side and the candle go by the game's own day, where before they went by the clock alone.
+
 ## 1.4.1
 
 Steadier as it turns, and less to draw.

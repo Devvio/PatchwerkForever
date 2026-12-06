@@ -21,6 +21,7 @@ local MARKS = {
 	{ 'globeNetwork', 'The Flight Network' },
 	{ 'globeShips', 'Ships Under Way' },
 	{ 'globeHearth', 'Your Hearthstone' },
+	{ 'globeWeather', 'The Weather' },
 	{ 'globeDiscover', 'Places To Discover' },
 	{ 'globeStory', 'Deaths And Levels' },
 	{ 'globeSteps', 'Where You Have Walked' },

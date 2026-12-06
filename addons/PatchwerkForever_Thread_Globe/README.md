@@ -44,7 +44,7 @@ The game's continents are separate maps with no sea between them, so where each 
 - **Curved Names**: the continents' and the seas' names are written along the curve of the globe, letter by letter, as on a painted globe.
 - **Cartouche**: once a zone or a continent fills the picture, an ink frame in its upper left corner holds its name, its levels, how much of it you have discovered, and an arrow to the north. With **Spoken Places** installed, the place's lore too: its first lines in the frame, the whole of it when you point at the frame, and **Read Aloud** where Spoken has a voice for it. The lore is Spoken Places' own (from warcraft.wiki.gg, CC BY-SA 4.0), read from it while it is installed; none of it is in this addon.
 - **Scale Bar**: a checkered bar at the lower left, as long as a round number of yards, with how long that takes on foot. Not while the whole globe is in view.
-- **Hour Circle**: a small brass dial at the top of the ring, its hand at the game's time. Point at it for the time.
+- **Hour Circle**: a small brass dial at the top of the ring, its hand at the game's time. Point at it for the time, whether the game has it as day or night, and the weather where you are.
 
 ## Land you have not discovered
 
@@ -68,7 +68,17 @@ A city has a map of its own, and so has a battleground. The globe shows it flat 
 - A right-click, Step Out, zooming out or the **Globe** button goes back to the globe, turned to that place.
 - A battleground's map shows you and your group, its graveyards, towers and the like, and its flags.
 
-This game has no maps of dungeons, so inside one the globe stays as it is.
+## Dungeons and the insides of buildings
+
+This game has no maps of dungeons, but it has a minimap picture of every room of every dungeon and building. The globe puts them together into a map: of a dungeon or a raid, and of the inside of an inn, a mine, a keep or any other building out in the world, drawn over the ground it stands on.
+
+- It opens when you open the globe, or press **Where I Am**, while you are in a dungeon or inside a building (**Dungeon And Building Maps** turns that off).
+- **Go To** lists the dungeons and raids. A click on a dungeon's entrance on the globe opens its map too.
+- Zoom in on a building once the globe is as close as it goes, and the globe opens out into its rooms.
+- Drag the map to move it. The mouse wheel zooms on what is under the pointer; the zoom keys and a gamepad work as on the globe.
+- A right-click, Step Out, the **Globe** button, or zooming out past all there is to see goes back to the globe.
+- The game does not say which floor you are on, so every floor is drawn, the higher over the lower. **All Floors** takes the top floor off at each click, and a right-click puts it back.
+- Out in the world, the route, quests and other marks are drawn on it as on the globe. Inside a dungeon, you and your group are drawn where the game says where you are, which many game clients do not.
 
 ## What is marked
 
@@ -85,6 +95,9 @@ Point at a mark for its name and what a click does. Marks on the far side of the
 - **The flight network** (with Routes (Thread)): at continent zoom, a smooth, faded, dashed arc joins each two flight points of your side that have a flight between them, stronger where you know both. Point at a flight point and its flights are picked out.
 - **Ships under way** (with Routes (Thread)): a small ink ship or zeppelin sails each boat's and zeppelin's way. The game does not say where its ships are: each is where it might be by the times Routes knows, and, once you have seen one leave, by that.
 - **Your hearthstone**: a hearth at the place your hearthstone is set to, with whether it is ready. The game names the place only, so the mark is at its middle.
+- **The weather** (**Show The Weather**): while it rains, snows or a sandstorm blows where you are, a small mark over your place shows it; point at it for how hard. Under a roof, where the game stops saying that it rains, the mark stays for a while.
+- **The weather in other zones**: the game tells the weather only where you stand, so each zone's weather is kept as it was last seen: by you as you pass through, or by a player in your group or guild who has the globe. A zone with weather has a mark under its name, fainter as it gets older; point at it for who saw it and how long ago. After half an hour it is forgotten. **Share The Weather** turns off the telling and the taking. Reports from players who use the addon Forever Weather Forecast are marked too.
+- **Storms** (**Animate The Weather**): every zone with weather has a storm over it. Clouds float over the zone with their shadow on the land, rain falls from them, snow drifts down or sand blows across, and heavy rain has lightning. Zoomed in, the cloud thins to a haze so the map stays readable. **Reduce Motion** holds the clouds still. `/globe storm rain` (or `snow`, `sand`, `other`; add `light`) puts a test storm over the zone in the middle of the globe to look at, and `/globe storm off` takes it away.
 - **Places to discover**: zoomed in to a zone, a faded question mark at the middle of each part of it you have not discovered yet.
 - **Other addons' pins**: the pins other addons put on the world map through the pin library they share (HereBeDragons), such as quest helpers, guides and rare finders, with their own picture, tooltip and click. An addon that draws on the world map in a way of its own is not seen by the globe.
 
@@ -154,7 +167,7 @@ Each has a setting, under **Show → Light And Movement** and on the options pag
 - **Animate Opening And Closing**: the window fades in and the globe turns into place; closed by hand, it turns on a little, the candle dims and the window fades. New marks are inked in, and a new route draws itself along its length.
 - **Pulse Where You Are**: a ring spreads from your place every few seconds.
 - **Map Sounds**: the world map's sounds when the globe opens and closes, paper as you turn it, a tick as it comes to rest on a zone.
-- **Night Side**: the half of the world where it is night by the game's clock lies in shadow, with dusk at its edge, moving round as the hours pass. The places with light of their own are lit there: the capitals and towns in lamplight, lava and burning places in red, demon fire in green, magic in violet. With **Quest Lights At Night** and QuestieDB, the lamplight is the quests' in place of the towns': a glow wherever quests are left for you, wider the more there are, bright where you can take them now and faint where they are for later; gold for ordinary quests, blue for group, dungeon and raid quests, red for PvP, teal for class and profession quests. **Night Lights Legend** names the colors in the lower right of the globe.
+- **Night Side**: the half of the world where it is night by the game's clock lies in shadow, with dusk at its edge, moving round as the hours pass. The game has one day and night for the whole world, and says when it turns: once the globe has seen a dawn and a dusk, its sun rises and sets by them, where before it went by the clock alone. The places with light of their own are lit there: the capitals and towns in lamplight, lava and burning places in red, demon fire in green, magic in violet. With **Quest Lights At Night** and QuestieDB, the lamplight is the quests' in place of the towns': a glow wherever quests are left for you, wider the more there are, bright where you can take them now and faint where they are for later; gold for ordinary quests, blue for group, dungeon and raid quests, red for PvP, teal for class and profession quests. **Night Lights Legend** names the colors in the lower right of the globe.
 - **Seasons And Holidays**: frost at the corners in winter and at the Feast of Winter Veil; the candle burns orange at Hallow's End, red at the Lunar Festival, brighter at Midsummer and amber in autumn.
 - **Turn When Left Alone** (off as it comes): zoomed right out and left alone for 20 seconds, the globe slowly turns by itself.
 - **Shade The Globe**: the ball darkens a little toward its edge.
@@ -167,4 +180,4 @@ A gamepad turns the globe while it is open and you are not in combat: the left s
 
 ## Credits
 
-The code and pictures are under the MIT License. English only. The minimap pictures, the cities' and battlegrounds' maps and the game's icons are the game's own, shown by the game from its files.
+The code and pictures are under the MIT License. English only. The minimap pictures (of the ground, and of the rooms of dungeons and buildings), the cities' and battlegrounds' maps and the game's icons are the game's own, shown by the game from its files.

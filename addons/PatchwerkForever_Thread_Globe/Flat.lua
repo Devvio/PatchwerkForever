@@ -1,9 +1,11 @@
 -- Globe (Thread): places with a flat map of their own, shown in the globe's window.
 --
 -- On this game the places with a map of their own that the globe does not already draw are the six
--- cities and the three battlegrounds (it has no maps of dungeons, and no floors). Such a map is the
--- game's own picture of it, laid flat in the globe's picture, with the same marks on it as on the
--- globe: the route, quests, places, flight points, your group, other addons' pins.
+-- cities and the three battlegrounds. Such a map is the game's own picture of it, laid flat in the
+-- globe's picture, with the same marks on it as on the globe: the route, quests, places, flight
+-- points, your group, other addons' pins. (The game has no maps of dungeons, nor of the insides of
+-- buildings: those are put together from its minimap pictures by Inside.lua, and shown here as one
+-- more kind of flat map, flat.inside, that can be dragged and zoomed.)
 --
 --   it opens     when the globe is opened, or Where I Am is pressed, while you are in such a place
 --                (the City Maps setting); from Go To; by a click on a city that already fills the
@@ -132,13 +134,20 @@ end
 ---------------------------------------------------------------------------
 -- The map's pictures, laid in the middle of the picture as large as they fit.
 local function Layout()
-	local _, view = G.Frames()
+	local _, view, canvas = G.Frames()
 	local vw, vh = G.Size()
 	if not view then
 		flat.r = AS_ZOOM
 		return
 	end
 	laid.ui, laid.w, laid.h = flat.ui, vw, vh
+	if flat.inside then
+		-- (a dungeon's or a building's: Inside.lua lays it, and again each time it is moved)
+		for i = 1, used do tiles[i]:Hide() end
+		used = 0
+		ns.InsideLay(flat, view, canvas, vw, vh)
+		return
+	end
 	local scale = math.min(vw * FILLS / flat.lw, vh * FILLS / flat.lh)
 	flat.w, flat.h = flat.lw * scale, flat.lh * scale
 	flat.r = flat.map and (flat.w / math.abs(flat.wy0 - flat.wy1)) * RW / FRONT or AS_ZOOM
@@ -175,15 +184,19 @@ end
 function ns.FlatOn()
 	if not flat then return nil end
 	local vw, vh = G.Size()
-	if laid.ui ~= flat.ui or laid.w ~= vw or laid.h ~= vh then Layout() end
+	if laid.ui ~= flat.ui or laid.w ~= vw or laid.h ~= vh or flat.moved then Layout() end
 	return flat.r
 end
--- The map shown, for the marks that ask the game by map: its number.
-function ns.FlatMap() return flat and flat.ui or nil end
+-- The map shown, for the marks that ask the game by map: its number (none for a dungeon's or a
+-- building's, which is no map of the game's).
+function ns.FlatMap() return flat and not flat.inside and flat.ui or nil end
+-- The map shown, as it is described (Inside.lua moves its own about).
+function ns.FlatNow() return flat end
 
 local function Clear()
 	for i = 1, used do tiles[i]:Hide() end
 	used, laid.ui = 0, nil
+	if ns.InsideClear then ns.InsideClear() end
 	if arrow then arrow:Hide() end
 	for _, t in ipairs(people) do t:Hide() end
 	if backButton then backButton:Hide() end
@@ -198,13 +211,19 @@ local function PaintMe()
 		arrow:SetSize(28, 28)
 		arrow:SetTexture('Interface\\Minimap\\MinimapArrow')
 	end
-	local u, v = XY(Ask(C_Map.GetPlayerMapPosition, flat.ui, 'player'))
-	if not (u and u >= 0 and u <= 1 and v >= 0 and v <= 1) then
+	local x, y
+	if flat.inside then
+		x, y = ns.InsideUnit(flat, 'player')
+	else
+		local u, v = XY(Ask(C_Map.GetPlayerMapPosition, flat.ui, 'player'))
+		if u and u >= 0 and u <= 1 and v >= 0 and v <= 1 then x, y = Points(u, v) end
+	end
+	if not x then
 		arrow:Hide()
+		flat.me = nil
 		return
 	end
 	local _, _, canvas = G.Frames()
-	local x, y = Points(u, v)
 	arrow:ClearAllPoints()
 	arrow:SetPoint('CENTER', canvas, 'CENTER', x, y)
 	local facing = GetPlayerFacing and GetPlayerFacing()
@@ -224,8 +243,14 @@ local function PaintGroup()
 		for i = 1, most do
 			local unit = (raid and 'raid' or 'party') .. i
 			if UnitExists(unit) and not UnitIsUnit(unit, 'player') then
-				local u, v = XY(Ask(C_Map.GetPlayerMapPosition, flat.ui, unit))
-				if u and u >= 0 and u <= 1 and v >= 0 and v <= 1 then
+				local x, y
+				if flat.inside then
+					x, y = ns.InsideUnit(flat, unit)
+				else
+					local u, v = XY(Ask(C_Map.GetPlayerMapPosition, flat.ui, unit))
+					if u and u >= 0 and u <= 1 and v >= 0 and v <= 1 then x, y = Points(u, v) end
+				end
+				if x then
 					n = n + 1
 					local t = people[n]
 					if not t then
@@ -245,7 +270,6 @@ local function PaintGroup()
 					else
 						t:SetVertexColor(1, 1, 1, 1)
 					end
-					local x, y = Points(u, v)
 					t:ClearAllPoints()
 					t:SetPoint('CENTER', canvas, 'CENTER', x, y)
 					t:Show()
@@ -260,19 +284,30 @@ end
 ---------------------------------------------------------------------------
 -- Opening and closing
 ---------------------------------------------------------------------------
-local function Open(ui, auto)
-	local d = Describe(ui)
-	if not d then return false end
-	if flat and flat.ui == ui then
+-- A map put up, given as it is described (Describe, or Inside.lua's own).
+local function Show(d, auto)
+	if flat and flat.ui == d.ui then
 		flat.auto = auto or false
 		return true
 	end
+	if flat then Clear() end
 	d.auto = auto or false
 	flat = d
 	laid.ui = nil
 	Marks.AllChanged()
 	G.Changed()
 	return true
+end
+ns.FlatShow = Show
+
+local function Open(ui, auto)
+	if flat and flat.ui == ui then
+		flat.auto = auto or false
+		return true
+	end
+	local d = Describe(ui)
+	if not d then return false end
+	return Show(d, auto)
 end
 
 -- Back to the globe, turned to where the flat map's place is (or left as it was, for a place that is
@@ -365,12 +400,26 @@ function ns.FlatMenu(root)
 	end
 	List('City Maps', CITIES)
 	List('Battleground Maps', FIELDS)
+	if ns.InsideMenu then ns.InsideMenu(root) end      -- (dungeons and raids: Inside.lua)
+end
+
+-- The map of the dungeon you are in, or of the building you are inside (Inside.lua), when such maps
+-- are to open by themselves.
+local function MineInside()
+	if not (ns.InsideMine and ns.Get('globeInside')) then return nil end
+	return ns.InsideMine()
 end
 
 -- Opening the globe, or Where I Am (asked), in a place with a flat map of its own: true when its map
 -- is up. Out in the world, the flat map that was opened for where you were is taken down (and Where I
--- Am takes any down).
+-- Am takes any down). Inside a building in a city, the building's map comes before the city's.
 local function Follow(asked)
+	local d = MineInside()
+	if d then
+		if not asked and declined == d.ui then return false end
+		if asked then declined = nil end
+		return Show(d, true)
+	end
 	local ui = ns.Get('globeFlat') and Mine() or nil
 	if not ui then
 		if flat and (flat.auto or asked) then Close(false) end
@@ -390,6 +439,11 @@ ns.GlobeOn('hide', function() declined = nil end)
 local function Moved()
 	local window = G.Frames()
 	if not (window and window:IsShown() and flat and flat.auto) then return end
+	local d = MineInside()
+	if d then
+		Show(d, true)
+		return
+	end
 	local ui = Mine()
 	if ui == flat.ui then return end
 	if ui and ns.Get('globeFlat') then
@@ -398,7 +452,8 @@ local function Moved()
 		Close(false)
 	end
 end
-for _, event in ipairs({ 'ZONE_CHANGED_NEW_AREA', 'ZONE_CHANGED', 'ZONE_CHANGED_INDOORS', 'PLAYER_ENTERING_WORLD' }) do
+-- (MINIMAP_UPDATE_ZOOM: the game's word that you have gone indoors, or out)
+for _, event in ipairs({ 'ZONE_CHANGED_NEW_AREA', 'ZONE_CHANGED', 'ZONE_CHANGED_INDOORS', 'PLAYER_ENTERING_WORLD', 'MINIMAP_UPDATE_ZOOM' }) do
 	Marks.On(event, function() ns.Try('the globe', Moved) end)
 end
 
@@ -438,6 +493,7 @@ ns.GlobeOn('paint', function()
 		backButton:SetScript('OnClick', function() ns.Try('the globe', Close, true) end)
 	end
 	backButton:Show()
+	if flat.inside then ns.InsidePaint(flat, view) end
 	PaintMe()
 	PaintGroup()
 end)
@@ -456,7 +512,8 @@ ns.GlobeOn('frame', function(elapsed)
 end)
 
 ns.OnSetting(function(key)
-	if key == 'globeFlat' and not ns.Get('globeFlat') and flat and flat.auto then Close(false) end
+	if key == 'globeFlat' and not ns.Get('globeFlat') and flat and flat.auto and not flat.inside then Close(false) end
+	if key == 'globeInside' and not ns.Get('globeInside') and flat and flat.auto and flat.inside then Close(false) end
 end)
 
 -- For the checks outside the game.
@@ -467,5 +524,6 @@ function ns.FlatState()
 		if tiles[i]:IsShown() then shown = shown + 1 end
 	end
 	return { ui = flat.ui, name = flat.name, map = flat.map, w = flat.w, h = flat.h, r = flat.r, tiles = shown, auto = flat.auto,
+		inside = flat.inside and ns.InsideState() or nil,
 		me = arrow and arrow:IsShown() and flat.me or nil, people = flat.people or 0, back = backButton and backButton:IsShown() or false }
 end

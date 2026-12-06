@@ -61,7 +61,13 @@
     },
     "globe": {
       "id": 1821533,
-      "slug": "patchwerk-forever-globe-thread"
+      "slug": "patchwerk-forever-globe-thread",
+      "relations": [
+        {
+          "slug": "forever-weather-forecast",
+          "type": "optionalDependency"
+        }
+      ]
     }
   }
 }

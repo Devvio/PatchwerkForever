@@ -2,7 +2,8 @@
 --
 --   night side    with Night Side (on as it comes), the half of the world where it is night by the game's
 --                 clock lies in shadow, with a soft band of dusk at its edge; it moves round as the hours
---                 pass, a little north or south by the time of year. On the night side the places
+--                 pass, a little north or south by the time of year, and by the game's own dawn and dusk
+--                 once those were seen (Weather.lua: ns.SunHour). On the night side the places
 --                 that have light of their own are lit: the capitals and the towns in lamplight, lava and
 --                 burning places in red, demon fire in green, magic in violet (Lights.lua), and a small
 --                 lamp at each flight point and dock. With Quest Lights At Night and QuestieDB, the
@@ -42,10 +43,13 @@ local function HasTrails() return type(Trails) == 'table' and Trails.Has and Tra
 -- The night side
 ---------------------------------------------------------------------------
 -- The middle of the night: the point of the sphere the sun is furthest from, by the game's clock (the sun
--- over the middle of the Great Sea at noon, going west) and by the day of the year.
+-- over the middle of the Great Sea at noon, going west) and by the day of the year. The clock is the sun's:
+-- its dawn and dusk the game's own, where they are known (Weather.lua).
 local function NightMiddle()
 	local h, m = 12, 0
-	if GetGameTime then
+	if ns.SunHour then
+		h = ns.SunHour()
+	elseif GetGameTime then
 		local ok, hh, mm = pcall(GetGameTime)
 		if ok and type(hh) == 'number' then h, m = hh, type(mm) == 'number' and mm or 0 end
 	end
@@ -251,7 +255,7 @@ Marks.Source('lamps', {
 	plain = true,
 	every = LAMPS_EVERY,
 	-- (the night is not laid on a flat map, so nothing is lit there)
-	Shown = function() return On('globeNight') and not (ns.FlatMap and ns.FlatMap()) end,
+	Shown = function() return On('globeNight') and not (ns.FlatOn and ns.FlatOn()) end,
 	-- (made again as the night fades, zooming in: in ten steps)
 	Key = function(r) return floor(NightFade(r) * 10 + 0.5) end,
 	Fill = function(mark)

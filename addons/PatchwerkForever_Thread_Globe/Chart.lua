@@ -14,7 +14,7 @@
 --                 Places' own (from warcraft.wiki.gg, CC BY-SA 4.0), read from it where it is installed: none
 --                 of it is in this addon
 --   hour circle   a small brass dial at the top of the ring, its hand at the game's time (Hour Circle);
---                 point at it for the time
+--                 point at it for the time, day or night as the game has it, and the weather where you are
 --
 -- The pictures are our own (tools/globe_more.py).
 local ADDON, ns = ...
@@ -439,7 +439,12 @@ local function Dial()
 		local h, m = Time()
 		tip:SetOwner(self, 'ANCHOR_BOTTOM')
 		tip:SetText(('Game Time: %02d:%02d'):format(h, m), 1, 0.82, 0)
-		tip:AddLine((h >= 6 and h < 20) and 'Day' or 'Night', 1, 1, 1)
+		-- (day or night in the game's own word, and the weather where you are: Weather.lua)
+		local day = h >= 6 and h < 20
+		if ns.DayTime then day = ns.DayTime() end
+		tip:AddLine(day and 'Day' or 'Night', 1, 1, 1)
+		local weather = ns.WeatherWords and ns.WeatherWords()
+		if weather then tip:AddLine('Weather here: ' .. weather, 1, 1, 1) end
 		tip:Show()
 	end)
 	dial:SetScript('OnLeave', function()

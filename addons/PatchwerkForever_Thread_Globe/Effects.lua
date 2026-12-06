@@ -247,10 +247,13 @@ end)
 ---------------------------------------------------------------------------
 -- Light
 ---------------------------------------------------------------------------
--- How much of the night it is by the game's clock: 0 by day, 1 in the dead of night.
+-- How much of the night it is by the game's clock: 0 by day, 1 in the dead of night. (The clock is the
+-- sun's: its dawn and dusk the game's own, where they are known, Weather.lua.)
 local function Night()
 	local hour, minute = 12, 0
-	if GetGameTime then
+	if ns.SunHour then
+		hour = ns.SunHour()
+	elseif GetGameTime then
 		local ok, h, m = pcall(GetGameTime)
 		if ok and type(h) == 'number' then hour, minute = h, type(m) == 'number' and m or 0 end
 	end

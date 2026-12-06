@@ -47,6 +47,9 @@ ns.settings = {
 	{ key = 'globeFlat', default = true, name = 'City Maps',
 		desc = 'When the globe is opened, or Where I Am is pressed, while you are in a city or a battleground, show that place\'s own map in the window. A right-click, Step Out or zooming out goes back to the globe. Off: such a map is opened from Go To, or by a click on a city that already fills the picture.' },
 
+	{ key = 'globeInside', default = true, name = 'Dungeon And Building Maps',
+		desc = 'When the globe is opened, or Where I Am is pressed, while you are in a dungeon or inside a building, show a map of it, put together from the game\'s own minimap pictures. Drag it to move it, zoom with the mouse wheel; a right-click, Step Out or zooming all the way out goes back to the globe. Off: such a map is opened from Go To, by a click on a dungeon\'s entrance, or by zooming in on a building once the globe is as close as it goes.' },
+
 	{ header = true, name = 'Marks' },
 	{ key = 'globeRoute', default = true, name = 'Show Your Route',
 		desc = 'Show the trail Routes (Thread) leads you along, and the numbered stops of My Route. Click a stop for what can be done with it.' },
@@ -76,6 +79,12 @@ ns.settings = {
 		desc = 'Standing at a dock or a zeppelin tower, a brass plate in the picture says where the ship goes, how long the ride is, and when the next one leaves: guessed until you have seen one leave. Needs Routes (Thread).' },
 	{ key = 'globeHearth', default = true, name = 'Show Your Hearthstone',
 		desc = 'Mark the place your hearthstone is set to, with whether it is ready.' },
+	{ key = 'globeWeather', default = true, name = 'Show The Weather',
+		desc = 'A small mark over your place while it rains, snows or a sandstorm blows where you are, and under the name of each zone where weather was seen in the last half hour, by you or by a player who shares it. The game tells the weather only where you stand.' },
+	{ key = 'globeWeatherShare', default = true, name = 'Share The Weather', parent = 'globeWeather',
+		desc = 'Tell the players in your group and your guild who have the globe the weather where you are, and mark the zones they tell you of. What users of the addon Forever Weather Forecast report is marked too. Off: nothing is told or taken, and only the weather you saw yourself is marked.' },
+	{ key = 'globeWeatherMove', default = true, name = 'Animate The Weather', parent = 'globeWeather',
+		desc = 'A storm over each zone that has weather: clouds floating over it with their shadow on the land, rain, snow or sand falling from them, and lightning in heavy rain. Off: the small marks alone.' },
 	{ key = 'globeDiscover', default = true, name = 'Show Places To Discover',
 		desc = 'Zoomed in to a zone, put a faded question mark at the middle of each part of it you have not discovered yet.' },
 	{ key = 'globeStory', default = false, name = 'Show Deaths And Levels',
@@ -180,6 +189,7 @@ local function Help()
 	ns.Print("  /globe ledger: open the Explorer's Ledger")
 	ns.Print('  /globe shared: see the view someone in your group shared')
 	ns.Print('  /globe stats: say how the last drawing went')
+	ns.Print('  /globe storm rain: show a test storm (rain, snow, sand, other; off takes it away)')
 	ns.Print('  /globe probe: try what this game client can draw with (for testing)')
 	ns.Print('  /globe config: open the options')
 end
@@ -212,6 +222,9 @@ SlashCmdList.PATCHWERKFOREVER_GLOBE = function(text)
 		ns.Try('the globe', ns.SeeSharedView)
 	elseif word == 'stats' then
 		ns.Try('the globe', ns.SayStats)
+	elseif word == 'storm' and ns.StormCommand then
+		local what, how = (text or ''):lower():match('^%s*%S+%s+(%S+)%s*(%S*)')
+		ns.Try('the globe', function() ns.Toggle(true); ns.StormCommand(what, how) end)
 	elseif word == 'probe' then
 		ns.Try('the globe', ns.Probe, (text or ''):lower():match('^%s*%S+%s+(%S+)'))
 	elseif word == 'config' or word == 'settings' or word == 'options' then
