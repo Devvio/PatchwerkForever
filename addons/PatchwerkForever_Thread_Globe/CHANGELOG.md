@@ -2,80 +2,52 @@
 
 ## 1.10.0
 
-The table is a board, with a small scene in each corner.
+The globe stands on a table: a mat, a board of stone with a small scene in each corner, a candle, and buttons of gold. (Versions 1.6.0 to 1.9.0 were steps on the way to this and were not released.)
 
-- **The things no longer lie on the table one by one.** They stand in four small scenes, one in each corner, and each scene is one picture with its things in it. Upper left, the study: the atlas (Go To), a map (World Map) and the candle. Lower left, the post: the letter (Quest Log), the spool of thread (Route) and the pins (Show). Upper right, the lookout: the spyglass (Find A Place), the pocket compass (Where I Am) and the ledger with its inkpot and quill (Explorer's Ledger). Lower right, the workshop: the roll of tools (Tools) and the dividers (Measure).
-- **The board is of stone, and the scenes are set into it**: at each side of the mat lies a slab of dusky purple-grey stone, a fat raised rim round a sunken field, where bare table showed. Each scene sits in a corner of the field, against the rim. The rim swells out round each corner, and on a screen wider than 16:9 the table shows past it.
-- **The mat is violet-blue**, with a brighter gold border and no fringe: the board's sides lie a little over its left and right edges.
-- **Pointing and pressing**: the thing pointed at swells a little and lights, and the rest of its scene stays as it is. Pressed, it darkens. Before, a thing rose off its shadow.
-- **By room**: a side of the board is as wide as the room beside the mat, 0.40 of the picture's height at most, and a scene nearly as wide as its side. With the quest log open, or in a narrower window, all four are smaller. Before, the less needed things were left out one by one. A panel in the picture (the night lights' legend, the level colors' key, the dock board) now lies over a scene. Less than 150 points of room holds no scenes, as before.
-- **The candle stands in the study's candlestick.** It lights itself, burns down and takes a click as before. By night the scenes are darker with the table, the study less so, lit by its candle.
-- **The quill's feather no longer sways.** A part of a painted scene cannot move without leaving itself behind.
-- **Fixed: with the whole globe in view, the ripple lines off the coasts lay away from the coasts** by the globe's edge, like a shadow of the land beside the land, and more so while the globe turned. Their picture was cut into large pieces, and a large piece is laid flat where the globe curves away. It is now cut as finely as the land, also while the globe turns, and only its pieces with a ripple in them are drawn, so it takes fewer pieces than before.
-- **Fixed: the night lights' legend cut its text off** with Text Size above 100%. The panel is now as wide and as high as its text, and is laid out again when Text Size changes.
-- **The other panels fit Text Size too.** The dock board is as large as its words, so a long harbour's name is not cut off. The ink frame with a zone's name, levels and lore grows as a whole with the text, up to the picture's width. The Explorer's Ledger is wider with larger text and as high as its lines.
-- **The window's fittings are of the board's gold and stone** (Brass Buttons). The buttons, the close button, the scroll bar and the coordinates' plate are a brighter gold, as the rims of the scenes. The quest log, the night lights' legend, the level colors' key and the search box are tablets of dusky purple-grey stone, where they were dark leather. A window's frame is of that stone, where it was wood with brass corners.
+The table:
+
+- **Table**: under the globe lies a square violet-blue mat with a gold border on a wooden table top, in full screen and in a window alike. **Table** in the options turns it off, for the plain dark background. **Desk In Full Screen** is gone from the options: Table takes its place, and stays off for whoever had the desk off.
+- **Shadows**: the ring throws a shadow on the mat, and the mat has its own on the table.
+- **Room round the globe**: zoomed right out, the ring takes at most 88% of the window's height, so the mat shows round it. In a window of the usual size nothing changes; in full screen the globe is a little smaller than it was.
+- Zooming in, the mat grows with the ring and fades out as the ring leaves the picture. Under a city's or a dungeon's map the table stays.
+
+The board and its scenes:
+
+- **A board of stone**: where there is room beside the mat (a wide window, or full screen) and the whole globe is in view, a slab of dusky purple-grey stone lies at each side of the mat, a fat raised rim round a sunken field. **Things On The Table** in the options turns it off.
+- **Four small scenes, one in each corner of the board.** Each thing in a scene is a shortcut to a button or a menu, with a tooltip that says which. Upper left, the study: the atlas (Go To), a map (World Map) and the candle. Lower left, the post: the letter (Quest Log), the spool of thread (Route) and the pins (Show). Upper right, the lookout: the spyglass (Find A Place), the pocket compass (Where I Am) and the ledger with its inkpot and quill (Explorer's Ledger). Lower right, the workshop: the roll of tools (Tools) and the dividers (Measure). The letter, the dividers and the quill lay on the desk before, in full screen only.
+- **Pointing and pressing**: the thing pointed at swells a little and lights, and the rest of its scene stays as it is. Pressed, it darkens. Only the middle of a thing takes the mouse, so a near miss still turns the globe.
+- **By room**: a side of the board is as wide as the room beside the mat, 0.40 of the picture's height at most, and a scene nearly as wide as its side. With the quest log open, or in a narrower window, all four are smaller. Less than 150 points of room holds no board.
+- **Leaning in**: zoom in from the whole globe and the scenes slide away to the sides and fade, while the table's painting grows a little and darkens. Zoom out and they come back.
+- **Depth**: each scene throws a soft shadow on the stone under it, the field of a stone side is sunk under its rim, and the mat's gold cord and knots throw a shadow on its cloth.
+
+The candle and the light:
+
+- **A candle stands in the study's candlestick.** It lights itself when night falls where you are and goes out when day breaks. Click it to light it or put it out; that holds until day next turns to night or night to day. With Candlelight off, a click turns Candlelight on.
+- **It burns down as you play**: to a stub after three hours of the day's play, whole again the next day.
+- **Its light**: at night a warm pool of light lies on the table round the flame, in the season's colour. It catches with a small flare and goes out with a wisp of smoke. By night the scenes are darker with the table, the study less so, lit by its candle.
+- **The window's light**: by day the light of a leaded window lies slantwise on the table from the upper left. At night it is faint moonlight, and the table and the mat are darker, so the candle's light shows. Dusk and dawn take twenty seconds.
+- **Moving Things** (a new setting, on as it comes): the flame burns, its light flickers, the ring's shadow sways with it, and dust drifts in the light at the left of the mat. All of it is still with the setting off, with Reduce Motion, and while you are zoomed in.
+- **By day nothing flickers**: with the table on, the shade at the corners is steady while the candle is out. Before, it flickered by day too. The shade now reaches the window's edges, where it stopped a little inside them.
+- **Opening**: with Animate Opening And Closing, the candle catches as the window opens and the scenes settle one after another.
+- **Sounds**: with Map Sounds, a thing pressed makes a sound of what it is made of (paper, a book, brass, leather, wood), from the game's own sounds.
+
+The window's buttons and panels:
+
+- **Gold buttons**: Go To, Route, Show, Quest Log, World Map, Full Screen, Tools, Where I Am, and Globe and the floors' button on a city's or a dungeon's map, are plates of gold with dark words, as the rims of the scenes. They are the same buttons in the same places, and do what they did. Pointed at, a button lights and a glint crosses it (not with Reduce Motion); pressed, it darkens. Close is a round gold knob, and the corner the window is sized by is gold.
+- **Stone panels**: the quest log, the night lights' legend, the level colors' key and the search box are tablets of the board's stone, a rim round a dark sunken field. The quest log's scroll bar is a thin gold rail with a gold thumb. Out of full screen, the window has a frame of the same stone. The coordinates sit on a small gold plate at the foot of the picture.
 - **The Explorer's Ledger** is a page in a rim of the stone, and it is closed by the gold knob. Before, it had the game's red close button.
 - **The scroll with a zone's name and the dock board** are painted again in the board's style: a parchment scroll on gold rods, and a gold plate.
-- **The board has depth.** Each scene throws a soft shadow on the stone under it. The field of a stone side is sunk, with its rim's shade along its upper edge. The mat's gold cord and knots throw a shadow on its cloth. The scenes, the sides and the mat have a lit upper edge and a dark lower one. A panel's field is sunk under its rim the same way, and a little darker than before, so words stand out more.
-- **Bolder Text** (on as it comes): the words on the panels, in the quest log and on the buttons are written a little heavier. Thin letters were hard to read on the stone.
-- **The Night Lights legend lies between the two scenes at the right**, where it covered the lower one. It can be dragged anywhere in the picture and stays there; a right-click puts it back. It has a close button, which turns Night Lights Legend off (Show brings it back).
-- **The candle stands in its candlestick's socket.** It stood a little to the right, on the rim.
-- All of the table is painted now: the four scenes, the board's stone sides, the table under them, the mat, the candle, the gold buttons, the stone panels and the window's frame.
+- **The title "Globe" is gone** with the gold on: the scroll says where you are.
+- **Brass Buttons** in the options turns all of it off, for the game's own buttons and the plain panels: for those whose interface addon skins the game's buttons. Menus and tooltips stay the game's own either way.
+- **Bolder Text** (a new setting, on as it comes): the words on the panels, in the quest log and on the buttons are written a little heavier, so thin letters read more easily.
 
-## 1.9.0
+Also:
 
-Light and life on the table.
-
-- **A candle stands in the table's upper left corner**, in a candlestick, where the things lie. It lights itself when night falls where you are and goes out when day breaks. Click it to light it or put it out; that holds until day next turns to night or night to day. With Candlelight off, a click turns Candlelight on.
-- **It burns down as you play**: to a stub after three hours of the day's play, whole again the next day.
-- **Its light**: at night a warm pool of light lies on the table round the flame, in the season's colour. It catches with a small flare and goes out with a wisp of smoke.
-- **The window's light**: by day the light of a leaded window lies slantwise on the table from the upper left. At night it is faint moonlight, and the table and the mat are darker, so the candle's light shows. Dusk and dawn take twenty seconds.
-- **Moving Things** (a new setting, on as it comes): the flame burns, its light flickers, the ring's shadow sways with it, dust drifts in the light at the left of the mat, and the quill's feather stirs. All of it is still with the setting off, with Reduce Motion, and while you are zoomed in.
-- **By day nothing flickers**: with the table on, the shade at the corners is steady while the candle is out. Before, it flickered by day too.
-- **Opening**: with Animate Opening And Closing, the candle catches as the window opens and the things settle one after another.
-- **Sounds**: with Map Sounds, a thing pressed makes a sound of what it is made of (paper, a book, brass, leather, wood), from the game's own sounds.
-- **Show Drawing Numbers** now ends with what the table's light and movement cost a frame.
-- The candlestick and the candle are stand-ins drawn by our tools until painted ones are made; the flame, the lights, the dust and the smoke are always drawn by the tools.
-
-## 1.8.0
-
-The tools on the table.
-
-- **Ten tools lie beside the mat**, each a shortcut to a button or a menu, with a tooltip that says which. At the left: an atlas (Go To), a folded map (World Map), a tray of pins (Show), a spool of thread (Route), a letter (Quest Log). At the right: a ledger with its inkpot and quill (Explorer's Ledger), a spyglass (Find A Place), a roll of tools (Tools), dividers (Measure), a pocket compass (Where I Am). The letter, the dividers and the quill were there before; the quill now stands by the ledger.
-- **Each has a place of its own**, counted from its side of the window and from the top or the bottom, so the corners stay dressed as the window grows. Sizes go by the window's height.
-- **Only where there is room**: a thing lies on the table only where it is clear of the mat, of the other things and of the panels in the picture (the night lights' legend, the level colors' key, the dock board). With the quest log open, or in a narrower window, the less needed ones are left out first. Less than 150 points of table beside the mat holds nothing, as before.
-- **Pointing and pressing**: a thing pointed at rises off its shadow and lights; pressed, it goes down. Only the middle of a thing takes the mouse, so a near miss still turns the globe.
-- **Leaning in**: zoom in from the whole globe and the things slide away to the sides and fade, while the table's painting grows a little and darkens. Zoom out and they come back. Before, they went all at once.
-- The new tools are stand-ins drawn by our tools until painted ones are made.
-
-## 1.7.0
-
-Brass and leather in place of the game's red buttons.
-
-- **Brass buttons**: Go To, Route, Show, Quest Log, World Map, Full Screen, Tools, Where I Am, and Globe and the floors' button on a city's or a dungeon's map, are plates of brass with dark words. They are the same buttons in the same places, and do what they did. Pointed at, a button lights and a glint crosses it (not with **Reduce Motion**); pressed, it darkens.
-- **Close** is a round brass knob, and the corner the window is sized by is brass.
-- **Leather panels**: the quest log, the night lights' legend, the level colors' key and the search box are dark leather with a stitched and tooled edge. The quest log's scroll bar is a thin brass rail with a brass thumb.
-- **A frame round the window**: out of full screen, the window has a wooden frame with brass corners.
-- **The coordinates** sit on a small brass plate at the foot of the picture.
-- **The title "Globe" is gone** with the brass on: the cartouche says where you are.
-- **Brass Buttons** in the options turns all of it off, for the game's own buttons and the plain panels: for those whose interface addon skins the game's buttons.
-- **Show Drawing Numbers is off as it comes.** Whoever turned it on or off keeps their choice.
-- Menus and tooltips stay the game's own.
-- The brass, the leather and the frame are stand-ins drawn by our tools until painted ones are made.
-
-## 1.6.0
-
-The globe stands on a table.
-
-- **Table**: under the globe lies a square cloth mat on a wooden table top, in full screen and in a window alike. The table is one painting laid to the window's shape, where the desk in full screen was a small picture repeated. **Table** in the options turns it off, for the plain dark background.
-- **The ring's shadow**: the ring throws a shadow on the mat, to the lower right, away from the light. The mat has its own on the table.
-- **Room round the globe**: zoomed right out, the ring takes at most 88% of the window's height, so the mat shows round it. In a window of the usual size nothing changes; in full screen the globe is a little smaller than it was.
-- **The things on the table** (the letter, the dividers and the quill) have shadows under them, and lie on the table wherever it shows beside the mat: in a wide window too, where before they were in full screen only. **Things On The Table** turns them off.
-- Zooming in, the mat grows with the ring and fades out as the ring leaves the picture. Under a city's or a dungeon's map the table stays.
-- **The candle's shade reaches the window's edges.** It used to stop at the edge of the picture, a little inside the window, which left a paler rim round the desk.
-- **Desk In Full Screen** is gone from the options: Table takes its place, and stays off for whoever had the desk off.
-- The table, the mat and the shadows are stand-ins drawn by our tools until painted ones are made.
+- **The Night Lights legend can be moved and closed.** While the board is shown it lies between the two scenes at the right; else in the lower right of the globe, as before. Drag it anywhere in the picture and it stays there; a right-click puts it back. Its close button turns Night Lights Legend off (Show brings it back).
+- **Fixed: the night lights' legend cut its text off** with Text Size above 100%. The panel is now as wide and as high as its text, and is laid out again when Text Size changes.
+- **The other panels fit Text Size too.** The dock board is as large as its words, so a long harbour's name is not cut off. The ink frame with a zone's name, levels and lore grows as a whole with the text, up to the picture's width. The Explorer's Ledger is wider with larger text and as high as its lines.
+- **Fixed: with the whole globe in view, the ripple lines off the coasts lay away from the coasts** by the globe's edge, like a shadow of the land beside the land, and more so while the globe turned. Their picture was cut into large pieces, and a large piece is laid flat where the globe curves away. It is now cut as finely as the land, also while the globe turns, and only its pieces with a ripple in them are drawn, so it takes fewer pieces than before.
+- **Show Drawing Numbers is off as it comes.** Whoever turned it on or off keeps their choice. It now ends with what the table's light and movement cost a frame.
 
 ## 1.5.0
 
