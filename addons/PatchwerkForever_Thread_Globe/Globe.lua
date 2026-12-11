@@ -78,6 +78,10 @@ local function Sized(w, h)
 	if RING then
 		-- (the ring's picture, in points: as tall as the picture lets it be, and no wider than it)
 		local side = min((h - 16) / (RING.bottom - RING.top), w)
+		-- (on the table the ring is given no more than a part of the window's height, so that the mat it
+		-- stands on shows round it: Table.lua says how many points that is, or nothing)
+		local room = ns.GlobeRoom and ns.GlobeRoom()
+		if room then side = min(side, room / (RING.bottom - RING.top)) end
 		RMIN = side * RING.inner / (RING_GAP * LIMB)
 		LIFT = (RING.bottom + RING.top - 2 * RING.cy) * side / 2
 	end
@@ -93,8 +97,11 @@ local GLIDE = 1.1                     -- seconds Where I Am takes to turn the gl
 -- a picture is split this deep at most (each step halves it)
 local CURVE = 1.5
 -- (what lies over the map with nothing in it to line up with the map's own lines is split less finely: a
--- stain or a cloud a few points from where the sphere would have it looks the same, and costs a quarter)
-local CURVES = { age = 5, wear = 4, sky = 8, cover = 2.5, wash = 2.5, chart = 4, tide = 8 }
+-- stain or a cloud a few points from where the sphere would have it looks the same, and costs a quarter.
+-- Not the tide: its ripples run along the coasts, and cut as coarsely as a stain they lay a tenth of the
+-- globe's radius off them by its edge with the whole globe in view, as a shadow of the land beside it.
+-- It is cut as the land is, and only its pieces with a ripple in them are drawn: Chart.lua)
+local CURVES = { age = 5, wear = 4, sky = 8, cover = 2.5, wash = 2.5, chart = 4, tide = 1.5 }
 local EDGE_PIECE = 10                 -- a piece crossing the globe's edge this small (points) is dropped: the sea disc shows there
 local DEEPEST = { art = 4, ours = 8, detail = 5, decor = 4, ground = 2, cover = 4, wash = 4, age = 4, wear = 4, sky = 5,
 	chart = 5, tide = 4 }
@@ -453,35 +460,82 @@ local hooks = { paint = {}, frame = {}, press = {}, key = {}, show = {}, hide = 
 -- with a drop shadow, and an outline over that is twice as heavy down and to the right: it clogs small
 -- letters, and a number looks pushed off the middle of its mark. So a text has an outline and no
 -- shadow, or (Name Outline: Shadow) a shadow and no outline, never both.
---   how    nil: a name (as Name Outline says); 'plain': ink on the paper, neither; 'always': an outline
+--   how    nil: a name (as Name Outline says); 'paper': ink on the map's paper, neither; 'plain': ink on a
+--          panel, neither, but heavier with Bolder Text; 'always': an outline
 --          whatever the setting (a number on a mark)
 --   back   the size in the game's plain font, where this client lacks the font asked for
 do
 	local texts = {}
 	local function Set(fs, t)
-		local outline = t.how == 'always' or (t.how ~= 'plain' and ns.Get('globeNameEdge') ~= 'shadow')
+		local plain = t.how == 'plain' or t.how == 'paper'
+		local outline = t.how == 'always' or (not plain and ns.Get('globeNameEdge') ~= 'shadow')
 		local flags = outline and 'OUTLINE' or ''
 		-- (Text Size: every text on the globe larger or smaller)
-		local scale = max(0.6, min(2, (tonumber(ns.Get('globeTextSize')) or 100) / 100))
+		local scale = ns.TextScale()
 		local size, back = floor(t.size * scale + 0.5), floor((t.back or t.size) * scale + 0.5)
 		if not fs:SetFont(t.font, size, flags) then fs:SetFont('Fonts\\FRIZQT__.TTF', back, flags) end
 		if fs.SetShadowOffset and fs.SetShadowColor then
-			if outline or t.how == 'plain' then
+			if outline then
 				fs:SetShadowOffset(0, 0)
+			elseif plain then
+				-- (ink on a panel: heavier with Bolder Text, by its own shadow; ink on the map's paper is not)
+				if not (t.how == 'plain' and ns.TextBold(fs)) then fs:SetShadowOffset(0, 0) end
 			else
 				fs:SetShadowColor(0, 0, 0, 1)
 				fs:SetShadowOffset(1, -1)
 			end
 		end
 	end
+	-- How much larger every text on the globe is drawn (Text Size): 1 as it comes. A panel that holds text is
+	-- as much larger, or as large as its text is measured to be: at a fixed size, larger text ran out of it.
+	function ns.TextScale() return max(0.6, min(2, (tonumber(ns.Get('globeTextSize')) or 100) / 100)) end
+	-- A text as it stands: how wide the whole of it is, and how high (wrapped at `wrap` points, if given).
+	-- Where the game cannot say, it is reckoned from the letters: a letter about half its font's size wide.
+	function ns.TextWide(fs, text)
+		local w = fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth() or fs.GetStringWidth and fs:GetStringWidth() or 0
+		if w > 0 then return w end
+		local _, size = fs:GetFont()
+		return #(text or fs:GetText() or '') * (size or 10) * 0.52
+	end
+	function ns.TextHigh(fs, text, wrap)
+		local h = fs.GetStringHeight and fs:GetStringHeight() or 0
+		if h > 0 then return h end
+		local _, size = fs:GetFont()
+		size = size or 10
+		local lines = 0
+		for line in ((text or fs:GetText() or '') .. '\n'):gmatch('(.-)\n') do
+			-- (a colour's marks are not letters)
+			local n = #line:gsub('|c%x%x%x%x%x%x%x%x', ''):gsub('|r', '')
+			lines = lines + (wrap and max(1, math.ceil(n * size * 0.52 / wrap)) or 1)
+		end
+		return lines * size * 1.1
+	end
+	-- Bolder Text: the game has each font in one weight. A text is made heavier by its own shadow: in the
+	-- text's own colour (`r, g, b`, where the caller has just set it; else as the text says it is), three
+	-- quarters of a point to its right. False with the setting off: the caller then sets the shadow it had.
+	function ns.TextBold(fs, r, g, b)
+		if not (fs.SetShadowOffset and fs.SetShadowColor) or not ns.Get('globeBold') then return false end
+		if not r and fs.GetTextColor then r, g, b = fs:GetTextColor() end
+		fs:SetShadowColor(r or 1, g or 1, b or 1, 1)
+		fs:SetShadowOffset(0.75, 0)
+		return true
+	end
 	function ns.GlobeText(fs, font, size, how, back)
 		local t = { font = font, size = size, how = how, back = back }
+		-- (ink on a panel takes its colour after this: its shadow is kept in that colour)
+		if how == 'plain' and not texts[fs] and fs.SetTextColor then
+			local colour = fs.SetTextColor
+			fs.SetTextColor = function(self, r, g, b, a)
+				colour(self, r, g, b, a)
+				ns.TextBold(self, r, g, b)
+			end
+		end
 		texts[fs] = t
 		Set(fs, t)
 		return fs
 	end
 	ns.OnSetting(function(key)
-		if key == 'globeNameEdge' or key == 'globeTextSize' then
+		if key == 'globeNameEdge' or key == 'globeTextSize' or key == 'globeBold' then
 			for fs, t in pairs(texts) do Set(fs, t) end
 		end
 	end)
@@ -1277,7 +1331,7 @@ local function MakeLabels()
 	for _, label in ipairs(labels) do
 		local style = NAMES[label.kind]
 		local fs = canvas:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
-		ns.GlobeText(fs, style.font, style.size, style.plain and 'plain' or nil)
+		ns.GlobeText(fs, style.font, style.size, style.plain and 'paper' or nil)
 		fs:SetTextColor(style.colour[1], style.colour[2], style.colour[3])
 		fs:SetText(label.text)
 		fs:Hide()
@@ -1297,7 +1351,7 @@ function Curved.Letters(label, style)
 	for ch in label.text:gmatch('[%z\1-\127\194-\244][\128-\191]*') do
 		n = n + 1
 		local fs = canvas:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
-		ns.GlobeText(fs, style.font, style.size, style.plain and 'plain' or nil)
+		ns.GlobeText(fs, style.font, style.size, style.plain and 'paper' or nil)
 		fs:SetTextColor(style.colour[1], style.colour[2], style.colour[3])
 		fs:SetText(ch)
 		fs:Hide()
@@ -1498,24 +1552,25 @@ end
 local function Stats()
 	if not ns.Get('globeStats') then statsText:Hide(); return end
 	local marks = ns.Marks and ns.Marks.Shown and #ns.Marks.Shown() or 0
-	statsText:SetText(('%d pieces (%d map, %d ground, %d over), %d marks, %.1f ms (map %.1f, over %.1f, names %.1f, marks %.1f), %d fps, zoom %.1fx%s')
+	statsText:SetText(('%d pieces (%d map, %d ground, %d over), %d marks, %.1f ms (map %.1f, over %.1f, names %.1f, marks %.1f), %d fps, zoom %.1fx%s%s')
 		:format(last.drawn, last.map, last.drawn - last.map - (last.over or 0), last.over or 0, marks,
 			last.ms, last.mapMs or 0, last.overMs or 0, last.names, last.marksMs or 0,
 			floor((GetFramerate() or 0) + 0.5), look.r / RMIN,
-			(last.ground > 0 and last.ground < 1) and (', ground %d%%'):format(floor(last.ground * 100 + 0.5)) or ''))
+			(last.ground > 0 and last.ground < 1) and (', ground %d%%'):format(floor(last.ground * 100 + 0.5)) or '',
+			ns.TableCost and (', table %.2f ms'):format(ns.TableCost()) or ''))
 	statsText:Show()
 end
 
--- While the globe moves, the soft pictures laid over the map (the paper's stains and wear, the ripples
--- off the coasts: Land.LOOSE) are cut more coarsely: a piece may bow Land.COARSE times as far from the
+-- While the globe moves, the soft pictures laid over the map (the paper's stains and wear: Land.LOOSE)
+-- are cut more coarsely: a piece may bow Land.COARSE times as far from the
 -- sphere before it is split, so there are fewer pieces to place at every drawing, and placing them is what
 -- a drawing costs. Once it has been still for Land.REST seconds it is drawn once more, finely. (Turning by
 -- itself, slowly, it is drawn finely: there is time to look at it.)
 --   Not the map itself, nor anything drawn sharp or that must lie on it exactly (the chart's lines, the
--- ink pieces, the fog and the washes): cut coarsely, the land lay two or three points from its place, more
+-- ink pieces, the fog and the washes, the ripples off the coasts): cut coarsely, the land lay two or three points from its place, more
 -- by the globe's edge, and differently at each drawing as its pieces changed size, so that the coasts and
 -- their shadows on the sea were seen to warp as the globe turned.
-Land.LOOSE = { age = true, wear = true, tide = true }
+Land.LOOSE = { age = true, wear = true }
 Land.COARSE, Land.REST, Land.coarse, Land.movedAt = 2, 0.15, 1, -1
 function Land.Pace()
 	local now = GetTime()
@@ -2256,17 +2311,20 @@ local function Build()
 	local close = CreateFrame('Button', nil, window, 'UIPanelCloseButton')
 	close:SetPoint('TOPRIGHT', window, 'TOPRIGHT', 0, 0)
 	close:SetScript('OnClick', function() ns.Toggle(false, true) end)      -- (eased out: Effects.lua)
+	ns.GlobeFit(close, 'knob')
 	tinsert(UISpecialFrames, window:GetName())
 	fullButton = CreateFrame('Button', nil, window, 'UIPanelButtonTemplate')
 	fullButton:SetSize(96, 22)
 	fullButton:SetPoint('TOPRIGHT', window, 'TOPRIGHT', -30, -4)
 	fullButton:SetText('Full Screen')
 	fullButton:SetScript('OnClick', function() Full() end)
+	ns.GlobeFit(fullButton, 'tab')
 	local go = CreateFrame('Button', nil, window, 'UIPanelButtonTemplate')
 	go:SetSize(64, 22)                -- (Route and Show stand beside it: Quests.lua, Show.lua)
 	go:SetPoint('TOPLEFT', window, 'TOPLEFT', 8, -4)
 	go:SetText('Go To')
 	go:SetScript('OnClick', function(self) GoTo(self) end)
+	ns.GlobeFit(go, 'tab')
 	grip = CreateFrame('Button', nil, window)
 	grip:SetSize(16, 16)
 	grip:SetPoint('BOTTOMRIGHT', window, 'BOTTOMRIGHT', -2, 2)
@@ -2275,10 +2333,11 @@ local function Build()
 	grip:SetPushedTexture('Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down')
 	grip:SetScript('OnMouseDown', function() window:StartSizing('BOTTOMRIGHT') end)
 	grip:SetScript('OnMouseUp', Keep)
+	ns.GlobeFit(grip, 'grip')
 
 	view = CreateFrame('Frame', nil, window)
 	view:SetSize(viewW, viewH)
-	view:SetPoint('TOPLEFT', window, 'TOPLEFT', EDGES_W / 2, -30)     -- (a panel beside it takes the right: ns.GlobeSide)
+	view:SetPoint('TOPLEFT', window, 'TOPLEFT', EDGES_W / 2, -30)     -- (a panel beside it takes the right: ns.GlobeSide; G.EDGE_LEFT, G.EDGE_TOP)
 	view:SetClipsChildren(true)
 	view:EnableMouse(true)
 	view:EnableMouseWheel(true)
@@ -2333,12 +2392,14 @@ local function Build()
 	me:SetPoint('BOTTOMRIGHT', window, 'BOTTOMRIGHT', -24, 7)
 	me:SetText('Where I Am')
 	me:SetScript('OnClick', function() ns.CenterOnMe() end)
+	ns.GlobeFit(me, 'tab')
 	-- Tools: what the files after this one offer (Measure, Photo, the ledger, saved views, sharing)
 	local tools = CreateFrame('Button', nil, window, 'UIPanelButtonTemplate')
 	tools:SetSize(64, 22)
 	tools:SetPoint('RIGHT', me, 'LEFT', -6, 0)
 	tools:SetText('Tools')
 	tools:SetScript('OnClick', function(self) ns.GlobeTools(self) end)
+	ns.GlobeFit(tools, 'tab')
 	statsText = window:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
 	statsText:SetPoint('BOTTOMLEFT', window, 'BOTTOMLEFT', 12, 12)
 	statsText:SetPoint('RIGHT', tools, 'LEFT', -8, 0)
@@ -2515,6 +2576,18 @@ ns.G = {
 		return RING and RING_GAP * LIMB * look.r / RING.inner or nil, RING
 	end,
 	Back = function() return back, title end,   -- the window's background, and its title
+	GoTo = function(owner) GoTo(owner) end,     -- the Go To menu, at this frame
+	EDGE_LEFT = EDGES_W / 2, EDGE_TOP = 30,     -- where the picture's upper left corner is in the window
+	-- the smallest globe worked out again, the picture's size being the same (what ns.GlobeRoom says has
+	-- changed: Table.lua). A globe that was zoomed right out stays so.
+	Resized = function()
+		if not window then return end
+		local out = look.r <= RMIN * 1.02
+		Sized(viewW, viewH)
+		if out or look.r < RMIN then look.r = RMIN end
+		aim.r = out and RMIN or max(RMIN, aim.r)
+		Changed()
+	end,
 	TurningAlone = function() return turning end,
 	Idle = function() return GetTime() - idleSince end,   -- seconds since the globe was last done anything to by hand
 	Moving = function()               -- the globe is being turned or zoomed now, by anything

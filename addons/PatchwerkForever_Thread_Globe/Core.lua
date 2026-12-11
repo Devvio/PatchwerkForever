@@ -37,6 +37,8 @@ ns.settings = {
 		desc = 'A checkered bar at the lower left of the picture, as long as a round number of yards, with how long that takes on foot. Not while the whole globe is in view.' },
 	{ key = 'globeTextSize', default = 100, min = 70, max = 160, step = 5, percent = true, name = 'Text Size',
 		desc = 'How large the names, numbers and words on the globe are written.' },
+	{ key = 'globeBold', default = true, name = 'Bolder Text',
+		desc = 'The words on the panels, in the quest log and on the buttons are written a little heavier, so thin letters read more easily. Off: as the game writes them.' },
 	{ key = 'globeMarkSize', default = 100, min = 70, max = 160, step = 5, percent = true, name = 'Mark Size',
 		desc = 'How large the marks on the globe are drawn.' },
 	{ key = 'globePlaque', default = false, name = 'Name Backing',
@@ -108,7 +110,7 @@ ns.settings = {
 	{ key = 'globeLight', default = true, name = 'Shade The Globe',
 		desc = 'Darken the globe a little toward its edge, as a ball is.' },
 	{ key = 'globeFxLight', default = true, name = 'Candlelight',
-		desc = 'Darken the corners of the picture as a candle would, flickering a little, and more at night by the game clock. A soft shine lies on the ball while the whole globe is in view.' },
+		desc = 'Darken the corners of the picture as a candle would, flickering a little, and more at night by the game clock. A soft shine lies on the ball while the whole globe is in view. With the table, the light of a window lies on it by day, and at night a candle lights it.' },
 	{ key = 'globeFxMove', default = true, name = 'Moving Sea And Sky',
 		desc = 'The Maelstrom turns in its place, and clouds drift slowly round the globe while it is zoomed out. Parchment style only.' },
 	{ key = 'globeFxOpen', default = true, name = 'Animate Opening And Closing',
@@ -116,19 +118,25 @@ ns.settings = {
 	{ key = 'globeFxPing', default = true, name = 'Pulse Where You Are',
 		desc = 'A ring spreads from your place on the globe every few seconds, so it is found at a glance.' },
 	{ key = 'globeFxSound', default = true, name = 'Map Sounds',
-		desc = 'Play the sounds of the world map when the globe opens and closes, a rustle of paper as you turn it, and a tick as it comes to rest on a zone.' },
+		desc = 'Play the sounds of the world map when the globe opens and closes, a rustle of paper as you turn it, a tick as it comes to rest on a zone, and a sound as you press a thing on the table.' },
 	{ key = 'globeNight', default = true, name = 'Night Side',
 		desc = "Lay the night over the half of the world where it is night by the game's clock, with dusk at its edge. Cities, towns and places that glow of themselves, such as lava, are lit there. It moves round as the hours pass. While the world or a continent is in view." },
 	{ key = 'globeQuestLights', default = true, name = 'Quest Lights At Night',
 		desc = 'On the night side, light the places with quests left for you in place of the cities and towns: a wider glow where there are more, bright where you can take them now and faint where they are for later. Gold for ordinary quests, blue for group, dungeon and raid quests, red for PvP, teal for class and profession quests. Needs QuestieDB and Night Side.' },
 	{ key = 'globeLegend', default = true, name = 'Night Lights Legend',
-		desc = 'Show what the colors of the lights on the night side stand for, in the lower right of the globe, while any are in view.' },
+		desc = 'Show what the colors of the lights on the night side stand for, in a small panel, while any are in view. Drag the panel to move it; right-click it to put it back.' },
 	{ key = 'globeSeasons', default = true, name = 'Seasons And Holidays',
 		desc = "Frost at the corners in winter and at the Feast of Winter Veil; the candle burns orange at Hallow's End, red at the Lunar Festival, brighter at Midsummer and amber in autumn." },
 	{ key = 'globeDial', default = true, name = 'Hour Circle',
 		desc = "A small brass dial at the top of the ring, its hand at the game's time. Point at it for the time." },
-	{ key = 'globeDesk', default = true, name = 'Desk In Full Screen',
-		desc = 'In full screen, the globe stands on a wooden desk, with dividers (Measure), a quill (the Explorer\'s Ledger) and a letter (the quest log) on it while the whole globe is in view.' },
+	{ key = 'globeTable', default = true, name = 'Table',
+		desc = 'The globe stands on a cloth mat on a wooden table, in full screen and in a window, and its ring throws a shadow on the mat. Zoomed right out, the globe is a little smaller, so the mat shows round it. Off: a plain dark background.' },
+	{ key = 'globeBrass', default = true, name = 'Brass Buttons',
+		desc = 'The window\'s buttons are gold plates and its close button a gold knob, as the gold of the board. The quest log and the small panels are tablets of the board\'s stone, and a window out of full screen has a frame of it. Off: the game\'s own buttons, for those whose interface addon skins them.' },
+	{ key = 'globeThings', default = true, name = 'Things On The Table', parent = 'globeTable',
+		desc = 'Where there is room beside the mat, a board of stone lies at each side of it, with a small scene set into each corner, while the whole globe is in view. Each thing in a scene is a shortcut: an atlas (Go To), a map (World Map) and the candle in the study; a letter (Quest Log), a spool of thread (Route) and pins (Show) at the post; a spyglass (Find A Place), a compass (Where I Am) and a ledger (Explorer\'s Ledger) on the lookout; a roll of tools (Tools) and dividers (Measure) in the workshop. The candle lights itself at night, burns down as you play, and a click lights it or puts it out.' },
+	{ key = 'globeTableMove', default = true, name = 'Moving Things', parent = 'globeTable',
+		desc = 'The candle\'s flame burns and its light flickers, the ring\'s shadow sways with it, and dust drifts in the light. Off, or with Reduce Motion: all of it still.' },
 	{ key = 'globeTurntable', default = false, name = 'Turn When Left Alone',
 		desc = 'Zoomed right out and left alone for 20 seconds, the globe slowly turns by itself until you touch it.' },
 	{ key = 'globeStill', default = false, name = 'Reduce Motion',
@@ -147,7 +155,7 @@ ns.settings = {
 	{ header = true, name = 'Other' },
 	{ key = 'globePhotoName', default = true, name = 'Sign Photos With Your Name',
 		desc = "A photo taken with Take A Photo (the Tools menu) is signed with your character's name, as well as the level, the date and how much of the world you have discovered." },
-	{ key = 'globeStats', default = true, name = 'Show Drawing Numbers',
+	{ key = 'globeStats', default = false, name = 'Show Drawing Numbers',
 		desc = 'Show under the globe how many map pieces are drawn and how long drawing them takes. For trying the globe out.' },
 	{ button = 'Open', name = 'Open The Globe', click = function() ns.Toggle(true) end,
 		desc = 'Open the globe window. /globe does the same.' },
@@ -156,6 +164,25 @@ ns.settings = {
 -- What the globe keeps (its saved variable), and what it keeps for this character: deaths, levels, the
 -- ground walked, flights (Story.lua, Flights.lua). Saved views and the times learned of ships and flights are
 -- the same for every character.
+-- The window's fittings: each button, panel and scroll bar of the globe's is told here as it is made, with
+-- its kind ('tab' a button with a word, 'knob' the close button, 'grip' the corner the window is sized by,
+-- 'panel' a panel: `more.hide` its own background pictures, the first of them where its stone is laid,
+-- `more.corner` its corners' size; 'scroll' a scroll frame). Fittings.lua dresses them, and undresses them
+-- again when Brass Buttons is turned off; without it they stay the game's own.
+ns.fitted = {}
+function ns.GlobeFit(frame, kind, more)
+	local entry = more or {}
+	entry.frame, entry.kind = frame, kind
+	ns.fitted[#ns.fitted + 1] = entry
+	if ns.Fit then ns.Try('the globe', ns.Fit, entry) end
+	return frame
+end
+
+-- What the things on the table keep clear of (Things.lua): a frame, while it is shown, or a function that
+-- gives a box in the picture (from its left, from its top, wide, high) or nothing.
+ns.keepClear = {}
+function ns.GlobeKeepClear(what) ns.keepClear[#ns.keepClear + 1] = what end
+
 function ns.Kept()
 	local db = rawget(_G, ADDON .. 'DB')
 	if type(db) ~= 'table' then

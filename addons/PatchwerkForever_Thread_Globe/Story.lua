@@ -271,45 +271,70 @@ local function Lines()
 	return out
 end
 
+local LEDGER = { 340, 250 }           -- the ledger at least, and at Text Size 100
+local LEDGER_RIM = 8                  -- its page lies this far inside it: the room its rim of stone takes (Fittings.lua)
 local function Ledger()
 	if ledger then return ledger end
 	local window = G.Frames()
 	ledger = CreateFrame('Frame', nil, window)
-	ledger:SetSize(340, 250)
+	ledger:SetSize(LEDGER[1], LEDGER[2])
 	ledger:SetPoint('CENTER', window, 'CENTER', 0, 0)
 	ledger:SetFrameLevel(window:GetFrameLevel() + 30)
 	ledger:EnableMouse(true)
-	local back = ledger:CreateTexture(nil, 'BACKGROUND')
-	back:SetAllPoints(ledger)
+	-- (its page lies a little inside it: with Brass Buttons a rim of the board's stone shows round the page)
+	local back = ledger:CreateTexture(nil, 'BACKGROUND', nil, 2)
+	back:SetPoint('TOPLEFT', ledger, 'TOPLEFT', LEDGER_RIM, -LEDGER_RIM)
+	back:SetPoint('BOTTOMRIGHT', ledger, 'BOTTOMRIGHT', -LEDGER_RIM, LEDGER_RIM)
 	back:SetColorTexture(0.90, 0.84, 0.68, 0.97)
 	local edge = ledger:CreateTexture(nil, 'BORDER')
-	edge:SetPoint('TOPLEFT', ledger, 'TOPLEFT', 6, -6)
-	edge:SetPoint('BOTTOMRIGHT', ledger, 'BOTTOMRIGHT', -6, 6)
+	edge:SetPoint('TOPLEFT', ledger, 'TOPLEFT', LEDGER_RIM + 5, -LEDGER_RIM - 5)
+	edge:SetPoint('BOTTOMRIGHT', ledger, 'BOTTOMRIGHT', -LEDGER_RIM - 5, LEDGER_RIM + 5)
 	edge:SetColorTexture(0.30, 0.20, 0.10, 0.18)
+	ns.GlobeFit(ledger, 'panel', { corner = 16 })
 	local title = ledger:CreateFontString(nil, 'OVERLAY', 'GameFontNormalLarge')
 	ns.GlobeText(title, 'Fonts\\MORPHEUS.TTF', 20, 'plain', 18)
 	title:SetTextColor(0.25, 0.14, 0.05)
-	title:SetPoint('TOP', ledger, 'TOP', 0, -14)
+	title:SetPoint('TOP', ledger, 'TOP', 0, -10 - LEDGER_RIM)
 	title:SetText("Explorer's Ledger")
+	ledger.title = title
 	ledger.body = ledger:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
 	ns.GlobeText(ledger.body, 'Fonts\\FRIZQT__.TTF', 11, 'plain')
 	ledger.body:SetTextColor(0.18, 0.11, 0.05)
-	ledger.body:SetPoint('TOPLEFT', ledger, 'TOPLEFT', 20, -46)
-	ledger.body:SetPoint('RIGHT', ledger, 'RIGHT', -20, 0)
 	ledger.body:SetJustifyH('LEFT')
 	ledger.body:SetJustifyV('TOP')
 	local close = CreateFrame('Button', nil, ledger, 'UIPanelCloseButton')
 	close:SetPoint('TOPRIGHT', ledger, 'TOPRIGHT', 0, 0)
 	close:SetScript('OnClick', function() ledger:Hide() end)
+	ns.GlobeFit(close, 'knob')
 	return ledger
+end
+
+-- The ledger as large as its words are: wider by as much as the text is larger (Text Size), no wider than
+-- the window, and as high as its title and its lines are measured to be (more continents, more lines).
+local function LayLedger(l, text)
+	local window = G.Frames()
+	local s = ns.TextScale()
+	local wide = max(LEDGER[1], min(floor(LEDGER[1] * s + 0.5), (window:GetWidth() or 600) - 40))
+	local room = wide - 40
+	l.body:SetWidth(room)
+	l.body:SetText(text)
+	local head = 10 + LEDGER_RIM + math.ceil(ns.TextHigh(l.title, "Explorer's Ledger")) + 10
+	local high = max(LEDGER[2], head + math.ceil(ns.TextHigh(l.body, text, room)) + 12 + LEDGER_RIM)
+	l.body:ClearAllPoints()
+	l.body:SetPoint('TOPLEFT', l, 'TOPLEFT', 20, -head)
+	l:SetSize(wide, high)
+	l.wide, l.high = wide, high
 end
 
 function ns.ShowLedger()
 	ns.Toggle(true)
 	local l = Ledger()
-	l.body:SetText(table.concat(Lines(), '\n'))
+	LayLedger(l, table.concat(Lines(), '\n'))
 	l:Show()
 end
+ns.OnSetting(function(key)
+	if key == 'globeTextSize' and ledger and ledger:IsShown() then LayLedger(ledger, ledger.body:GetText() or '') end
+end)
 
 ns.GlobeOn('tools', function(root)
 	root:CreateButton("Explorer's Ledger", function() ns.ShowLedger() end)
@@ -319,5 +344,6 @@ ns.GlobeOn('hide', function() if ledger then ledger:Hide() end end)
 -- For the checks outside the game.
 function ns.StoryState()
 	return { deaths = #Kept('deaths'), levels = #Kept('levels'), stipple = shownSteps, waiting = #waiting,
-		ledger = ledger and ledger:IsShown() and ledger.body:GetText() or nil }
+		ledger = ledger and ledger:IsShown() and ledger.body:GetText() or nil,
+		ledgerSize = ledger and ledger:IsShown() and { ledger.wide, ledger.high } or nil }
 end

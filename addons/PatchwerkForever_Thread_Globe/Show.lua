@@ -53,7 +53,10 @@ local LIGHT = {
 	{ 'globeLegend', 'Night Lights Legend' },
 	{ 'globeSeasons', 'Seasons And Holidays' },
 	{ 'globeDial', 'Hour Circle' },
-	{ 'globeDesk', 'Desk In Full Screen' },
+	{ 'globeTable', 'Table' },
+	{ 'globeThings', 'Things On The Table' },
+	{ 'globeTableMove', 'Moving Things' },
+	{ 'globeBrass', 'Brass Buttons' },
 	{ 'globeTurntable', 'Turn When Left Alone' },
 	{ 'globeStill', 'Reduce Motion' },
 }
@@ -86,6 +89,9 @@ local function ShowMenu(owner)
 	end)
 end
 
+-- The Show menu at a frame (the pin tray on the table opens it: Things.lua).
+function ns.GlobeShowMenu(owner) ShowMenu(owner) end
+
 ns.GlobeOn('show', function()
 	if button then return end
 	local window = G.Frames()
@@ -94,6 +100,7 @@ ns.GlobeOn('show', function()
 	button:SetPoint('TOPLEFT', window, 'TOPLEFT', 144, -4)
 	button:SetText('Show')
 	button:SetScript('OnClick', function(self) ns.Try('the globe', ShowMenu, self) end)
+	ns.GlobeFit(button, 'tab')
 end)
 
 ns.GlobeOn('key', function(what)

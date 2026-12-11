@@ -131,6 +131,7 @@ local function Box()
 	back:SetPoint('BOTTOMRIGHT', box, 'BOTTOMRIGHT', 6, -6)
 	back:SetColorTexture(0.05, 0.04, 0.03, 0.9)
 	box.back = back
+	ns.GlobeFit(box, 'panel', { hide = { back }, corner = 12 })
 	local edit = CreateFrame('EditBox', nil, box, 'InputBoxTemplate')
 	edit:SetSize(240, 22)
 	edit:SetPoint('TOP', box, 'TOP', 4, 0)

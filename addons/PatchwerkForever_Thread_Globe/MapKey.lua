@@ -127,6 +127,9 @@ local function MakeGlobeButton()
 	button:SetScript('OnClick', function() ns.Try('the globe', FromGameMap) end)
 end
 
+-- The game's world map from the globe (the folded map on the table opens it: Things.lua).
+function ns.GlobeGameMap() GameMap() end
+
 ns.GlobeOn('show', function()
 	if worldButton then return end
 	local window = G.Frames()
@@ -135,6 +138,7 @@ ns.GlobeOn('show', function()
 	worldButton:SetPoint('TOPRIGHT', window, 'TOPRIGHT', -130, -4)     -- (left of Full Screen)
 	worldButton:SetText('World Map')
 	worldButton:SetScript('OnClick', function() ns.Try('the globe', GameMap) end)
+	ns.GlobeFit(worldButton, 'tab')
 end)
 
 -- (the button has room only in a window wide enough; Go To has the same entry at any width)

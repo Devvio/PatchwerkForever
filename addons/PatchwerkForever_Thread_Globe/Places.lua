@@ -470,6 +470,9 @@ ns.GlobeOn('frame', function(elapsed)
 	end
 end)
 
+-- The coordinates' text, once there is one (Fittings.lua puts them on a brass plate).
+function ns.GlobeCoordsText() return coordsText end
+
 -- (your level changes how a zone's levels are coloured)
 Marks.On('PLAYER_LEVEL_UP', function(level)
 	if Plain(level) and type(level) == 'number' then grown = level end

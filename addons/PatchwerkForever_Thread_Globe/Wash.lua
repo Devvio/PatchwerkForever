@@ -113,6 +113,7 @@ local function Key(on)
 		local back = key:CreateTexture(nil, 'BACKGROUND')
 		back:SetAllPoints(key)
 		back:SetColorTexture(0, 0, 0, 0.5)
+		ns.GlobeFit(key, 'panel', { hide = { back }, corner = 12 })
 		local colours = rawget(_G, 'QuestDifficultyColors')
 		key.rows = {}
 		for i, band in ipairs(BANDS) do

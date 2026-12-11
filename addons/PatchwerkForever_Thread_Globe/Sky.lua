@@ -402,6 +402,8 @@ local AT_DOCK = 60                    -- yards from a stop that count as standin
 local LEFT = 150                      -- a ship has left with you once you are this far off and on its way
 local ON_WAY = 140                    -- (this near its way, yards)
 local board, boardShown
+local BOARD = { 200, 100 }            -- the board at Text Size 100 (2:1, as its picture is drawn)
+local BOARD_RIM = { 20, 24, 18 }      -- and the plate's rim there: at each side, at the top and at the foot
 local near                            -- the stop you stood at last: { c, index, p, leftAt (server time) }
 local voyage                          -- a boat or zeppelin you are on: { c, from, to (stops' indexes), leftAt, lost }
 
@@ -417,25 +419,48 @@ local function Board()
 	if board then return board end
 	local _, view = G.Frames()
 	board = CreateFrame('Frame', nil, view)
-	board:SetSize(200, 100)                -- (2:1, as its picture is drawn)
+	board:SetSize(BOARD[1], BOARD[2])
 	board:SetPoint('TOPRIGHT', view, 'TOPRIGHT', -8, -8)
 	board:SetFrameLevel(view:GetFrameLevel() + 6)
+	ns.GlobeKeepClear(board)
 	local back = board:CreateTexture(nil, 'BACKGROUND')
 	back:SetAllPoints(board)
 	back:SetTexture(FX .. 'plaque')
 	board.title = board:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
 	ns.GlobeText(board.title, 'Fonts\\MORPHEUS.TTF', 14, 'plain', 13)
 	board.title:SetTextColor(0.20, 0.12, 0.04)
-	board.title:SetPoint('TOPLEFT', board, 'TOPLEFT', 20, -24)
-	board.title:SetPoint('RIGHT', board, 'RIGHT', -20, 0)
 	board.title:SetJustifyH('LEFT')
 	board.lines = board:CreateFontString(nil, 'OVERLAY', 'GameFontNormalSmall')
 	ns.GlobeText(board.lines, 'Fonts\\FRIZQT__.TTF', 10, 'plain')
 	board.lines:SetTextColor(0.16, 0.10, 0.04)
-	board.lines:SetPoint('TOPLEFT', board.title, 'BOTTOMLEFT', 0, -3)
-	board.lines:SetPoint('RIGHT', board, 'RIGHT', -20, 0)
 	board.lines:SetJustifyH('LEFT')
 	return board
+end
+
+-- The board as large as its words are (Text Size): its plate, the plate's rim and the room for the words all
+-- larger by as much as the text is; and wider or higher still where a title or the lines under it are
+-- measured to need it (a long harbour's name).
+local function LayBoard(b, title, lines)
+	local _, view = G.Frames()
+	local s = ns.TextScale()
+	local side, top, foot = floor(BOARD_RIM[1] * s + 0.5), floor(BOARD_RIM[2] * s + 0.5), floor(BOARD_RIM[3] * s + 0.5)
+	b.title:SetWidth(2000)                 -- (measured whole)
+	b.lines:SetWidth(2000)
+	b.title:SetText(title)
+	b.lines:SetText(lines)
+	local most = max(BOARD[1], (view:GetWidth() or 600) - 16)
+	local wide = min(most, max(floor(BOARD[1] * s + 0.5), math.ceil(max(ns.TextWide(b.title, title), ns.TextWide(b.lines, lines)) + 2 * side + 2)))
+	local room = wide - 2 * side
+	b.title:SetWidth(room)
+	b.lines:SetWidth(room)
+	local head = ns.TextHigh(b.title, title, room)
+	local high = max(floor(BOARD[2] * s + 0.5), math.ceil(top + head + 3 + ns.TextHigh(b.lines, lines, room) + foot))
+	b.title:ClearAllPoints()
+	b.title:SetPoint('TOPLEFT', b, 'TOPLEFT', side, -top)
+	b.lines:ClearAllPoints()
+	b.lines:SetPoint('TOPLEFT', b, 'TOPLEFT', side, -(top + head + 3))
+	b:SetSize(wide, high)
+	return wide, high
 end
 
 -- The stop of your side's crossings you are standing at: { c, index, stop, p }.
@@ -520,10 +545,9 @@ ns.GlobeOn('frame', function(elapsed)
 	local after = (leaves - t) % cycle
 	lines[2] = learned and ('Next leaves in %s'):format(Minutes(after)) or ('Next leaves within %s (guessed)'):format(Minutes(cycle))
 	local b = Board()
-	b.title:SetText(kind:format(to and to.name or '?'))
-	b.lines:SetText(table.concat(lines, '\n'))
+	local wide, high = LayBoard(b, kind:format(to and to.name or '?'), table.concat(lines, '\n'))
 	b:Show()
-	boardShown = { title = b.title:GetText(), lines = lines, learned = learned }
+	boardShown = { title = b.title:GetText(), lines = lines, learned = learned, wide = wide, high = high }
 end)
 
 -- The boat or zeppelin you are on: its kind, where it is going (a stop), the way ahead of you (directions on the

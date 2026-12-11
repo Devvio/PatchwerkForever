@@ -335,7 +335,14 @@ local function Row(i)
 	return r
 end
 
-local function Colour(fs, c) fs:SetTextColor(c[1], c[2], c[3]) end
+-- (with Bolder Text a line is heavier by its own shadow, in its own colour: Globe.lua; else it has the game's)
+local function Colour(fs, c)
+	fs:SetTextColor(c[1], c[2], c[3])
+	if not ns.TextBold(fs, c[1], c[2], c[3]) and fs.SetShadowColor and fs.SetShadowOffset then
+		fs:SetShadowColor(0, 0, 0, 1)
+		fs:SetShadowOffset(1, -1)
+	end
+end
 
 -- The color the game writes a quest of this level in, for your level.
 local function LevelColour(level)
@@ -453,12 +460,16 @@ local function Build(window, view)
 	countText = panel:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
 	countText:SetPoint('TOPRIGHT', panel, 'TOPRIGHT', -8, -7)
 	countText:SetJustifyH('RIGHT')
+	Colour(title, GOLD)
+	Colour(countText, { 1, 1, 1 })
 	scroll = CreateFrame('ScrollFrame', nil, panel, 'UIPanelScrollFrameTemplate')
 	scroll:SetPoint('TOPLEFT', panel, 'TOPLEFT', 4, -TOP)
 	scroll:SetPoint('BOTTOMRIGHT', panel, 'BOTTOMRIGHT', -24, 4)
 	child = CreateFrame('Frame', nil, scroll)
 	child:SetSize(WIDTH - 28, 1)
 	scroll:SetScrollChild(child)
+	ns.GlobeFit(panel, 'panel', { hide = { back }, corner = 24 })
+	ns.GlobeFit(scroll, 'scroll')
 	panel:SetScript('OnShow', function() Refresh() end)
 	panel:SetScript('OnHide', function()
 		if picked ~= nil then Marks.Changed('quests') end
@@ -488,11 +499,19 @@ ns.GlobeOn('show', function()
 		button:SetPoint('TOPLEFT', window, 'TOPLEFT', 212, -4)       -- (beside Go To, Route and Show)
 		button:SetText('Quest Log')
 		button:SetScript('OnClick', function() ns.Set('globeQuestLog', not ns.Get('globeQuestLog')) end)
+		ns.GlobeFit(button, 'tab')
 	end
 	Apply()
 end)
 ns.OnSetting(function(key)
 	if key == 'globeQuestLog' then Apply() end
+	if key == 'globeBold' then
+		dirty = true
+		if title then
+			Colour(title, GOLD)
+			Colour(countText, { 1, 1, 1 })
+		end
+	end
 end)
 ns.GlobeOn('frame', function(elapsed)
 	if not Shown() then return end

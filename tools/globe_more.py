@@ -2,7 +2,7 @@
 All our own, drawn here; stand-ins for hand-made ones where a hand would do better (art/PROMPTS.md).
 
     python globe_more.py      writes into Art/Fx: chart, tide, nightdisc, frost, glint, lamp, dial, hand, cartouche,
-                              blot, stipple, cross, hearth, weather, storm, plaque, wood, dividers, quill,
+                              blot, stipple, cross, hearth, weather, storm, plaque, dividers, quill,
                               letter, north;
                               and world/look_more.png to look at
 
@@ -27,8 +27,8 @@ All our own, drawn here; stand-ins for hand-made ones where a hand would do bett
     storm      the weather as it moves over a zone: two storm clouds seen from above, and under them a drop
                of rain, a snowflake, a gust of sand and a bolt of lightning (white: the addon colours them)
     plaque     a brass plate, for the dock board and the backing of names
-    wood       the desk the globe stands on, in full screen (repeats)
-    dividers, quill, letter   the things on the desk
+    dividers, quill, letter   the things on the table, as marks (the dividers on the globe, measuring); the
+               table itself, and the things as they lie on it with their shadows, are globe_table.py's
     north      a small arrow, north, for the cartouche
 """
 import math
@@ -199,6 +199,38 @@ def tide(land):
     rgba[..., :3] = INK
     rgba[..., 3] = (np.clip(a * 1.6, 0, 1) * 255).astype(np.uint8)
     return rgba
+
+
+TIDE_CELL = 16                # the tide's picture in cells of this many pixels: Chart.lua does not draw a piece with no ripple in it
+
+
+def tide_cells(rgba):
+    """Which cells of the tide's picture have a ripple in them, or within two pixels (the picture is drawn
+    smaller than it is, and a ripple spreads a little): a row of cells to a line, four cells to a hex digit."""
+    d = rgba[..., 3] > 0
+    for _ in range(2):
+        e = d | np.roll(d, 1, axis=1) | np.roll(d, -1, axis=1)      # (round the sphere, left meets right)
+        e[1:] |= d[:-1]
+        e[:-1] |= d[1:]
+        d = e
+    h, w = d.shape
+    grid = d.reshape(h // TIDE_CELL, TIDE_CELL, w // TIDE_CELL, TIDE_CELL).any(axis=(1, 3))
+    return ["".join("%x" % int("".join("1" if c else "0" for c in row[i:i + 4]), 2) for i in range(0, grid.shape[1], 4)) for row in grid], grid.mean()
+
+
+def write_tide_cells(rows):
+    """The tide's cells written into Chart.lua, between its two marks. True if they changed."""
+    path = os.path.join(ADDON, "Chart.lua")
+    text = open(path, encoding="utf-8", newline="").read()
+    nl = "\r\n" if "\r\n" in text else "\n"
+    first, last = "-- (the tide's cells)" + nl + "local TIDE_CELLS = {" + nl, "}" + nl + "-- (the end of the tide's cells)"
+    a = text.index(first) + len(first)
+    b = text.index(last, a)
+    new = "".join("\t'%s'," % row + nl for row in rows)
+    if text[a:b] == new:
+        return False
+    open(path, "w", encoding="utf-8", newline="").write(text[:a] + new + text[b:])
+    return True
 
 
 def radial(size):
@@ -687,7 +719,7 @@ HAND_MADE = {
     "plaque": ("plaque", (256, 128), "magenta"), "hearth": ("hearth", (128, 128), "magenta"),
     "cross": ("death_cross", (128, 128), "magenta"), "dividers": ("dividers", (256, 256), "magenta"),
     "quill": ("quill", (256, 256), "magenta"), "letter": ("letter", (256, 256), "magenta"),
-    "wood": ("desk_wood", (512, 512), "solid"), "frost": ("frost", (512, 512), "corner"),
+    "frost": ("frost", (512, 512), "corner"),
 }
 
 
@@ -763,7 +795,7 @@ def main():
         ("chart", chart(land)), ("tide", tide(land)), ("nightdisc", night()), ("frost", frost()), ("glint", glint()),
         ("lamp", lamp()),
         ("dial", dial()), ("hand", hand()), ("north", north()), ("cartouche", cartouche()), ("blot", blot()),
-        ("stipple", stipple()), ("cross", cross()), ("hearth", hearth()), ("weather", weather()), ("storm", storm()), ("plaque", plaque()), ("wood", wood()),
+        ("stipple", stipple()), ("cross", cross()), ("hearth", hearth()), ("weather", weather()), ("storm", storm()), ("plaque", plaque()),
         ("dividers", thing(dividers_drawing)), ("quill", thing(quill_drawing)), ("letter", thing(letter_drawing)),
     ]
     total = 0
@@ -777,6 +809,9 @@ def main():
         path = os.path.join(FX, name + ".blp")
         write_blp(path, rgba)
         total += os.path.getsize(path)
+    rows, part = tide_cells(dict(pictures)["tide"])
+    changed = write_tide_cells(rows)
+    print("  the tide: a ripple in %.0f%% of its picture's cells (Chart.lua%s)" % (100 * part, ": written anew" if changed else ", as it was"))
     look(pictures)
     print("written %d pictures into Art/Fx (%.2f MB) and world/look_more.png" % (len(pictures), total / 1e6))
     print("hand-made: %s" % (", ".join(mine) or "none yet (the stand-ins are drawn here)"))

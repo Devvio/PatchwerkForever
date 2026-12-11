@@ -277,6 +277,9 @@ local function RouteMenu(owner)
 	end)
 end
 
+-- The Route menu at a frame (the spool on the table opens it: Things.lua).
+function ns.GlobeRouteMenu(owner) RouteMenu(owner) end
+
 local button
 ns.GlobeOn('show', function()
 	local window = ns.GlobeWindow()
@@ -286,6 +289,7 @@ ns.GlobeOn('show', function()
 		button:SetPoint('TOPLEFT', window, 'TOPLEFT', 76, -4)
 		button:SetText('Route')
 		button:SetScript('OnClick', function(self) ns.Try('the globe', RouteMenu, self) end)
+		ns.GlobeFit(button, 'tab')
 	end
 end)
 ns.GlobeOn('key', function(what)

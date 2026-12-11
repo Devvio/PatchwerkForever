@@ -491,6 +491,7 @@ ns.GlobeOn('paint', function()
 		backButton:SetPoint('TOPLEFT', view, 'TOPLEFT', 8, -8)
 		backButton:SetText('Globe')
 		backButton:SetScript('OnClick', function() ns.Try('the globe', Close, true) end)
+		ns.GlobeFit(backButton, 'tab')
 	end
 	backButton:Show()
 	if flat.inside then ns.InsidePaint(flat, view) end

@@ -113,6 +113,51 @@ local function Bendable(t)
     end
     return t
 end
+-- The game's own button, close button and scroll bar, as far as the fittings look at them (Fittings.lua).
+local function Seen(t)
+    function t:SetAlpha(alpha) assert(alpha >= 0 and alpha <= 1, 'alpha out of range') self.alpha = alpha end
+    return t
+end
+STUB.templates.UIPanelButtonTemplate = function(b)
+    b.Left, b.Middle, b.Right = Seen(b:CreateTexture()), Seen(b:CreateTexture()), Seen(b:CreateTexture())
+    local lit = Seen(b:CreateTexture())
+    function b:GetHighlightTexture() return lit end
+    b.fonts = {}
+    for _, how in ipairs({ 'SetNormalFontObject', 'SetHighlightFontObject', 'SetDisabledFontObject' }) do
+        b[how] = function(self, font) assert(type(font) == 'table', 'not a font') self.fonts[how] = font end
+    end
+end
+STUB.templates.UIPanelCloseButton = function(b)
+    local normal, pushed, lit = Seen(b:CreateTexture()), Seen(b:CreateTexture()), Seen(b:CreateTexture())
+    function b:GetNormalTexture() return normal end
+    function b:GetPushedTexture() return pushed end
+    function b:GetHighlightTexture() return lit end
+end
+do
+    local scrolls = STUB.templates.UIPanelScrollFrameTemplate
+    STUB.templates.UIPanelScrollFrameTemplate = function(frame)
+        scrolls(frame)
+        local bar = CreateFrame('Slider', nil, frame)
+        local thumb, track = Seen(bar:CreateTexture()), Seen(bar:CreateTexture())
+        local own = bar.CreateTexture
+        bar.made = { thumb, track }
+        function bar:CreateTexture(...) local t = own(self, ...) table.insert(self.made, t) return t end
+        function bar:GetThumbTexture() return thumb end
+        function bar:GetRegions() return unpack(self.made) end
+        bar.ScrollUpButton, bar.ScrollDownButton = CreateFrame('Button', nil, bar), CreateFrame('Button', nil, bar)
+        frame.ScrollBar = bar
+    end
+end
+GameFontHighlight, GameFontDisable = GameFontHighlight or {}, GameFontDisable or {}
+function CreateFont(name)
+    local font = { name = name }
+    function font:CopyFontObject(other) assert(type(other) == 'table') self.copied = other end
+    function font:SetTextColor(r, g, b) assert(r and g and b) self.colour = { r, g, b } end
+    function font:SetShadowColor(r, g, b, a) assert(r and g and b) end
+    function font:SetShadowOffset(x, y) assert(x and y) end
+    _G[name] = font
+    return font
+end
 local made = CreateFrame
 function CreateFrame(kind, name, parent, template)
     local f = made(kind, name, parent, template)
@@ -843,6 +888,58 @@ def main():
     slash("stats")
     assert "Parchment:" in chat()
 
+    step("the whole globe in view: the ripples off the coasts lie on the coasts right out to the globe's edge, turning or not")
+    # (cut as coarsely as the paper's stains, the tide's picture lay up to a tenth of the globe's radius off
+    # its place by the edge, more while the globe turned: a shadow of the land beside the land. Each piece's
+    # picture is looked at between its corners: where it is drawn against where the sphere has it)
+    seen = lua.eval("function(G, x, y, z, r) local a, b, c = G.Seen({ x, y, z }, r) return a, b, c end")
+    turned = ns.GlobeState().look
+    was = (turned.lat, turned.lon, turned.r)
+    worst, pieces, tides = 0, 0, []
+    for coarse in (1, 2):
+        for lon in (-2.25, -2.45, 0.3):            # (Kalimdor at the right edge, further round, and the Eastern Kingdoms)
+            turned["lat"], turned["lon"], turned["r"] = 0.05, lon, ns.G.Least()
+            ns.GlobeCoarse(coarse)
+            frames(3)
+            look2, drawn2, _labels = state()
+            tides.append((len([d for d in drawn2 if d["layer"] == "tide"]), len(drawn2)))
+            for d in drawn2:
+                if d["layer"] != "tide":
+                    continue
+                best = None                        # (which of the sphere's eight parts it is of: the one whose corners are seen at the piece's)
+                for j in range(2):
+                    for i in range(4):
+                        def at(fu, fv, l0=-math.pi + math.pi / 2 * i, a0=math.pi / 2 - math.pi / 2 * j):
+                            lo, la = l0 + math.pi / 2 * fu, a0 - math.pi / 2 * fv
+                            return (math.cos(la) * math.cos(lo), math.cos(la) * math.sin(lo), math.sin(la))
+                        off, n = 0, 0
+                        for (fu, fv), (px, py) in zip(((d["fu0"], d["fv0"]), (d["fu0"], d["fv1"]), (d["fu1"], d["fv0"]), (d["fu1"], d["fv1"])), d["pts"]):
+                            x, y, z = seen(ns.G, *at(fu, fv), look2.r)
+                            if z > ns.G.SEEN:
+                                off, n = off + math.hypot(x - px, y - py), n + 1
+                        if n and (best is None or off / n < best[0]):
+                            best = (off / n, at)
+                if not best or best[0] > 0.5:
+                    continue
+                pieces += 1
+                (x1, y1), (x2, y2), (x3, y3), (x4, y4) = d["pts"]      # ul, ll, ur, lr
+                for a in (0.25, 0.5, 0.75):
+                    for b in (0.25, 0.5, 0.75):
+                        x, y, z = seen(ns.G, *best[1](d["fu0"] + (d["fu1"] - d["fu0"]) * a, d["fv0"] + (d["fv1"] - d["fv0"]) * b), look2.r)
+                        if z > ns.G.SEEN + 0.02:
+                            bx = (x1 * (1 - a) + x3 * a) * (1 - b) + (x2 * (1 - a) + x4 * a) * b
+                            by = (y1 * (1 - a) + y3 * a) * (1 - b) + (y2 * (1 - a) + y4 * a) * b
+                            worst = max(worst, math.hypot(bx - x, by - y) / look2.r)
+    assert pieces > 100, ("the tide's pieces were not found", pieces)
+    assert worst < 0.04, ("the ripples off the coasts lie this far (in radii of the globe) from their place", worst)
+    print("      the tide's picture lies at most %.1f points from its place (%.3f of the globe's radius)" % (worst * ns.G.Least(), worst))
+    # (only its pieces with a ripple in them are drawn: most of the picture is open sea, and is not)
+    assert max(t[0] for t in tides) < 110 and tides[0] == tides[3], ("the tide is drawn in this many pieces of all", tides)
+    print("      in %s pieces of %s" % ([t[0] for t in tides[:3]], [t[1] for t in tides[:3]]))
+    turned["lat"], turned["lon"], turned["r"] = was
+    ns.GlobeCoarse(1)
+    frames(3)
+
     step("while the globe moves the soft pictures over the map are cut more coarsely; the map itself is not (it would warp)")
     fine = state()[1]
     was = ns.GlobeState().look
@@ -862,6 +959,7 @@ def main():
     look2, moving, _labels = state()                # (look, drawn and labels are the first step's still: the next step reads them)
     assert st.coarse == 2, ("turning, it is not cut more coarsely", st.coarse)
     within_globe(look2, moving)
+    ns.Set("globeAge", True)                       # (the paper's stains and wear: the pictures that are cut coarsely)
     frames(40)                                     # (more than a moment at rest: drawn again by itself)
     st = ns.GlobeState()
     assert st.coarse == 1, ("at rest again, it stayed coarse", st.coarse)
@@ -871,15 +969,16 @@ def main():
     frames(3)
     look2, coarse, _labels = state()
     within_globe(look2, coarse)
-    # (the paper's stains and wear and the coasts' ripples are cut coarsely; the land, the chart's lines, the
+    # (the paper's stains and wear are cut coarsely; the land, the chart's lines, the coasts' ripples, the
     # ink pieces and all else lie piece for piece as at rest, so nothing of them shifts as the globe turns)
-    LOOSE = ("age", "wear", "tide")
+    LOOSE = ("age", "wear")
     cut = lambda ds, loose: sorted((d["fdid"], d["fu0"], d["fv0"], d["fu1"], d["fv1"]) for d in ds if (d["layer"] in LOOSE) == loose)
     assert cut(coarse, False) == cut(still, False), "moving, the map's own pieces are not as at rest: it would warp"
     assert cut(still, True) and len(cut(coarse, True)) < len(cut(still, True)),         ("cut coarsely, the soft pictures have no fewer pieces", len(cut(coarse, True)), len(cut(still, True)))
     assert len(coarse) < rested
     print("      %d pieces at rest, %d while it moves (the soft pictures %d and %d)"
           % (rested, len(coarse), len(cut(still, True)), len(cut(coarse, True))))
+    ns.Set("globeAge", False)
     now = ns.GlobeState().look                     # (the view put back as it was: the steps after start from there)
     now["lat"], now["lon"], now["r"] = was
     ns.GlobeCoarse(1)
@@ -898,7 +997,8 @@ def main():
     assert not [d for d in slid if d["masked"] or d["cut"]], "the old way, a piece is still cut off by the mask"
     within_globe(look2, slid)
     old_cuts = ns.GlobeState().cuts - cuts
-    assert len(slid) > len(masked) * 1.15, ("the mask saves hardly a piece", len(slid), len(masked))
+    # (less than it did: the tide's picture, which gained most, is now drawn only where it has ripples)
+    assert len(slid) > len(masked) * 1.03, ("the mask saves hardly a piece", len(slid), len(masked))
     assert ns.GlobeEdge(False) is True
     frames(3)
     look2, again, _labels = state()
@@ -2384,7 +2484,7 @@ def main():
     assert light == ["Candlelight", "Moving Sea And Sky", "Animate Opening And Closing", "Pulse Where You Are", "Map Sounds",
                      "Shade The Globe", "Raised Land", "Floating Clouds And Marks", "Night Side", "Quest Lights At Night", "Night Lights Legend",
                      "Seasons And Holidays",
-                     "Hour Circle", "Desk In Full Screen",
+                     "Hour Circle", "Table", "Things On The Table", "Moving Things", "Brass Buttons",
                      "Turn When Left Alone", "Reduce Motion"], light
     for text in ("The Flight Network", "Ships Under Way", "Your Hearthstone", "Places To Discover", "Deaths And Levels",
                  "Where You Have Walked", "Pings From Your Group", "Curved Names", "Chart Lines", "Cartouche", "Scale Bar"):
@@ -2778,7 +2878,8 @@ def main():
     sky = [d for d in state()[1] if d["layer"] == "sky"]
     assert sky and fx().sky == 12 and fx().drift > 0, "no cloud shadows over the whole globe"
     within_globe(state()[0], sky)
-    cloud = [t for t in stub.allTextures.values() if t.shown and t.wrap == "REPEAT"]
+    # (the window's frame repeats along its sides too: Fittings.lua)
+    cloud = [t for t in stub.allTextures.values() if t.shown and t.wrap == "REPEAT" and "frame_" not in str(t.icon)]
     assert cloud and all(str(t.icon).endswith("clouds") for t in cloud), "the clouds' picture does not repeat"
     before = [list(t.part.values()) for t in cloud]
     frames(30)
@@ -2833,7 +2934,7 @@ def main():
     stains, small = [d for d in drawn if d["layer"] == "age"], [d for d in drawn if d["layer"] == "wear"]
     assert stains and small and fx().aged == 2, "no small things, zoomed in a little"
     within_globe(state()[0], stains + small)
-    seams = [t for t in stub.allTextures.values() if t.shown and t.wrap == "REPEAT"]
+    seams = [t for t in stub.allTextures.values() if t.shown and t.wrap == "REPEAT" and "frame_" not in str(t.icon)]
     assert seams and all(str(t.icon).endswith("wear") for t in seams), "the small things' picture does not repeat"
     assert not [t for t in stub.allTextures.values() if t.shown and str(t.icon).endswith("age") and t.wrap == "REPEAT"]
     go(-1500, -3000, 2400)
@@ -3194,6 +3295,15 @@ def main():
     go(-1500, -3000, fit_radius(0.15) * 2)
     c = chart().cartouche
     assert c and c.name == "The Barrens" and "Levels 10-25" in c.more and c.lore is None, c and (c.name, c.more)
+    # (the frame is larger by as much as the text is, all of it, and no wider than the picture)
+    assert (c.wide, c.high) == (240, 120), ("the ink frame is not its own size at Text Size 100", c.wide, c.high)
+    ns.Set("globeTextSize", 150)
+    frames(3)
+    c = chart().cartouche
+    assert (c.wide, c.high) == (360, 180) and abs(c.scale - 1.5) < 1e-6, ("with larger text the ink frame is no larger", c.wide, c.high)
+    ns.Set("globeTextSize", 100)
+    frames(3)
+    assert chart().cartouche.wide == 240, "the ink frame did not go back with the text's size"
     # (with Spoken Places installed, its lore for the zone, and Read Aloud where it has a voice)
     lua.execute("""
         SpokenPlaces = {
@@ -3205,6 +3315,13 @@ def main():
     ns.G.Changed()
     frames(3)
     assert chart().cartouche.lore == "Dry plains.", chart().cartouche.lore
+    assert (chart().cartouche.wide, chart().cartouche.high) == (380, 190)
+    ns.Set("globeTextSize", 160)                   # (with its lore it would be wider than the picture: as wide as the picture then)
+    frames(3)
+    c = chart().cartouche
+    assert c.wide == ns.G.Size()[0] - 12 and abs(c.wide / c.high - 2) < 0.02 and 1.3 < c.scale < 1.6, ("the ink frame is wider than the picture", c.wide, c.high, c.scale)
+    ns.Set("globeTextSize", 100)
+    frames(3)
     reader = [f for f in stub.frames.values() if f.kind == "Button" and lua.eval(
         "function(f) return type(f.text) == 'table' and f.text.text == 'Read Aloud' end")(f)]
     assert reader and reader[0].shown, "no Read Aloud"
@@ -3371,6 +3488,17 @@ def main():
     frames(70)
     board = ns.SkyState().board
     assert board and board.title == "Boat to Booty Bay" and not board.learned and "guessed" in list(board.lines.values())[1], board and dict(board)
+    # (the board is as large as its words: its longest line within it, and larger with larger text)
+    longest = max(len(t) for t in list(board.lines.values()) + [board.title])
+    assert board.wide >= max(200, longest * 8 + 40) and board.high >= 100, ("the dock board is smaller than its words", board.wide, board.high)
+    small = (board.wide, board.high)
+    ns.Set("globeTextSize", 160)
+    frames(70)
+    board = ns.SkyState().board
+    assert board.high >= 160 and board.wide >= small[0] and board.wide <= max(200, ns.G.Size()[0] - 16), ("with larger text the dock board is no larger", small, board.wide, board.high)
+    ns.Set("globeTextSize", 100)
+    frames(70)
+    assert (ns.SkyState().board.wide, ns.SkyState().board.high) == small, "the dock board did not go back with the text's size"
     stub.player.x, stub.player.y = -1209, -4534
     for _ in range(4):
         stub.time += 3
@@ -3508,6 +3636,15 @@ def main():
     ns.ShowLedger()
     text = ns.StoryState().ledger
     assert ("Deaths: %d" % (d0 + 1)) in text and "Flights taken: 1" in text and "Kalimdor" in text, text
+    # (the ledger is as high as its lines, and wider and higher with larger text while it is open)
+    small = list(ns.StoryState().ledgerSize.values())
+    lines = text.count("\n") + 1
+    assert small[0] == 340 and small[1] >= max(250, 46 + lines * 11), ("the ledger is lower than its lines", small, lines)
+    ns.Set("globeTextSize", 160)
+    large = list(ns.StoryState().ledgerSize.values())
+    assert large[0] > small[0] and large[1] >= 46 + lines * 18 and large[1] > small[1], ("with larger text the ledger is no larger", small, large)
+    ns.Set("globeTextSize", 100)
+    assert list(ns.StoryState().ledgerSize.values()) == small, "the ledger did not go back with the text's size"
 
     step("1.3.0, with others: pings, a route and a view shared; guild members near your level")
     lua.execute("STUB.group = { party1 = { name = 'Ally', class = 'MAGE', className = 'Mage', x = -1500, y = -3000, map = 1 } }")
@@ -3535,21 +3672,520 @@ def main():
     frames(3)
     assert not marks("shared"), "the routes shared stayed after the group"
 
-    step("1.3.0, showing it off: photo mode, the desk in full screen; comfort: fading while moving, level colors")
+    step("1.3.0, showing it off: photo mode; comfort: fading while moving, level colors")
     ns.PhotoMode()
     ph = ns.PhotoState()
     assert ph.photo and "Walker" in ph.signature and ns.G.Full(), ph.signature
     frames(160)                                  # (a second and a half to settle, half a second after)
     assert stub.shots == 1 and not ns.PhotoState().photo and not ns.G.Full(), "the photo was not taken, or all was not put back"
-    ns.GlobeFull(True)
-    for _ in range(40):
-        view.scripts["OnMouseWheel"](view, -1)
+
+    step("1.6.0, the table: a painting to the window's shape, the mat by the ring, the ring's shadow, room round the globe, "
+         "the candle's shade to the window's edges, the things where the table shows")
+
+    def out(turns=40):
+        for _ in range(turns):
+            view.scripts["OnMouseWheel"](view, -1)
+        frames(90)
+        return ns.GlobeState(), ns.TableState()
+
+    was = (window.width, window.height)
+    chat()                                       # (what the steps before this one said)
+    ns.Set("globeFxLight", True)
+    size(620, 664)
+    st, ts = out()
+    span = st.ring.top - st.ring.bottom
+    assert ts.on and ts.painted and abs(ts.u - 620 / (2 * 664)) < 1e-6 and ts.v == 1, ("the table is not cut to a narrow window", ts.u, ts.v)
+    assert ts.show == 1 and ts.shadow and abs(ts.mat - 1.07 * span) < 0.01, ("the mat is not laid by the ring", ts.mat, span)
+    assert span <= 0.88 * 664 + 0.01 and abs(st.look.r - st.rmin) < 1e-6, ("the ring has more than its room", span)
+    # (the mat's picture is wider than this window: only what lies within the window is drawn)
+    assert ts.mat / 0.9 > 620 and abs(ts.box[1] - 620) < 1e-6 and ts.box[2] <= 664, ("the mat is drawn past the window", list(ts.box.values()))
+    assert ts.wing < 150 and ns.ThingsState().n == 0, ("things with no table beside the mat", ts.wing)
+    assert ts.rim == 8 and abs(ts.rimAlpha - ns.EffectsState().light) < 1e-6, ("the shade does not reach the window's edges", ts.rim)
+    # (a taller window: the ring keeps to 88% of its height, and is still in the middle of the picture)
+    st, ts = size(1000, 900), ns.TableState()
+    st, ts = out()
+    span = st.ring.top - st.ring.bottom
+    assert abs(span - 0.88 * 900) < 0.01 and abs(st.ring.top + st.ring.bottom) < 0.01, ("not 88% of a tall window", span)
+    ring = ns.RING
+    assert abs(st.lift - (ring.bottom + ring.top - 2 * ring.cy) * span / (ring.bottom - ring.top) / 2) < 0.01,         ("the ball is not lifted as the smaller ring asks", st.lift)
+    # (a wide window: the table is cut above and below, and the things lie beside the mat, in a window too)
+    size(1400, 664)
+    st, ts = out()
+    assert ts.u == 1 and abs(ts.v - 2 * 664 / 1400) < 1e-6, ("the table is not cut to a wide window", ts.u, ts.v)
+    lying = ns.ThingsState().shown
+    assert ts.wing > 150 and lying.letter and lying.ledger and lying.dividers, ("no things on a wide table", ts.wing)
+    ns.Set("globeThings", False)
+    frames(3)
+    assert ns.ThingsState().n == 0, "the things stayed with Things On The Table off"
+    ns.Set("globeThings", True)
+    frames(3)
+    assert ns.ThingsState().shown.letter
+    # (zoomed in: the mat and the shadow go as the ring leaves the picture, the things with them; the table stays)
+    for _ in range(14):
+        view.scripts["OnMouseWheel"](view, 1)
     frames(90)
-    ph = ns.PhotoState()
-    assert ph.desk and ph.props.letter and ph.props.quill, "no desk in full screen"
+    ts = ns.TableState()
+    assert ns.GlobeState().ring is None and ts.show == 0 and ts.mat is None and not ts.shadow, ("zoomed in, the mat stayed", ts.show)
+    # (on the way in, the mat grown larger than the window: it is drawn to the window's edges and no further)
+    out()
+    for _ in range(4):
+        view.scripts["OnMouseWheel"](view, 1)
+    frames(90)
+    ts = ns.TableState()
+    assert ts.show > 0 and ts.mat > 1400 and abs(ts.box[1] - 1400) < 1e-6 and abs(ts.box[2] - 664) < 1e-6,         ("a mat larger than the window is not cut to it", ts.show, ts.mat, ts.box and list(ts.box.values()))
+    for _ in range(10):
+        view.scripts["OnMouseWheel"](view, 1)
+    frames(90)
+    ts = ns.TableState()
+    assert ts.painted and ts.rim == 8 and ns.ThingsState().n == 0, "zoomed in, the table went or the things stayed"
+    st, ts = out()
+    assert ts.show == 1 and ts.shadow and ns.ThingsState().shown.letter, "zoomed out again, the mat or the things did not come back"
+    # (a photo keeps the table and puts the things away)
+    ns.PhotoMode()
+    frames(3)
+    ts = ns.TableState()
+    assert ts.painted and ns.ThingsState().n == 0, "things in a photo"
+    frames(160)
+    assert not ns.PhotoState().photo
+    # (under a city's map the table stays and the mat is put away)
+    size(1000, 900)
+    out()
+    assert ns.FlatOpen(1454)
+    frames(3)
+    ts = ns.TableState()
+    assert ts.painted and ts.show == 0 and not ts.shadow, "the mat lies under a flat map"
+    ns.FlatClose()
+    st, ts = out()
+    assert ts.show == 1
+    # (off: the plain background, the ring as large as the picture lets it be, the globe still zoomed right out)
+    ns.Set("globeTable", False)
+    frames(3)
+    st, ts = ns.GlobeState(), ns.TableState()
+    assert not ts.on and not ts.painted and ts.show == 0 and ts.rim == 0 and ts.room is None, "the table stayed when turned off"
+    assert abs((st.ring.top - st.ring.bottom) - (836 - 16)) < 0.01 and abs(st.look.r - st.rmin) < 1e-6, "off, the ring did not take the picture"
+    ns.Set("globeTable", True)
+    frames(3)
+    st, ts = ns.GlobeState(), ns.TableState()
+    assert ts.painted and ts.show == 1 and abs((st.ring.top - st.ring.bottom) - 0.88 * 900) < 0.01 and abs(st.look.r - st.rmin) < 1e-6
+    # (who had the desk off keeps the table off)
+    kept = G.PatchwerkForever_Thread_GlobeDB.settings
+    kept.globeDesk, kept.globeTable = False, None
+    ns.TableCarry()
+    assert ns.Get("globeTable") is False and kept.globeDesk is None, "Desk In Full Screen off was not carried over to Table"
+    kept.globeDesk, kept.globeTable = True, None
+    ns.TableCarry()
+    assert ns.Get("globeTable") is True and kept.globeDesk is None
+    ns.Set("globeTable", True)
+    size(*was)
+    out()
+    assert chat() == "", "something was said"
+
+    step("1.10.0, the board: a side of it at each side of the mat, a scene set into each corner with its icons in it; "
+         "pointed at and pressed; what each does; narrower sides; leaning in")
+    # (a screen of 1920 x 1080 points, the globe filling it)
+    screen = (G.UIParent.width, G.UIParent.height)
+
+    def screen_of(w, h):
+        ns.GlobeFull(False)
+        G.UIParent.width, G.UIParent.height = w, h
+        ns.GlobeFull(True)
+        frames(3)
+        return out()
+
+    st, ts = screen_of(1920, 1080)
+    assert (st.w, st.h) == (1900, 1016), (st.w, st.h)
+    things = ns.ThingsState()
+    ICONS = {"study": ("atlas", "folded_map", "candlestick"), "post": ("letter", "spool", "pins"),
+             "lookout": ("spyglass", "pocket_compass", "ledger"), "workshop": ("toolroll", "dividers")}
+    assert things.n == 11 and things.s == 4 and things.wings == 2, ("not every scene on a large board", things.n, things.s, things.wings)
+    for scene_, names in ICONS.items():
+        for name in names:
+            assert things.shown[name] and things.at[name] == scene_, ("an icon is not in its scene", name)
+
+    def scenes_of(th):
+        return {name: list(v.values()) for name, v in th.scenes.items()}
+
+    def apart(th):
+        """A side of the board is as wide as the room beside the mat (0.40 of the picture's height at most) and
+        its lip's lap over the mat. Each scene is a square set into its own corner of its side, where the
+        tool says it sits: within its side, and in the picture."""
+        side, slab, at = th.side, th.slab, scenes_of(th)
+        told = ns.TABLE.side
+        lap = slab - min(ts.wing, told.most * st.h)
+        assert 0 < lap < 0.02 * st.h, ("a side of the board of the wrong width", slab, ts.wing, st.h)
+        inx, iny, foot = told.scene[1] * slab, told.scene[2] * slab, told.scene[3] * slab
+        assert abs(side - told.scene[4] * slab) < 1e-6 and iny + foot + 2 * side <= st.h, ("a scene of the wrong size", side, slab, st.h)
+        outer = ts.wing + lap - slab                 # (the left side's outer edge)
+        for name, (x, y, size_, _alpha, _tint, _glow) in at.items():
+            assert abs(size_ - side) < 1e-6
+            assert x >= -1e-6 and x + size_ <= st.w + 1e-6, ("a scene out of the picture", name, x)
+            assert (x >= outer - 1e-6 and x + size_ <= outer + slab + 1e-6) or (x >= st.w - outer - slab - 1e-6 and x + size_ <= st.w - outer + 1e-6), \
+                ("a scene not within its side of the board", name, x, outer, slab)
+        assert abs(at["study"][0] - (outer + inx)) < 1e-6 and at["post"][0] == at["study"][0], ("the left scenes are not set into their side", at["study"][0], outer + inx)
+        assert abs(at["lookout"][0] + side - (st.w - outer - inx)) < 1e-6 and at["workshop"][0] == at["lookout"][0]
+        assert abs(at["study"][1] - iny) < 1e-6 and at["lookout"][1] == at["study"][1] and abs(at["post"][1] + side + foot - st.h) < 1e-6 and at["workshop"][1] == at["post"][1]
+
+    apart(things)
+    # (the pictures' own numbers: an icon's box for the mouse is inside its piece's, both inside the scene, and no two of a scene's take the same place)
+    for scene_, names in ICONS.items():
+        told = {a.name: (list(a.box.values()), list(a.hit.values())) for a in ns.TABLE.scenes[scene_].icons.values()}
+        assert sorted(told) == sorted(names), (scene_, sorted(told))
+        for name, (box, hit) in told.items():
+            assert 0 <= box[0] <= hit[0] < hit[2] <= box[2] <= 1 and 0 <= box[1] <= hit[1] < hit[3] <= box[3] <= 1, ("an icon's boxes", name, box, hit)
+        for one in names:
+            for other in names:
+                if one < other:
+                    a, b = told[one][1], told[other][1]
+                    assert a[2] <= b[0] or b[2] <= a[0] or a[3] <= b[1] or b[3] <= a[1], ("two icons take the mouse at one place", one, other)
+
+    def piece(name, scene_):
+        """An icon's piece of its scene as it is drawn now: how many of its two pictures show (the piece, and its light)."""
+        return [t for t in stub.allTextures.values() if t.shown and str(t.icon).endswith("Table\\%s_%s" % (scene_, name))]
+
+    # (at rest only the scene's own picture is drawn; pointed at, the icon says what it does, and its piece is
+    # drawn over the scene, swollen, with its light; pressed, the piece alone, darker)
+    assert not piece("atlas", "study"), "an icon's piece is drawn at rest"
+    atlas = ns.ThingButton("atlas")
+    atlas.scripts.OnEnter(atlas)
+    assert stub.tip.title == "Go To" and stub.tip.shown and len(list(stub.tip.lines.values())) == 1, stub.tip.title
+    frames(30)
+    assert ns.ThingsState().swollen.atlas == 1 and len(piece("atlas", "study")) == 2, ("pointed at, an icon did not swell", ns.ThingsState().swollen.atlas)
+    assert sorted(t.blend or "BLEND" for t in piece("atlas", "study")) == ["ADD", "BLEND"]
+    atlas.scripts.OnMouseDown(atlas)
+    frames(30)
+    assert ns.ThingsState().swollen.atlas == -0.5 and len(piece("atlas", "study")) == 1, "pressed, an icon did not go down"
+    atlas.scripts.OnMouseUp(atlas)
+    atlas.scripts.OnLeave(atlas)
+    frames(30)
+    assert ns.ThingsState().swollen.atlas == 0 and stub.tip.title is None and not piece("atlas", "study"), "left, an icon stayed swollen or its tooltip stayed"
+    ns.Set("globeStill", True)
+    atlas.scripts.OnEnter(atlas)
+    frames(1)
+    assert ns.ThingsState().swollen.atlas == 1, "with Reduce Motion an icon does not swell at once"
+    atlas.scripts.OnLeave(atlas)
+    frames(1)
+    ns.Set("globeStill", False)
+    # (what each does: the letter shows the quest log, which takes room from the wings, so the scenes are smaller)
+    letter = ns.ThingButton("letter")
+    letter.Click(letter)
+    frames(30)
+    st, ts = ns.GlobeState(), ns.TableState()
+    fewer = ns.ThingsState()
+    assert ns.Get("globeQuestLog") is True and fewer.n == 11 and 150 <= fewer.side < things.side - 50, ("the letter did not show the quest log", fewer.n, fewer.side, ts.wing)
+    apart(fewer)
+    letter.Click(letter)
+    frames(30)
+    st, ts = ns.GlobeState(), ns.TableState()
+    assert ns.Get("globeQuestLog") is False and ns.ThingsState().n == 11 and ns.ThingsState().side == things.side
+    for name in ("pocket_compass", "pins", "spool", "toolroll", "atlas"):
+        b = ns.ThingButton(name)
+        b.Click(b)
+        frames(3)
+    assert chat() == "", "an icon's click said something or failed"
+    b = ns.ThingButton("dividers")
+    b.Click(b)
+    assert ns.MeasureArmed() and "measure" in chat(), "the dividers did not start Measure"
+    st, ts = out()                                  # (Where I Am zoomed in to your place, and the scenes went)
+    assert ns.ThingsState().n == 11, ("zoomed out again, not every scene came back", ns.ThingsState().n, ts.lean)
+    # (the board's sides: one picture at each side of the mat in three blocks, one above the other, the right
+    # side's mirrored; each block is the picture's whole width, and the three are its whole height)
+    # (each scene has its shadow under it: wider than the scene by the same at every side)
+    shades = [t for t in stub.allTextures.values() if "Table\\shade_" in str(t.icon)]
+    assert len(shades) == 4 and all(same(t.owner, ns.SceneOf(str(t.icon).split("shade_")[1]).frame) for t in shades), ("not every scene has a shadow", len(shades))
+    for name in ("study", "post", "lookout", "workshop"):
+        assert ns.TABLE.scenes[name].shade.size > 1.1, "a scene's shadow is no wider than the scene"
+    wings = [t for t in stub.allTextures.values() if t.shown and str(t.icon).endswith("Table\\side")]
+    assert len(wings) == 6 and all(same(t.owner, window) for t in wings), len(wings)
+    parts = [list(t.part.values()) for t in wings]
+    near = lambda a, b: abs(a - b) < 1e-6
+    lefts, rights = sorted(q[2:4] for q in parts if near(q[0], 0) and near(q[1], 1)), sorted(q[2:4] for q in parts if near(q[0], 1) and near(q[1], 0))
+    assert len(lefts) == 3 and len(rights) == 3, ("the board's two sides are not a pair, one mirrored", parts)
+    cut = ns.TABLE.side.cut
+    for blocks in (lefts, rights):
+        assert near(blocks[0][0], 0) and near(blocks[0][1], cut) and near(blocks[1][0], cut) and near(blocks[1][1], 1 - cut) \
+            and near(blocks[2][0], 1 - cut) and near(blocks[2][1], 1), ("a side's blocks do not join", blocks)
+    # (leaning in: the wings slide toward their sides and fade, then are gone; the table grows and darkens)
+    leant = False
+    for _ in range(12):
+        view.scripts["OnMouseWheel"](view, 1)
+        frames(90)
+        lean = ns.TableState().lean
+        if 0.05 < lean < 0.9:
+            leant = True
+            th = ns.ThingsState()
+            assert th.away > 0 and abs(scenes_of(th)["post"][3] - (1 - round(lean * 50) / 50)) < 1e-6, ("leaning in, the scenes do not fade", lean)
+        if lean >= 0.98:
+            break
+    th = ns.ThingsState()
+    assert ns.TableState().lean >= 0.98 and th.n == 0 and th.s == 0 and th.wings == 0, "leant right in, the scenes are still there"
+    st, ts = out()
+    th = ns.ThingsState()
+    assert ts.lean == 0 and th.n == 11 and th.wings == 2 and th.away == 0 and scenes_of(th)["post"][3] == 1
+    # (a screen 768 points high, as the game's is at its usual scale: the scenes are smaller, and all four are there)
+    st, ts = screen_of(1365, 768)
+    th = ns.ThingsState()
+    assert th.n == 11 and th.s == 4 and th.side < things.side, ("on a 768-point screen not every scene has room", th.n, ts.wing)
+    apart(th)
+    ns.GlobeFull(False)
+    G.UIParent.width, G.UIParent.height = screen
+    frames(3)
+    st, ts = out()
+    assert chat() == "", "something was said"
+
+    step("1.9.0, light and life: the candle in its corner, lit at night and by a click, burning down; its pool and the "
+         "window's light; what moves, and what is still; opening; a thing's sound")
+    life = ns.LifeState
+    st, ts = screen_of(1920, 1080)
+    ns.Set("globeTableMove", True)
+    stub.hour = 12
+    frames(80)
+    th = ns.ThingsState()
+    assert th.n == 11 and th.shown.candlestick, ("no candlestick on a large board", th.n)
+    apart(th)
+    assert all(v[4] == 1 and not v[5] for v in scenes_of(th).values()), "a scene is dark, or lit by the candle, by day"
+    # (by day: the candle is out, the window's light lies on the table, and the candlelight does not flicker)
+    lf = life()
+    assert lf.night is False and lf.lit == 0 and not lf.flame and not lf.poolShown, ("the candle burns by day", lf.lit)
+    assert lf.day == 1 and abs(lf.daylight - 0.20) < 1e-6 and lf.dusk == 0, ("no window's light by day", lf.daylight)
+    assert ns.CandleFlame() == 0 and ns.TableState().sway is None, "the ring's shadow sways with no flame"
+    shade = ns.EffectsState().light
+    frames(7)
+    assert ns.EffectsState().light == shade, "the shade flickers while the candle is out"
+    # (night falls: the candle lights itself with a flare, its pool spreads round it; the window's light takes twenty seconds to turn)
+    stub.hour = 1
+    for _ in range(200):                           # (the hour is looked at now and then: until it has been, and a moment more)
+        frames(1)
+        if life().want:
+            break
+    frames(5)
+    lf = life()
+    assert lf.night and lf.want and lf.flare > 0 and 0 < lf.day < 1, ("at dusk the candle did not catch", lf.want, lf.flare, lf.day)
+    frames(1300)                                     # (a frame is 0.016 seconds here: a little over twenty seconds)
+    lf = life()
+    assert lf.lit == 1 and lf.flame and lf.poolShown and lf.flare == 0 and lf.day == 0, ("no candle at night", lf.lit, lf.day)
+    assert abs(lf.daylight - 0.05) < 1e-6 and abs(lf.dusk - 0.30) < 1e-6, ("the moon's light is not faint, or the table no darker", lf.daylight, lf.dusk)
+    px, py, psize, palpha = list(lf.pool.values())
+    study = scenes_of(ns.ThingsState())["study"]
+    assert 10 + study[0] < px < 10 + study[0] + study[2] and 30 + study[1] < py < 30 + study[1] + study[2], ("the flame is not in the study", px, py, study)
+    assert abs(psize / study[2] - 2.4) < 0.1 and 0.5 < palpha < 0.7, ("the pool is not round the flame", psize, palpha)
+    # (the scenes are darker by night, the study less so, and it alone is lit by its candle)
+    sc = scenes_of(ns.ThingsState())
+    assert abs(sc["post"][4] - 0.68) < 0.005 and not sc["post"][5] and sc["study"][5] and 0.8 < sc["study"][4] < 0.95, ("the scenes by night", sc["post"][4], sc["study"][4])
+    # (only what of the pool lies within the window is drawn)
+    big = [t for t in stub.allTextures.values() if t.shown and str(t.icon).endswith("Table\\pool") and same(t.owner, window)]
+    assert len(big) == 1 and big[0].blend == "ADD" and big[0].part[1] > 0.05 and abs(big[0].part[2] - 1) < 1e-6, ("the pool is drawn past the window", len(big))
+    # (what moves: the flame's frames, the flicker, the ring's shadow, the dust)
+    seen = set()
+    for _ in range(12):
+        frames(6)
+        seen.add(life().frame)
+    lf = life()
+    assert lf.moving and len(seen) > 6 and lf.flicker != 0, ("the flame does not move", sorted(seen))
+    assert lf.dust > 0 and ns.TableState().sway is not None, ("no dust, or the ring's shadow is still", lf.dust)
+    # (pointed at, it says what a click does; clicked, it goes out with a wisp of smoke and a sound)
+    ns.Set("globeFxSound", True)
+    candle = ns.ThingButton("candlestick")
+    candle.scripts.OnEnter(candle)
+    assert stub.tip.title == "Candle" and "put it out" in list(stub.tip.lines.values())[0], stub.tip.title
+    candle.scripts.OnLeave(candle)
+    sounds = stub.sounds
+    candle.Click(candle)
+    frames(3)
+    lf = life()
+    assert lf.hand is False and lf.smoke and stub.sounds == sounds + 1, ("a click did not put the candle out", lf.hand, lf.smoke)
+    frames(130)
+    lf = life()
+    assert lf.lit == 0 and not lf.flame and not lf.poolShown and not lf.smoke, ("put out, the candle still burns", lf.lit)
+    candle.scripts.OnEnter(candle)
+    assert "light it" in list(stub.tip.lines.values())[0]
+    candle.scripts.OnLeave(candle)
+    # (it stays out until day breaks; by day a click lights it, until night falls and it burns on by itself)
+    frames(140)
+    assert life().lit == 0 and life().hand is False, "the candle lit itself again in the same night"
+    stub.hour = 12
+    frames(70)
+    assert life().hand is None and life().night is False and life().lit == 0
+    candle.Click(candle)
+    frames(70)
+    assert life().hand is True and life().lit == 1 and life().flame, "by day a click did not light the candle"
+    stub.hour = 1
+    frames(70)
+    assert life().hand is None and life().lit == 1, "at dusk the candle you lit went out"
+    # (pressed, a tool makes a sound of its own stuff; none with Map Sounds off)
+    sounds = stub.sounds
+    b = ns.ThingButton("pins")
+    b.Click(b)
+    assert stub.sounds == sounds + 1, "a thing pressed made no sound"
+    ns.Set("globeFxSound", False)
+    b.Click(b)
+    assert stub.sounds == sounds + 1
+    # (it burns down as you play today: its top and its foot kept, what is between pressed together)
+    ns.Kept().candle.burnt = 0
+    frames(70)
+    top, mid, foot, wide = list(life().wax.values())
+    assert life().height > 0.99 and abs(top / 0.30 - foot / 0.15) < 1e-6 and abs((top + mid + foot) / (top / 0.30) - life().height) < 1e-6
+    whole = top / 0.30
+    ns.Kept().candle.burnt = 1.5 * 3600
+    frames(70)
+    t2, m2, f2, w2 = list(life().wax.values())
+    assert abs(life().height - 0.75) < 0.006 and t2 == top and f2 == foot and w2 == wide and abs((t2 + m2 + f2) - 0.75 * whole) < 0.01 * whole, ("the candle did not burn down", life().height)
+    ns.Kept().candle.burnt = 10 * 3600
+    frames(70)
+    assert life().height == 0.5 and list(life().wax.values())[1] > 0, ("the candle burnt away", life().height)
+    ns.Kept().candle.day = "another day"
+    frames(70)
+    assert life().height > 0.99 and ns.Kept().candle.day != "another day", "a new day, and the candle is not whole"
+    # (Reduce Motion: a steady flame, no dust, the shadow still; lit and put out at once, with no smoke)
+    ns.Set("globeStill", True)
+    frames(12)
+    lf = life()
+    assert not lf.moving and lf.frame == 0 and lf.flicker == 0 and lf.dust == 0 and lf.flame, ("with Reduce Motion something moves", lf.frame, lf.dust)
+    assert ns.TableState().sway is None
+    candle.Click(candle)
+    frames(1)
+    assert life().lit == 0 and not life().smoke and not life().flame
+    candle.Click(candle)
+    frames(1)
+    assert life().lit == 1 and life().flame
+    ns.Set("globeStill", False)
+    # (Moving Things off: the same stillness, but the candle still catches and goes out in its time)
+    ns.Set("globeTableMove", False)
+    frames(12)
+    lf = life()
+    assert not lf.moving and lf.frame == 0 and lf.dust == 0 and lf.lit == 1
+    ns.Set("globeTableMove", True)
+    frames(12)
+    assert life().moving and life().dust > 0
+    # (Candlelight off: no light on the table at all, though the candlestick stands there; a click turns it on again)
+    ns.Set("globeFxLight", False)
+    frames(70)
+    lf = life()
+    assert lf.lit == 0 and lf.daylight == 0 and not lf.poolShown and lf.dust == 0 and ns.ThingsState().shown.candlestick
+    candle.Click(candle)
+    frames(70)
+    assert ns.Get("globeFxLight") is True and life().lit == 1 and life().poolShown
+    # (Things On The Table off: no scenes and no border, but the candle's light is where it would stand)
+    ns.Set("globeThings", False)
+    frames(30)
+    lf = life()
+    assert ns.ThingsState().n == 0 and lf.poolShown and abs(list(lf.pool.values())[0] - px) < 1
+    ns.Set("globeThings", True)
+    # (the table off: nothing of it, and the candlelight is as it was before there was a table)
+    ns.Set("globeTable", False)
+    frames(30)
+    lf = life()
+    assert ns.CandleFlame() is None and not lf.poolShown and lf.daylight == 0 and lf.dust == 0 and lf.dusk == 0
+    ns.Set("globeTable", True)
+    st, ts = out()
+    assert life().poolShown and ns.ThingsState().n == 11
+    # (leant right in: nothing moves, and the lights on the table are fainter)
+    for _ in range(12):
+        view.scripts["OnMouseWheel"](view, 1)
+        frames(90)
+        if ns.TableState().lean >= 0.98:
+            break
+    lf = life()
+    assert not lf.moving and lf.dust == 0 and abs(lf.daylight - 0.05 * 0.75) < 0.002, ("leant in, the table still moves", lf.dust, lf.daylight)
+    st, ts = out()
+    # (opening: the candle catches as the window opens, and the scenes settle)
+    ns.Set("globeFxOpen", True)
+    ns.Toggle()
+    ns.Toggle()
+    lf = life()
+    assert lf.lit == 0 and lf.flare == 1 and ns.ThingsState().opening, ("opening, the candle is lit at once", lf.lit)
+    frames(8)
+    assert 0 < life().lit < 1
+    frames(120)
+    assert life().lit == 1 and life().flare == 0 and not ns.ThingsState().opening
+    ns.Set("globeFxOpen", False)
+    ns.Toggle()
+    ns.Toggle()
+    assert life().lit == 1 and not ns.ThingsState().opening, "without the opening's movement the candle is not lit at once"
+    # (the drawing numbers have the table's cost)
+    assert isinstance(ns.TableCost(), float) and ns.TableCost() < 1, ("the table costs too much a frame (ms)", ns.TableCost())
+    stub.hour = 12
+    ns.GlobeFull(False)
+    G.UIParent.width, G.UIParent.height = screen
+    frames(70)
+    st, ts = out()
+    assert life().lit == 0 and chat() == "", "something was said"
+
+    step("1.7.0, the fittings: gold buttons with dark words, a knob to close by, panels of stone, a frame round a window, "
+         "the coordinates on a plate; Brass Buttons off, and all is the game's own again")
+
+    def brass_button(label):
+        found = [f for f in stub.frames.values() if f.template == "UIPanelButtonTemplate" and f.text == label]
+        assert len(found) == 1, ("not one button with these words", label, len(found))
+        return found[0]
+
+    fx_fit = ns.FitState()
+    # (three knobs: the window's, the Explorer's Ledger's, which an earlier step opened, and the legend's)
+    assert fx_fit.on and fx_fit.dressed.knob == 3 and fx_fit.dressed.grip == 1, ("the close buttons or the corner are not gold", dict(fx_fit.dressed))
+    ledger_close = [f for f in stub.frames.values() if f.template == "UIPanelCloseButton" and f.GetNormalTexture(f).alpha == 0
+                    and not same(f.parent, window) and not same(f.parent, ns.LegendPanel())]
+    assert len(ledger_close) == 1, ("the ledger's close button is not a knob", len(ledger_close))
+    the_ledger = ledger_close[0].parent
+    assert [e for e in ns.fitted.values() if same(e.frame, the_ledger) and e.kind == "panel" and e.on], "the ledger has no rim of stone"
+    for label in ("Go To", "Route", "Show", "Quest Log", "World Map", "Tools", "Where I Am"):
+        b = brass_button(label)
+        assert b.Left.alpha == 0 and b.Middle.alpha == 0 and b.Right.alpha == 0 and b.GetHighlightTexture(b).alpha == 0, \
+            ("the game's own button shows through the brass", label)
+        font = b.fonts.SetNormalFontObject
+        assert same(font, G.PatchwerkForever_Thread_GlobeBrassFont) and same(b.fonts.SetHighlightFontObject, font), ("the word is not dark", label)
+        assert list(font.colour.values())[0] < 0.3 and same(font.copied, G.GameFontNormal)
+    assert fx_fit.dressed.tab >= 8 and fx_fit.tabs == fx_fit.dressed.tab, ("buttons left the game's own", fx_fit.dressed.tab, fx_fit.tabs)
+    the_close = [f for f in stub.frames.values() if f.template == "UIPanelCloseButton" and same(f.parent, window)]
+    assert len(the_close) == 1 and the_close[0].GetNormalTexture(the_close[0]).alpha == 0, "the game's close button shows through the knob"
+    _back, the_title = ns.G.Back()
+    assert the_title.alpha == 0, "the title is still there"
+    # (a window has its frame; full screen has none)
+    assert fx_fit.frame, "a window without its frame"
+    ns.GlobeFull(True)
+    frames(3)
+    assert not ns.FitState().frame, "a frame in full screen"
     ns.GlobeFull(False)
     frames(3)
-    assert not ns.PhotoState().desk
+    assert ns.FitState().frame, "back in a window, the frame did not come back"
+    # (the coordinates: on a plate, the globe's own text seen through)
+    ns.Set("globeCoords", True)
+    frames(12)
+    the_theirs = ns.GlobeCoordsText()
+    assert the_theirs is not None and the_theirs.shown and the_theirs.text, "no coordinates to put on a plate"
+    assert ns.FitState().coords == the_theirs.text and the_theirs.alpha == 0, ("the coordinates are not on their plate", ns.FitState().coords)
+    # (pointed at, a button is crossed by a glint; not with Reduce Motion)
+    go_to = brass_button("Go To")
+    go_to.Run(go_to, "OnEnter")
+    assert ns.FitState().glint, "no glint on a button pointed at"
+    frames(40)
+    assert not ns.FitState().glint, "the glint never left"
+    ns.Set("globeStill", True)
+    go_to.Run(go_to, "OnEnter")
+    assert not ns.FitState().glint, "a glint with Reduce Motion on"
+    ns.Set("globeStill", False)
+    # (the quest log: a tablet of stone, and its scroll bar a rail with a gold thumb)
+    ns.Set("globeQuestLog", True)
+    frames(3)
+    fx_fit = ns.FitState()
+    assert fx_fit.dressed.panel >= 1 and fx_fit.dressed.scroll == 1, ("the quest log is not a panel of stone", dict(fx_fit.dressed))
+    # (the quest log's own bar, not another window's: only the globe's are told to the fittings)
+    the_bars = [f for f in stub.frames.values() if f.kind == "Slider" and f.GetThumbTexture and f.GetThumbTexture(f).alpha == 0]
+    assert len(the_bars) == 1 and the_bars[0].ScrollUpButton.alpha == 0, ("the quest log's scroll bar is not brass", len(the_bars))
+    ns.Set("globeQuestLog", False)
+    frames(3)
+    # (off: the game's own again, every one)
+    ns.Set("globeBrass", False)
+    frames(12)
+    fx_fit = ns.FitState()
+    assert not fx_fit.on and not fx_fit.frame and fx_fit.coords is None and not dict(fx_fit.dressed), ("brass left on", dict(fx_fit.dressed))
+    assert go_to.Left.alpha == 1 and go_to.GetHighlightTexture(go_to).alpha == 1 and same(go_to.fonts.SetNormalFontObject, G.GameFontNormal) \
+        and same(go_to.fonts.SetHighlightFontObject, G.GameFontHighlight), "Brass Buttons off, a button is not the game's own again"
+    assert the_close[0].GetNormalTexture(the_close[0]).alpha == 1 and the_title.alpha == 1 and the_theirs.alpha == 1 and the_bars[0].ScrollUpButton.alpha == 1
+    assert ledger_close[0].GetNormalTexture(ledger_close[0]).alpha == 1, "Brass Buttons off, the ledger's close button is not the game's own again"
+    ns.Set("globeBrass", True)
+    frames(12)
+    fx_fit = ns.FitState()
+    assert fx_fit.on and fx_fit.frame and fx_fit.coords == the_theirs.text and go_to.Left.alpha == 0 and the_title.alpha == 0
+    assert chat() == "", "something was said"
     ns.Set("globeFade", True)
     stub.Fire("PLAYER_STARTED_MOVING")
     frames(90)
@@ -3705,6 +4341,26 @@ def main():
     assert legend.shown and rows[:4] == ["Quests", "Group, dungeon and raid quests", "PvP quests", "Class and profession quests"], (
         "the legend does not list the quests' lights", rows)
     assert legend.hint and "Cities" not in rows and "Towns" not in rows, "the legend lists the towns while the quests are lit"
+    # (the panel is as large as its text: with Text Size up, wider and higher, each row and the hint within it)
+    def legend_fits(size):
+        lg = ns.LegendState()
+        longest = max(len(t) for t in lg.rows.values())
+        font = math.floor(10 * size / 100 + 0.5)
+        # (a letter is 8 points wide here, whatever its font's size; in the game a larger font is wider too)
+        assert lg.wide >= 9 + 18 * max(1, size / 100) + longest * 8 + 9, ("the legend is narrower than its longest row", size, lg.wide)
+        assert lg.row >= font + 4 and lg.high >= 9 + len(list(lg.rows.values())) * lg.row + 2 * math.floor(9 * size / 100 + 0.5), (
+            "the legend is lower than its rows and its hint", size, lg.row, lg.high)
+        assert lg.wide <= max(204, ns.G.Size()[0] - 20), ("the legend is wider than the picture", lg.wide)
+        return lg.wide, lg.high
+    assert ns.Get("globeTextSize") == 100
+    small = legend_fits(100)
+    ns.Set("globeTextSize", 160)
+    frames(3)
+    large = legend_fits(160)
+    assert large[0] > small[0] and large[1] > small[1] * 1.3, ("with larger text the legend is no larger", small, large)
+    ns.Set("globeTextSize", 100)
+    frames(3)
+    assert legend_fits(100) == small, "the legend did not go back with the text's size"
     assert ns.Get("globeLegend") is True, "Night Lights Legend is not on as it comes"
     ns.Set("globeLegend", False)
     frames(3)
@@ -3712,6 +4368,72 @@ def main():
     ns.Set("globeLegend", True)
     frames(3)
     assert ns.LegendState().shown, "turned on again, the legend did not come back"
+    # (where it lies: wholly in the picture; between the right side's two scenes while the board is there and
+    # it fits, else in the lower right corner. Dragged, it goes with the pointer and stays; a right-click
+    # puts it back; its close button turns the setting off.)
+    def legend_in():
+        lg = ns.LegendState()
+        vw, vh = ns.G.Size()
+        assert lg.wide / 2 - 0.01 <= lg.x <= vw - lg.wide / 2 + 0.01 and lg.high / 2 - 0.01 <= lg.y <= vh - lg.high / 2 + 0.01, (
+            "the legend is not wholly in the picture", lg.x, lg.y, lg.wide, lg.high, vw, vh)
+        return lg.x, lg.y
+    def legend_home():
+        lg = ns.LegendState()
+        vw, vh = ns.G.Size()
+        up, low = ns.SceneSpot("lookout", 0.5, 1), ns.SceneSpot("workshop", 0.5, 0)
+        if up[3] and low[3] and low[1] - up[1] >= lg.high:
+            return up[0], (up[1] + low[1]) / 2
+        return vw - 10 - lg.wide / 2, vh - 10 - lg.high / 2
+    lp = ns.LegendPanel()
+    assert not ns.LegendState().moved and ns.Kept().legendAt is None, "the legend has been moved before anyone moved it"
+    home = legend_in()
+    want = legend_home()
+    vw_l, vh_l = ns.G.Size()
+    want = (max(ns.LegendState().wide / 2, min(vw_l - ns.LegendState().wide / 2, want[0])),
+            max(ns.LegendState().high / 2, min(vh_l - ns.LegendState().high / 2, want[1])))
+    assert abs(home[0] - want[0]) < 0.01 and abs(home[1] - want[1]) < 0.01, ("the legend is not at its place", home, want)
+    cursor_was = (lua.eval("STUB.cursor[1]"), lua.eval("STUB.cursor[2]"))
+    lua.execute("STUB.cursor = { 400, 300 }")
+    lp.scripts["OnMouseDown"](lp, "LeftButton")
+    lua.execute("STUB.cursor = { 340, 380 }")          # (60 to the left, 80 up)
+    frames(2)
+    dragged = legend_in()
+    assert abs(dragged[0] - (home[0] - 60)) < 0.01 or dragged[0] == ns.LegendState().wide / 2, ("dragged, the legend did not go with the pointer", home, dragged)
+    assert abs(dragged[1] - (home[1] - 80)) < 0.01 or dragged[1] == ns.LegendState().high / 2, ("dragged, the legend did not go with the pointer", home, dragged)
+    lp.scripts["OnMouseUp"](lp, "LeftButton")
+    lua.execute("STUB.cursor = { 0, 0 }")
+    frames(3)
+    kept_at = ns.Kept().legendAt
+    assert ns.LegendState().moved and kept_at is not None and abs(kept_at[1] * vw_l - dragged[0]) < 0.01 and abs(kept_at[2] * vh_l - dragged[1]) < 0.01, (
+        "let go, the legend's place is not kept")
+    assert legend_in() == dragged, ("let go, the legend did not stay", dragged, legend_in())
+    # (a press with no move keeps nothing new)
+    lp.scripts["OnMouseDown"](lp, "LeftButton")
+    lp.scripts["OnMouseUp"](lp, "LeftButton")
+    assert legend_in() == dragged
+    lp.scripts["OnMouseUp"](lp, "RightButton")
+    frames(2)
+    assert ns.Kept().legendAt is None and not ns.LegendState().moved and legend_in() == home, ("a right-click did not put the legend back", home, legend_in())
+    lua.execute("STUB.cursor = { %s, %s }" % cursor_was)
+    legend_close = [f for f in stub.frames.values() if f.template == "UIPanelCloseButton" and same(f.parent, lp)]
+    assert len(legend_close) == 1, "the legend has no close button"
+    chat()
+    legend_close[0].scripts["OnClick"](legend_close[0])
+    frames(3)
+    assert ns.Get("globeLegend") is False and not ns.LegendState().shown, "closed, the legend stayed or its setting is still on"
+    assert "Night Lights Legend" in chat(), "closed, the legend does not say how to get it back"
+    ns.Set("globeLegend", True)
+    frames(3)
+    assert ns.LegendState().shown and legend_in() == home, "turned on again after its close button, the legend is not back at its place"
+    # (Bolder Text, on as it comes: a word on a panel has its own shadow, in its own colour, to make it heavier;
+    # off, it has none. A name on the map's paper has none either way: an earlier step saw that.)
+    word = lp.rows[1].text
+    assert ns.Get("globeBold") is True and word.shadow == 0.75 and list(word.shadowColour.values())[:3] == list(word.colour.values())[:3], (
+        "a word on a panel is not made heavier", word.shadow)
+    ns.Set("globeBold", False)
+    assert word.shadow == 0, ("with Bolder Text off, a word on a panel kept its shadow", word.shadow)
+    ns.Set("globeBold", True)
+    assert word.shadow == 0.75
     # (a quest handed in: read again, and its light is fainter by it)
     lua.execute("STUB.done[9001] = true")
     stub.Fire("QUEST_TURNED_IN", 9001)
@@ -3968,7 +4690,7 @@ def main():
     ns.Set("globeWeather", True)
     assert marks("weather")
     stub.player.map = 5555
-    frames(80)
+    frames(100)                                     # (your place is looked at about once a second)
     assert [m.name for m in marks("weather")] == ["Elwynn Forest: Snow"], "weather marked over you where the globe does not know your place"
     stub.player.map = 0
     frames(80)

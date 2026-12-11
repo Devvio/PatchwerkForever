@@ -64,6 +64,70 @@ end
 
 local state = { clock = 0, breath = TIDE[1], chart = 0, tide = 0 }
 
+-- Which parts of the tide's picture have a ripple in them: the picture in cells of 16 pixels, a row of
+-- them to a line, four cells to a hex digit (the leftmost the highest). Written with the picture by
+-- tools/globe_more.py. Most of the picture is open sea or land with nothing drawn: a piece of it with no
+-- ripple in it is not drawn, so the pieces that are can be cut as finely as the land's (the ripples must
+-- lie on the coasts) and are still fewer than the whole picture cut coarsely.
+-- (the tide's cells)
+local TIDE_CELLS = {
+	'0000000000000000',
+	'0000000000000000',
+	'0000000000000000',
+	'0000000000000000',
+	'0000000000000000',
+	'0000000000000000',
+	'0000000000000000',
+	'0000000000000000',
+	'0000380000000000',
+	'00003f00003c0000',
+	'00007f8001fe0000',
+	'00003dc001c60000',
+	'000019c001ce0000',
+	'000039c001fc0000',
+	'000031c000ec0000',
+	'0000318000cc0000',
+	'0000338000ce0000',
+	'0000738000cc0000',
+	'0000718000cc0000',
+	'0000718001fc0000',
+	'00003f8001f80000',
+	'00003f8100600000',
+	'00001b83c0000000',
+	'00000003c0000000',
+	'00000003c0000000',
+	'0000000180000000',
+	'0000000000000000',
+	'0000000000000000',
+	'0000000000000000',
+	'0000000000000000',
+	'0000000000000000',
+	'0000000000000000',
+}
+-- (the end of the tide's cells)
+local rippled                         -- [row * cells across + column] = true
+local function Rippled(u0, u1, v0, v1)
+	local across, down = #(TIDE_CELLS[1] or '') * 4, #TIDE_CELLS
+	if down == 0 then return true end
+	if not rippled then
+		rippled = {}
+		for row, line in ipairs(TIDE_CELLS) do
+			for i = 1, #line do
+				local n = tonumber(line:sub(i, i), 16) or 15
+				for bit = 0, 3 do
+					if floor(n / 2 ^ (3 - bit)) % 2 == 1 then rippled[(row - 1) * across + (i - 1) * 4 + bit] = true end
+				end
+			end
+		end
+	end
+	for row = floor(v0 * down + 0.001), math.ceil(v1 * down - 0.001) - 1 do
+		for column = floor(u0 * across + 0.001), math.ceil(u1 * across - 0.001) - 1 do
+			if rippled[row * across + column] then return true end
+		end
+	end
+	return false
+end
+
 local function Breath()
 	if not (On('globeFxMove') and not ns.Still()) then return (TIDE[1] + TIDE[2]) / 2 end
 	local k = 0.5 - 0.5 * cos(state.clock / BREATH * 2 * pi)
@@ -76,7 +140,15 @@ ns.GlobeOn('pictures', function(r, _, style)
 	if not chart then
 		chart, tide = Sphere('chart', 'chart'), Sphere('tide', 'tide')
 		-- (a piece of the tide given its picture takes the breath it is at)
-		for _, pic in ipairs(tide) do pic.Moved = function(_, t) t:SetAlpha(state.breath) end end
+		for _, pic in ipairs(tide) do
+			pic.Moved = function(_, t) t:SetAlpha(state.breath) end
+			-- (a piece with no ripple in it: none of it shows, 0)
+			local c = pic.coords
+			pic.Cut = function(fu0, fu1, fv0, fv1)
+				local du, dv = c[2] - c[1], c[4] - c[3]
+				return not Rippled(c[1] + du * fu0, c[1] + du * fu1, c[3] + dv * fv0, c[3] + dv * fv1) and 0 or nil
+			end
+		end
 	end
 	if On('globeChart') then
 		local a = CHART * (1 - G.Smooth(CHART_GONE[1], CHART_GONE[2], r))
@@ -192,7 +264,13 @@ local SMALL, LARGE = { 240, 120 }, { 380, 190 }   -- the frame without lore and 
 -- scrolls and the ornaments are round it), a little inside it; and the share of it the north arrow stands in
 local PAPER_L, PAPER_R, PAPER_T, PAPER_B = 0.18, 0.82, 0.30, 0.69
 local ARROW_AT = 0.76
-local LINE = 11                       -- a line of lore (points)
+local LINE = 11                       -- a line of lore (points), at Text Size 100
+-- The frame is larger by as much as the text is (Text Size), all of it: its picture, its paper and what is
+-- laid on the paper keep their places in it, so what fitted fits. No wider than the picture it stands in.
+local function FrameScale(size)
+	local _, view = G.Frames()
+	return max(0.6, min(ns.TextScale(), ((view:GetWidth() or 600) - 12) / size[1], ((view:GetHeight() or 600) - 12) / size[2]))
+end
 
 -- A place's lore, from Spoken Places where it is installed: the entry ({ short, full, source }) for one of
 -- the game's maps, falling back to the map it is part of.
@@ -222,29 +300,30 @@ end
 
 -- Everything laid inside the frame's plain paper, at its size now: the name, the line under it and the lore
 -- left of the north arrow, the lore as many lines as there is room for, Read Aloud at the paper's foot.
-local function Lay(f, w, h, lore, voiced)
+local function Lay(f, w, h, lore, voiced, s)
 	local left, right, top, bottom = w * PAPER_L, w * PAPER_R, h * PAPER_T, h * PAPER_B
-	local text = w * ARROW_AT - 18     -- (the words' right edge, clear of the arrow)
+	local text = w * ARROW_AT - 18 * s     -- (the words' right edge, clear of the arrow)
 	f.name:ClearAllPoints()
 	f.name:SetPoint('TOPLEFT', f, 'TOPLEFT', left, -top)
 	f.name:SetWidth(text - left)
 	f.more:ClearAllPoints()
-	f.more:SetPoint('TOPLEFT', f, 'TOPLEFT', left, -(top + 19))
+	f.more:SetPoint('TOPLEFT', f, 'TOPLEFT', left, -(top + 19 * s))
 	f.more:SetWidth(text - left)
-	local arrow = math.max(16, math.min(28, (bottom - top) * 0.55))
+	local arrow = math.max(16, math.min(28, (bottom - top) / s * 0.55)) * s
 	f.north:SetSize(arrow, arrow)
 	f.arrow = arrow
 	f.north:ClearAllPoints()
-	f.north:SetPoint('CENTER', f, 'TOPLEFT', w * ARROW_AT + 4, -(top + bottom) / 2 + 4)
+	f.north:SetPoint('CENTER', f, 'TOPLEFT', w * ARROW_AT + 4 * s, -(top + bottom) / 2 + 4 * s)
 	if lore then
-		local from = top + 33
-		local room = bottom - from - (voiced and 12 or 0)
-		local lines = math.max(1, math.floor(room / LINE))
+		local from = top + 33 * s
+		local room = bottom - from - (voiced and 12 * s or 0)
+		local lines = math.max(1, math.floor(room / (LINE * s) + 0.01))
 		f.lines:ClearAllPoints()
 		f.lines:SetPoint('TOPLEFT', f, 'TOPLEFT', left, -from)
 		f.lines:SetWidth(text - left)
-		f.lines:SetHeight(lines * LINE)
+		f.lines:SetHeight(lines * LINE * s)
 		f.lines:SetMaxLines(lines)
+		f.read:SetSize(70 * s, 12 * s)
 		f.read:ClearAllPoints()
 		f.read:SetPoint('BOTTOMRIGHT', f, 'TOPLEFT', right, -bottom)
 	end
@@ -376,9 +455,11 @@ local function PaintCartouche(r)
 	local lore, at = Lore(ui)
 	f.lore, f.loreAt = lore, at
 	local size = lore and LARGE or SMALL
-	f:SetSize(size[1], size[2])
+	local s = FrameScale(size)
+	local w, h = floor(size[1] * s + 0.5), floor(size[2] * s + 0.5)
+	f:SetSize(w, h)
 	local voiced = lore and Voiced(at) or false
-	Lay(f, size[1], size[2], lore, voiced)
+	Lay(f, w, h, lore, voiced, s)
 	if lore then
 		f.lines:SetText(lore.short)
 		f.lines:Show()
@@ -396,10 +477,10 @@ local function PaintCartouche(r)
 	local turn = atan2(y1 - y0, x1 - x0) - pi / 2
 	f.north:SetRotation(turn)
 	f.n:ClearAllPoints()
-	local reach = (f.arrow or 24) * 0.5 + 7
+	local reach = (f.arrow or 24) * 0.5 + 7 * s
 	f.n:SetPoint('CENTER', f.north, 'CENTER', -sin(turn) * reach, cos(turn) * reach)
 	f:Show()
-	state.cartouche = { name = name, more = f.more:GetText(), lore = lore and lore.short or nil }
+	state.cartouche = { name = name, more = f.more:GetText(), lore = lore and lore.short or nil, wide = w, high = h, scale = s }
 	-- (the plain name at the top says the same of the same zone: the cartouche stands in for it)
 	local hover = G.Hover()
 	if what.zone and hover and hover.zone == what.zone then

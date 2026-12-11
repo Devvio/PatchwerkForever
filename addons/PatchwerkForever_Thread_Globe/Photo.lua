@@ -5,10 +5,8 @@
 --                the corner (your name with Sign Photos With Your Name, your level, the date and how much of
 --                the world you have discovered), and the screenshot is taken; then all is as it was. Not in
 --                a fight.
---   the desk     in full screen (Desk In Full Screen), the globe stands on a wooden desk, with a pair of
---                dividers, a quill and inkpot and a letter on it while the whole globe is in view. The letter
---                shows or hides the quest log, the dividers start Measure, the quill opens the Explorer's
---                Ledger.
+-- (The table the globe sits on, and the things on it, are Table.lua's; a photo keeps the table and puts
+-- the things away.)
 local ADDON, ns = ...
 if not (ns.linked and ns.G and ns.Marks) then return end
 local G = ns.G
@@ -121,95 +119,10 @@ ns.GlobeOn('tools', function(root)
 	root:CreateButton('Take A Photo', function() ns.PhotoMode() end)
 end)
 
----------------------------------------------------------------------------
--- The desk
----------------------------------------------------------------------------
-local props                           -- the things on the desk: buttons
-local desked = false
-
-local function Prop(name, size, click, words)
-	local _, view = G.Frames()
-	local b = CreateFrame('Button', nil, view)
-	b:SetSize(size, size)
-	b:SetFrameLevel(view:GetFrameLevel() + 4)
-	local t = b:CreateTexture(nil, 'ARTWORK')
-	t:SetAllPoints(b)
-	t:SetTexture(FX .. name)
-	local lit = b:CreateTexture(nil, 'HIGHLIGHT')
-	lit:SetAllPoints(b)
-	lit:SetTexture(FX .. name)
-	if lit.SetBlendMode then lit:SetBlendMode('ADD') end
-	lit:SetAlpha(0.35)
-	b:SetScript('OnClick', function() ns.Try('the globe', click) end)
-	b:SetScript('OnEnter', function(self)
-		local tip = rawget(_G, 'GameTooltip')
-		if type(tip) ~= 'table' then return end
-		tip:SetOwner(self, 'ANCHOR_TOP')
-		tip:SetText(words, 1, 0.82, 0)
-		tip:Show()
-	end)
-	b:SetScript('OnLeave', function()
-		local tip = rawget(_G, 'GameTooltip')
-		if type(tip) == 'table' then tip:Hide() end
-	end)
-	b:Hide()
-	return b
-end
-
-local function Props()
-	if props then return props end
-	local _, view = G.Frames()
-	props = {
-		letter = Prop('letter', 96, function() ns.Set('globeQuestLog', not ns.Get('globeQuestLog')) end, 'Quest Log'),
-		dividers = Prop('dividers', 96, function()
-			if ns.MeasureArmed then
-				ns.Print('Drag on the globe from one place to another to measure the way between them.')
-				ns.MeasureArm()
-			end
-		end, 'Measure'),
-		quill = Prop('quill', 110, function() if ns.ShowLedger then ns.ShowLedger() end end, "Explorer's Ledger"),
-	}
-	props.letter:SetPoint('BOTTOMLEFT', view, 'BOTTOMLEFT', 40, 50)
-	props.dividers:SetPoint('BOTTOMRIGHT', view, 'BOTTOMRIGHT', -40, 50)
-	props.quill:SetPoint('TOPRIGHT', view, 'TOPRIGHT', -40, -90)
-	return props
-end
-
-local function Desk()
-	local back = G.Back()
-	if not back then return end
-	local on = On('globeDesk') and G.Full() and not (ns.FlatOn and ns.FlatOn())
-	if on ~= desked then
-		desked = on
-		if on then
-			back:SetTexture(FX .. 'wood', 'REPEAT', 'REPEAT')
-			back:SetVertexColor(1, 1, 1, 1)
-		else
-			back:SetColorTexture(0.02, 0.02, 0.04, 0.92)
-		end
-	end
-	if on then
-		local window = G.Frames()
-		back:SetTexCoord(0, max(1, window:GetWidth() / 512), 0, max(1, window:GetHeight() / 512))
-	end
-	-- (the things on the desk, while the whole globe is in view and nothing is being photographed)
-	local things = on and not photo and G.look.r <= G.Least() * 1.3
-	if things or props then
-		for _, b in pairs(Props()) do b:SetShown(things and true or false) end
-	end
-end
-
-ns.GlobeOn('place', Desk)
-ns.GlobeOn('show', Desk)
-ns.GlobeOn('paint', Desk)
-
 -- For the checks outside the game.
 -- Whether photo mode is on.
 function ns.PhotoOn() return photo ~= nil end
 
 function ns.PhotoState()
-	local shown = {}
-	for name, b in pairs(props or {}) do shown[name] = b:IsShown() end
-	return { photo = photo ~= nil, taken = photo and photo.taken ~= nil or false, signature = signature and signature:IsShown() and signature:GetText() or nil,
-		desk = desked, props = shown }
+	return { photo = photo ~= nil, taken = photo and photo.taken ~= nil or false, signature = signature and signature:IsShown() and signature:GetText() or nil }
 end

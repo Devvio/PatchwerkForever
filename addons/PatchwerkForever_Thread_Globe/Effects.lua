@@ -397,11 +397,14 @@ ns.GlobeOn('frame', function(elapsed)
 		local t = state.clock
 		if not ns.Still() then
 			flicker = sin(t * 7.3) * 0.5 + sin(t * 13.1 + 1) * 0.3 + sin(t * 3.7 + 2) * 0.2
+			-- (with the table, the candle stands on it and may be out, as by day: nothing flickers then. Life.lua)
+			local flame = ns.CandleFlame and ns.CandleFlame()
+			if flame then flicker = flicker * flame end
 		end
 		local alpha = 0.34 + 0.34 * night + (0.02 + 0.035 * night) * flicker
 		if season == 'summer' then alpha = alpha * 0.75 end
 		if state.closing then alpha = alpha + (1 - alpha) * 0.6 * state.closing end      -- (the candle dims as it closes)
-		state.light = max(0, min(1, alpha))
+		state.light, state.tint = max(0, min(1, alpha)), tint
 		light:SetAlpha(state.light)
 		light:SetVertexColor(tint[1], tint[2], tint[3])
 		if not light:IsShown() then light:Show() end
@@ -570,6 +573,14 @@ ns.GlobeOn('hide', function()
 end)
 
 -- For the checks outside the game: the season is looked at again at the next frame.
+-- The candle's shade over the picture now: how dark it is (nothing while there is none) and its colour.
+-- Table.lua carries it on to the window's edges.
+function ns.CandleLight()
+	local tint = state.tint
+	if not (state.light and tint) then return nil end
+	return state.light, tint[1], tint[2], tint[3]
+end
+
 function ns.SeasonAgain() state.seasonAt = state.clock - SEASON_EVERY end
 
 -- For the checks outside the game.

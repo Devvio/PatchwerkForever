@@ -440,6 +440,7 @@ function ns.InsidePaint(d, view)
 			GameTooltip:Show()
 		end)
 		floorButton:SetScript('OnLeave', function() if GameTooltip then GameTooltip:Hide() end end)
+		ns.GlobeFit(floorButton, 'tab')
 	end
 	floorButton:SetText(FloorWords(d))
 	floorButton:Show()
