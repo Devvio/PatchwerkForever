@@ -127,6 +127,24 @@ base), the sparkle split from the route planner, and MelloUI Route's additions u
   its shape; the game menu entry still makes room for Polestar only. Left as they are: the hidden GroupMoment
   module (not switched off by the trim) and the guide preview starting from the step's spot when MelloUI follows
   the step's quest (2.1.63). None of this was tried in the game.
+- Checked against the addons updated by 2026-12-12 (asked for: "check on our stitches. check for updates"):
+  Console Port 3.3.20 to 3.3.22 (installed, and the newest release), DungeonJournal 3.0.2 to 3.0.7 (installed),
+  MelloUI 2.1.89 to 2.1.122 (from GitHub only: MelloUI and EllesmereUI are no longer in the game's folder).
+  Nothing changed in our files. Console Port: every name the Stitch uses is there; the files it hooks
+  (`ConsolePort/Utils`, `ConsolePort_Menu`, `ConsolePort_World`) did not change; the bindings lists only gained a
+  `paging` flag. Since 3.3.21 Console Port itself leaves the game's bag bar and micro menu alone on Forever until
+  its toolbar takes them, so `BlizzardBars.lua` finds nothing to put back there and stays for older versions.
+  DungeonJournal: every name `Reader.lua` reads is there with its shape, and the journal's arrow is back
+  (`WaypointArrowTarget`, `SetWaypointArrow`, `ClearWaypointArrow` in `Systems/MapMarkers.lua`). So the Stitch's
+  own two are not filled in, and the journal's `SetWaypointArrow` drops a spot put on its map unless
+  `ARROW_MANUAL` is set (nothing sets it) or it is a Sleeping Bag spot: with 3.0.7 a spot put on the journal's
+  map no longer comes first in the list, which 1.3.2 was made for. The list follows the journal's arrow again,
+  as with 2.x. Fixed the same day as Dungeon Journal (Stitch) 1.3.3: `Reader.lua` listens after the journal's
+  own two functions (`hooksecurefunc`, only when both are there), and the spot put on the map leads ahead of
+  the journal's arrow until it is skipped or taken off; checked in `lua_patchwerk.py`, untried in the game.
+  MelloUI: every name both Stitches use
+  is defined in `Route.lua`, `Guides.lua` and `Core.lua` with the same arguments; its game menu entry still makes
+  room for Polestar only. Read from code; none of it tried in the game.
 - Routes (Thread) 0.12.0: RestedXP read ahead, and the step said on screen (asked for 2026-11-12: route by
   the upcoming RestedXP steps, and a floating text that describes the step when the route changes; of the
   interview all four read-ahead parts were taken, the step then the route for the words, upper middle and

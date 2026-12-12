@@ -17,9 +17,9 @@ if not ns.linked then return end;
 --   * the dungeons you track in it, and their quests;
 --   * where a quest starts and where it is handed in;
 --   * the quests that must be done before another is offered;
---   * the spot its own map arrow is on, when it has one (from
---     DungeonJournal 3.0, which has no arrow, the spot you last put
---     on its map, told by the journal as it puts it there).
+--   * the spot you last put on its map (told by the journal as it
+--     puts it there), and the spot its own map arrow is on, when it
+--     has one (DungeonJournal 3.0 to 3.0.2 have no arrow).
 -- Whether you have a quest or have finished it is asked of the
 -- game. Whether it is handed in, and whether it is one for this
 -- character at all, is asked of the journal's own functions, as its
@@ -30,7 +30,8 @@ if not ns.linked then return end;
 -- quests its RPG Mode keeps locked.
 --
 -- Nothing of the journal is changed (save the two arrow functions
--- 3.0 asks for and lacks, filled in only to listen), and nothing of
+-- 3.0 asks for and lacks, filled in only to listen; where it has
+-- them, they are listened to after they have run), and nothing of
 -- it is kept:
 -- its places and names are shown from its tables at that moment
 -- and are not stored in ours or shipped with this addon. Every
@@ -45,8 +46,10 @@ if not ns.linked then return end;
 -- the lead unless another is clearly nearer, so two stops about as
 -- near as each other do not take turns as you walk.
 --
--- The journal's own map arrow comes first, with one exception: the
--- journal points it at a quest's hand-in as soon as the quest is in
+-- The spot you last put on the journal's map comes first, until it
+-- is taken off the map; then the journal's own map arrow. Both with
+-- one exception: the
+-- journal points its arrow at a quest's hand-in as soon as the quest is in
 -- your log, finished or not. An arrow to a hand-in is followed only
 -- once that quest is finished (seen 2026-11-18: Wailing Caverns
 -- quests sent you to Nalpak and Ebru before their work was done).
@@ -115,27 +118,42 @@ local function Journal()
 end
 
 -- The spot you last put on the journal's map. Up to DungeonJournal 2.x its map arrow pointed at it,
--- and WaypointArrowTarget said where. 3.0 has no arrow of its own, but still hands each spot you put
--- on its map to SetWaypointArrow, and each one taken off to ClearWaypointArrow, when something has
--- them. Where neither is there they are filled in here, and only remember that spot.
+-- and WaypointArrowTarget said where. The journal hands each spot you put on its map to
+-- SetWaypointArrow, and each one taken off to ClearWaypointArrow, when it has them:
+--   * 3.0 to 3.0.2 have no arrow and neither function: they are filled in here, and only remember
+--     that spot;
+--   * from 3.0.7 the arrow is back, with both functions, but its own SetWaypointArrow lets go of an
+--     ordinary spot (it keeps only a step of the Cozy Sleeping Bag chain), and the arrow follows your
+--     quests. There the spot is remembered by listening after the journal's own two functions, which
+--     run first and are not changed.
 local placed;
 
+local function Placed(target)
+	if ( type(target) == 'table' ) then placed = target end;
+end
+local function Taken(target)
+	if ( placed and ( target == nil or target == placed
+	or ( type(target) == 'table' and target._fdjKey ~= nil and target._fdjKey == placed._fdjKey ) ) ) then
+		placed = nil;
+	end
+end
+
+-- The journal's own arrow: the spot it points at, or nothing.
 local function Arrow(journal)
 	if ( type(journal.WaypointArrowTarget) == 'function' ) then return Ask(journal.WaypointArrowTarget) end;
-	return placed;
+	return nil;
 end
 
 do local journal = rawget(_G, 'ForeverDungeonJournal_NS');
-	if ( type(journal) == 'table' and journal.WaypointArrowTarget == nil
-	and journal.SetWaypointArrow == nil and journal.ClearWaypointArrow == nil ) then
-		journal.SetWaypointArrow = function(target)
-			if ( type(target) == 'table' ) then placed = target end;
-		end
-		journal.ClearWaypointArrow = function(target)
-			if ( placed and ( target == nil or target == placed
-			or ( type(target) == 'table' and target._fdjKey ~= nil and target._fdjKey == placed._fdjKey ) ) ) then
-				placed = nil;
-			end
+	if ( type(journal) == 'table' ) then
+		if ( journal.WaypointArrowTarget == nil and journal.SetWaypointArrow == nil and journal.ClearWaypointArrow == nil ) then
+			journal.SetWaypointArrow = Placed;
+			journal.ClearWaypointArrow = Taken;
+		elseif ( type(journal.SetWaypointArrow) == 'function' and type(journal.ClearWaypointArrow) == 'function'
+		and type(hooksecurefunc) == 'function' ) then
+			-- (both or neither: a spot heard of when it is put there must be heard of when it is taken off)
+			pcall(hooksecurefunc, journal, 'SetWaypointArrow', Placed)
+			pcall(hooksecurefunc, journal, 'ClearWaypointArrow', Taken)
 		end
 	end
 end
@@ -372,13 +390,15 @@ local function Read(count)
 	if not journal then return nil end;
 	local stops, total, done, names = Stops(journal);
 	stops = InOrder(stops);
-	-- the spot the journal's own map arrow is on comes first: you asked it to point there. On a listed
-	-- stop it is that stop, which keeps its own words and can be skipped as any other.
+	-- the spot you last put on the journal's map comes first, else the spot its own map arrow is on:
+	-- you asked it to point there. On a listed stop it is that stop, which keeps its own words and can
+	-- be skipped as any other. One that is not followed (a hand-in not yet due, your corpse, a spot
+	-- you skipped) leaves the lead to the other.
 	local arrow;
-	local spot = Arrow(journal);
-	local place = Place(spot);
-	if ( place and not spot.corpse and FollowArrow(journal, spot) ) then
-		arrow = ArrowKey(place);
+	local function Lead(spot)
+		local place = Place(spot);
+		if not ( place and not spot.corpse and FollowArrow(journal, spot) ) then return false end;
+		local key = ArrowKey(place);
 		local near, nearest;
 		for i, stop in ipairs(stops) do
 			local d = ( stop.map == place.map ) and ( stop.x - place.x ) ^ 2 + ( stop.y - place.y ) ^ 2;
@@ -386,14 +406,17 @@ local function Read(count)
 		end
 		if near then
 			table.insert(stops, 1, table.remove(stops, near));
-		elseif ( arrow ~= arrowSkipped ) then
+		elseif ( key ~= arrowSkipped ) then
 			local words = type(spot.questTitle) == 'string' and spot.questTitle or place.label or 'Dungeon Journal map point';
 			table.insert(stops, 1, { kind = 'place', map = place.map, x = place.x, y = place.y,
 				lines = { { text = ( spot.turnIn and 'Turn in: ' or 'Go to: ' ) .. words, done = false, kind = 'place' } } });
 		else
-			arrow = nil;
+			return false;
 		end
+		arrow = key;
+		return true;
 	end
+	if not Lead(placed) then Lead(( Arrow(journal) )) end;
 	local now = stops[1];
 	if not now then
 		last = { index = 0, order = {} };

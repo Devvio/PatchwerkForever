@@ -1034,7 +1034,7 @@ def main():
     assert G.Read(G, 0, "fdj").lines[1].text == "Go to: The Unsent Letter", "another spot taken off let go of this one"
     s.lua.execute("ForeverDungeonJournal_NS.ClearWaypointArrow({ _fdjKey = 'k1' })")
     assert G.Read(G, 0, "fdj").lines[1].text == first, "the spot taken off the map still leads"
-    # a journal that has its own arrow functions keeps them
+    # a journal that has one arrow function of its own keeps it, and the other is not filled in
     s = Session(running=["ForeverDungeonJournal"])
     s.lua.execute(JOURNAL.replace("WaypointArrowTarget = function() return STUB.arrow end,",
                                   "SetWaypointArrow = function() STUB.own = true end,"))
@@ -1042,6 +1042,51 @@ def main():
     s.addon(DJ)
     s.lua.execute("ForeverDungeonJournal_NS.SetWaypointArrow({})")
     assert s.lua.eval("STUB.own") is True and s.g.ForeverDungeonJournal_NS.ClearWaypointArrow is None
+    # DungeonJournal 3.0.7: the arrow is back, with both functions of its own, and its own lets go of an
+    # ordinary spot. They are listened to after they have run (and still run, with their own answers); the
+    # spot put on the map leads, ahead of the journal's arrow, until it is skipped or taken off the map
+    s = Session(running=["ForeverDungeonJournal"])
+    s.lua.execute("""
+        function hooksecurefunc(t, name, after)
+            local before = t[name]
+            assert(type(before) == 'function', 'hooksecurefunc: no function ' .. tostring(name))
+            t[name] = function(...) local r = { before(...) } after(...) return unpack(r) end
+        end
+    """ + JOURNAL.replace("WaypointArrowTarget = function() return STUB.arrow end,",
+                          "WaypointArrowTarget = function() return STUB.arrow, 'quest' end,"
+                          " SetWaypointArrow = function(spot) STUB.sets = ( STUB.sets or 0 ) + 1 return 'set' end,"
+                          " ClearWaypointArrow = function(spot) STUB.clears = ( STUB.clears or 0 ) + 1 return 'clear' end,"))
+    s.addon(BASE)
+    s.addon(DJ)
+    s.login()
+    s.chat()
+    G = s.g.PatchwerkForever.Guides
+    first = G.Read(G, 0, "fdj").lines[1].text
+    s.lua.execute("STUB.placed = STUB.spot(-2000, -2000); STUB.placed.questTitle = 'The Unsent Letter'; STUB.placed._fdjKey = 'k1'"
+                  "; STUB.said = ForeverDungeonJournal_NS.SetWaypointArrow(STUB.placed)")
+    assert s.stub.sets == 1 and s.stub.said == "set", "the journal's own function did not run, or lost its answer"
+    assert G.Read(G, 0, "fdj").lines[1].text == "Go to: The Unsent Letter", "the spot put on the map did not lead"
+    s.lua.execute("STUB.arrow = STUB.spot(-3000, -3000); STUB.arrow.questTitle = 'Elsewhere'")
+    info = G.Read(G, 1, "fdj")
+    assert info.lines[1].text == "Go to: The Unsent Letter", "the journal's arrow came before the spot put on the map"
+    assert info.after[1].lines[1].text == first, "the journal's arrow was listed beside the spot put on the map"
+    # skipped, the journal's arrow leads; the skip taken back, the spot leads again
+    assert G.Go(G, info, info.index + 1) is True
+    assert G.Read(G, 0, "fdj").lines[1].text == "Go to: Elsewhere", "the spot skipped: the journal's arrow did not lead"
+    info = G.Read(G, 1, "fdj")
+    assert G.Go(G, info, info.index) is True and G.Read(G, 0, "fdj").lines[1].text == "Go to: The Unsent Letter"
+    # a hand-in not yet due is not followed, and leaves the lead to the journal's arrow
+    s.lua.execute("STUB.placed.questTitle = 'Second Job'; STUB.placed.turnIn = true")
+    assert G.Read(G, 0, "fdj").lines[1].text == "Go to: Elsewhere", "sent to a hand-in before the quest was finished"
+    s.lua.execute("STUB.placed.questTitle = 'The Unsent Letter'; STUB.placed.turnIn = nil")
+    # another spot taken off the map changes nothing; this one taken off, the journal's arrow leads
+    s.lua.execute("ForeverDungeonJournal_NS.ClearWaypointArrow({ _fdjKey = 'other' })")
+    assert G.Read(G, 0, "fdj").lines[1].text == "Go to: The Unsent Letter", "another spot taken off let go of this one"
+    s.lua.execute("STUB.said = ForeverDungeonJournal_NS.ClearWaypointArrow({ _fdjKey = 'k1' })")
+    assert s.stub.clears == 2 and s.stub.said == "clear"
+    assert G.Read(G, 0, "fdj").lines[1].text == "Go to: Elsewhere", "the spot taken off the map still leads"
+    s.lua.execute("STUB.arrow = nil")
+    assert G.Read(G, 0, "fdj").lines[1].text == first
     # the journal running without this part: the base says which addon to get, once
     s = Session(running=["ForeverDungeonJournal"])
     s.addon(BASE)
