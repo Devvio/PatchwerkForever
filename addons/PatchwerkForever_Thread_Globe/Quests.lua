@@ -4,7 +4,8 @@
 --                     its next objective is, a ? where it is handed in once it is done. The one the
 --                     route follows (or you chose, or the game's arrow is on) is larger, with a soft
 --                     ring round where it is done. (The game draws a quest's area as a shape only on
---                     its own map; the ring stands in for it.) A click chooses the quest, as a click
+--                     its own map; the ring stands in for it where QuestAreas.lua has no area of its
+--                     own for the quest: without QuestieDB.) A click chooses the quest, as a click
 --                     on it in Tracker (Thread) does: Routes (Thread) goes there first. A click on
 --                     the chosen one goes back to your main route.
 --   quests on offer   a ! where the game says a quest can be picked up, in the zone at the middle of
@@ -115,7 +116,8 @@ Marks.Source('quests', {
 					n = n + 1
 					local done, mine = Done(id), id == picked or id == shown
 					local title = type(info.title) == 'string' and info.title or Ask(log.GetTitleForQuestID, id) or 'Quest'
-					if mine and not done then
+					-- (the ring stands in for the quest's area: not where QuestAreas.lua shades the area itself)
+					if mine and not done and not (ns.QuestHasArea and ns.QuestHasArea(id)) then
 						mark({ map = map, x = x, y = y, icon = Marks.Icon('ring'), tint = GOLD, alpha = 0.85, yards = RING_YARDS, least = 34,
 							most = 260, from = ZONE_FROM, under = true })
 					end

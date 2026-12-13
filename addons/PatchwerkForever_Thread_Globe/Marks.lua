@@ -795,6 +795,8 @@ ns.GlobeOn('press', function(button, x, y, byKey)
 		local s = order[i]
 		if s.Press and (not s.Shown or s.Shown()) and ns.Try('the globe', s.Press, button, x, y, byKey) then return true end
 	end
+	-- (no mark there: a quest's area, QuestAreas.lua)
+	if ns.QuestAreaPress and ns.Try('the globe', ns.QuestAreaPress, button, x, y, byKey) then return true end
 	return flat and true or false       -- (nothing of the globe is under a flat map to take the press)
 end)
 

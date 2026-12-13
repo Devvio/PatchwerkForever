@@ -9,6 +9,7 @@ local G = ns.G
 local MARKS = {
 	{ 'globeRoute', 'Your Route' },
 	{ 'globeQuests', 'Quests' },
+	{ 'globeQuestAreas', 'Quest Areas' },
 	{ 'globePlaces', 'Places' },
 	{ 'globePeople', 'Your Group' },
 	{ 'globeGuild', 'Guild Members' },
