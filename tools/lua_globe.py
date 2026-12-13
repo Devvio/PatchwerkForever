@@ -101,12 +101,20 @@ local function Bendable(t)
         self.wrap = wrapH
         setTexture(self, file)
     end
-    function t:SetAlpha(alpha) assert(alpha >= 0 and alpha <= 1, 'alpha out of range') self.alpha = alpha end
+    -- (own: what SetAlpha itself was last given, whatever the colour's alpha has made of the picture's since)
+    function t:SetAlpha(alpha) assert(alpha >= 0 and alpha <= 1, 'alpha out of range') self.alpha, self.own = alpha, alpha end
+    function t:GetAlpha() return self.alpha or 1 end
     function t:SetRotation(angle) assert(angle == angle) self.rotation = angle end
     function t:SetDesaturated(on) assert(type(on) == 'boolean', 'desaturated or not, not said') self.desaturated = on end
     function t:SetVertexColor(r, g, b, a)
         assert(r and g and b and (a == nil or (a >= 0 and a <= 1)), 'a colour out of range') self.gradient = nil
         self.vertex = { r, g, b }
+        -- (the alpha given with the colour: its own figure, times the picture's alpha; or, on a client that
+        -- keeps one alpha for a picture (STUB.oneAlpha), the same figure as SetAlpha's, the later call winning)
+        if a ~= nil then
+            self.valpha = a
+            if STUB.oneAlpha then self.alpha = a end
+        end
     end
     function t:GetVertexColor()
         local v = self.vertex or { 1, 1, 1 }
@@ -3327,6 +3335,44 @@ def main():
         frames(10)
         breaths.append(chart().breath)
     assert max(breaths) - min(breaths) > 0.01, "the tide does not breathe"
+
+    step("the dark band round the coasts (the tide) shows at rest as it does while the globe moves, also where a picture has one alpha")
+    # (before 1.11.1 the breath was the texture's own alpha over its colour's. Where a picture has one alpha,
+    # a piece coloured while the globe moved showed in full, and once the globe was at rest and the tide
+    # breathed again, at the breath alone: the band, which reads as the land's shadow, was gone after every move)
+    def tide_now():
+        ts = [t for t in stub.allTextures.values() if t.shown and str(t.icon).endswith("Fx\\tide")]
+        assert len(ts) > 20, ("the tide's pictures were not found", len(ts))
+        for t in ts:
+            assert t.own in (None, 1), ("a piece of the tide was given an alpha of its own besides its colour's", t.own, t.valpha)
+        # (how much of each shows: the one alpha the picture has, or its own alpha times its colour's)
+        if stub.oneAlpha:
+            return [1 if t.alpha is None else t.alpha for t in ts]
+        return [(1 if t.own is None else t.own) * (1 if t.valpha is None else t.valpha) for t in ts]
+    resting = ns.GlobeState().look
+    was = (resting.lat, resting.lon, resting.r)
+    for one, (least, most) in ((True, (0.78, 1.0)), (False, (0.19, 0.51))):
+        stub.oneAlpha = one
+        assert bool(ns.TideAgain()) == one and ns.Kept().oneAlpha == one and chart().one == one, "the client was not asked how it keeps a picture's alpha"
+        frames(30)
+        moving = []
+        view.scripts["OnMouseWheel"](view, 1)       # (zooming in: its pieces are cut and coloured afresh)
+        for _ in range(4):
+            frames(1)
+            moving += tide_now()
+        for _ in range(40):
+            view.scripts["OnMouseWheel"](view, -1)
+        frames(90)
+        still = []
+        for _ in range(15):                          # (at rest, a whole breath and more)
+            frames(10)
+            still += tide_now()
+        assert least <= min(moving) and max(moving) <= most, ("moving, the tide shows this much", one, min(moving), max(moving))
+        assert least <= min(still) and max(still) <= most, ("at rest, the tide shows this much", one, min(still), max(still))
+        assert max(still) - min(still) > 0.05, ("at rest, the tide does not breathe", one, min(still), max(still))
+        print("      one alpha %s: moving %.2f to %.2f, at rest %.2f to %.2f" % (one, min(moving), max(moving), min(still), max(still)))
+    resting["lat"], resting["lon"], resting["r"] = was
+    frames(3)
     assert chart().bar is None, "a scale bar over the whole globe"
     assert chart().dial is not None and abs(chart().dial.angle) < 1e-6, "no hour circle at noon on the ring"
     lua.execute("STUB.hour = 18")

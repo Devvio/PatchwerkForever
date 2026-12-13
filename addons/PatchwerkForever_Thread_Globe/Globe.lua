@@ -965,7 +965,7 @@ local function Acquire(pic)
 		t.globeSub = sub
 		t:SetDrawLayer('ARTWORK', sub)
 	end
-	t:SetAlpha(1)                     -- (a picture that breathes sets its own: Chart.lua's tide)
+	t:SetAlpha(1)                     -- (how much of a piece shows is in its colour alone: Land.Colour)
 	return t, same
 end
 
@@ -1017,6 +1017,44 @@ function Land.Thin(p, t, alpha, e1, e2, e3, e4)
 	end
 end
 
+-- A piece's colour: how light it is and how much of it shows (and toward a continent map's edges its own
+-- fade, as a gradient across the piece, the way it changes most; worked out once a piece). All of how much
+-- shows is here, in the colour's alpha: the texture's own alpha (SetAlpha) is left at 1, as a client may
+-- keep one alpha for a picture, and the call made last would then undo the other (Chart.lua's tide).
+function Land.Colour(p, t, key, tint, lit, alpha)
+	p.colourKey, p.tinted, p.lit = key, tint, lit
+	local lr, lg, lb = lit, lit, lit
+	if tint then lr, lg, lb = lit * tint[1], lit * tint[2], lit * tint[3] end
+	local Fade = p.pic.Fade
+	if Fade and not p.fade then
+		local fl, fr = Fade(p.fu0, (p.fv0 + p.fv1) / 2), Fade(p.fu1, (p.fv0 + p.fv1) / 2)
+		local ft, fb = Fade((p.fu0 + p.fu1) / 2, p.fv0), Fade((p.fu0 + p.fu1) / 2, p.fv1)
+		if abs(fl - fr) >= abs(ft - fb) and abs(fl - fr) > 0.01 then
+			p.fade = { 'HORIZONTAL', fl, fr }
+		elseif abs(ft - fb) > 0.01 then
+			p.fade = { 'VERTICAL', fb, ft }        -- (a vertical gradient's first colour is its bottom)
+		else
+			p.fade = { false, (fl + fr + ft + fb) / 4 }
+		end
+	end
+	local f = p.fade
+	if f and f[1] then
+		t:SetGradient(f[1], Colour(1, lr, lg, lb, alpha * f[2]), Colour(2, lr, lg, lb, alpha * f[3]))
+	else
+		t:SetVertexColor(lr, lg, lb, alpha * (f and f[2] or 1))
+	end
+end
+-- A piece that holds a texture shown this much from now on, with no drawing: coloured as a drawing that
+-- asked for as much would colour it (so the next drawing finds it done). Not a soft picture's piece.
+function Land.Shade(p, alpha)
+	local t = p.tex
+	if not t then return end
+	local lit = p.lit or 1
+	alpha = floor(alpha * 64 + 0.5) / 64
+	local key = lit * 100 + alpha
+	if key ~= p.colourKey then Land.Colour(p, t, key, p.pic.tint, lit, alpha) end
+end
+
 local function Show(p, x1, y1, x2, y2, x3, y3, x4, y4, lit, alpha, e1, e2, e3, e4)
 	local t = p.tex
 	if not t then
@@ -1044,35 +1082,15 @@ local function Show(p, x1, y1, x2, y2, x3, y3, x4, y4, lit, alpha, e1, e2, e3, e
 	t:SetVertexOffset(2, x2 + half, y2 + half)
 	t:SetVertexOffset(3, x3 - half, y3 - half)
 	t:SetVertexOffset(4, x4 - half, y4 + half)
-	-- how much shows: the level's fade, and toward a continent map's edges its own (as a gradient across
-	-- the piece, the way it changes most; worked out once a piece). Set only when it changes enough to see.
+	-- how much shows: the level's fade, and toward a continent map's edges its own (Land.Colour). Set only
+	-- when it changes enough to see.
 	lit, alpha = floor(lit * 48 + 0.5) / 48, floor(alpha * 64 + 0.5) / 64
 	local key = lit * 100 + alpha
 	local tint = p.pic.tint
 	if e1 then
 		Land.Thin(p, t, alpha, e1, e2, e3, e4)
 	elseif key ~= p.colourKey or tint ~= p.tinted then
-		p.colourKey, p.tinted = key, tint
-		local lr, lg, lb = lit, lit, lit
-		if tint then lr, lg, lb = lit * tint[1], lit * tint[2], lit * tint[3] end
-		local Fade = p.pic.Fade
-		if Fade and not p.fade then
-			local fl, fr = Fade(p.fu0, (p.fv0 + p.fv1) / 2), Fade(p.fu1, (p.fv0 + p.fv1) / 2)
-			local ft, fb = Fade((p.fu0 + p.fu1) / 2, p.fv0), Fade((p.fu0 + p.fu1) / 2, p.fv1)
-			if abs(fl - fr) >= abs(ft - fb) and abs(fl - fr) > 0.01 then
-				p.fade = { 'HORIZONTAL', fl, fr }
-			elseif abs(ft - fb) > 0.01 then
-				p.fade = { 'VERTICAL', fb, ft }        -- (a vertical gradient's first colour is its bottom)
-			else
-				p.fade = { false, (fl + fr + ft + fb) / 4 }
-			end
-		end
-		local f = p.fade
-		if f and f[1] then
-			t:SetGradient(f[1], Colour(1, lr, lg, lb, alpha * f[2]), Colour(2, lr, lg, lb, alpha * f[3]))
-		else
-			t:SetVertexColor(lr, lg, lb, alpha * (f and f[2] or 1))
-		end
+		Land.Colour(p, t, key, tint, lit, alpha)
 	end
 	if not p.shown then
 		t:Show()
@@ -2541,6 +2559,9 @@ ns.G = {
 		end
 		return InView(pic.root, r, slack)
 	end,
+	-- a piece of a picture shown this much from now on, with no drawing (a picture that is shown more and
+	-- less strongly as time goes: Chart.lua's tide)
+	Shade = Land.Shade,
 	-- a picture whose Fade, Cut or deepest has changed is cut afresh at the next drawing (not from within
 	-- a drawing: its pieces would be gone from that one)
 	Forget = function(pic)
