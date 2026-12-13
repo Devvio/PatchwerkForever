@@ -193,6 +193,7 @@ local function Summary(route)
 	for _, ride in ipairs(route.rides or {}) do
 		parts[#parts + 1] = ('%s %s > %s'):format(ride.kind, ride.from, ride.to)
 	end
+	if route.where then parts[#parts + 1] = route.where end       -- ("to an upper level": Levels.lua)
 	return Duration(route.seconds) .. ': ' .. table.concat(parts, ', ')
 end
 ns.Summary = Summary
@@ -284,14 +285,12 @@ Search = function(from, to, opts)
 	if not Data(map) then return nil end
 	if map ~= to.map and not Data(to.map) then return nil end
 	if opts.walkOnly and map == to.map then rides = nil end
-	local sx, sy = P.CellOf(map, from.x, from.y)
-	sx, sy = P.Nearest(map, sx, sy, 12)
+	-- (each end on its level: yours as you are followed, a spot's by what is known of it; Levels.lua)
+	local sx, sy = ns.Levels.Cell(map, from.x, from.y, from.level, 12)
 	if not sx then
 		return nil, 'You are not standing on ground the route planner knows. You may be inside a building, or on a boat or lift.'
 	end
-	local gx, gy = P.CellOf(to.map, to.x, to.y)
-	local tx, ty = gx, gy
-	gx, gy = P.Nearest(to.map, gx, gy, 24)
+	local gx, gy, tx, ty = ns.Levels.Cell(to.map, to.x, to.y, to.level, 24)
 	if not gx then
 		return nil, 'No known walkable ground within 100 yards of that location.'
 	end
@@ -320,7 +319,8 @@ Search = function(from, to, opts)
 	-- the part on the map it starts on is the one followed; the parts on other maps wait their turn
 	local points = line.parts[1].points
 	points[1][1], points[1][2] = from.x, from.y
-	local short = math.sqrt((tx - gx) * (tx - gx) + (ty - gy) * (ty - gy)) * 4.1667
+	local ox = P.OnLevel(to.map, gx, 0)          -- (the cell it ends in, as it lies on the map)
+	local short = math.sqrt((tx - ox) * (tx - ox) + (ty - gy) * (ty - gy)) * 4.1667
 	local last = line.parts[#line.parts].points
 	if short < 8 and #last > 1 then
 		last[#last][1], last[#last][2] = to.x, to.y
@@ -340,6 +340,8 @@ Search = function(from, to, opts)
 	end
 	return { map = map, points = points, parts = parts, seconds = line.seconds, yards = line.yards,
 		swum = line.swum, flown = line.flown, rides = line.rides, at = 1, short = short,
+		level = P.Level(to.map, gx),              -- (the level it ends on, and where that is by the ground there)
+		where = ns.Levels.Where(to.map, gx, gy),
 		to = { map = to.map, x = to.x, y = to.y } }
 end
 
@@ -369,7 +371,8 @@ function ns.Plan(announce)
 		P.Forget()
 	end
 	job = coroutine.create(function()
-		local route, why, dead = Search({ map = map, x = px, y = py }, dest, { walkOnly = dest.walkOnly })
+		local route, why, dead = Search({ map = map, x = px, y = py, level = ns.Levels.Here(map, px, py) }, dest,
+			{ walkOnly = dest.walkOnly })
 		if ns.dest ~= dest then return end        -- the destination changed while this was being found
 		-- (not taken as final on a flight path: no note, no wait, and it is tried again once you land)
 		if dead and Flying() then dead = nil end
@@ -394,6 +397,7 @@ function ns.Plan(announce)
 			-- place of the note, and are not shown again)
 			if dest.wait then dest.fresh, dest.quiet = true, true end
 			dest.wait = nil
+			dest.onLevel = route.level            -- (arrived there only on that level: Levels.lua)
 			route.dest = dest
 			ns.route = route
 			Changed()
@@ -430,6 +434,18 @@ local function NearestOnTrail(route, px, py, from, to)
 	return best, at
 end
 
+-- The level your route's trail is on where you are: a level; false on a link of it (between two levels,
+-- or carried: a lift); nil off the trail, or with no route on this map. Levels.lua follows you by it.
+function ns.TrailLevel(map, px, py)
+	local route = ns.route
+	if not route or route.map ~= map or route.loose then return nil end
+	local off, at = NearestOnTrail(route, px, py, route.at - 2, route.at + 15)
+	if not off or off > STRAYED then return nil end
+	local a, b = route.points[at], route.points[at + 1]
+	if b[3] ~= 'walk' or not a[4] or a[4] ~= b[4] then return false end
+	return a[4]
+end
+
 -- On a flight path the trail runs from you to where you land and on from there, not back to the
 -- flight master you left: the point reached is moved up to the last one before the landing. A trail
 -- with no flight ahead on it (it was found while you were in the air) is drawn as it lies, not joined
@@ -458,7 +474,8 @@ local function Follow()
 	if not px then return end
 	if map == dest.map then
 		local dx, dy = px - dest.x, py - dest.y
-		if dx * dx + dy * dy < ARRIVED * ARRIVED then
+		-- (at the spot, and on its level where yours is known: not over or under it)
+		if dx * dx + dy * dy < ARRIVED * ARRIVED and ns.Levels.Arrived(dest, map, px, py) then
 			ns.Stop(false)
 			-- (a guide's steps come one after another: no line in chat for each)
 			if ns.Get('notify') and not dest.source then ns.Print('You have arrived.') end
@@ -573,6 +590,7 @@ function ns.SetDestination(map, x, y, pin, announce, source, more)
 	if ready then
 		job = nil
 		lastPlan = GetTime()
+		dest.onLevel = ready.level
 		ready.dest = dest
 		ns.route = ready
 		Changed()
@@ -653,7 +671,11 @@ function ns.SayWhere()
 	ns.Print(('%s (map %d), world position %.1f, %.1f.'):format(ns.ContinentName(map), map, x, y))
 	if not Data(map) then return end
 	local cx, cy = P.CellOf(map, x, y)
-	ns.Print(('Cell %d, %d: %s.'):format(cx, cy, KINDS[P.KindAt(map, cx, cy)] or '?'))
+	local where = cx
+	cx = P.OnLevel(map, cx, (ns.Levels.Here(map, x, y)))      -- (the cell of the level you are on)
+	ns.Print(('Cell %d, %d: %s.'):format(where, cy, KINDS[P.KindAt(map, cx, cy)] or '?'))
+	local levels = ns.Levels.Say(map, x, y)
+	if levels then ns.Print(levels) end
 	local nx, ny = P.Nearest(map, cx, cy, 12)
 	if nx and (nx ~= cx or ny ~= cy) then
 		ns.Print(('Nearest walkable ground: %d yd away.'):format(math.sqrt((nx - cx) ^ 2 + (ny - cy) ^ 2) * 4.1667))

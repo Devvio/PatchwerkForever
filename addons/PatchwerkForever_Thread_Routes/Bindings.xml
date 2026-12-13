@@ -10,6 +10,9 @@
 	<Binding name="PATCHWERKFOREVER_THREAD_STEP" category="BINDING_CATEGORY_PatchwerkForever">
 		if PatchwerkForever_Thread_Routes_Step then PatchwerkForever_Thread_Routes_Step() end
 	</Binding>
+	<Binding name="PATCHWERKFOREVER_THREAD_LEVEL" category="BINDING_CATEGORY_PatchwerkForever">
+		if PatchwerkForever_Thread_Routes_Level then PatchwerkForever_Thread_Routes_Level() end
+	</Binding>
 	<Binding name="PATCHWERKFOREVER_THREAD_GATHER" category="BINDING_CATEGORY_PatchwerkForever">
 		if PatchwerkForever_Thread_Routes_Gather then PatchwerkForever_Thread_Routes_Gather() end
 	</Binding>

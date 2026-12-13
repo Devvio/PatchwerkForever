@@ -18,7 +18,7 @@
 -- search waits there until the game says the point is yours (Flights.lua hears that, and the flight
 -- map when it is opened), then goes on. Three kinds of point are left out for the rest of the search,
 -- and named when it ends: one no way was found to, one the map data has no walk to at all (the flight
--- masters inside Ironforge and the Undercity: a search for the way there could only fail, and a whole
+-- master inside the Undercity: a search for the way there could only fail, and a whole
 -- search that fails is the dearest there is), and one you walked away from without it being
 -- discovered (not every point can be had by every character).
 local ADDON, ns = ...
@@ -105,7 +105,8 @@ local function Go(point, map)
 	local x, y = P.WorldOf(map, point[3], point[4])
 	state.going, state.map, state.x, state.y, state.at = point, map, x, y, nil
 	ns.SetDestination(map, x, y, false, false, 'discover',
-		{ lines = { 'Discover the flight point at ' .. Short(point) }, chosen = true })
+		{ lines = { 'Discover the flight point at ' .. Short(point) }, chosen = true,
+			level = point[10] or (point[6] and 0) or nil })    -- (the level the flight master stands on, where it is walked to)
 end
 
 local function Stop()

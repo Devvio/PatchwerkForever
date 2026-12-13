@@ -92,7 +92,7 @@ A route only flies between flight points your character has discovered (the sett
 
 - **Open the flight map at a flight master first.** Until one has been opened on the continent, a flight point you have not discovered cannot be told from one that was never read, so the search does not start and says so.
 - **The way there is found as any other.** It may fly between flight points you already have.
-- **At the flight point** the search waits until the game says the point is discovered, then goes on. A point is left out for the rest of the search, and named when it ends, when no route to it is found (the flight masters inside Ironforge and the Undercity are among these: the planner does not know the cities' floors), or when you walk away from it without discovering it.
+- **At the flight point** the search waits until the game says the point is discovered, then goes on. A point is left out for the rest of the search, and named when it ends, when no route to it is found (the flight master inside the Undercity is among these: the planner does not know that city's floors), or when you walk away from it without discovering it.
 - **It is a side path**, like a gathering run: one at a time, your guide and quests are not followed meanwhile, a pin of your own still comes first, and **Start Routing** ends it.
 - The **Toggle Flight Point Search** key starts a search and, pressed again, ends it.
 
@@ -142,17 +142,28 @@ Where the words stand, how large they are and how long they stay are on the page
 ## What a route knows
 
 - **The ground.** Slopes too steep to walk are avoided. Shallow water is waded, deep water is swum only when that is clearly quicker, and a route with a long swim says so.
-- **Buildings and cities.** A route goes round the game's buildings and through their gates and doorways. In a city built as one piece (Orgrimmar, Stormwind) it follows the streets, ramps and bridges. Piers and docks are walked.
-- **Tunnels, bridges and gates** found in the game's buildings, the lifts of Thunder Bluff, the Great Lift and the lift of Freewind Post, and a few safe drops.
+- **Buildings and cities.** A route goes round the game's buildings and through their gates and doorways. In a city built as one piece (Orgrimmar, Stormwind) it follows the streets, ramps and bridges, and in Ironforge the halls inside the mountain. Piers and docks are walked.
+- **Inside.** Where one floor lies over another, both are known: a route goes into a cave or mine that runs under a hill, up to an upper floor, down to a cellar, and through the Undercity. See Levels below.
+- **Tunnels, bridges and gates** found in the game's buildings, the lifts of Thunder Bluff and the Undercity, the Great Lift and the lift of Freewind Post, and a few safe drops.
 - **Flight paths.** It flies when that is quicker than walking, using only your faction's flight points and, unless you say otherwise, only the ones your character has found.
 - **Boats and zeppelins.** It takes one where that is quicker, and to reach another continent: the trail leads to the dock or the tower, shows the course across, and carries on from where you land. Only the ones your side can use. How long you wait for one is not known, so the time given allows for half its round trip.
-- **The Deeprun Tram.** For the Alliance, a route between Stormwind and Ironforge takes the tram where that is quicker: "Take the tram from Stormwind to Ironforge". In Stormwind the trail leads through the city to the station. At Ironforge it ends outside the city, since the planner does not know Ironforge's floors; the walk to the station there and the ride are counted in the time. It is part of Use Boats And Zeppelins.
+- **The Deeprun Tram.** For the Alliance, a route between Stormwind and Ironforge takes the tram where that is quicker: "Take the tram from Stormwind to Ironforge". In both cities the trail leads through the city to the tram's door. The wait and the ride are estimates, counted in the time. It is part of Use Boats And Zeppelins.
 - **A wrong turn.** Stray from the trail and a new route is found from where you are.
 - **On a flight path** the trail runs from you to where you land, and on from there.
 - **A new destination.** Until its way is found, the trail before it stays, fainter, in its own color.
 - **No route.** When no way can be found, the step text says so. The search is made again after 20 seconds, then less and less often (every two minutes at most), and at once when you have moved 300 yards or changed continent. A gathering run goes on to the next spot instead.
 
 The chat says how long the route takes and which flights it uses.
+
+## Levels: a cave under a hill, a floor over a room
+
+The ground is one level. What lies over or under it is on a level of its own: the inside of a cave under a hill, an upper floor, a cellar, the Undercity under the ruins of Lordaeron. The levels are joined where a stair, a ramp or a cave's mouth leads from one to the other, and a route goes from level to level by those.
+
+- **Which level a spot is on.** A spot on the map does not say whether it is on the hill or in the cave under it. A flight master is on the level the game's files put it on. Any other spot is taken to be inside: on the ground's floor where something lies over it (the floor of an inn, not its cellar), and under the ground where the ground is the top (the cave, not the hill over it).
+- **Switch Level.** When that is not the level you meant, the **Switch Level** key or `/thread level` moves your destination to the next level up at its spot, and round to the lowest after the highest. The chat says which: "Routing to the level above." The choice is remembered for the spot.
+- **Which level you are on.** The game tells an addon where you are on the map, not how high. Routes follows you from place to place: you are on the level you can have walked to from where you were a moment ago. Along a route it goes by the route's trail. After logging in, a flight or a hearthstone there is nothing to follow, and where the place has more than one level it guesses: indoors the inside, outdoors the top. `/thread where` says which level it takes you to be on, and `/thread level here` switches it.
+- **Arriving.** You have arrived when you are at the spot and on its level. On the hill over a spot in a cave the trail leads on to the cave's mouth.
+- **The trail.** Its sections on another level than yours are fainter, so a line that runs under your feet is not taken for the way ahead (**Fade Other Levels**, on the page Routes: Trail). The route's words say where it ends: "walk 51 yd, to an upper level".
 
 ## The way ahead, in the world
 
@@ -212,7 +223,8 @@ Under **Destinations**: **Route To Map Pin**, **Route To My Corpse**, **Follow G
 | `/thread to 45.2 61.8` | routes to that spot on the map you are on |
 | `/thread stop` | stops routing, and says what was stopped; a route to a guide step or a quest resumes when the step or objective changes, or with `/thread go` |
 | `/thread config` | opens the options |
-| `/thread where` | says where the planner thinks you are |
+| `/thread where` | says where the planner thinks you are, and on which level where there is more than one |
+| `/thread level` / `level here` | moves your destination to the next level at its spot (a cave under a hill, an upper floor); switches the level you are on |
 | `/thread quest` | says where the game puts your tracked quests, and what is followed, in the order the route decides it |
 | `/thread focus` | says which focus is in use, and which can be chosen |
 | `/thread focus auto` / `rxp` / `dj` / `quests` / `route` | follows Auto, RestedXP, the Dungeon Journal, your tracked quests only, or My Route |
@@ -227,17 +239,18 @@ Under **Destinations**: **Route To Map Pin**, **Route To My Corpse**, **Follow G
 
 ## Key bindings
 
-Bind these under Options → Keybindings → Patchwerk Forever, or in Console Port's binding list: **Start Routing** (`/thread go`), **Stop Routing**, **Show Step Text Again**, **Toggle Gathering Run**, **Switch Herb/Ore Tracking**, **Toggle Flight Point Search**, **Next Focus** (goes round the focuses that can be chosen), and one for each focus: **Focus: Auto**, **Focus: RestedXP**, **Focus: Dungeon Journal**, **Focus: Quests** and **Focus: My Route**.
+Bind these under Options → Keybindings → Patchwerk Forever, or in Console Port's binding list: **Start Routing** (`/thread go`), **Stop Routing**, **Show Step Text Again**, **Switch Level**, **Toggle Gathering Run**, **Switch Herb/Ore Tracking**, **Toggle Flight Point Search**, **Next Focus** (goes round the focuses that can be chosen), and one for each focus: **Focus: Auto**, **Focus: RestedXP**, **Focus: Dungeon Journal**, **Focus: Quests** and **Focus: My Route**.
 
 ## What it does not do yet
 
-- **Zeppelin towers.** The trail ends at the foot of a zeppelin tower; the climb is counted in the time.
+- **Zeppelin towers.** The trail ends at the foot of a tall zeppelin tower (Orgrimmar's, Grom'gol's, the Undercity's two); the climb is counted in the time.
 - **Boats that may not run.** The boat and zeppelin lines come from the game's files, which do not say which of them are in service. If the trail leads you to one that never comes, disable Use Boats And Zeppelins and report it.
 - **Portals and hearthstones** are not used.
 - **A ghost's short cuts.** The way to your corpse does not cross water as a ghost can, and its time is a living character's.
-- **Inside buildings.** A place inside a small building, or on a level reached only by a lift the planner does not know, is routed to the nearest ground outside. Where one floor lies over another, only the wider one is known.
+- **Inside buildings.** A place inside a small building whose doorway is narrower than the planner's steps, or on a level reached only by a lift the planner does not know, is routed to the nearest ground outside. Where more than four floors lie over each other, the rest are not known: the stairs inside a tall tower.
+- **Your height.** The game does not tell an addon how high you are, so the level you are on is followed, and guessed after logging in, a flight or a hearthstone. A jump down to the floor below is not noticed until you walk on. `/thread level here` puts it right.
 - **Small scenery.** Tents, carts, trees and the like are not known, and a route may cross them.
-- **Some lifts and flight masters.** The Undercity's lifts are not known: they lead to floors inside the city, which the planner does not know. Flights are not started or ended at Ironforge or the Undercity.
+- **Some flight masters.** Orgrimmar's stands at the top of a tower whose stairs are not known: the trail ends at the tower's foot, and the climb is counted in the time. Flights are not started or ended at Flame Crest or at the flight master on Cenarion Hold's tower: no walk to them is known. The time a lift of the Undercity takes is an estimate.
 - **Locked doors** count as open.
 - **Flight times** are estimates.
 - **English only.**
@@ -247,7 +260,7 @@ Bind these under Options → Keybindings → Patchwerk Forever, or in Console Po
 The download holds four folders. All four go in `Interface\AddOns`:
 
 - `PatchwerkForever_Thread_Routes`: the tool.
-- `PatchwerkForever_Thread_Routes_Kalimdor`, `_EasternKingdoms`, `_ZephrasIsle`: the map data, about 4 MB in all. Each is loaded the first time a route needs it; with boats and zeppelins on, the first route loads all three.
+- `PatchwerkForever_Thread_Routes_Kalimdor`, `_EasternKingdoms`, `_ZephrasIsle`: the map data, about 6.5 MB in all. Each is loaded the first time a route needs it; with boats and zeppelins on, the first route loads all three.
 
 The sparkle on things you can use, once part of this addon, is now **Patchwerk Forever: Sparkle (Thread)**.
 

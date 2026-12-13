@@ -17,12 +17,27 @@
 # A lift that rides in a tower of its own (the Great Lift, Freewind Post's) is found from the tower's
 # model by lifts.py, which writes its lines here too: python lifts.py write
 #
-# Known to be missing still:
-#   the Undercity's lifts (Eastern Kingdoms): they lead to floors inside the city, which the planner
-#   does not know. Thunder Bluff's four are below.
+# A way between two levels (a lift inside a city; levels.py, INTERIORS-BLUEPRINT.md) is a line that begins
+# with `level` and gives each end a height as well:
+#
+#   level   map   from: X  Y  height    to: X  Y  height    seconds   name
+#
+# walls.py lays it when it makes the graph, after the levels: each end is the cell nearest the place, on
+# whatever level, that is a way at that height (within 4 yards and 25 yards of the place). links.py leaves
+# such lines alone. The Undercity's three lifts are told so, below; Thunder Bluff's four are at the end.
 #
 # Example (not real coordinates):
 #   1   -1234.5 100.0    -1260.0 95.0    25   Thunder Bluff, north lift
+
+# --- between levels, told by hand (see above) ---
+# The Undercity's lifts: from the hall in Lordaeron's ruins (height 58) down to the upper ring (height -42).
+# Each place is the middle of the lift's top landing, read from the model's own floors (2026-12-13); the
+# landing itself is no cell of the planner's (five floors lie over each other there), so the top end is the
+# hall's cell beside it (for the west lift the hall's cell is told itself: a cell of the ruins outside the
+# wall is as near the landing).
+level 0   1597.4 207.6 58   1597.4 207.6 -42   20   lift, Undercity (the south lift; 97 yd up or down; the time is a guess)
+level 0   1598.0 276.7 58   1598.0 276.7 -42   20   lift, Undercity (the north lift; 97 yd up or down; the time is a guess)
+level 0   1571.0 242.6 58   1562.5 242.6 -42   20   lift, Undercity (the west lift; 97 yd up or down; the time is a guess)
 
 # --- lifts found from their towers (written by lifts.py; the lines down to the next marker are replaced) ---
 1   -4631.2 -1852.1   -4672.9 -1839.6   30   lift, the Great Lift (134 yd up or down; the time is a guess)

@@ -83,6 +83,18 @@ function ns.TrailLook(trail, follow, strong, faint)
 	return ns.ahead and ns.ahead.chosen, faint
 end
 
+-- How strongly the piece of a trail from point a to point b is drawn, of the trail's own alpha: fainter
+-- where the piece is on another level than you are (a setting; Levels.lua), so a line that runs under
+-- your feet or over your head is not taken for the way ahead. map: the map the points are on.
+local OTHER_LEVEL = 0.45
+function ns.TrailAlpha(alpha, map, a, b)
+	local level = b[4]
+	if not level or a[4] ~= level or b[3] ~= 'walk' or not ns.Get('trailLevels') then return alpha end
+	local mine = ns.Levels and ns.Levels.Now(map)
+	if mine == nil or mine == level then return alpha end
+	return alpha * OTHER_LEVEL
+end
+
 -- Whether the trail has to be drawn again and again (its pattern is flowing).
 function ns.TrailMoves()
 	return ns.Get('trailMoving') and ns.Get('trailStyle') ~= 'solid'

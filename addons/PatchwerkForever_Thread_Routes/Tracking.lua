@@ -78,8 +78,9 @@ local function Point()
 	casts = next
 end
 
+-- (a spell just learned is heard as SPELLS_CHANGED: this client has no LEARNED_SPELL_IN_TAB)
 for _, event in ipairs({ 'PLAYER_LOGIN', 'MINIMAP_UPDATE_TRACKING', 'SPELLS_CHANGED', 'PLAYER_REGEN_ENABLED',
-	'SKILL_LINES_CHANGED', 'LEARNED_SPELL_IN_TAB' }) do
+	'SKILL_LINES_CHANGED' }) do
 	ns.Try('watching tracking', ns.On, event, function() ns.Try('the tracking key', Point) end)
 end
 

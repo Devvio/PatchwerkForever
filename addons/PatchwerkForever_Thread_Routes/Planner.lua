@@ -10,8 +10,15 @@
 -- gates to the goal. Costs are seconds at running speed.
 --
 -- Cells are (x, y) counted east and south from the map's north-west corner. A gate's number is
--- block * 32 + its place in the block; a block's is y * 256 + x. A flight point in the air is minus
--- its id.
+-- block * gates + its place in the block; a block's is y * row + x (the map data says what `gates` and
+-- `row` are: 64 and 1024, and 32 and 256 in data packed before levels). A flight point in the air is
+-- minus its id.
+--
+-- Levels: the ground is level 0. What lies over or under it (an upper floor, a cellar, a mine under a
+-- hill, a city under a ruin) is on levels 1 and up, each a copy of the map's grid `wide` cells (8192)
+-- further east than the one under it: cell (x, y) of level n is (x + n * wide, y). The levels are joined
+-- by links, where a stair, a ramp or a cave's mouth leads from one to the other; nothing else here
+-- knows of them, but WorldOf, the search's guess, and Level and OnLevel below.
 --
 -- Two search options change what a route costs (not the time it really takes, which is kept beside it):
 --   roads    ground off the roads costs D.road.off times as much (the map data says how much), so a route
@@ -58,9 +65,15 @@ function P.Use(id)
 		-- the roads, where the data has them: off the road a cell costs `off` times as much
 		off = D.road and D.roads and D.roadgraph and D.road.off or nil,
 		rtiles = {}, rtileCount = 0,
+		-- how the data numbers things (pack.py): blocks in a row, gates a block at most, tiles in a row; and
+		-- the levels: how many, and how many cells east each lies of the one under it
+		row = D.row or 256, gates = D.gates or 32, trow = D.trow or 64,
+		wide = D.wide or 8192, levels = D.levels or 1,
+		spots = {}, spotCount = 0,
 	}
+	s.across = s.wide / BLOCK            -- blocks across a level
 	for _, l in ipairs(D.links) do
-		local a, b = l[1] * 32 + l[2], l[3] * 32 + l[4]
+		local a, b = l[1] * s.gates + l[2], l[3] * s.gates + l[4]
 		local t = s.far[a]; if not t then t = {}; s.far[a] = t end
 		t[#t + 1] = b; t[#t + 1] = l[5]
 		if not l[6] then                 -- (a 1 here: one way only, a drop)
@@ -76,6 +89,7 @@ function P.Forget()                  -- lets go of everything decoded (after a s
 	for _, s in pairs(maps) do
 		s.tiles, s.tileCount, s.blocks = {}, 0, {}
 		s.rtiles, s.rtileCount = {}, 0
+		s.spots, s.spotCount = {}, 0
 	end
 end
 
@@ -115,8 +129,8 @@ local function tileOf(s, key)        -- a tile's 128 x 128 cells as a string of 
 end
 
 local function kindAt(s, x, y)       -- 0 no way, 1 walk, 2 wade, 3 swim
-	if x < 0 or y < 0 or x >= 8192 or y >= 8192 then return 0 end
-	local t = tileOf(s, floor(y / 128) * 64 + floor(x / 128))
+	if x < 0 or y < 0 or x >= s.wide * s.levels or y >= 8192 then return 0 end
+	local t = tileOf(s, floor(y / 128) * s.trow + floor(x / 128))
 	if not t then return 0 end
 	return byte(t, (y % 128) * 128 + x % 128 + 1)
 end
@@ -160,8 +174,8 @@ local function roadTileOf(s, key)
 end
 
 local function roadAt(s, x, y)       -- 1 on a road, else 0
-	if x < 0 or y < 0 or x >= 8192 or y >= 8192 then return 0 end
-	local t = roadTileOf(s, floor(y / 128) * 64 + floor(x / 128))
+	if x < 0 or y < 0 or x >= s.wide * s.levels or y >= 8192 then return 0 end
+	local t = roadTileOf(s, floor(y / 128) * s.trow + floor(x / 128))
 	if not t then return 0 end
 	return byte(t, (y % 128) * 128 + x % 128 + 1)
 end
@@ -224,7 +238,7 @@ end
 local function gateRoad(s, key, b, i)  -- whether a gate's cell is on a road (1) or not (0)
 	local v = b.rd[i]
 	if v == nil then
-		v = roadAt(s, (key % 256) * BLOCK + b.c[i], floor(key / 256) * BLOCK + b.r[i])
+		v = roadAt(s, (key % s.row) * BLOCK + b.c[i], floor(key / s.row) * BLOCK + b.r[i])
 		b.rd[i] = v
 	end
 	return v
@@ -284,7 +298,7 @@ local function spread(s, bx, by, r0, c0, target, roads)
 	local f, factor = {}, s.factor
 	local g = roads and {} or f              -- (the plain shares, for the time really taken)
 	local x0, y0 = bx * BLOCK, by * BLOCK
-	local tkey = floor(y0 / 128) * 64 + floor(x0 / 128)
+	local tkey = floor(y0 / 128) * s.trow + floor(x0 / 128)
 	local t = tileOf(s, tkey)
 	local cost, parent = {}, {}
 	local real = roads and {} or cost
@@ -348,9 +362,80 @@ function P.CellOf(id, worldX, worldY)
 	return floor((s.edge - worldY) / s.cell), floor((s.edge - worldX) / s.cell)
 end
 
-function P.WorldOf(id, x, y)          -- the middle of a cell
+function P.WorldOf(id, x, y)          -- the middle of a cell (on whatever level it is)
 	local s = P.Use(id)
-	return s.edge - (y + 0.5) * s.cell, s.edge - (x + 0.5) * s.cell
+	return s.edge - (y + 0.5) * s.cell, s.edge - (x % s.wide + 0.5) * s.cell
+end
+
+-- Levels (see the top of this file). Levels: how many the map's data has (1: the ground alone). Level: the
+-- level a cell is on. OnLevel: the cell over or under a cell, on another level (it may be no way there).
+function P.Levels(id)
+	local s = P.Use(id)
+	return s and s.levels or 1
+end
+
+function P.Level(id, x)
+	local s = P.Use(id)
+	return s and floor(x / s.wide) or 0
+end
+
+function P.OnLevel(id, x, level)
+	local s = P.Use(id)
+	return s and (x % s.wide + level * s.wide) or x
+end
+
+-- A spot of the map that has more than one level (Spots<n>.lua; the tools' pack_spots): its levels from the
+-- lowest floor to the highest, and which of them is the lowest that is walked (water under a deck is a
+-- level too, but not one to be on). Nothing where the data has one level there at most, or was packed
+-- without this.
+local SPOTS_KEPT = 24
+local spotLists = {}                 -- by a cell's number: { levels = { lowest, ..., highest }, walked = index }
+local function spotsOf(s, key)       -- a ground tile's spots: { [cell's index] = its number }, or false
+	local t = s.spots[key]
+	if t ~= nil then return t end
+	local text = s.D.spots and s.D.spots[key]
+	if not text then
+		s.spots[key] = false
+		return false
+	end
+	if s.spotCount >= SPOTS_KEPT then
+		s.spots, s.spotCount = {}, 0
+	end
+	t = {}
+	local at = 0
+	for i = 1, #text, 5 do
+		at = at + (byte(text, i) - 62) + (byte(text, i + 1) - 62) * 64
+		local code = (byte(text, i + 3) - 62) + (byte(text, i + 4) - 62) * 64
+		for _ = 1, byte(text, i + 2) - 62 do
+			t[at] = code
+			at = at + 1
+		end
+	end
+	s.spots[key] = t
+	s.spotCount = s.spotCount + 1
+	return t
+end
+
+-- The levels at cell (x, y), whatever level x is given on: { lowest, ..., highest } and the index of the
+-- lowest walked one; nil where there is one level or none. (The table is shared: not to be changed.)
+function P.Spot(id, x, y)
+	local s = P.Use(id)
+	if not s or y < 0 or y >= 8192 then return nil end
+	x = x % s.wide
+	local t = spotsOf(s, floor(y / 128) * s.trow + floor(x / 128))
+	local code = t and t[(y % 128) * 128 + x % 128]
+	if not code then return nil end
+	local list = spotLists[code]
+	if not list then
+		list = { levels = {}, walked = floor(code / 625) + 1 }
+		local order = code % 625
+		while order > 0 do
+			list.levels[#list.levels + 1] = order % 5 - 1
+			order = floor(order / 5)
+		end
+		spotLists[code] = list
+	end
+	return list.levels, list.walked
 end
 
 function P.Nearest(id, x, y, reach)   -- the nearest cell a character can stand on, or nil
@@ -385,10 +470,41 @@ local function position(s, air, node)
 		local p = air.pos[node]
 		return p[1], p[2]
 	end
-	local key = floor(node / 32)
+	local key = floor(node / s.gates)
 	local b = blockOf(s, key)
-	local i = node % 32
-	return (key % 256) * BLOCK + b.c[i], floor(key / 256) * BLOCK + b.r[i]
+	local i = node % s.gates
+	return (key % s.row) * BLOCK + b.c[i], floor(key / s.row) * BLOCK + b.r[i]
+end
+
+-- The links (the ways the ground does not show, and the joins between levels) with an end within `reach`
+-- cells of cell (x, y), on that cell's level: a list of { that end's x, y, the other end's x, y }.
+function P.LinksNear(id, x, y, reach)
+	local s = P.Use(id)
+	local list = {}
+	if not s then return list end
+	local level = floor(x / s.wide)
+	local west, east = max(level * s.wide, x - reach), min((level + 1) * s.wide - 1, x + reach)
+	for by = floor(max(0, y - reach) / BLOCK), floor(min(8191, y + reach) / BLOCK) do
+		for bx = floor(west / BLOCK), floor(east / BLOCK) do
+			local key = by * s.row + bx
+			local b = blockOf(s, key)
+			if b then
+				for i = 0, b.n - 1 do
+					local far = s.far[key * s.gates + i]
+					if far then
+						local ax, ay = bx * BLOCK + b.c[i], by * BLOCK + b.r[i]
+						if abs(ax - x) <= reach and abs(ay - y) <= reach then
+							for k = 1, #far, 2 do
+								local ox, oy = position(s, nil, far[k])
+								list[#list + 1] = { ax, ay, ox, oy }
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+	return list
 end
 
 -- The flight points of one side that the character knows, ready for a search. Each way out of a node is
@@ -406,17 +522,18 @@ local function flights(s, side, known, roads)
 	for _, p in ipairs(D.points) do
 		local id = p[1]
 		if p[5]:find(side, 1, true) and (not known or known[id]) then
-			local x, y, climb = p[3], p[4], p[7]
+			-- (p[3], p[4]: its place, a cell of the ground; p[10]: the level it stands on, where not the ground)
+			local x, y, climb = p[3] + (p[10] or 0) * s.wide, p[4], p[7]
 			air.pos[-id] = { x, y }
 			air.point[-id] = p
 			local out = {}
 			air.out[-id] = out
 			if p[6] then
-				local key = floor(y / BLOCK) * 256 + floor(x / BLOCK)
+				local key = floor(y / BLOCK) * s.row + floor(x / BLOCK)
 				local legs, stride = p[8], 2
 				if roads and p[9] then legs, stride = p[9], 3 end      -- { gate, cost with roads, seconds, ... }
 				for n = 1, #legs, stride do
-					local gate = key * 32 + legs[n]
+					local gate = key * s.gates + legs[n]
 					local cost = legs[n + 1]
 					local real = stride == 3 and legs[n + 2] or cost
 					if roads and stride == 2 then cost = cost * roads end
@@ -454,7 +571,8 @@ function P.Route(id, sx, sy, gx, gy, opts)
 	local pen = type(opts.penalty) == 'function' and opts.penalty or nil
 	local step, factor = s.step, s.factor
 	local sbx, sby, gbx, gby = floor(sx / BLOCK), floor(sy / BLOCK), floor(gx / BLOCK), floor(gy / BLOCK)
-	local skey, gkey = sby * 256 + sbx, gby * 256 + gbx
+	local row, gates, wide, span = s.row, s.gates, s.wide, s.across
+	local skey, gkey = sby * row + sbx, gby * row + gbx
 	local scost, _, sreal = spread(s, sbx, sby, sy % BLOCK, sx % BLOCK, nil, roads)
 	local gcost, _, greal = spread(s, gbx, gby, gy % BLOCK, gx % BLOCK, nil, roads)
 	local air = flights(s, opts.side, opts.known, roads)
@@ -465,7 +583,7 @@ function P.Route(id, sx, sy, gx, gy, opts)
 		for i = 0, gb.n - 1 do
 			local at = gb.r[i] * 32 + gb.c[i] + 1
 			if gcost[at] then
-				goalLeg[gkey * 32 + i], goalReal[gkey * 32 + i] = gcost[at], greal[at]
+				goalLeg[gkey * gates + i], goalReal[gkey * gates + i] = gcost[at], greal[at]
 			end
 		end
 	end
@@ -478,18 +596,22 @@ function P.Route(id, sx, sy, gx, gy, opts)
 	-- the least a route can still cost from a node: on foot straight to the goal, or, with flights, flying
 	-- straight there and then walking from the flight point nearest the goal. (A road costs a plain walk, and
 	-- the rest more, so this stays the least with roads; a penalty only adds.)
+	-- (As the crow flies whatever levels the two are on: a level's cells lie `wide` east of those under them.)
 	local lastWalk, fly = 0, s.cell / (s.D.air and s.D.air.speed or 32)
+	local ggx = gx % wide
 	if air then
 		lastWalk = huge
 		for _, node in ipairs(air.cells) do
 			local p = air.pos[node]
-			local d = sqrt((p[1] - gx) * (p[1] - gx) + (p[2] - gy) * (p[2] - gy)) * step
+			local px = p[1] % wide
+			local d = sqrt((px - ggx) * (px - ggx) + (p[2] - gy) * (p[2] - gy)) * step
 			if d < lastWalk then lastWalk = d end
 		end
 	end
 	local function guess(node)
 		local x, y = position(s, air, node)
-		local d = sqrt((x - gx) * (x - gx) + (y - gy) * (y - gy))
+		x = x % wide
+		local d = sqrt((x - ggx) * (x - ggx) + (y - gy) * (y - gy))
 		if air then
 			return min(d * step, max(lastWalk, d * fly))
 		end
@@ -504,7 +626,7 @@ function P.Route(id, sx, sy, gx, gy, opts)
 		m = 1
 		if node >= 0 then
 			local x, y = position(s, air, node)
-			local ok, v = pcall(pen, id, s.edge - (y + 0.5) * s.cell, s.edge - (x + 0.5) * s.cell)
+			local ok, v = pcall(pen, id, s.edge - (y + 0.5) * s.cell, s.edge - (x % wide + 0.5) * s.cell)
 			if ok and type(v) == 'number' and v > 1 then m = v end
 		end
 		weights[node] = m
@@ -527,7 +649,7 @@ function P.Route(id, sx, sy, gx, gy, opts)
 	if sb then
 		for i = 0, sb.n - 1 do
 			local at = sb.r[i] * 32 + sb.c[i] + 1
-			if scost[at] then reach(skey * 32 + i, 0, scost[at], false, sreal[at]) end
+			if scost[at] then reach(skey * gates + i, 0, scost[at], false, sreal[at]) end
 		end
 	end
 	-- a flight master in the start's own block is walked to directly, and one in the goal's block walked from
@@ -535,7 +657,7 @@ function P.Route(id, sx, sy, gx, gy, opts)
 		local board, land = s.D.air.board, s.D.air.land
 		for _, node in ipairs(air.cells) do
 			local p = air.pos[node]
-			local key = floor(p[2] / BLOCK) * 256 + floor(p[1] / BLOCK)
+			local key = floor(p[2] / BLOCK) * row + floor(p[1] / BLOCK)
 			local at = (p[2] % BLOCK) * 32 + p[1] % BLOCK + 1
 			local climb = air.point[node][7]
 			if key == skey and scost[at] then
@@ -575,11 +697,11 @@ function P.Route(id, sx, sy, gx, gy, opts)
 					reach(out[n], d, out[n + 1], at, rd + out[n + 2])
 				end
 			else
-				local key = floor(at / 32)
-				local i = at % 32
+				local key = floor(at / gates)
+				local i = at % gates
 				local b = blockOf(s, key)
 				local adj = b.adj[i]
-				local base = key * 32
+				local base = key * gates
 				if roads then
 					for n = 1, #adj, 4 do
 						reach(base + adj[n], d, adj[n + 2], at, rd + adj[n + 3])
@@ -591,40 +713,41 @@ function P.Route(id, sx, sy, gx, gy, opts)
 				end
 				-- across the block's edge
 				local r, c = b.r[i], b.c[i]
-				local bx = key % 256
+				-- (not from a level's east edge onto the west edge of the level beside it in the numbering)
+				local bx = key % row
 				local nkey, j
-				if c == 31 and bx < 255 then
+				if c == 31 and (bx + 1) % span ~= 0 then
 					nkey = key + 1
 					local nb = blockOf(s, nkey)
 					j = nb and nb.at[r * 32]
 					if j then
 						local cost, took = across(key, b, i, nkey, nb, j)
-						reach(nkey * 32 + j, d, cost, at, rd + took)
+						reach(nkey * gates + j, d, cost, at, rd + took)
 					end
-				elseif c == 0 and bx > 0 then
+				elseif c == 0 and bx % span ~= 0 then
 					nkey = key - 1
 					local nb = blockOf(s, nkey)
 					j = nb and nb.at[r * 32 + 31]
 					if j then
 						local cost, took = across(key, b, i, nkey, nb, j)
-						reach(nkey * 32 + j, d, cost, at, rd + took)
+						reach(nkey * gates + j, d, cost, at, rd + took)
 					end
 				end
 				if r == 31 then
-					nkey = key + 256
+					nkey = key + row
 					local nb = blockOf(s, nkey)
 					j = nb and nb.at[c]
 					if j then
 						local cost, took = across(key, b, i, nkey, nb, j)
-						reach(nkey * 32 + j, d, cost, at, rd + took)
+						reach(nkey * gates + j, d, cost, at, rd + took)
 					end
-				elseif r == 0 and key >= 256 then
-					nkey = key - 256
+				elseif r == 0 and key >= row then
+					nkey = key - row
 					local nb = blockOf(s, nkey)
 					j = nb and nb.at[31 * 32 + c]
 					if j then
 						local cost, took = across(key, b, i, nkey, nb, j)
-						reach(nkey * 32 + j, d, cost, at, rd + took)
+						reach(nkey * gates + j, d, cost, at, rd + took)
 					end
 				end
 				-- tunnels, bridges and lifts: as built, so a road's cost (a plain walk) with roads too
@@ -925,7 +1048,15 @@ function P.Line(id, sx, sy, gx, gy, found)
 			elseif abx == floor(bx / BLOCK) and aby == floor(by / BLOCK) then
 				local target = (by % BLOCK) * 32 + bx % BLOCK + 1
 				local cost, parent = spread(s, abx, aby, ay % BLOCK, ax % BLOCK, target, found.roads)
-				if cost[target] then
+				-- (a link between two gates of one block, quicker than the walk round: the search took it.
+				-- A join between two parts of one level, where a walkway lies across a ramp's cell)
+				local far, short = a[4] and b[4] and s.far[a[4]], nil
+				if far then
+					for k = 1, #far, 2 do
+						if far[k] == b[4] and (not short or far[k + 1] < short) then short = far[k + 1] end
+					end
+				end
+				if cost[target] and not (short and short < cost[target]) then
 					local back, at = {}, target
 					while at do
 						back[#back + 1] = at

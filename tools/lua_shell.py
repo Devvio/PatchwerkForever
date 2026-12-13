@@ -195,7 +195,7 @@ def main():
     # (counted by addon: Routes' own settings are checked here, Sparkle's in its own suite, lua_sparkle.py)
     def own_settings(addon=ADDON):
         return sum(1 for s in stub.settings.values() if s.variable.startswith(addon + "_"))
-    assert own_settings() == 47 and own_settings(SPARKLE) > 0 and stub.category and stub.front, "the settings pages were not built"
+    assert own_settings() == 48 and own_settings(SPARKLE) > 0 and stub.category and stub.front, "the settings pages were not built"
     assert stub.provider, "the world map layer was not attached"
 
     step("put a pin on Gadgetzan")
@@ -448,7 +448,7 @@ def main():
     assert any("/thread stop: stop routing (a route to a guide step or quest resumes" in t for t in text), text
 
     step("no pin: the route follows the RestedXP guide's arrow, step by step")
-    assert own_settings() == 47, "the guide setting is missing from the settings page"
+    assert own_settings() == 48, "the guide setting is missing from the settings page"
     stub.pin = None
     stub.Fire("USER_WAYPOINT_UPDATED")
     assert not ns.dest
@@ -974,10 +974,10 @@ def main():
                 by_name[s.variable[len(addon) + 1:]] = s
                 break
     # (Routes' own exactly, here and below; Sparkle's are its own business and change with it: lua_sparkle.py)
-    assert len(by_name) == len(stub.settings) and own_settings() == 47, "expected 47 Routes settings on the options pages, found %d" % own_settings()
+    assert len(by_name) == len(stub.settings) and own_settings() == 48, "expected 48 Routes settings on the options pages, found %d" % own_settings()
     assert "baseTellMissing" not in by_name, "the base's switch is on its front page, not a row of the game's"
     pages = sorted(stub.pages.keys())
-    WANT = {"Routes (Thread)": 28, "Routes (Thread) > Trail": 13, "Routes (Thread) > Step Text": 6}
+    WANT = {"Routes (Thread)": 28, "Routes (Thread) > Trail": 14, "Routes (Thread) > Step Text": 6}
     assert [p for p in pages if not p.startswith("Sparkle")] == sorted(WANT), pages
     assert "Sparkle (Thread)" in pages and "Sparkle (Thread) > Appearance" in pages, pages
     for page in pages:
@@ -3192,7 +3192,7 @@ def main():
     slash("discover")
     text = chat("discover, all known")
     assert not searching() and any("All flight points on this continent are known." in t for t in text) and not any("started" in t for t in text), text
-    # a flight point the map data has no walk to (as the ones inside Ironforge and the Undercity) is left out and named
+    # a flight point the map data has no walk to (as the one inside the Undercity) is left out and named
     lua.execute("table.insert(PatchwerkForever_Thread_RoutesData[1].points, { 9001, 'Nowhere, The Sea', 1936, 4096, 'H', false, 0, {} })")
     lack(9001)
     slash("discover")

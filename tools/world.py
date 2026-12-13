@@ -191,7 +191,8 @@ def extract(store, map_id, wdt_fdid, out_dir):
 def load(path, walls=True):
     """A map's cells and heights. With walls (walls.py has made world/walls_<id>.bin), what the buildings do to
     the ground is laid on the terrain's cells: a wall as ground too steep to walk, a floor over no ground or
-    over water as ground, and a floor's height where the ground is one. walls=False gives the terrain alone."""
+    over water as ground, and a floor's height where the ground is one; and the higher levels are laid beside the
+    ground (see below). walls=False gives the terrain alone."""
     with open(path, "rb") as f:
         info = pickle.loads(zlib.decompress(f.read()))
     name = os.path.basename(path)
@@ -218,6 +219,22 @@ def load(path, walls=True):
                         if kind == WALK:
                             roads.setdefault(key, bytearray(16384))[i] = 1
                 info["tiles"][key] = (bytes(cells), heights)
+    # the levels (levels.py has made world/levels_<id>.bin): the floors the ground's cells do not hold, a level a
+    # copy of the map's grid 64 tiles east of the one under it (a cell (x, y) of level n is (x + 8192 * n, y)),
+    # with nothing in it but those floors; and the joins between levels
+    info["joins"] = []
+    higher = os.path.join(folder, "levels_" + name[4:])
+    if walls and name.startswith("map_") and os.path.exists(higher):
+        with open(higher, "rb") as f:
+            found = pickle.loads(zlib.decompress(f.read()))
+        for n, tiles in found["levels"].items():
+            for (tx, ty), places in tiles.items():
+                cells, heights = bytearray(16384), array.array("h", bytes(2 * 16384))
+                for i, height in places:
+                    cells[i] = WALK
+                    heights[i] = height
+                info["tiles"][(tx + 64 * n, ty)] = (bytes(cells), heights)
+        info["joins"] = found["joins"]
     info["roads"] = {key: bytes(marks) for key, marks in roads.items()}
     return info
 
@@ -235,6 +252,7 @@ def picture(tiles, path, block=4):
 
 def picture_rows(tiles, block=4):
     """The picture's rows to draw on: (rows of bytearray, first tile x, first tile y, pixels a tile)."""
+    tiles = {key: tile for key, tile in tiles.items() if key[0] < 64}       # (the ground: not the higher levels)
     xs = [k[0] for k in tiles]
     ys = [k[1] for k in tiles]
     x0, y0 = min(xs), min(ys)

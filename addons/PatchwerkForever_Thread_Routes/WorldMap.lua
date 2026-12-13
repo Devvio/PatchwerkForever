@@ -117,6 +117,7 @@ local function Draw()
 			points, at = trail.parts and trail.parts[m1], nil
 		end
 		if not points then return end
+		local whole = alpha
 		for i = math.max(1, at or 1), #points - 1 do
 			if used >= MOST then break end
 			local ax, ay = spot(i)
@@ -124,9 +125,11 @@ local function Draw()
 			local cx, cy, ex, ey = ns.ClipBox(ax, ay, bx, by, 0, 0, 1, 1)
 			if cx and points[i + 1][3] ~= 'gap' then
 				r, g, b = ns.TrailColour(points[i + 1][3], chosen)
+				alpha = ns.TrailAlpha(whole, m1, points[i], points[i + 1])     -- (fainter on another level than yours)
 				ns.Stroke(pen, cx * width, -cy * height, ex * width, -ey * height, line, dot)
 			end
 		end
+		alpha = whole
 	end
 	if route then Run(route, true) end
 	-- the way on through a guide's next steps (Ahead.lua): fainter and finer, each ending in a dot

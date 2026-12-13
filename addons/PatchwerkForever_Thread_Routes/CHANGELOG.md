@@ -1,5 +1,31 @@
 # Patchwerk Forever: Routes (Thread)
 
+## 1.6.0
+
+Routes lead inside: into caves and mines that run under a hill, up to an upper floor and down to a cellar, and through the Undercity. Ironforge is walked through its halls, and Thunder Bluff is climbed by its lifts. The three map data addons are 1.6.0 too, all with new data (about 6.5 MB in all, 4 MB before). This entry holds everything since 1.5.1.
+
+- **Levels.** Where one floor lies over another, the planner now knows both: the ground, and up to three levels over or under it, joined where a stair, a ramp or a cave's mouth leads from one to the other. A route goes into a mine under a hill instead of ending on the hill, and up the stairs of an inn instead of ending under the room.
+- **The Undercity** is walked: in through the ruins of Lordaeron, down by one of its three lifts, and round its rings and quarters. Its flight master is walked to, so flights start and end there, and Toggle Flight Point Search goes to it.
+- **Which level a spot is on.** A spot on the map does not say whether it is on the hill or in the cave under it. A flight master is on the level the game's files put it on. Any other spot is taken to be inside: on the ground's floor where something lies over it (an inn's floor, not its cellar), and under the ground where the ground is the top (the cave, not the hill).
+- **Switch Level** (a key binding, and `/thread level`) moves your destination to the next level up at its spot, and round to the lowest after the highest: "Routing to the level above." The choice is remembered for the spot.
+- **Which level you are on.** The game tells an addon where you are on the map, not how high. Routes follows you from place to place, and along a route it goes by the route's own trail. After logging in, a flight or a hearthstone it has to guess where there is more than one level: `/thread level here` switches the level you are on, and `/thread where` says which it takes you to be on.
+- **Arriving** is on the spot's level: standing on the hill over a spot in a cave, or under a spot on the floor above, does not count, and the trail leads on to the way in.
+- **The trail on other levels is fainter**, so a line that runs under your feet is not taken for the way ahead (new setting **Fade Other Levels**, on, on the page Routes: Trail). The route's words say where it ends: "walk 51 yd, to an upper level".
+- **Flight masters on a floor of their own** are walked to on that floor: Stormwind, Booty Bay, Nethergarde Keep, Auberdine, Rut'theran Village, and the top of Thunder Bluff's tower.
+- **The zeppelins near the Undercity and on Zephras Isle, and the Deeprun Tram at Stormwind,** are boarded from their own floor.
+- **Stormwind's harbor**: the stairs between the quay and the docks are walked.
+- A route that used a floor far above or below the ground beside it now goes the real way and may be longer than before, most of all between the ruins of Lordaeron and the Undercity under them.
+- **Ironforge is walked.** The planner took Ironforge for the mountain over it, so a route in the city ran straight across its walls and buildings to the gate. It now knows the city's floors: the ring, The Great Forge, the wards, Tinker Town and the halls off them, the large hall at the south end of The Military Ward among them.
+- **The Deeprun Tram at Ironforge.** The trail leads through the city to the tram's door in Tinker Town, as it does in Stormwind. Before, it led out to the city's gate, and a straight line ran from there across the whole city to the tram.
+- **Ironforge's flight master** can be walked to, so flights start and end there, and Toggle Flight Point Search (`/thread discover`) goes to it. From inside Ironforge a flight may now be the quicker way where the tram was taken before.
+- **Thunder Bluff is climbed by its lifts.** A route to the top of Thunder Bluff could run straight up the cliff where a plank or a rope bridge on the top hangs over the ground at the bluff's foot, and miss the lifts. It now takes a lift, and crosses between the rises by the rope bridges.
+- **The same on every map.** A bridge, a walkway or a cave's floor is no longer joined to ground far above or below it, so a route no longer climbs from one to the other. A route that used such a step now goes the real way and may be longer than before.
+- Narrow passages that turn a corner, and doorways that run slantwise, are walked in more places.
+- A place on a mountain's top or in closed-off land that no path leads to has no route on foot now. Before, it had one straight up a cliff.
+- **Globe (Thread)'s Flight Network** gets the flights between flight points from Routes' map data.
+- Fixed: a problem in watching tracking, reported in chat once at login.
+- Not yet: a floor with three or more others over or under it at one spot is not known beyond four levels (the stairs of Orgrimmar's and Cenarion Hold's flight towers, the tall zeppelin towers). The time a lift of the Undercity takes is a guess. Doors that need a key count as open.
+
 ## 1.5.1
 
 - The route, quest spots and resource nodes on the minimap no longer vanish until a reload after you click the minimap (right-click included). Nothing else changes; the three map data addons are 1.5.1 too, with the same data.

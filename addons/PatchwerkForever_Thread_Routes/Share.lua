@@ -107,5 +107,16 @@ local function NodesAround(map, x, y, reach, fn)
 	end)
 end
 
-Trails:Offer({ List = List, Crossings = Crossings, Lifts = Lifts, NodesAround = NodesAround })
+-- The flights between flight points of each continent whose map data is loaded (its Extra.lua):
+-- { [map] = { { from, to, seconds }, ... } }.
+local function Flights()
+	local out = {}
+	local data = rawget(_G, 'PatchwerkForever_Thread_RoutesData')
+	for map, D in pairs(type(data) == 'table' and data or {}) do
+		if type(D) == 'table' and type(D.flights) == 'table' then out[map] = D.flights end
+	end
+	return out
+end
+
+Trails:Offer({ List = List, Crossings = Crossings, Lifts = Lifts, NodesAround = NodesAround, Flights = Flights })
 ns.OnRoute(function() Trails:Changed() end)

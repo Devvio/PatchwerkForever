@@ -13,13 +13,15 @@
 local ADDON, ns = ...
 local P = ns.Planner
 
-local sqrt, huge = math.sqrt, math.huge
+local sqrt, huge, floor = math.sqrt, math.huge, math.floor
 local MOST_RIDES = 2
 
--- The least a walk between two cells of a map can take: straight there at the speed of a flight.
+-- The least a walk between two cells of a map can take: straight there at the speed of a flight
+-- (whatever levels the two are on: a level's cells lie `wide` east of those under them, Planner.lua).
 local function least(map, ax, ay, bx, by)
 	local s = P.Use(map)
 	local air = s.D.air and s.D.air.speed or 32
+	ax, bx = ax % s.wide, bx % s.wide
 	return sqrt((ax - bx) * (ax - bx) + (ay - by) * (ay - by)) * s.cell / air
 end
 
@@ -119,7 +121,7 @@ function P.Journey(from, to, opts)
 end
 
 -- A journey as lines to draw and words to say:
---   parts   = { { map =, points = { { world x, world y, how }, ... } }, ... } in the order travelled, a
+--   parts   = { { map =, points = { { world x, world y, how, level }, ... } }, ... } in the order travelled, a
 --             new part wherever the map changes. `how` says how a point is reached from the one
 --             before: "walk", "link" (a tunnel, a lift, the way up to a boat), "fly", "ride" (aboard
 --             a boat or zeppelin) or "gap" (not travelled: the boat is moved there)
@@ -130,22 +132,23 @@ end
 function P.JourneyLine(journey)
 	local parts, part = {}, nil
 	local out = { parts = parts, yards = 0, swum = 0, seconds = journey.cost, flown = {}, rides = {} }
-	local function put(map, x, y, how)
+	-- (level: the level a walked point is on; none for the points of a ride)
+	local function put(map, x, y, how, level)
 		if not part or part.map ~= map then
 			part = { map = map, points = {} }
 			parts[#parts + 1] = part
 		end
-		part.points[#part.points + 1] = { x, y, how }
+		part.points[#part.points + 1] = { x, y, how, level }
 	end
 	for _, leg in ipairs(journey.legs) do
 		if leg.kind == 'walk' and leg.sx == leg.gx and leg.sy == leg.gy then
 			local x, y = P.WorldOf(leg.map, leg.sx, leg.sy)       -- no walk at all: you stand where you board
-			put(leg.map, x, y, 'walk')
+			put(leg.map, x, y, 'walk', P.Level(leg.map, leg.sx))
 		elseif leg.kind == 'walk' then
 			local line = P.Line(leg.map, leg.sx, leg.sy, leg.gx, leg.gy, leg.found)
 			for _, p in ipairs(line.points) do
 				local x, y = P.WorldOf(leg.map, p[1], p[2])
-				put(leg.map, x, y, p[3])
+				put(leg.map, x, y, p[3], P.Level(leg.map, floor(p[1] + 0.5)))
 			end
 			out.yards, out.swum = out.yards + line.yards, out.swum + line.swum
 			out.seconds = out.seconds - (leg.found.cost - line.seconds)

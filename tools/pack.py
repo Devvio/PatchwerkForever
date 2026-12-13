@@ -33,6 +33,16 @@ The roads (roads.py; with the search option `roads` a cell off them costs M.road
                        its walks cost `off` times as much and take their plain seconds.
     a flight point's ninth field: { gate, cost with roads, seconds, ... } for the walks to its block's gates
 A link (a tunnel, a bridge, a lift) is kept with the links even when both its ends are in one block.
+
+Levels (levels.py; INTERIORS-BLUEPRINT.md): the floors over and under the ground are tiles of their own, 64 tiles
+east of the level under them (a tile's number is y * 256 + x, x from 0 to 255; a block's y * 1024 + x), and the
+joins between levels are links like any other. M.row, M.gates, M.trow, M.wide and M.levels tell the planner the
+numbering; data packed before levels has none of them, and the planner then reads it as it was (256, 32, 64).
+    M.spots[tile]      Spots<n>.lua: a ground tile's cells that have more than one level, each with its levels
+                       from the lowest floor to the highest and which of them is the lowest walked one
+                       (pack_spots): for telling which level a spot on the map is on, which the character is
+                       likely on, and which level is over or under which
+A flight point's cell is the ground's, with the level it stands on as a tenth field where that is not the ground.
 """
 import math
 import os
@@ -40,7 +50,7 @@ import sys
 
 import flights as flight_data
 from nav import (Ground, Coarse, BLOCK, STEP, _F, _spread, _spread_roads, flight_spot, cell_of,
-                 BOARD, LAND, AIR_SPEED, SPEED, FACTOR, OFF_ROAD)
+                 BOARD, LAND, AIR_SPEED, SPEED, FACTOR, OFF_ROAD, WIDE)
 from terrain import CELL, TILE
 from world import NONE, WALK, STEEP, WADE, SWIM
 
@@ -51,6 +61,10 @@ TITLES = {0: "Eastern Kingdoms", 1: "Kalimdor", 2991: "Zephras Isle"}
 KIND = {NONE: 0, STEEP: 0, WALK: 1, WADE: 2, SWIM: 3}
 TICK = 0.05                      # seconds a unit of a walk's cost
 FILE_BYTES = 1500000             # about this much a file
+# How things are numbered (the addon's planner reads these from the data: M.row, M.gates, M.trow, M.wide):
+ROW = 1024                       # a block's number is y * ROW + x (a level is 256 blocks across, and there are four)
+GATES = 64                       # a gate's is block * GATES + its place in the block (so 63 gates a block at most)
+TROW = 256                       # a tile's is y * TROW + x
 
 
 def c1(v):
@@ -81,6 +95,41 @@ def pack_roads(marks):
     return "".join(out)
 
 
+def pack_spots(ground, tx, ty, levels):
+    """A ground tile's spots with more than one level (levels.py), or None where it has none. For each such cell
+    a number: its levels from the lowest floor to the highest, as digits to the base 5 (level + 1, the lowest
+    first), plus 625 times how many of them lie under the lowest that is walked (water under a deck does not
+    count as a floor to be on). Runs, row after row: the cells skipped before the run (two characters; 4095
+    with an empty run where more), its length (one, up to 63) and its cells' number (two)."""
+    tiles = [(n, ground.tiles.get((tx + 64 * n, ty)), ground.heights.get((tx + 64 * n, ty))) for n in range(levels)]
+    tiles = [t for t in tiles if t[1] is not None and t[2] is not None]
+    if len(tiles) < 2:
+        return None
+    codes = [0] * 16384                        # (0: one level or none)
+    for i in range(16384):
+        here = sorted((heights[i], n, KIND[cells[i]]) for n, cells, heights in tiles if KIND[cells[i]])
+        if len(here) > 1:
+            walked = [k for k, h in enumerate(here) if h[2] == 1]
+            codes[i] = sum((h[1] + 1) * 5 ** k for k, h in enumerate(here)) + 625 * (walked[0] if walked else 0)
+    if not any(codes):
+        return None
+    out, i, gap = [], 0, 0
+    while i < 16384:
+        if not codes[i]:
+            gap += 1
+            i += 1
+            continue
+        j = i
+        while j < 16384 and codes[j] == codes[i] and j - i < 63:
+            j += 1
+        while gap > 4095:
+            out.append(c2(4095) + c1(0) + c2(0))
+            gap -= 4095
+        out.append(c2(gap) + c1(j - i) + c2(codes[i]))
+        i, gap = j, 0
+    return "".join(out)
+
+
 def pack_cells(cells):
     """A tile's 16384 cells as runs."""
     kinds = bytes(KIND[k] for k in cells)
@@ -107,9 +156,9 @@ def pack_map(map_id, flights):
     graph, roadgraph, far, odd = {}, {}, [], 0
     for (bx, by), ids in coarse.of_block.items():
         for n, i in enumerate(ids):
-            place[i] = (by * 256 + bx, n)
+            place[i] = (by * ROW + bx, n)
     for (bx, by), ids in coarse.of_block.items():
-        assert len(ids) < 64
+        assert len(ids) < GATES, "block (%d, %d) has %d gates" % (bx, by, len(ids))
         text = [c1(len(ids))]
         for i in ids:
             _, _, r, c = nodes[i]
@@ -149,17 +198,24 @@ def pack_map(map_id, flights):
                     far.append((place[i][0], place[i][1], place[j][0], place[j][1], cost, 0))
         text.append(c2(len(walks)))
         text.extend(walks)
-        graph[by * 256 + bx] = "".join(text)
+        graph[by * ROW + bx] = "".join(text)
         if with_roads:
-            roadgraph[by * 256 + bx] = "".join(rwalks)
+            roadgraph[by * ROW + bx] = "".join(rwalks)
     tiles, road_tiles = {}, {}
     wanted = {(bx >> 2, by >> 2) for (bx, by) in coarse.of_block}
     for (tx, ty), cells in ground.tiles.items():
         if (tx, ty) in wanted:
-            tiles[ty * 64 + tx] = pack_cells(cells)
+            tiles[ty * TROW + tx] = pack_cells(cells)
             marks = ground.roads.get((tx, ty))
             if roads and marks and any(marks):
-                road_tiles[ty * 64 + tx] = pack_roads(marks)
+                road_tiles[ty * TROW + tx] = pack_roads(marks)
+    levels = 1 + max(tx // 64 for tx, _ty in ground.tiles)
+    spot_tiles = {}
+    for (tx, ty) in ground.tiles:
+        if tx < 64 and levels > 1:
+            spots = pack_spots(ground, tx, ty, levels)
+            if spots:
+                spot_tiles[ty * TROW + tx] = spots
 
     # flight points: where each stands, and the walk from there to its block's gates
     points, paths = [], []
@@ -198,7 +254,7 @@ def pack_map(map_id, flights):
 
     def opener(kind):
         name = kind.lower()
-        if kind in ("Roads", "Roadgraph"):          # (the map's table has no such field until here)
+        if kind in ("Roads", "Roadgraph", "Spots"):  # (the map's table has no such field until here)
             return "M.%s = M.%s or {}\nlocal t = M.%s\n" % (name, name, name)
         return "local t = M.%s\n" % name
 
@@ -209,7 +265,8 @@ def pack_map(map_id, flights):
         files.append(name)
         total += len(head) + len(body)
 
-    for kind, table in (("Cells", tiles), ("Graph", graph), ("Roads", road_tiles), ("Roadgraph", roadgraph)):
+    for kind, table in (("Cells", tiles), ("Graph", graph), ("Roads", road_tiles), ("Roadgraph", roadgraph),
+                        ("Spots", spot_tiles)):
         part, size, count = [], 0, 0
         for key in sorted(table):
             line = "t[%d]=[=[%s]=]\n" % (key, table[key])
@@ -225,6 +282,9 @@ def pack_map(map_id, flights):
             write("%s%d.lua" % (kind, count), opener(kind) + "".join(part))
 
     extra = ["M.cell, M.tile, M.speed, M.tick = %r, %r, %r, %r\n" % (CELL, TILE, SPEED, TICK),
+             "-- how blocks, gates and tiles are numbered, and the levels: how many cells east of the level under\n"
+             "-- it each lies, and how many there are (the ground is the first)\n"
+             "M.row, M.gates, M.trow, M.wide, M.levels = %d, %d, %d, %d, %d\n" % (ROW, GATES, TROW, WIDE, levels),
              "M.factor = { %r, %r, %r }\n" % (FACTOR[WALK], FACTOR[WADE], FACTOR[SWIM]),
              "M.air = { speed = %r, board = %r, land = %r }\n" % (AIR_SPEED, BOARD, LAND),
              ("-- with roads (a search option): a cell off the road costs `off` times as much\n"
@@ -235,12 +295,16 @@ def pack_map(map_id, flights):
     for a, an, b, bn, cost, oneway in far:
         extra.append("{%d,%d,%d,%d,%.2f%s},\n" % (a, an, b, bn, cost, ",1" if oneway else ""))
     extra.append("}\n-- flight points: { id, name, cell x, cell y, sides, walked to or not, seconds to climb to it, "
-                 "{ gate, seconds, gate, seconds, ... }, with roads { gate, cost, seconds, ... } }\nM.points = {\n")
+                 "{ gate, seconds, gate, seconds, ... }, with roads { gate, cost, seconds, ... } or false, "
+                 "the level it stands on (not given: the ground) }\n-- (the cell is the ground's, whatever the level: "
+                 "the place on the map)\nM.points = {\n")
     for i, name, gx, gy, sides, walk, climb, legs, rlegs in points:
-        extra.append("{%d,%s,%d,%d,\"%s\",%s,%.1f,{%s}%s},\n" % (
-            i, '"%s"' % name.replace('"', "'"), gx, gy, sides, "true" if walk else "false", climb,
+        level = gx // WIDE
+        extra.append("{%d,%s,%d,%d,\"%s\",%s,%.1f,{%s}%s%s},\n" % (
+            i, '"%s"' % name.replace('"', "'"), gx % WIDE, gy, sides, "true" if walk else "false", climb,
             ",".join("%d,%.2f" % leg for leg in legs),
-            ",{%s}" % ",".join("%d,%.2f,%.2f" % leg for leg in rlegs) if roads else ""))
+            ",{%s}" % ",".join("%d,%.2f,%.2f" % leg for leg in rlegs) if roads else ",false" if level else "",
+            ",%d" % level if level else ""))
     extra.append("}\n-- flights: { from, to, seconds }\nM.flights = {\n")
     for a, b, seconds in paths:
         extra.append("{%d,%d,%.1f},\n" % (a, b, seconds))
@@ -281,6 +345,8 @@ def lifts(path=None):
     with open(path, encoding="utf-8") as f:
         for line in f:
             part = line.split("#")[0].split()
+            if part[:1] == ["level"]:                # (a lift between levels: map, x, y, height, x, y, height)
+                part = part[1:4] + part[5:7] + part[8:]
             if len(part) < 7 or part[6] != "lift,":
                 continue
             ax, ay, bx, by = (float(v) for v in part[1:5])

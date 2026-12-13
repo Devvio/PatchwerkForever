@@ -26,7 +26,9 @@ from trips import PLACES, TRIPS
 from world import SWIM
 from lua_trips import planner
 
-NEAR = 8            # cells: deep water this near to where the unsmoothed path swam is not "new" swimming
+NEAR = 9            # cells: deep water this near to where the unsmoothed path swam is not "new" swimming
+                    # (8 until 2026-12-13: the planner lets a straight stretch swim as much as the path under it
+                    # did, wherever along it; at Lakeshire's bridge that came to 8.2 cells, on ground unchanged)
 QUARTER = 0.25
 MOST = 300          # points a line should stay under, about
 
@@ -50,14 +52,20 @@ def cells_walked(points):
 
 
 def samples(points):
-    """A place every quarter cell along each walked stretch: (x, y, the length it stands for)."""
+    """A place every quarter cell along each walked stretch: (x, y, the length it stands for). Not one that falls
+    on the corner four cells share: a line through a corner is in the two cells it runs from and to, and which of
+    the four such a place is given to is chance (2026-12-13: a line past the corner of a cell of deep water under
+    Menethil Harbor's deck was said to swim)."""
     for a, b in zip(points, points[1:]):
         if b[2] != "walk":
             continue
         length = math.dist(a[:2], b[:2])
         n = max(1, math.ceil(length / QUARTER))
         for k in range(n + 1):
-            yield a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n, length / (n + 1)
+            x, y = a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n
+            if abs(x % 1 - 0.5) < 1e-6 and abs(y % 1 - 0.5) < 1e-6:
+                continue
+            yield x, y, length / (n + 1)
 
 
 def measure(points):

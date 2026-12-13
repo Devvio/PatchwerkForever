@@ -56,6 +56,8 @@ PLACES = {
         "Booty Bay": (-14400, 500),
         "Kharanos": (-5600, -480),
         "Ironforge (front gate)": (-5040, -810),
+        "Ironforge (The Forlorn Cavern)": (-4626, -1135),       # (inside the city: its halls are ground, walls.py UNDER)
+        "Ironforge (the tram's door)": (-4840, -1330),
         "Thelsamar": (-5350, -2950),
         "Menethil Harbor": (-3760, -760),
         "Southshore": (-840, -530),
@@ -86,6 +88,8 @@ TRIPS = {
         ("Goldshire", "Darkshire"),
         ("Darkshire", "Booty Bay"),
         ("Kharanos", "Ironforge (front gate)"),
+        ("Kharanos", "Ironforge (The Forlorn Cavern)"),
+        ("Ironforge (The Forlorn Cavern)", "Ironforge (the tram's door)"),
         ("Kharanos", "Thelsamar"),
         ("Thelsamar", "Menethil Harbor"),
         ("Menethil Harbor", "Southshore"),

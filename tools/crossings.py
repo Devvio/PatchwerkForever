@@ -27,8 +27,10 @@ A way through a map of its own (the Deeprun Tram, under the ground between Storm
 no line of that table: you walk in at a door, and the door is one of the game's area triggers. Which
 trigger leads where is the server's to know, so those are told by hand in BY_HAND; where each trigger
 is comes from the game's table. (The map table agrees for one end: the tram map's own "way back in" is
-at its Stormwind door.) Guessed for them: how long the ride and the wait are, and the walk through the
-city, whose floors the planner does not know, from the nearest ground it does.
+at its Stormwind door.) Guessed for them: how long the ride and the wait are, and the walk from the door
+to where the car stops. Each is boarded from the ground nearest its door: both doors stand in a city whose
+floors are the planner's ground (walls.py; Ironforge's since 2026-12-12, until when its tram was hung on
+the city's gate and a straight line drawn from there to the door, right through the city).
 
 world/crossings.bin (a pickle): [{"id", "kind", "sides", "wait",
     "stops": [{"map", "x", "y", "z", "name", "cell", "board"}],
@@ -40,7 +42,7 @@ import pickle
 import struct
 import sys
 
-from nav import BLOCK, CELL, CLIMB_RUN, SPEED as RUN, Coarse, Ground, _spread, cell_of
+from nav import BLOCK, CELL, CLIMB_RUN, SPEED as RUN, WIDE, Coarse, Ground, _spread, cell_of
 from world import WALK
 
 POINTS = 1000437                 # TaxiPathNode
@@ -49,6 +51,7 @@ SPEED = 30.0                     # yards a second, a guess
 LOADING = 15.0                   # seconds for the loading screen between continents
 REACH = 60                       # cells searched for ground to board from: 250 yards
 TOWER = 12.0                     # a stop this far above the ground is up a tower
+FLOOR_OFF, FLOOR_REACH = 8.0, 15 # yards, cells: a walked floor this near a stop's height and place is the stop's own
 NEAR, NAMED = 1500.0, 700.0      # yards to a flight point for its side to count, and for its name
 BESIDE = 300.0                   # flight points this much further than the nearest count with it (one a side)
 JUMP = 1000.0                    # yards between two points of a line that it does not sail: it is moved
@@ -61,16 +64,19 @@ MAP_NAMES = {0: "Eastern Kingdoms", 1: "Kalimdor", 2991: "Zephras Isle"}
 NAMES = {}
 # Ways the taxi table does not hold, each through a map of its own (its id here is that map's number).
 #   trigger   the game's area trigger that is the way in at that end
-#   ground    (optional) where on the planner's ground the walk to it begins; else the nearest there is.
-#             Ironforge's is its gate: the nearest ground to the door is a mountainside outside the city.
+#   ground    (optional) where on the planner's ground the walk to it begins; else the nearest there is
+#             (none has one now: Ironforge's was the city's gate while the planner's ground there was the
+#             mountain over the city. A door further than DOOR from its ground is said in the report)
 #   wait, seconds   guesses: a car comes about once a minute, the ride takes about a minute, and there is
 #             a loading screen at each end
 BY_HAND = [
     {"id": 369, "kind": "tram", "sides": {"alliance"}, "wait": 30.0, "seconds": 60.0 + 2 * LOADING,
      "stops": [{"map": 0, "name": "Stormwind", "trigger": 2173},
-               {"map": 0, "name": "Ironforge", "trigger": 2175, "ground": (-5017.0, -830.0)}]},
+               {"map": 0, "name": "Ironforge", "trigger": 2175}]},
 ]
 HAND_REACH = 120                 # cells searched for the planner's ground from a door inside a city: 500 yards
+DOOR = 40.0                      # yards: a door further than this from where it is boarded is drawn as a long straight
+                                 # line through whatever lies between (said in the report: look at it)
 STREETS = 1.3                    # a walk through a city is this much longer than straight there
 PLATFORM = 10.0                  # seconds from the door to where the car stops
 PIECE = 400.0                    # a straight way is given a point this often, so no stretch of it reads as a jump
@@ -108,6 +114,28 @@ def nearest_walk(ground, gx, gy, part, reach=REACH):
                 if rank is not None and (best is None or (rank, d) < best[:2]):
                     best = (rank, d, gx + dx, gy + dy)
     return best and (best[2], best[3])
+
+
+def nearest_floor(ground, gx, gy, z, part, reach=None):
+    """With levels (levels.py): the walkable cell, on whatever level, of the map's main part, whose ground is at a
+    stop's height (within FLOOR_OFF yards), the nearest such within FLOOR_REACH cells; or None. A zeppelin's tower
+    whose top is walked on a higher level is boarded from its top, and the tram's door in Stormwind from the
+    passage it stands in, not from the floor 26 yards over it."""
+    gx, gy = int(gx), int(gy)
+    reach = reach or FLOOR_REACH
+    best = None
+    for level in sorted({tx // 64 for tx, _ty in ground.tiles}):
+        for dx in range(-reach, reach + 1):
+            for dy in range(-reach, reach + 1):
+                d = dx * dx + dy * dy
+                at = (gx + dx + level * WIDE, gy + dy)
+                if d > reach * reach or ground.kind(*at) != WALK or part(*at) != 0:
+                    continue
+                heights = ground.heights.get((at[0] >> 7, at[1] >> 7))
+                if heights and abs(z - heights[(at[1] & 127) * 128 + (at[0] & 127)] / 10.0) <= FLOOR_OFF:
+                    if best is None or d < best[0]:
+                        best = (d, at)
+    return best and best[1]
 
 
 def parts(ground, coarse):
@@ -178,7 +206,13 @@ def build(all_lines, grounds, coarses, flights):
                 break
             heights = ground.heights[(cell[0] >> 7, cell[1] >> 7)]
             up = s["z"] - heights[(cell[1] & 127) * 128 + (cell[0] & 127)] / 10.0
-            walk = math.hypot(cell[0] - gx, cell[1] - gy) * CELL
+            if abs(up) > TOWER:                      # (a tower, or a floor over the stop: is its own floor walked?)
+                floor = nearest_floor(ground, gx, gy, s["z"], part[s["map"]])
+                if floor:
+                    cell = floor
+                    heights = ground.heights[(cell[0] >> 7, cell[1] >> 7)]
+                    up = s["z"] - heights[(cell[1] & 127) * 128 + (cell[0] & 127)] / 10.0
+            walk = math.hypot(cell[0] % WIDE - gx, cell[1] - gy) * CELL
             s["cell"] = cell
             s["board"] = walk / RUN + (up * CLIMB_RUN / RUN if up > TOWER else 0.0)
             s["up"], s["walk"] = up, walk
@@ -271,7 +305,15 @@ def by_hand(where, grounds, coarses):
                     way["kind"], way["id"], spec["name"]))
                 break
             heights = ground.heights[(cell[0] >> 7, cell[1] >> 7)]
-            walk = math.hypot(cell[0] - gx, cell[1] - gy) * CELL * STREETS
+            if abs(z - heights[(cell[1] & 127) * 128 + (cell[0] & 127)] / 10.0) > TOWER:
+                floor = nearest_floor(ground, gx, gy, z, part[m])        # (the door's own floor, on its level)
+                if floor:
+                    cell = floor
+                    heights = ground.heights[(cell[0] >> 7, cell[1] >> 7)]
+            walk = math.hypot(cell[0] % WIDE - gx, cell[1] - gy) * CELL * STREETS
+            if walk > DOOR * STREETS:
+                notes.append("%s %d: its door at %s is %.0f yards from where it is boarded: A STRAIGHT LINE IS DRAWN "
+                             "BETWEEN THEM" % (way["kind"], way["id"], spec["name"], walk / STREETS))
             stops.append({"map": m, "x": x, "y": y, "z": z, "name": spec["name"], "cell": cell,
                           "board": walk / RUN + PLATFORM, "walk": walk,
                           "up": z - heights[(cell[1] & 127) * 128 + (cell[0] & 127)] / 10.0})

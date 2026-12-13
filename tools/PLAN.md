@@ -814,6 +814,390 @@ minutes a continent). A full walls.py run is about 8 minutes a continent. Backup
 - **Scenery bridges and docks as ways**: their decks could be floors like a building's (walls.py's walk) if scenery
   models with a large top were chained with the buildings; left out for the time it would add to walls.py.
 
+## Ironforge, and the tram's door (2026-12-12, Routes 1.5.2)
+
+Reported from the game with a picture of Ironforge's map: "routes needs some tweaking, currently skipping walking
+paths". From the Forlorn Cavern the trail ran to the city's gate, and from there a straight line crossed the whole
+city to the Deeprun Tram's door in Tinker Town.
+
+**The cause.** Both parts were one fault: the planner had no ground inside Ironforge at all.
+
+- Ironforge's halls lie inside a mountain, and the terrain files have the mountain whole, its top as open ground
+  that can be "walked" (nobody can get there). walls.py walked the city's floors from its gate (109,613 yards of
+  floor) and then threw them away: a floor is ground only "where the terrain under it is no way or is not reached",
+  and here the terrain is over the floor and was reached. So a place in the city was a cell on the mountain's top,
+  and the trail that seemed to run through the city ran over the mountain to the gate (it crossed the walls on the
+  map; it only looked like the ring).
+- Because of that the tram's Ironforge stop had been hung on the city's gate by hand (crossings.py `ground`), with
+  the walk through the city guessed into its boarding time, and Journey.lua draws a stop's boarding as one straight
+  piece from the cell walked to, to the stop itself: 530 yards across the city.
+
+**What was done.**
+
+- walls.py: a city under the ground (`UNDER`, by the model's file number: Ironforge, 7801267). There no terrain is
+  ground that lies `DEEP` (15 yards) over a floor of the city, or over the highest floor the walk reaches in it
+  (526; the gate's ground is at 495, the mountain over the halls at 600 to 800). The halls are then the cells'
+  ground, with their heights, as a city's streets are. Told by hand, not measured: every great model's share of
+  floor deep under terrain that can be walked is now in walls_<id>.txt, and many have most of their floor so
+  (the Undercity 7675285, Blackrock 7952336, Karazhan's crypts, the Sunken Temple, the mines); what the files do
+  not say is whether anybody can get onto the land over them. Over those others people do walk, and what happens
+  to their links and to floors one over the other was not looked at: left as they were.
+- walls.py, `ROOM`: inside a city under the ground a patch of floor with no way out is wall whatever its size
+  (up to 20,000 cells; elsewhere `POCKET`, 150), where it lies over the city's own floors. One hall needs it: the
+  large hall at the south end of the Military Ward (245 cells), whose doorway, three yards wide and slantwise,
+  crosses the corners of its cells. As ground of its own a place in it had no route at all; as wall it is routed
+  to the nearest ground outside, by its door, as for any building the planner cannot enter.
+- crossings.py: Ironforge's stop has no `ground` now; both doors are boarded from the nearest ground, a few yards
+  off. A door further than `DOOR` (40 yards) from its ground is said in the report.
+- No change to the packed format or to the addon's Lua (Planner.lua, Journey.lua). Ironforge's flight master, 6
+  yards over its floor, is now walked to (`flight_spot`), so flights start and end there.
+
+**Tried and dropped: slanting doorways.** To open that hall the narrow-way rule (decide's `narrow`) was let open a
+cell whose few open yards meet open ground on two sides a quarter turn apart, not only on sides facing away from
+each other. It opened the hall, and took the splits from 71 to 58 (the Eastern Kingdoms), 46 to 39 (Kalimdor) and
+2 to 1 (Zephras Isle), with no route longer or lost in the sweep. But the sweep's "shorter" routes were a leak: at
+Thunder Bluff, world (-1346, 0), a cell at the bluff's foot (height 51) was joined to one on its top (140), and the
+way up took that and not the lift (79 s to 47 s). The rule looks at which yards are open, not at their heights. So
+it was taken out again: Kalimdor's and Zephras Isle's data are, to the byte, what 1.5.1 had. To do it properly
+the rule needs the heights of the yards that meet (within `GAP`), on both sides. Seen on the way, and in the 1.5.1
+data too: Thunder Bluff (-1380, 60) to (-1260, 60) goes up the cliff at (-1317, -121), from height 51 to 164
+between two cells side by side (66 s; not by a lift). Not looked into. (Both done in 1.5.3: see "Heights where
+floor meets land" below.)
+
+**Checked.** `python lua_tram.py` (new) fails on the 1.5.1 data with six faults and passes on the new:
+the tram is boarded 1 yard from its door at Ironforge (11 s; it was 530 yards and 109 s) and 2 yards at Stormwind;
+The Forlorn Cavern to the tram is 345 yards on foot and comes no nearer the gate than 495 yards; Stormwind's Trade
+District to its tram is 700 yards, as before; from the gate, eight places in the city are walked to (225 to 747
+yards), the Military Ward's hall to the ground 51 yards outside it; the flight master is walked to. The walls run
+gives Kalimdor's and Zephras Isle's `walls_<id>.bin` and `nav_<id>_linked.bin` byte for byte as before, and of
+`crossings.bin` only the tram's stop at Ironforge differs. `python sweep.py backup/world-2026-12-12 0`: 2155
+routes, 2145 the same, none shorter, 2 longer (both inside Ironforge, 18 s to 54 s and 23 s to 56 s: the old ones
+ran straight across the roof), 8 lost, all to or from the one spot at (-4800, -467), on the mountain west of the
+city, that could only be reached over the roof (the old routes there climb 136 to 341 yards between two cells
+side by side). Ground once reached only over the roof is cut off now, as that spot and a patch east of the city
+at about (-4958, -1652), height 500. `lua_trips.py` (ten runs, with two new trips in Ironforge), `lua_journeys.py`,
+`lua_smooth.py`, `lua_shell.py`, `lua_zone.py`, `lua_globe.py`, `lua_patchwerk.py`, `luacheck.py` and
+`build_check.py` pass. Not tried in the game.
+
+## Heights where floor meets land (2026-12-12, Routes 1.5.3)
+
+Two things left by 1.5.2: the Military Ward's hall was not entered, and a route at Thunder Bluff climbed the cliff
+between two cells side by side (height 51 to 164, at world (-1317, -121); in the 1.5.1 data too).
+
+**The cause of the cliff leak.** No link and none of the newer rules: it is as old as floors made ground
+(2026-11-22). The planner knows no heights; it steps between any two cells side by side that are a way. walls.py
+makes a floor ground where the terrain under it is no way, and nothing asked how high that floor is over the
+land beside it. At (-1317, -121) a plank juts from the bluff's top (floor at 164) over the cliff's face (terrain
+too steep: so the plank's cells were ground), and its last cell lies beside open ground at the bluff's foot (52).
+`apart` (two floors too far apart in height) only compares two cells that are both floor. The same shape was
+everywhere, not only there: the rope bridges between the rises where they pass over ground at the foot (140 beside
+54, at (-1346, 0): the place the slanting-doorway rule tripped over, though the join was there before it), the
+platforms of the lifts, a cave's floor under a steep hillside beside the walked land of the hill (Maraudon's, 93
+under 150). A count of dry cells side by side more than 10 yards apart in height that the terrain alone does not
+have: Kalimdor 32,128 pairs in 513 places, the Eastern Kingdoms 34,179 in 570, Zephras Isle 1,315 in 43 (some of
+them two floors one over the other, which is another matter: see below).
+
+**What was done**, all in `walls.py`'s `decide` (nothing in the addon's Lua or the packed format):
+
+- **One level a cell.** A cell of dry land with open yards of its own and a floor far over or under them held
+  both, and as one cell joined them. Its yards are now sorted by height (side by side within `STEP`, 6.5 yards, is
+  one level); the level of the wider stretch of ground is the cell's (`Reach`, below), of two of the same stretch
+  the one with the most yards, the land's where they are even; the other's yards are not counted. A floor laid on
+  the land, a ramp or a porch a few yards up is one level, and nothing changes there.
+- **`cliff`.** A cell whose ground is floor alone and a cell of land beside it do not meet in height where the
+  land's yards along the side they share are all more than `STEP` from every floor the cell holds (and the land's
+  cell has no floor of its level that is within `STEP`: a ramp's foot). Then one of the two becomes wall, since the
+  planner has no other way of not stepping between them: the one of the lesser stretch of ground (`Reach`), and of
+  two of the same stretch the one that can be spared. The floor's cell where its
+  level hangs together without it (the end of a plank, the rim of a wide floor); the land's cell where taking the
+  floor's would cut a way one cell wide in two (a tunnel, a bridge's deck, a stair), if the land hangs together
+  without it and it is not at a link's end; the floor's where neither can be spared. Taking away only cells that
+  can be spared never cuts a level in two, so a narrow way keeps its cells and the wide land beside it loses a
+  strip, as with a wall along an edge. (Whether a cell can be spared is asked of the cells round it: do they hang
+  together without it. Two of them side by side hang together only if they meet each other in height, `meets`: a
+  ramp's cell is of the level of the ramp's next cell above and of the land at its foot, which are not of each
+  other's.) Water: its height is not in the data, only its bed's, so a floor meets water
+  (a pier, a bridge's deck: joined to the water under them as before) unless it lies more than `STEP` under the bed
+  (a tunnel under a lake). A floor over water that is taken away is water again, and the floors beside it are
+  asked again against it (a sunken floor under the bed of the water beside it).
+- **Round a link's end** (the cells left as they are, `KEEP` round each end) heights are asked too: the tops of
+  Thunder Bluff's lifts stand at its rim, and left alone the cells round them joined its top to its foot. But
+  only a cell that can be spared becomes wall there, the floor's before the land's, and never the cell the link
+  ends in, which also keeps both its levels (a lift's foot is a platform a few yards over the ground: the first
+  try took the link's own cell, and two of the bluff's four lifts and three other links were not laid).
+- **`Reach`: which stretch of ground a floor and a cell's land are of.** The first full run with the rules above
+  had no leak left and lost 69 routes of the sweep on the Eastern Kingdoms and 35 on Kalimdor: a tunnel through a
+  mountain runs under the mountain's top, which the terrain has as open ground though no slope leads there, and
+  the top, with more yards in the cell, took the tunnel's cells. So walls.py now knows what hangs together: the
+  terrain's own islands (the graph of `world/nav_<id>.bin`), the floors the walk reached, joined yard to yard as
+  it walks them (a step of `CLIMB`) and to the land they are stepped onto from or the water they stand in, and
+  the links. A stretch is as wide as the gates of the terrain's graph in it (the main one 46,013 on the Eastern
+  Kingdoms, 58,551 on Kalimdor; a mountain's top a few; a floor reached from nowhere none). Where two levels
+  meet in one cell, or a floor's cell and land side by side do not meet in height, the one of the lesser stretch
+  gives way. It takes about a minute a continent.
+- **A patch that is floor with no way out is wall** (nine cells in ten of it or more a floor's), whatever its size
+  up to `ROOM` (before: only inside Ironforge). The walk came onto every floor from the land, so floor that touches
+  next to no land in the cells is a room they do not get into, and a place in it is routed to the nearest ground
+  outside. This is what is left of a cave whose way in runs under land that can itself be walked, see "Not done".
+- **The narrow-way rule knows heights**, and with that takes sides a quarter turn apart (the rule dropped in
+  1.5.2). Two yards meet only where one stands at about the same height on both (within `GAP`, 2.5 yards; water
+  meets anything, as before), and the two sides must be met by one piece of the cell's open yards that is itself
+  joined yard to yard within `GAP`. A cell holding a few yards of a bluff's foot and a few of a plank on its top
+  is two pieces, each met on one side, and stays shut.
+- **`leaks`** (new, in every walls.py run and in `walls_<id>.txt`): every floor's cell against the land or water
+  beside it, both a way, that do not meet in height. It is the proof of the rules above, and counts 0 on all three
+  maps, with one pair on each continent round a link's end, counted apart (9 and 8 yards). (Two floors' cells side
+  by side are `apart`'s, with its allowances, and are not counted. And a cell that holds a second floor at the
+  height of the land beside it meets that land, whichever floor is its ground: a tower's winding ramp, the
+  Undercity under Lordaeron's ruins. The route's line is right there; its height is not known.)
+
+**Tried and taken out.** "A cave under walkable land takes the cell where the land hangs together without it"
+(twice, with `ENOUGH` and with `NARROW` yards of cave asked for) won back no cave and nearly doubled the cliffs.
+"The cave takes the cell and the hill over it gives way" won back 21 caves and cut 16,332 cells of real land off
+above one tunnel, with fourteen smaller patches. Neither is in.
+
+**Not done: what one level a cell cannot hold** (for the planner with levels, `INTERIORS-BLUEPRINT.md`):
+
+- *A cave or tunnel under land that can itself be walked.* Both are of the main stretch and the cell holds the
+  land, so the cave ends where it passes under, and what is left of it inside is a patch with no way out: 78
+  such patches (11,527 cells) on the Eastern Kingdoms, 38 (7,863) on Kalimdor. The largest: under Karazhan
+  (-11152, -1635), (1990, 2602), the Hillsbrad cave (-1127, 877), Deadwind (-11356, -2190); the Silithus hives
+  (-8260, 706), (3456, -3873), Maraudon's outer caves (-1210, 2990), Shadow Hold (5352, -456). A place in one is
+  routed to the nearest ground outside. Before, these were joined to the hill over them at every edge.
+- *A deck over ground that can itself be walked.* The same from above: the stairs from Stormwind harbor's quay
+  (18) down to its docks (6) are floors over the shore, six flights along the quay's wall at y 1194; the cells
+  under them hold the shore, and the stairs' tops are cut from it. A route between the quay and the docks goes
+  round through the sea (12 minutes for a walk of one). Before, it dropped down the quay's 12-yard wall, a leak
+  that came out about right. This is the one place the sweep shows where 1.5.3 routes worse than 1.5.2.
+- *Floors one over another* (the Undercity under the ruins, Karazhan's cellars, a tower's ramp) are joined
+  wherever a cell holds both, as before.
+- *Ground the walk never came to* is cut off now, where before a leak joined it: the tops of mountains, the
+  sealed land north of the Eastern Plaguelands (92,838 cells) and south of Tanaris (134,551), the mesas' tops in
+  Thousand Needles reached only by lifts that are not in `hand_links.txt`. A place there has no route on foot
+  (the planner says so); before, it had one up a cliff.
+- Five small patches of ground the walk did come to are cut off (the cells' main stretch is 8,858,766 cells of
+  9,236,596 on the Eastern Kingdoms, 11,364,498 of 11,640,597 on Kalimdor, and all but these of the difference
+  is the ground above): an islet of 234 cells in the lake by the Undercity (1319, 385), 147 cells of a ledge in
+  the Searing Gorge (-6944, -1240), Blackfathom's entrance under the sea's bed (636 floor cells, (4248, 706)), 16
+  and 7 cells in Tanaris and Thousand Needles. And the surface by the Undercity's east gate (1565, 269) is
+  walled beside the city's floor far under it: three routes there are longer (12 s to 44 s).
+
+**Checked** (2026-12-12, the data packed as 1.5.3).
+
+- `walls.py`: made wall 111,566 cells on the Eastern Kingdoms (before 92,074), 101,263 on Kalimdor (85,514),
+  2,766 on Zephras Isle (1,539); floor taken away where it met land at another height 11,195 / 8,878 / 617
+  cells, land 6,265 / 4,582 / 247; leaks 0 / 0 / 0; links laid 92 of 94, 95 of 99, 4 of 4, the same links as
+  before; stretches with walls and links, the largest 49,640 / 61,979 / 1,627 gates.
+- `sweep.py` against `backup/world-2026-12-12-heights` (the 1.5.2 data). Eastern Kingdoms: 2,155 routes, 2,021
+  within 10% or 30 s, 71 lost, 63 longer, none shorter. Kalimdor: 2,667 routes, 2,568 within, 35 lost, 62 longer,
+  2 shorter. Zephras Isle: 21 of 21 within. Every changed route was traced:
+  - *Lost (106).* Each ends at one of 27 grid points on ground the walk never came to (17 and 10): a mountain's
+    top or sealed land, whose own stretch of terrain is not the main one and is joined to it by no floor or link.
+    The old route got there up a cliff.
+  - *Longer (125).* For 122 the old way stepped between two cells more than 10 yards apart in height, and the
+    new way goes round: Thunder Bluff 36 (by a lift now), Stormwind harbor 22 (above), the Undercity 8 (the ruins
+    over the city), Deadwind Pass by Karazhan 6, the Blasted Lands and the Swamp of Sorrows 7, the Hinterlands 5,
+    Alterac 4, the Searing Gorge 3, Stranglethorn's coast 3, the Wetlands 2; Azshara 8, Feralas 6, Mulgore's rim
+    3, the Barrens 4, Desolace 2, Hyjal's rim 2, Dustwallow 1. The other 3 are the Undercity's
+    east gate (above).
+  - *Shorter (2).* Moonglade to Felwood, 246 s to 169 s and 214 s to 137 s: through Timbermaw Hold's tunnel,
+    which is whole now (one cell of it holds two floors six yards apart and has the tunnel's now; it was no way
+    before). The old way went over the mountain by 34 steps of up to 144 yards and a link. Not a leak: the new
+    way's one step over 10 yards is between two floors of the tunnel's own ramp.
+  - The steps over 10 yards still on the new ways (90) are between water's beds (27), a floor and water (12),
+    two floors (24), and a floor and land where the floor's cell holds a second floor at the land's height (27;
+    looked at on Thunder Bluff's tower and at Karazhan).
+- `crossings.py`: 13 lines as before; three stops are boarded from another cell. The zeppelin at Thunder Bluff
+  from the top (2 yards under the stop; before from the foot, 92 yards under it, 53 s of climbing), and two at
+  Zephras Isle (one of them from the foot of its tower now, 33 yards under the stop, 22 s for 2 s).
+- `lua_bluff.py` (new): fails on the 1.5.1 data, passes now: every way from the foot to a rise takes one lift,
+  and the rises are crossed between by the bridges. `lua_tram.py`: the Military Ward's hall is walked into (519
+  yards from the gate), with every other hall. The ten `lua_trips.py` runs (trips that differ: 0 in each), `lua_journeys.py`
+  (journeys that differ: 0), `lua_smooth.py` (lines that fail: 0), `lua_shell.py`, `lua_zone.py`, `luacheck.py`
+  on the four folders (47 files, no syntax errors) and `build_check.py` pass.
+- Not tried in the game.
+
+## Levels: the insides of buildings, caves and cities (2026-12-13, for Routes 1.6.0)
+
+`INTERIORS-BLUEPRINT.md` (repository root) is the plan; this is what is built of it: all five milestones.
+Milestones 1 and 2 (the levels in the tools and in the planner) come first below; milestones 3 to 5 (flight
+masters and stops on their level, the Undercity's lifts, the level in the game, Switch Level, showing it) have
+a part of their own after them. Globe's building maps drawing a route on its floor is Globe's work and not done.
+
+**What a level is.** The ground is level 0. Every floor a ground cell does not hold (a mine under a hill, a room
+over a room, a walkway over a street, a city under a ruin) is sorted onto levels 1 to 3 by `levels.py`, each a
+grid like the ground's, laid 64 tiles (8192 cells, `nav.WIDE`) further east: cell `(x, y)` of level `n` is
+`(x + 8192 * n, y)`. The levels are joined by **joins**, laid as links: the shortest walk, yard by yard, from a
+cell that is a way on one level to one that is a way on another (or on another part of the same level), through
+at most 24 yards that are no cell's. Nothing in the search knows of levels but the guess (`x % WIDE`).
+
+**Level 0's rule with levels** (`walls.LEVELS`, in `walls.decide`): simpler than 1.5.3's. The land is the ground
+wherever it is open; where there is none, the floor that lies on the land (a house's ground floor) or else the
+widest. A floor that does not meet the land beside it gives way and goes to a higher level; `Reach` (1.5.3's
+weighing of which of the two to keep) is not used. A cell's own floor is only the run of heights its level lies
+in, so two cells side by side are judged strictly; floors over water and round the ends of links are judged
+too (only a link's own end cell is left as it is). A patch of floor with no land or water beside it and no
+link's end is taken off the ground (`walls.islands`): it is walked on a higher level.
+
+**Order of the pipeline** is as before; `walls.py <map>` now also writes `world/levels_<id>.bin` (which
+`world.load` lays beside the ground) and `world/walk_<id>.bin` (the walk kept: `python walls.py <map> again`
+decides the map again on it in about 7 minutes instead of 14, for a change of the rules).
+
+**The format** (`pack.py`, `Planner.lua`): a block's number is `y * 1024 + x`, a gate's `block * 64 + place`, a
+tile's `y * 256 + x`; `Extra.lua` says so (`M.row, M.gates, M.trow, M.wide, M.levels`), and data without those is
+read as before. `P.Levels`, `P.Level`, `P.OnLevel` are new; `P.WorldOf` takes the level off. `P.Line` draws a
+link between two gates of one block as a link where it is quicker than the walk round.
+
+**Numbers** (cells a way on levels 1, 2, 3; joins; of the yards of floor the walk reached: on the ground, on a
+higher level, not known):
+
+| Map | Level 1 | Level 2 | Level 3 | Joins | Ground | Higher | Not known |
+|---|---|---|---|---|---|---|---|
+| Eastern Kingdoms | 101,263 | 31,752 | 7,265 | 5,054 | 30% | 55% | 15% |
+| Kalimdor | 114,237 | 28,334 | 2,755 | 5,225 | 35% | 56% | 8% |
+| Zephras Isle | 7,569 | 1,284 | 530 | 278 | 25% | 68% | 7% |
+
+Packed: the Eastern Kingdoms 2.23 to 2.76 MB, Kalimdor 2.73 to 3.36 MB, Zephras Isle 85 to 116 KB. A block holds
+24 ends of joins at most (315 and 278 joins were taken out of crowded blocks); with the gates on its edges
+the fullest block has 41 gates, and 41 blocks have 32 or more. Leaks: 0 on all three. Links
+laid by hand: 92 of 94 and 95 of 99, as before levels.
+
+**Found while building, and what was done:**
+
+- *The inn at Goldshire stands in a hole of the terrain*, so "the floor on the land" is judged by the terrain's
+  height under holes and steep ground too. Its ground floor is level 0 with the door open; the upper floor and
+  the cellar are on levels 1 and 2, joined at the stairs.
+- *Dire Maul lost two links* when the land rule picked a 6-yard strip under a bridge at a link's end: the rule
+  is skipped in the cell a link ends in, and "on the land" needs half the cell.
+- *Ironforge's bridges*: a sunken street 19 yards under the city's floor runs between the gate and the Commons.
+  1.5.3 walked across it as if it were level (its route to the Commons, 32 s, was wrong). Now the street is level
+  1 and its bridges level 2; a bridge at first kept the join at one end only, because the ground on both banks
+  counted as one room through a chain of other joins' ends. The ground's rooms are now local (`near0`: ends
+  joined through way cells within 10 cells). The Commons: 33 s; the Great Forge 68 s (76 before).
+- *Parts of the ground cut off by a floor that went up* (a walkway across a ramp's cell) are joined to each
+  other the same way (joins between level 0 and level 0: 137 and 28).
+
+**Checked:**
+
+- `levels_trips.py` (new, the prototype): 20 trips, wrong 0. In and out of Goldshire's inn (ground floor, upper
+  floor, cellar), both tunnels of the Fargodeep Mine, three tiers of the Undercity by the sewers (1,400 to 1,500
+  yards from Tirisfal; its lifts are not laid yet), the caves in Tanaris and Desolace, a building on Zephras Isle;
+  each route walked cell by cell: no step over 13 yards between neighbouring cells, a change of level only at a
+  join or a link. And eight places in Ironforge from the gate, none more than 5% longer than before levels.
+- `lua_levels.py` (new, the game's planner on the packed data): the same trips, wrong 0: the same seconds as the
+  prototype, every sample of the drawn line on ground of its own level, a change of level only at a link.
+- Steps over 13 yards between neighbouring cells of one level (`levels.far`, in `world/walls_<id>.txt`): 1 on
+  the Eastern Kingdoms and 10 on Kalimdor, all on level 0 and all there before levels: round the ends of links
+  laid by hand (10) and a steep ramp onto a bridge at (325, -3775).
+- `sweep.py` against `backup/world-2026-12-13-before-levels` (it now follows a spot onto the level its floor
+  went to): Eastern Kingdoms 2,131 routes, 2,060 within 10% or 30 s, 48 longer, 23 shorter, none lost; Kalimdor
+  2,644, 2,617 within, 15 longer, 12 shorter, none lost; Zephras Isle 21, all within.
+  - *Longer (63).* For every one the old way stepped between two cells more than 13 yards apart in height:
+    the Undercity 46 (124 to 147 yards, between the ruins and the city under them; the new way goes in by the
+    sewers, 200 to 290 s, until the lifts are laid), Stormwind 2 (26 yards), Orgrimmar 10 (19 to 57 yards),
+    Feralas 3 (75 yards, at Dire Maul), Moonglade 2 (18 yards).
+  - *Shorter (35).* Stormwind harbor 22 (816 s to 41 s: its stairs, lost in 1.5.3, are walked again), Thunder
+    Bluff 12 (the rope bridges between the rises are walked, where a link stood for them), the Undercity 1.
+- `crossings.py`: 13 lines as before; one line's two stops are boarded from a cell a few yards off.
+- The ten `lua_trips.py` runs (trips that differ: 0 in each), `lua_journeys.py` (0), `lua_shell.py`,
+  `lua_zone.py`, `lua_tram.py` (wrong: 0), `lua_bluff.py` (wrong: 0), `luacheck.py`, `build_check.py` pass.
+  `lua_smooth.py` passes after two changes to the check itself: a sample on the corner four cells share is
+  not counted (a line past the corner of deep water under Menethil Harbor's deck was said to swim), and deep
+  water may lie 9 cells from where the path swam (8 before; 8.2 at Lakeshire's bridge, on ground unchanged).
+
+**Known after milestones 1 and 2** (what milestone 3 and 4 did about each is below):
+
+- A flight master on a tower whose winding stair needs more than four levels (Orgrimmar's) is still reached by
+  the guess for towers.
+- A deck over water (Menethil Harbor, Booty Bay) is a level above the water under it.
+- No cave was found under Spirit Rise in Thunder Bluff: the walk does not reach one there.
+- A bridge high over water is still joined to the water under it where the walk steps down to the bed.
+
+### Milestone 3: flight masters, stops and lifts on their level (2026-12-13)
+
+- **Flight masters** (`nav.flight_spot`): the nearest way cell, on any level, within 8 cells whose ground is
+  within 3 yards (`LEVEL_OFF`) of the flight point's height in the game's table; else the old rule (the nearest
+  ground cell, and the guess for a tower). On a level now: Stormwind, Booty Bay, Nethergarde Keep (level 1), the
+  Undercity (level 3, and walked to: it was "flown through only"), Auberdine, Rut'theran Village (level 1),
+  Thunder Bluff (level 3, the tower's top). Orgrimmar's and the one on Cenarion Hold's tower have no floor at
+  their height (the stair needs more than four levels) and keep the guess. Flame Crest's cell reaches none of
+  its block's gates, as before levels: not walked to (not looked into).
+  `pack.py` writes a flight point's cell as the ground's and its level as a tenth field (the addon measures
+  "nearest" on the map, so the cell must be the ground's); `Planner.lua` puts it back on its level for the
+  search, and the search's "last walk" bound and `Journey.lua`'s least walk take the level off (`% wide`).
+- **Stops** of boats, zeppelins and the tram (`crossings.nearest_floor`): where the ground cell chosen is more
+  than 12 yards (`TOWER`) off the stop's height, the nearest way on any level within 15 cells whose ground is
+  within 8 yards of it. The zeppelin near the Undercity (7 yards off, 3 down; it was 26 yards up, 16 s), both
+  stops on Zephras Isle, the tram at Stormwind (a floor 26 yards over the door before). Orgrimmar's, Grom'gol's
+  and the Undercity's two tall towers have no walked floor at their height: the tower guess stays.
+- **Ways between levels told by hand**: lines of `hand_links.txt` that begin with `level`
+  (`level <map> X Y Z  X Y Z  seconds [oneway] name`): each end is the nearest way cell on any level within 6
+  cells whose ground is within 4 yards of the height given (`walls.level_links`), laid in `walls.graph()` after
+  the joins (`python walls.py <map> graph` lays them again in 2 to 3 minutes). `links.py` skips them;
+  `pack.py` shows them as lifts. The Undercity's three lifts are laid so, 20 s each (a guess): from the hall
+  before them (height 58, level 3) to the ring at their foot (height -42, level 3). The landings themselves
+  (height 55) are on no level: four floors stack there.
+- **Checked:** `levels_trips.py` 22 trips, wrong 0: the Undercity's Trade Quarter from Tirisfal in 709 yards,
+  118 s by a lift (1,402 yards, 198 s by the sewers before), its flight master 594 yards, 103 s.
+  `lua_levels.py` 14 trips, wrong 0. `sweep.py` against the data before levels: Eastern Kingdoms 2,063 within,
+  45 longer (the Undercity 43: the old way stepped 124 to 147 yards between the ruins and the city; now 140
+  to 185 s by a lift), 23 shorter, none lost; Kalimdor as after milestone 2. The other checks as above.
+
+### Milestone 4: the level in the game (2026-12-13)
+
+The game gives no height (`UnitPosition`'s third answer is 0 on this client). `Levels.lua` (new) holds what the
+addon makes of that; `Route.lua` asks it for each end of a search and for arriving.
+
+- **`M.spots`** (`Spots1.lua`, `pack.pack_spots`; 127, 125 and 8 KB): for each ground cell with more than one
+  level, its levels from the lowest floor to the highest and which is the lowest walked (not water). `P.Spot`.
+  `P.LinksNear`: the links with an end near a cell.
+- **A spot's level** (`L.Cell`): the level given (a flight master's, `dest.level`), else the choice kept for
+  the spot (`PatchwerkForever_Thread_RoutesDB.levels[map][cell]`), else the inside: the ground where something
+  lies over it, else the lowest walked floor. *Changed from the blueprint while building:* "the lowest that has
+  something over it" took an inn's cellar for the inside of the inn; the ground's floor comes first now. The
+  route ends at the nearest way on that level if that is within 3 cells of the nearest way on any.
+- **Your level** (`L.Here`): followed. From the place read last (within 14 cells and 12 s): the same level if
+  the cell there can be walked to from the last one within the cells round the two; else the far end of a link
+  within 8 cells of the last place; where neither, the level is kept and marked not sure. With nothing to go
+  on: the one level that has a way there; with more, a guess (indoors the inside, outdoors the highest).
+  *Found while building:* the map alone cannot tell a ramp from the floor that goes on under it (both are ways
+  from where you were), and a join crosses floor that is on no level, where another level's cell may lie. So
+  on a route the trail's own level is taken (`ns.TrailLevel`: the level of the trail's piece nearest you, false
+  on a link of it), where that level is one you can have walked to. A second look ticks once a second while
+  no route is followed, on a map whose data is loaded.
+- **Arriving** (`L.Arrived`): at the spot and, where your level is known, on the level the route ends on.
+- **Switch Level** (key, `/thread level`): the destination goes to the next level up at its spot, round to the
+  lowest walked after the highest; the choice is kept for the spot (not kept where it is what the rule gives).
+  `/thread level here` does the same for the level you are taken to be on. `/thread where` says the level.
+- **Checked:** `lua_inside.py` (new; the base and Routes on the stand-in, the packed data): 56 walks along
+  routes into and out of the trips' places, on foot and riding, a look a second: every one arrives; 3,846 looks
+  on the trail's level, 4 not (one look each, at a change of level). The rule at Goldshire's inn (three floors:
+  cellar, ground, upper), Switch Level all the way round with the choice kept and used again, not arriving
+  under the spot, the commands' words, the Undercity's flight master on its level. With no route (the map
+  alone) 91% of 2,627 looks are right: the rest are the ramps and stacked floors above, and a building on
+  Zephras Isle whose whole floor lies over open ground.
+
+### Milestone 5: showing it (2026-12-13)
+
+- Each point of a route carries its level (`Journey.lua`, a fourth field). A piece of the trail on another
+  level than yours is drawn at 0.45 of its strength on both maps (`ns.TrailAlpha`; setting **Fade Other
+  Levels**, on); the maps draw again when your level changes.
+- The route's words end "to an upper level" or "to a lower level" where it ends over or under the ground at
+  its spot (`L.Where`).
+- Routes 1.6.0: the four TOCs, CHANGELOG, README.
+
+**Left:**
+
+- Not built into the game; nothing of milestones 1 to 5 has been tried in the game. To learn there: whether
+  `IsIndoors()` is true in a cave and in the Undercity on this client; how the following feels where a jump
+  takes you from one floor to another; the time a lift of the Undercity takes.
+- Globe's building maps do not draw a route on its floor (the points' levels are there for it; `Share.lua`
+  does not pass them on yet).
+- 15% and 8% of the floor the walk reached is on no level (where more than four lie over each other, and
+  small pieces): growing level 0 from the land outward, in place of "the widest", would keep more of it.
+- No cave was found under Spirit Rise in Thunder Bluff. A bridge high over water is still joined to the water
+  under it where the walk steps down to the bed. Flame Crest's flight master is not walked to.
+
 ## Order and size
 
 Milestones 1 to 4 are the first usable version: roughly one working session each, 4 being the largest.

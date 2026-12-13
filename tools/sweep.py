@@ -12,7 +12,9 @@ import os
 import sys
 
 import flights as flight_data
-from nav import Ground, Coarse, route, cell_of, nearest_passable, world_of, _F
+from links import height
+from nav import Ground, Coarse, route, cell_of, nearest_passable, WIDE, _F
+from walls import STEP
 from trips import PLACES
 
 HUBS, REACH = 6, 3000.0
@@ -30,8 +32,9 @@ def places_of(map_id, flights, ground):
     for i, n in flights["nodes"].items():
         if n["map"] == map_id:
             out.append(("fp " + n["name"].split(",")[0], n["x"], n["y"]))
-    xs = [32 * 533.333 - (ty + 1) * 533.333 for (tx, ty) in ground.tiles] + [32 * 533.333 - ty * 533.333 for (tx, ty) in ground.tiles]
-    ys = [32 * 533.333 - (tx + 1) * 533.333 for (tx, ty) in ground.tiles] + [32 * 533.333 - tx * 533.333 for (tx, ty) in ground.tiles]
+    tiles = [key for key in ground.tiles if key[0] < 64]     # (the ground's: a higher level's lie 64 tiles east)
+    xs = [32 * 533.333 - (ty + 1) * 533.333 for (tx, ty) in tiles] + [32 * 533.333 - ty * 533.333 for (tx, ty) in tiles]
+    ys = [32 * 533.333 - (tx + 1) * 533.333 for (tx, ty) in tiles] + [32 * 533.333 - tx * 533.333 for (tx, ty) in tiles]
     x = min(xs)
     while x < max(xs):
         y = min(ys)
@@ -53,6 +56,21 @@ def places_of(map_id, flights, ground):
     return out
 
 
+def same_spot(old, new, cell):
+    """The old data's cell in the new data: itself where it is still a way at about its height, else the cell over
+    or under it on the level (levels.py) whose ground is at the old one's height: a floor that went to a higher
+    level is still the same spot. None where there is none within STEP."""
+    was = height(old, *cell)
+    best = None
+    for n in sorted({tx // 64 for tx, _ty in new.tiles}):
+        at = (cell[0] % WIDE + n * WIDE, cell[1])
+        if _F[new.kind(*at)]:
+            off = abs(height(new, *at) - was)
+            if off <= STEP and (best is None or off < best[0]):
+                best = (off, at)
+    return best and best[1]
+
+
 def main(old, map_id):
     flights = flight_data.load()
     sets = [(Ground(os.path.join(old, "map_%d.bin" % map_id)), Coarse.open(os.path.join(old, "nav_%d_linked.bin" % map_id))),
@@ -70,9 +88,11 @@ def main(old, map_id):
         for g, c in sets:
             s = nearest_passable(g, *cell_of(*spots[i][1:]), reach=12)
             t = nearest_passable(g, *cell_of(*spots[j][1:]), reach=12)
-            if ends and all(_F[g.kind(*e)] for e in ends):
-                s, t = ends                  # (the old data's cells, where they are still a way: a spot that snaps to
-            ends = (s, t) if s and t else None   # another cell is not a change of the way)
+            if ends:                         # (the old data's cells, where they are still a way: a spot that snaps
+                still = [same_spot(sets[0][0], g, e) for e in ends]  # to another cell is not a change of the way)
+                if all(still):
+                    s, t = still
+            ends = (s, t) if s and t else None
             f = s and t and route(g, c, s, t)
             costs.append(f["cost"] if f else None)
         name = "%s -> %s" % (spots[i][0], spots[j][0])

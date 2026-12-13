@@ -86,6 +86,11 @@ The tools need Python 3 and the package `lupa` (a Lua 5.1 interpreter). Run them
 | `python lua_plainsrunning.py` | runs the base with Immersive Plainsrunning (Thread) through a pretend run: the buff stacking to 30, the interface fading and coming back for a fight, a window, typing, standing still, the buff ending, the preview, each effect, the parts kept, the camera, the run records, a problem mid-run |
 | `python lua_trips.py 1 horde` | checks Routes' planner against the prototype, trip by trip (`0 alliance` for the Eastern Kingdoms) |
 | `python lua_journeys.py` | checks Routes' journeys by boat and zeppelin against a brute-force reckoning |
+| `python lua_tram.py` | checks that the Deeprun Tram is boarded at its door in both cities, that the way to it walks through Ironforge and Stormwind on ground the map data has, and that every part of Ironforge is walked to from its gate |
+| `python lua_bluff.py` | checks that Thunder Bluff is climbed only by its lifts: no two cells side by side there are far apart in height, and every way from its foot to its top takes a lift (needs the game's files) |
+| `python levels_trips.py` | checks the levels of the map data (the insides of buildings, caves and cities) in the prototype: routes into an inn's upper floor and cellar, a mine, the Undercity and others, and out again, walked cell by cell |
+| `python lua_levels.py` | the same routes with the addon's own planner on the packed map data, against the prototype |
+| `python lua_inside.py` | checks the levels in the game (Routes' `Levels.lua`) on the stand-in: a character walked along those routes is followed onto the right level and arrives, Switch Level and `/thread level` work, the choice is kept |
 | `python lua_smooth.py` | checks that Routes' smoothed route line stays on walkable ground and keeps the route's length, time and flights |
 | `python build_check.py` | tries the build tool on a scratch copy: junctions, changed and removed files, broken Lua, retired folders, your own art, watching; and release.py's changelog and family checks |
 | `python crossings.py` | reads the boats and zeppelins out of the game's files |

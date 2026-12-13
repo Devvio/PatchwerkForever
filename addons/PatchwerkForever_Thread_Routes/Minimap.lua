@@ -251,6 +251,7 @@ local function Trail()
 		end
 		if not points then return end
 		drew = true
+		local whole = alpha
 		for i = math.max(1, at or 1), #points - 1 do
 			if used >= MOST then break end
 			local ax, ay = spot(i)
@@ -263,9 +264,11 @@ local function Trail()
 			end
 			if cx and points[i + 1][3] ~= 'gap' then
 				r, g, b = ns.TrailColour(points[i + 1][3], chosen)
+				alpha = ns.TrailAlpha(whole, map, points[i], points[i + 1])       -- (fainter on another level than yours)
 				ns.Stroke(pen, cx, cy, ex, ey, line, dot)
 			end
 		end
+		alpha = whole
 	end
 	if route and map == route.map then Run(route, true) end
 	-- the way on through a guide's next steps (Ahead.lua): fainter and finer

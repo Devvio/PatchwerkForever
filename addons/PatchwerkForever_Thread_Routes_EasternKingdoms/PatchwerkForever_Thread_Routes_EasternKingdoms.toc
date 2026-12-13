@@ -2,7 +2,7 @@
 ## Title: Routes Map: Eastern Kingdoms (Thread)
 ## Notes: Map data for Patchwerk Forever: Routes (Thread). Loaded by it when needed.
 ## Author: Tyrone
-## Version: 1.5.1
+## Version: 1.6.0
 ## Group: PatchwerkForever
 ## IconTexture: Interface\AddOns\PatchwerkForever_Thread_Routes\Media\icon
 ## X-License: MIT (code); map data made from the game's own files
@@ -13,4 +13,5 @@ Cells1.lua
 Graph1.lua
 Roads1.lua
 Roadgraph1.lua
+Spots1.lua
 Extra.lua

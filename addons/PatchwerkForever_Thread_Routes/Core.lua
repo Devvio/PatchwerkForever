@@ -107,6 +107,8 @@ ns.settings = {
 		desc = 'Width of the route line on the world map.' },
 	{ page = 'Routes: Trail', key = 'trailThickMini', default = 2.5, min = 1, max = 6, step = 0.5, name = 'Minimap Line Width',
 		desc = 'Width of the route line on the minimap.' },
+	{ page = 'Routes: Trail', key = 'trailLevels', default = true, name = 'Fade Other Levels',
+		desc = 'Draw sections of the route that are on another level than you (a floor above or below you, a cave under the hill you stand on) fainter.' },
 	{ page = 'Routes: Trail', header = true, name = 'Colors' },
 	{ page = 'Routes: Trail', key = 'trailWalk', colour = true, default = 'ffffd11a', name = 'Walking Color',
 		desc = 'Color of sections you walk.' },
@@ -154,6 +156,7 @@ local function Help()
 	ns.Print('  /thread skin: route to where most of the creatures you have skinned stand, at your skill (skin list; needs QuestieDB)')
 	ns.Print('  /thread farm <item>: route to where an item is most likely to drop, by Wowhead drop rates (quest items and the like; needs QuestieDB)')
 	ns.Print('  /thread givers: route to the nearest quest giver with a quest you can take now, then the next (givers stop; needs QuestieDB)')
+	ns.Print('  /thread level: route to the next level at your destination, where it has more than one: a cave under a hill, an upper floor (Switch Level; level here: switch the level you are on)')
 	ns.Print('  /thread config: open the options')
 	ns.Print('  /thread where: show your position as the planner sees it')
 	ns.Print('  /thread flights: list the flight points you know on this continent, and how that is known')
@@ -206,6 +209,8 @@ SlashCmdList.PATCHWERKFOREVER_THREAD = function(text)
 		ns.Try('farm', ns.FarmSay, (text or ''):match('^%s*%S+%s*(.-)%s*$'))
 	elseif word == 'givers' or word == 'giver' then
 		ns.Try('givers', ns.GiversSay, rest)
+	elseif word == 'level' or word == 'levels' then
+		ns.Try('level', ns.LevelSay, rest)
 	else
 		Help()
 	end

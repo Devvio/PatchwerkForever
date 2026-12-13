@@ -440,8 +440,8 @@ def hand_links(ground, map_id, lines, path=None):
     with open(path, encoding="utf-8") as f:
         for line in f:
             part = line.split("#")[0].split()
-            if len(part) < 6 or int(part[0]) != map_id:
-                continue
+            if len(part) < 6 or part[0] == "level" or int(part[0]) != map_id:
+                continue                             # (a `level` line is a way between levels: walls.level_links)
             ax, ay, bx, by, seconds = (float(v) for v in part[1:6])
             oneway = len(part) > 6 and part[6] == "oneway"
             name = " ".join(part[7 if oneway else 6:]) or "by hand"

@@ -34,6 +34,7 @@ from world import NONE, WALK, STEEP, WADE, SWIM, load
 
 BLOCK = 32                      # cells: 133 yards
 SPEED = 7.0                     # yards a second, running
+WIDE = 8192                     # cells: a level (levels.py) is a copy of the map's grid this far east of the one under it
 STEP = CELL / SPEED             # seconds a cell
 SQ2 = math.sqrt(2.0)
 FACTOR = {WALK: 1.0, WADE: 1.25, SWIM: 3.0}     # swimming is 1.5 times slower, and priced at twice that: a route
@@ -42,6 +43,7 @@ AIR_SPEED = 32.0                # yards a second on a flight (flights.py)
 BOARD, LAND = 15.0, 3.0         # seconds to talk to a flight master and take off; to land and dismount
 INDOORS = 25.0                  # a flight point this far above or below our ground stands in a building
 CLIMB_RUN = 4.0                 # yards walked for each yard climbed up a tower to a flight master (a guess)
+LEVEL_OFF = 3.0                 # yards: a cell this near a flight master's height is the floor it stands on
 DOUBT_YARDS = 300.0             # a route that swims more than this, or
 DOUBT_SHARE = 0.25              # this share of its length, is reported as doubtful
 GATE_EVERY = 16                 # cells of open border a gate
@@ -62,7 +64,7 @@ def cell_of(world_x, world_y):
 
 
 def world_of(gx, gy):
-    return 32 * TILE - gy * CELL, 32 * TILE - gx * CELL
+    return 32 * TILE - gy * CELL, 32 * TILE - (gx % WIDE) * CELL                # (on whatever level the cell is)
 
 
 class Ground:
@@ -74,6 +76,8 @@ class Ground:
         self.map = info["map"]
         self.tiles = {key: cells for key, (cells, _heights) in info["tiles"].items()}
         self.heights = {key: heights for key, (_cells, heights) in info["tiles"].items()}
+        # the joins between levels (levels.py): [((x, y), level, (x, y), level, yards)], the cells as on level 0
+        self.joins = info.get("joins", [])
         # the roads (roads.py), on ground that can be walked or waded: {tile: 16384 bytes, 1 a road}
         self.roads = {}
         for key, marks in info.get("roads", {}).items():
@@ -524,6 +528,25 @@ def flight_spot(ground, n):
     """Where a flight point stands on our ground: (its cell, the walkable cell beside it or None, why not, the
     seconds allowed for climbing a tower to it, a note)."""
     gx, gy = (int(v) for v in cell_of(n["x"], n["y"]))
+    # With levels (levels.py): the game's table gives a flight master's height, so it stands on the level whose
+    # ground is at that height (within LEVEL_OFF yards), on the nearest such cell: the Undercity's is in the
+    # city, Thunder Bluff's on its tower's top, Stormwind's on the floor over the street. With none such, as
+    # before levels: the nearest cell of the ground, and a guess for the climb.
+    best = None
+    for level in sorted({tx // 64 for tx, _ty in ground.tiles}):
+        for dx in range(-8, 9):
+            for dy in range(-8, 9):
+                at = (gx + dx + level * WIDE, gy + dy)
+                if not _F[ground.kind(*at)]:
+                    continue
+                heights = ground.heights.get((at[0] >> 7, at[1] >> 7))
+                if not heights:
+                    continue
+                off = abs(n["z"] - heights[(at[1] & 127) * 128 + (at[0] & 127)] / 10.0)
+                if off <= LEVEL_OFF and (best is None or (dx * dx + dy * dy, off) < best[0]):
+                    best = ((dx * dx + dy * dy, off), at)
+    if best:
+        return best[1], best[1], None, 0.0, None
     cell = nearest_passable(ground, gx, gy, reach=8)
     why, climb, note = None, 0.0, None
     if not cell:
@@ -591,12 +614,13 @@ def route(ground, coarse, start, goal, roads=False, penalty=None):
     # straight there and then walking from the flight point nearest the goal (a road costs the plain walk, the
     # rest more, and a penalty only adds: still the least)
     air = getattr(coarse, "air_cells", None)
-    last_walk = min(math.hypot(x - gx, y - gy) for x, y in air) * STEP if air else 0.0
+    last_walk = min(math.hypot(x % WIDE - gx % WIDE, y - gy) for x, y in air) * STEP if air else 0.0
     fly = CELL / AIR_SPEED
 
     def guess(i):
         bx, by, r, c = nodes[i]
-        d = math.hypot(bx * BLOCK + c - gx, by * BLOCK + r - gy)
+        # (as the crow flies, whatever levels the two are on: a level lies WIDE cells east of the one under it)
+        d = math.hypot((bx * BLOCK + c) % WIDE - gx % WIDE, by * BLOCK + r - gy)
         return min(d * STEP, max(last_walk, d * fly)) if air else d * STEP
 
     weights = {}
