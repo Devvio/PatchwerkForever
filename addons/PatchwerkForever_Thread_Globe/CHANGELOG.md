@@ -1,5 +1,23 @@
 # Patchwerk Forever: Globe (Thread)
 
+## 1.13.0
+
+The quest log is a book.
+
+- **A journal over the globe**: the quest log no longer sits in a panel beside the globe. It is a leather-bound book that comes up over the picture, shut, and its cover swings open. The globe behind is dimmed and takes no clicks while it is open, and its picture keeps its whole size. The close button, a click beside the book, a right-click on its pages, **Step Out** or the key again close it, the cover swinging shut; closing the globe closes it too.
+- **Two pages**: your quests on the left, as before, under their headings, with Dungeon Journal (Stitch)'s stops under them; the quest you select on the right. A click on a quest turns the page to it, and no longer turns the globe: **Show On Globe**, on the page or in the quest's menu, closes the book and turns the globe to it.
+- **An overview of where a quest is done**: on its page, the zone's own map in ink, with the quest's areas shaded on it, the spots of what it asks for, where it is turned in and where you stand. Needs QuestieDB. Click it to close the book and see the place on the globe.
+- **What to slay**: beside the overview, the creature the quest asks you to slay, turning in a gold ring, with its level. For an item, the creature that drops it most, and how often. Under them, who the quest is turned in to.
+- **Click a quest's area** on the globe and the book opens at that quest.
+- With **Reduce Motion** the book is simply there, and its pages do not turn.
+- **Easy to read**: a quest's name is written in dark ink, with only its level in the color of its difficulty; the right page's words are a little larger than the game's quest log has them, and the reward names darker.
+- **Zones set apart**: each zone in the list is a heading of its own, in the quest title font with a double rule under it and the game's collapse button. Folded, it says how many quests are in it.
+- **The buttons**: the globe's (Route To Quest, Show On Globe, Add To My Route) on top; the game's own below (Track, Share, and Abandon at the far end, in red), under a rule. Each says what it does when you point at it, and why it cannot be pressed when it is greyed out.
+- The ribbon lies in the fold of the right page, clear of what is written; the portrait's icon is round; the turn-in's ? on the overview is larger.
+- **Depth**: the pages darken into the fold at the spine and a little at their corners; the ribbon lies on the page with its shadow under it; the overview stands off the page on a soft shadow, its map's edges pressed in with a second line inside its border, as a printed plate; the portrait's ring stands on a round shadow, with what is in it sunk in its well; each button has a shadow of its own; and a page or the cover throws its shadow on the page under it as it turns.
+- A quest at the edge of a zone: its overview is filled from the maps of the zones round it, and the continent's under them, where the zone's own map ends.
+- The book is painted: a red leather cover with a gold compass star, marbled endpapers, parchment pages, a red silk ribbon and a gold ring round the creature.
+
 ## 1.12.0
 
 Quest areas on the globe, and a quest's details beside it.

@@ -1,8 +1,8 @@
 # Globe (Thread): the pictures still to paint
 
-As of 2026-12-11: **none.** The ten that were listed here (`side.png`, `mat.png`, `panel.png`, `tab.png`, `knob.png`, `frame.png`, `cartouche.png`, `plaque.png`, `candle_wax.png`, `table.png`) were painted and taken in on 2026-12-11. Their prompts are in `art/PROMPTS.md`, which stays the full record.
+As of 2026-12-13, evening: **none.** The six for the quest journal (1.13.0: `cover.png`, `cover_inside.png`, `pages.png`, `boards.png`, `ribbon.png`, `ring.png`) were painted and taken in the same day; their prompts are in `art/PROMPTS.md`, under "The quest journal".
 
-When a later milestone needs pictures, they are listed here with their prompts.
+The ten listed here before (`side.png`, `mat.png`, `panel.png`, `tab.png`, `knob.png`, `frame.png`, `cartouche.png`, `plaque.png`, `candle_wax.png`, `table.png`) were painted and taken in on 2026-12-11. `art/PROMPTS.md` stays the full record.
 
 ## Not needed
 

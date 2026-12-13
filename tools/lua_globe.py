@@ -14,9 +14,9 @@ fading out to sea, only the tiles in the picture looked at), the window (sized b
 back, both remembered), Go To, keys and a gamepad's sticks (the middle of the picture their pointer), the
 marks (a gamepad taken and given back; boats and zeppelins, the trail, flight points, herb and ore nodes, My
 Route's stops and the map pin, with what Routes (Thread) offers made up here; quests, quests on offer, a guide's
-steps, Next Mark, the Route button, Tracker (Thread)'s list left where it is kept), the quest log beside the globe (your
-quests under their heading and Dungeon Journal (Stitch)'s stops, a click turning the globe, its menus, its keys,
-the picture made narrower for it), guild members and friends (counted by the
+steps, Next Mark, the Route button, Tracker (Thread)'s list left where it is kept), the quest log, a book that opens over the
+globe (your quests under their heading and Dungeon Journal (Stitch)'s stops, a quest's page with its overview and
+portrait, its menus, its keys, Reduce Motion), guild members and friends (counted by the
 zone each is in, from the guild's club and the friends lists; the roster asked for no more often than the game
 allows), the hand-made pieces (the ink pieces on the
 sea, the whole brass ring (and its stand, when the ring's picture has one) in the picture when zoomed right
@@ -1997,7 +1997,8 @@ def main():
     ns.Toggle(True)
     frames(3)
     assert stub.docks == 0, "the tracker was moved when the globe closed or opened"
-    step("the quest log beside the globe: off as it comes; your quests under their heading, a click turns the globe to one")
+    step("the quest log: a book over the globe, off as it comes; its cover swings open; your quests under their heading, a click "
+         "turns the page to one")
     lua.execute("""
         local info = C_QuestLog.GetInfo
         C_QuestLog.GetInfo = function(i)
@@ -2022,21 +2023,51 @@ def main():
     st = size(700, 660)
     assert st.w == 680 and not ns.Get("globeQuestLog"), "the quest log is not off as it comes"
     ql = ns.QuestLogState()
-    assert ql.button and ql.button.text == "Quest Log" and not ql.shown, "no Quest Log button, or the list shown while off"
+    assert ql.button and ql.button.text == "Quest Log" and not ql.shown, "no Quest Log button, or the book shown while off"
+    assert not ns.GlobeCovered(), "the globe is covered with the book shut"
+    look_was = (ns.GlobeState().look.lat, ns.GlobeState().look.lon, ns.GlobeState().look.r)
     ql.button.scripts["OnClick"](ql.button)
     frames(3)
     ql, st = ns.QuestLogState(), ns.GlobeState()
     same = lua.eval("function(a, b) return rawequal(a, b) end")
-    assert ns.Get("globeQuestLog") and ql.shown and same(ql.panel.anchor, view), "the button did not show the list beside the picture"
-    assert st.w == 680 - 256 and window.width == 700, ("the picture did not make room for the list", st.w, window.width)
-    in_box(st, state()[1])
+    # (the book comes up over the picture, shut, and its cover swings open; the picture keeps its size)
+    assert ns.Get("globeQuestLog") and ql.shown and ql.open and ns.GlobeCovered(), "the button did not open the book"
+    assert st.w == 680 and window.width == 700 and ns.GlobeSideWidth() == 0, ("the picture made room for the book", st.w, window.width)
+    assert ql.size[1] <= st.w * 0.95 + 1 and ql.size[2] <= st.h * 0.95 + 1, ("the book is not over the picture", ql.size[1], ql.size[2])
+    assert abs(ql.size[1] / ql.size[2] - 1.5) < 0.02, "the open book is not three wide for two high"
+    assert 0 < ql.phase < 0.2 and ql.cover.shown and ql.cover.icon.endswith("cover") and not ql.buttons.close.shown, "the book is not shut as it comes"
+    widths = []
+    for _ in range(60):
+        frames(1)
+        widths.append((ns.QuestLogState().phase, ns.QuestLogState().cover.shown and ns.QuestLogState().cover.icon))
+    assert [w for w in widths if w[1] and w[1].endswith("cover_in")], "the cover's inside never showed as it swung over"
+    ql = ns.QuestLogState()
+    assert ql.phase == 1 and not ql.cover.shown and ql.buttons.close.shown and ql.left.alpha == 1 and ql.right.alpha == 1, "the book did not open"
     rows = [(r.kind, r.text, r.right) for r in ql.rows.values()]
-    assert rows == [("heading", "- The Barrens", ""), ("quest", "[12] The Forgotten Pools", ""), ("line", "- Explore the pools", ""),
+    assert rows == [("heading", "The Barrens", ""), ("quest", "The Forgotten Pools", ""), ("line", "- Explore the pools", ""),
                     ("line", "- Find the fissure", ""), ("quest", "A Quest With No Place", ""), ("quest", "Disrupt the Attacks", ""),
                     ("quest", "Plainstrider Menace", "Complete")], rows
     assert ql.count == "4/25", ql.count
+    # (a quest's name in ink, its level apart in the colour of its difficulty; a zone's heading with the game's
+    # collapse button and a double rule under it)
+    levels = [r.level for r in ql.rows.values()]
+    assert levels[1].endswith("[12]|r") and levels[1].startswith("|cff") and levels[4] == "", levels
+    # (the words keep their size through the redrawing every few seconds: they once grew at each)
+    size_before = ql.rows[2].frame.text.size
+    assert size_before and abs(size_before - 12 * 1.06) < 1e-6, size_before
+    frames(500)
+    assert ns.QuestLogState().rows[2].frame.text.size == size_before, "the list's words grow at each redrawing"
+    head_row = ql.rows[1].frame
+    assert head_row.fold.shown and head_row.fold.icon.endswith("UI-MinusButton-Up") and all(t.shown for t in head_row.rules.values()), \
+        "a zone's heading has no collapse button or rule"
+    assert not ql.rows[2].frame.fold.shown and not any(t.shown for t in ql.rows[2].frame.rules.values()), "a quest has a heading's rule"
+    # (opened, the first quest is selected: its details on the right page)
+    assert ql.picked == 870 and ql.detail == 870 and ql.title == "The Forgotten Pools", "the book opened with no quest selected"
     # (room at a line's right is kept only where the line has a word there)
     assert [r.frame.roomy for r in ql.rows.values()] == [True] * 6 + [False], "a line with no word at its right keeps room for one"
+    # (ink: the words are dark, with no shadow under them)
+    assert all(max(r.frame.text.colour.values()) < 0.6 and r.frame.text.shadow in (0, 0.75) for r in ql.rows.values()), (
+        "the list is not in ink", [(tuple(r.frame.text.colour.values()), r.frame.text.shadow) for r in ql.rows.values()])
 
     def row(text):
         return [r for r in ns.QuestLogState().rows.values() if r.text.endswith(text)][0]
@@ -2048,23 +2079,47 @@ def main():
     pools.frame.scripts["OnLeave"](pools.frame)
     attacks = row("Disrupt the Attacks")
     attacks.frame.scripts["OnClick"](attacks.frame, "LeftButton")
-    frames(90)
-    x, y, _z = ns.GlobeWhere(1, -500, -3300)
-    assert abs(x) < 1 and abs(y) < 1, ("a click in the list did not turn the globe to the quest", x, y)
+    ql = ns.QuestLogState()
+    # (a click selects it: the page turns to it, and the globe stays where it was)
+    assert ql.detail == 871 and ql.title == "Disrupt the Attacks" and ql.turn == 0, "a click in the list did not turn the page to the quest"
+    frames(12)
+    ql = ns.QuestLogState()
+    assert 0 < ql.turn < 1 and ql.sheet.shown and ql.right.alpha < 1, "the page does not turn"
+    # (depth: the turning leaf throws its shadow on the page under it; the fold at the spine, the ribbon's shadow,
+    # the overview's and the buttons' are there all the while)
+    dp = ql.depth
+    assert dp.castSheet.shown and dp.castSheet.icon.endswith("gutter"), "the turning page throws no shadow"
+    assert dp.ribbon.shown and dp.ribbon.icon.endswith("ribbon") and dp.foldR.icon.endswith("gutter") and dp.well.icon.endswith("well"), \
+        "the book's shadows are missing"
+    assert len(dp.buttons) == 8 and all(len(nine) == 9 and all(t.icon.endswith("soft") and t.shown for t in nine.values())
+                                        for nine in dp.buttons.values()), "the buttons have no shadows"
+    assert len(dp.overview) == 9 and dp.press.icon.endswith("press"), "the overview lies flat on the page"
+    frames(30)
+    ql = ns.QuestLogState()
+    assert ql.turn == 1 and not ql.sheet.shown and ql.right.alpha == 1, "the page did not come to rest"
+    assert not ql.depth.castSheet.shown and not ql.depth.castCover.shown, "a leaf's shadow stays when the leaves are at rest"
+    look = ns.GlobeState().look
+    assert (look.lat, look.lon, look.r) == look_was, "a click in the list turned the globe"
     assert Ch.Get(Ch) is None, "a click in the list routed to the quest"
-    ql = ns.QuestLogState()
-    assert ql.detail == 871 and ql.details and not ql.scroll.shown and ql.buttons.back.shown, "a click in the list did not open the quest's details"
-    ql.buttons.back.scripts["OnClick"](ql.buttons.back)
-    ql = ns.QuestLogState()
-    assert ql.detail is None and not ql.details and ql.scroll.shown and not ql.buttons.back.shown, "Back did not show the list again"
-    assert ns.QuestLogState().picked == 871 and row("Disrupt the Attacks").picked, "the quest clicked is not picked out in the list"
+    assert ql.picked == 871 and row("Disrupt the Attacks").picked, "the quest clicked is not picked out in the list"
     mark = named([m for m in marks("quests") if m.name], "Disrupt the Attacks")
     assert mark.size == 26 and [m for m in marks("quests") if m.icon.endswith("mark_ring")], "the quest clicked is not picked out on the globe"
+    # (a quest with no place: no map on its page; Show On Globe shuts the book and says so)
     nowhere = row("A Quest With No Place")
     nowhere.frame.scripts["OnClick"](nowhere.frame, "LeftButton")
+    ql = ns.QuestLogState()
+    assert ql.title == "A Quest With No Place", ql.title
+    assert ql.overview.none and ql.overview.region is None, "a quest with no place has a map"
+    ql.buttons.show.scripts["OnClick"](ql.buttons.show)
     assert "no place on the map" in chat(), "a quest with no place said nothing"
     ql = ns.QuestLogState()
-    ql.buttons.back.scripts["OnClick"](ql.buttons.back)
+    assert not ql.open and not ns.Get("globeQuestLog") and ql.shown, "Show On Globe did not shut the book"
+    frames(40)
+    ql = ns.QuestLogState()
+    assert not ql.shown and ql.phase == 0 and not ns.GlobeCovered(), "the book did not shut"
+    ns.Set("globeQuestLog", True)
+    frames(70)
+    assert ns.QuestLogState().picked == ns.QuestLogState().detail, "the book did not open again at the quest selected"
 
     step("the quest log: a right-click routes to a quest, opens its details, tracks it, adds it to My Route; a heading folds")
     pools = row("The Forgotten Pools")
@@ -2082,8 +2137,7 @@ def main():
     pools.frame.scripts["OnClick"](pools.frame, "RightButton")
     stub.menu.kids[3].click()
     ql = ns.QuestLogState()
-    assert ql.detail == 870 and ql.details and stub.details is None, "Quest Details did not open it beside the globe"
-    ql.buttons.back.scripts["OnClick"](ql.buttons.back)
+    assert ql.detail == 870 and ql.open and stub.details is None, "Quest Details did not turn the book's page to it"
     stub.menu.kids[4].click()
     assert 870 in list(stub.watched.values()), "Track Quest did not track it"
     pools.frame.scripts["OnClick"](pools.frame, "RightButton")
@@ -2100,7 +2154,12 @@ def main():
     heading = ns.QuestLogState().rows[1]
     heading.frame.scripts["OnClick"](heading.frame, "LeftButton")
     rows = [(r.kind, r.text) for r in ns.QuestLogState().rows.values()]
-    assert rows == [("heading", "+ The Barrens")] and ns.QuestLogState().count == "4/25", rows
+    assert rows == [("heading", "The Barrens")] and ns.QuestLogState().count == "4/25", rows
+    folded_row = ns.QuestLogState().rows[1]
+    assert folded_row.right == "4" and folded_row.frame.fold.icon.endswith("UI-PlusButton-Up"), "a folded zone does not say how many are in it"
+    heading.frame.scripts["OnEnter"](heading.frame)
+    assert stub.tip.title == "The Barrens" and list(stub.tip.lines.values()) == ["4 quests", "|cff66c2ffClick to expand.|r"], list(stub.tip.lines.values())
+    heading.frame.scripts["OnLeave"](heading.frame)
     heading.frame.scripts["OnClick"](heading.frame, "LeftButton")
     assert len(ns.QuestLogState().rows) == 7, "the heading did not unfold"
 
@@ -2118,14 +2177,19 @@ def main():
     stub.journalOn = True
     frames(200)                                  # (the journal's list is read again every few seconds)
     rows = [(r.kind, r.text, r.right) for r in ns.QuestLogState().rows.values()][7:]
-    assert rows == [("heading", "- Dungeon Journal: Wailing Caverns", ""), ("stop", "Accept: Leaders of the Fang", "Next"),
+    assert rows == [("heading", "Dungeon Journal: Wailing Caverns", ""), ("stop", "Accept: Leaders of the Fang", "Next"),
                     ("stop", "Turn in: Trouble at the Docks", "")], rows
     docks = row("Trouble at the Docks")
     docks.frame.scripts["OnClick"](docks.frame, "LeftButton")
     frames(90)
     x, y, _z = ns.GlobeWhere(1, -950, -3780)
     assert abs(x) < 1 and abs(y) < 1 and row("Trouble at the Docks").picked, ("a click on a stop did not turn the globe to it", x, y)
+    assert not ns.QuestLogState().shown, "a click on a stop did not shut the book"
     assert not [m for m in marks("quests") if m.icon.endswith("mark_ring")], "a quest is still picked out with a stop picked"
+    ns.Set("globeQuestLog", True)
+    frames(70)
+    ql = ns.QuestLogState()
+    assert row("Trouble at the Docks").picked and ql.empty and ql.title is None, "opened again, the stop is not still selected"
     docks.frame.scripts["OnClick"](docks.frame, "RightButton")
     names = [k.text for k in stub.menu.kids.values()]
     assert names == ["Show On Globe", "Follow This List"], names
@@ -2141,35 +2205,74 @@ def main():
     frames(200)
     assert len(ns.QuestLogState().rows) == 7 and ns.QuestLogState().picked is None, "the journal's stops stayed after it stopped"
 
-    step("the quest log by keys, in the Show menu, and with a window too narrow for both; hidden, the picture is as it was")
+    step("the quest log by keys, in the Show menu, full screen and in a small window; Step Out, a click beside the book and the "
+         "window closing shut it; with Reduce Motion it does not move")
     ns.GlobeKey("nextquest")
-    assert ns.QuestLogState().picked == 870, "Next Quest did not pick the first quest"
+    assert ns.QuestLogState().picked == 870 and ns.QuestLogState().open, "Next Quest did not select the first quest in the book"
     ns.GlobeKey("nextquest")
     ns.GlobeKey("nextquest")
     chat()
-    assert ns.QuestLogState().picked == 871, "Next Quest did not go on down the list"
+    assert ns.QuestLogState().picked == 871 and ns.QuestLogState().detail == 871, "Next Quest did not go on down the list"
     ns.GlobeKey("show")
     boxes = [k for k in stub.menu.kids.values() if k.text == "Quest Log"]
     assert boxes and boxes[0].selected() is True, "the Show menu has no Quest Log"
     ns.GlobeFull(True)
     frames(3)
-    assert ns.GlobeState().w == 1002 - 20 - 256, ("full screen did not make room for the list", ns.GlobeState().w)
+    ql = ns.QuestLogState()
+    assert ns.GlobeState().w == 1002 - 20 and ql.size[1] > 800, ("full screen, the book did not grow with the picture", ns.GlobeState().w, ql.size[1])
     ns.GlobeFull(False)
     frames(3)
     ns.GlobeKey("questlog")
-    frames(3)
-    assert not ns.QuestLogState().shown and ns.GlobeState().w == 680 and not ns.Get("globeQuestLog"), "the key did not hide the list"
-    assert named([m for m in marks("quests") if m.name], "Disrupt the Attacks").size == 20, "hidden, the list's pick stayed on the globe"
+    assert not ns.Get("globeQuestLog") and ns.QuestLogState().shown and not ns.QuestLogState().open, "the key did not shut the book"
+    frames(40)
+    assert not ns.QuestLogState().shown and ns.GlobeState().w == 680, "the book did not go"
+    assert named([m for m in marks("quests") if m.name], "Disrupt the Attacks").size == 20, "shut, the book's pick stayed on the globe"
     st = size(400, 500)
     assert st.w == 380
     slash("quests")
-    frames(3)
-    st = ns.GlobeState()
-    assert ns.QuestLogState().shown and st.w == 320 and window.width == 340 + 256, ("a window too narrow was not widened", st.w, window.width)
+    frames(70)
+    st, ql = ns.GlobeState(), ns.QuestLogState()
+    assert ql.shown and st.w == 380 and window.width == 400, ("a small window was widened for the book", st.w, window.width)
+    assert ql.size[1] <= 380 * 0.95 + 1 and ql.size[2] <= st.h * 0.95 + 1, "the book is larger than a small picture"
     slash("quests")
-    frames(3)
-    assert not ns.QuestLogState().shown and ns.GlobeState().w == 380, "hidden, the window is not as it was left"
+    frames(40)
+    assert not ns.QuestLogState().shown and ns.GlobeState().w == 380, "shut, the window is not as it was left"
     size(*before)
+    # (the wheel over the book zooms nothing; Step Out shuts the book before it steps out; so does a click beside it)
+    ns.Set("globeQuestLog", True)
+    frames(70)
+    ql, r_was = ns.QuestLogState(), ns.GlobeState().look.r
+    ql.dim.scripts["OnMouseWheel"](ql.dim, 1)
+    frames(10)
+    assert ns.GlobeState().look.r == r_was, "the wheel over the book zoomed the globe"
+    ns.GlobeKey("back")
+    frames(10)
+    assert not ns.Get("globeQuestLog") and ns.GlobeState().look.r == r_was, "Step Out did not shut the book first"
+    frames(40)
+    ns.Set("globeQuestLog", True)
+    frames(70)
+    ql.dim.scripts["OnMouseUp"](ql.dim, "LeftButton")
+    assert not ns.Get("globeQuestLog"), "a click beside the book did not shut it"
+    frames(40)
+    # (with Reduce Motion the book is simply there, and gone; its pages do not turn)
+    ns.Set("globeStill", True)
+    ns.Set("globeQuestLog", True)
+    ql = ns.QuestLogState()
+    assert ql.shown and ql.phase == 1 and not ql.cover.shown, "with Reduce Motion the book still opens slowly"
+    pools = row("The Forgotten Pools")
+    pools.frame.scripts["OnClick"](pools.frame, "LeftButton")
+    assert ns.QuestLogState().turn == 1 and ns.QuestLogState().detail == 870, "with Reduce Motion the page still turns"
+    ns.Set("globeQuestLog", False)
+    assert not ns.QuestLogState().shown, "with Reduce Motion the book still shuts slowly"
+    ns.Set("globeStill", False)
+    # (the globe's window closing shuts the book: it is shut when the window opens again)
+    ns.Set("globeQuestLog", True)
+    frames(70)
+    ns.Toggle()
+    assert not ns.Get("globeQuestLog") and not ns.QuestLogState().shown, "closing the window did not shut the book"
+    ns.Toggle(True)
+    frames(3)
+    assert not ns.QuestLogState().shown, "the book opened again with the window"
     view.scripts["OnMouseWheel"](view, 1)        # (the mouse again, not keys)
     frames(60)
     lua.execute("STUB.quests, STUB.questOrder, STUB.offers = {}, {}, {}")
@@ -3374,7 +3477,7 @@ def main():
             view.scripts["OnMouseWheel"](view, -1)
         frames(90)
         still = []
-        for _ in range(15):                          # (at rest, a whole breath and more)
+        for _ in range(30):                          # (at rest, half a breath and more: in and out, wherever it starts)
             frames(10)
             still += tide_now()
         assert least <= min(moving) and max(moving) <= most, ("moving, the tide shows this much", one, min(moving), max(moving))
@@ -4051,16 +4154,17 @@ def main():
     atlas.scripts.OnLeave(atlas)
     frames(1)
     ns.Set("globeStill", False)
-    # (what each does: the letter shows the quest log, which takes room from the wings, so the scenes are smaller)
+    # (what each does: the letter opens the quest log, a book over the picture: the board and its scenes stay as they are)
     letter = ns.ThingButton("letter")
     letter.Click(letter)
     frames(30)
     st, ts = ns.GlobeState(), ns.TableState()
-    fewer = ns.ThingsState()
-    assert ns.Get("globeQuestLog") is True and fewer.n == 11 and 150 <= fewer.side < things.side - 50, ("the letter did not show the quest log", fewer.n, fewer.side, ts.wing)
-    apart(fewer)
+    same_board = ns.ThingsState()
+    assert ns.Get("globeQuestLog") is True and ns.QuestLogState().open, "the letter did not open the quest log"
+    assert same_board.n == 11 and same_board.side == things.side, ("the quest log took room from the board", same_board.n, same_board.side, ts.wing)
+    apart(same_board)
     letter.Click(letter)
-    frames(30)
+    frames(40)
     st, ts = ns.GlobeState(), ns.TableState()
     assert ns.Get("globeQuestLog") is False and ns.ThingsState().n == 11 and ns.ThingsState().side == things.side
     for name in ("pocket_compass", "pins", "spool", "toolroll", "atlas"):
@@ -4314,10 +4418,11 @@ def main():
         return found[0]
 
     fx_fit = ns.FitState()
-    # (three knobs: the window's, the Explorer's Ledger's, which an earlier step opened, and the legend's)
-    assert fx_fit.on and fx_fit.dressed.knob == 3 and fx_fit.dressed.grip == 1, ("the close buttons or the corner are not gold", dict(fx_fit.dressed))
+    # (four knobs: the window's, the Explorer's Ledger's, which an earlier step opened, the legend's and the quest log's book's)
+    assert fx_fit.on and fx_fit.dressed.knob == 4 and fx_fit.dressed.grip == 1, ("the close buttons or the corner are not gold", dict(fx_fit.dressed))
     ledger_close = [f for f in stub.frames.values() if f.template == "UIPanelCloseButton" and f.GetNormalTexture(f).alpha == 0
-                    and not same(f.parent, window) and not same(f.parent, ns.LegendPanel())]
+                    and not same(f.parent, window) and not same(f.parent, ns.LegendPanel())
+                    and not same(f, ns.QuestLogState().buttons.close)]
     assert len(ledger_close) == 1, ("the ledger's close button is not a knob", len(ledger_close))
     the_ledger = ledger_close[0].parent
     assert [e for e in ns.fitted.values() if same(e.frame, the_ledger) and e.kind == "panel" and e.on], "the ledger has no rim of stone"
@@ -4357,12 +4462,12 @@ def main():
     go_to.Run(go_to, "OnEnter")
     assert not ns.FitState().glint, "a glint with Reduce Motion on"
     ns.Set("globeStill", False)
-    # (the quest log: a tablet of stone, and its scroll bar a rail with a gold thumb)
+    # (the quest log: a book of its own, its scroll bars rails with a gold thumb)
     ns.Set("globeQuestLog", True)
-    frames(3)
+    frames(70)
     fx_fit = ns.FitState()
-    # (its list's scroll bar, and its quest details' since one was opened)
-    assert fx_fit.dressed.panel >= 1 and fx_fit.dressed.scroll == 2, ("the quest log is not a panel of stone", dict(fx_fit.dressed))
+    # (its list's scroll bar, and its quest details')
+    assert fx_fit.dressed.scroll == 2, ("the quest log's scroll bars are not dressed", dict(fx_fit.dressed))
     # (the quest log's own bars, not another window's: only the globe's are told to the fittings)
     the_bars = [f for f in stub.frames.values() if f.kind == "Slider" and f.GetThumbTexture and f.GetThumbTexture(f).alpha == 0]
     assert len(the_bars) == 2 and all(bar.ScrollUpButton.alpha == 0 for bar in the_bars), ("the quest log's scroll bars are not brass", len(the_bars))
@@ -4728,8 +4833,17 @@ def main():
                 crossings += 1
         return crossings % 2 == 1
 
+    def in_book(t):
+        # (the quest log's book draws plain pictures of its own: the shade behind it, its overview's areas and spots)
+        f, book = t.owner, ns.QuestLogState().dim
+        while f is not None:
+            if same(f, book):
+                return True
+            f = f.parent
+        return False
+
     def area_pictures(shown=True):
-        return [t for t in stub.allTextures.values() if bool(t.shown) == shown and str(t.icon).endswith("WHITE8x8")]
+        return [t for t in stub.allTextures.values() if bool(t.shown) == shown and str(t.icon).endswith("WHITE8x8") and not in_book(t)]
 
     GROUPS = {(9101, 4): ((50, 50), (50.5, 50.5), (51, 50), (50.6, 49.4)), (9101, 2): ((56, 50), (56.5, 50.8)),
               (9101, 1): ((48, 53),), (9105, 2): ((44, 46), (44.4, 46.3))}
@@ -4904,8 +5018,9 @@ def main():
             assert len([p for p in parts if p[1] == p[2]]) >= 2, "the long sides of a thin area are not parts of their own"
     assert qs.fills == parts_in_all, (qs.fills, parts_in_all)
 
-    step("quest areas: a click on one opens its quest's details beside the globe, as the game's quest log has them; Abandon asks "
-         "first; Track, Share, Route To Quest, Add To My Route, Show On Globe; a mark on an area takes the click first")
+    step("quest areas: a click on one opens its quest in the book, as the game's quest log has it, with an overview of where it "
+         "is done and what to slay; Abandon asks first; Track, Share, Route To Quest, Add To My Route, Show On Globe; a mark on "
+         "an area takes the click first")
     lua.execute('''
         STUB.selected, STUB.shift, STUB.linked = 0, false, nil
         C_QuestLog.GetSelectedQuest = function() return STUB.selected end
@@ -4942,14 +5057,30 @@ def main():
     look_was = (ns.GlobeState().look.lat, ns.GlobeState().look.lon, ns.GlobeState().look.r)
     click()
     ql = ns.QuestLogState()
-    assert ns.Get("globeQuestLog") and ql.shown and ql.details and ql.detail == 9101 and ql.picked == 9101, "a click on an area did not open its quest"
+    assert ns.Get("globeQuestLog") and ql.shown and ql.open and ql.detail == 9101 and ql.picked == 9101, "a click on an area did not open its quest"
     look = ns.GlobeState().look
     assert abs(look.r - look_was[2]) < 1 and Ch.Get(Ch) is None, "a click on an area fitted the zone, or routed to the quest"
     assert {a["quest"]: a["picked"] for a in quest_areas()[1]}.get(9101) is True, "the quest opened is not picked out on the globe"
+    ql = ns.QuestLogState()
+    assert ql.title == "Raptor Thieves" and "Suggested Players: [3]" in ql.kinds, (ql.title, ql.kinds)
     texts = list(ql.texts.values())
-    assert texts == ["Raptor Thieves", "Suggested Players: [3]", "Quest Objectives", "Slay the Sunscale raptors.", "- " + LASH, "- " + SCREECH,
+    assert texts == ["Quest Objectives", "Slay the Sunscale raptors.", "- " + LASH, "- " + SCREECH,
                      "Description", "The raptors have taken our supplies.", "Rewards", "You will be able to choose one of these rewards:",
                      "You will also receive:", "12345c", "Experience: 1450"], texts
+    # (the overview: the zone's own map round the quest's areas, each shaded and outlined, with the spots in them; the
+    # stand-in has no picture of the Barrens' map, so the continent's is shown, as for a zone the game has none of)
+    ov = ql.overview
+    counts = dict(ov.counts.items())
+    print("      overview:", ov.zone, counts)
+    assert ov.zone == "Kalimdor" and not ov.none, ("the overview has not the continent's map in place of the zone's", ov.zone)
+    areas_now = [a for a in quest_areas()[1] if a["quest"] == 9101]
+    assert counts["tiles"] >= 1 and counts["dots"] == sum(a["spots"] for a in areas_now), counts
+    assert counts["fills"] > 0 and counts["lines"] >= 3 * len(areas_now), counts
+    box = ov.box
+    assert box.bw >= 500 and abs(box.bw / box.bh - ov.frame.width / ov.frame.height) < 0.01, "the overview's box is not to its shape"
+    # (the portrait: the creature still to be slain, turning in its ring)
+    pt = ql.portrait
+    assert pt.shown and pt.name == "Sunscale Lashtail" and pt.target.npc == 201 and pt.model.shown, ("no portrait of what to slay", pt.name)
     prizes = list(ql.prizes.values())
     assert [(z.name, z.count) for z in prizes] == [("Raptor Hide Belt", ""), ("Raptor Hide Harness", ""), ("Healing Potion", "5")], [
         (z.name, z.count) for z in prizes]
@@ -4966,6 +5097,17 @@ def main():
     stub.shift = False
     assert stub.linked == "|Hitem:929|h[Item 929]|h", "a Shift-click on a reward did not link it"
     b = ql.buttons
+    # (the buttons: the globe's on top, the game's own below, Abandon at the far end and in red; each says what it does)
+    assert lua.eval("function(a, b) return rawequal(a.anchor, b) end")(b.show, b.route) and b.abandon.text.startswith("|cff8c1"), b.abandon.text
+    for key, title in (("route", "Route To Quest"), ("show", "Show On Globe"), ("mine", "Add To My Route"), ("track", "Untrack Quest"),
+                       ("share", "Share Quest"), ("abandon", "Abandon Quest")):
+        but = b[key]
+        but.scripts["OnEnter"](but)
+        assert stub.tip.title == title and len(stub.tip.lines) == 1, (key, stub.tip.title)
+        but.scripts["OnLeave"](but)
+    b.share.scripts["OnEnter"](b.share)
+    assert list(stub.tip.lines.values()) == ["You are not in a group."], "a greyed Share does not say why"
+    b.share.scripts["OnLeave"](b.share)
     # (the buttons, as the game's quest log has them, and the globe's)
     assert b.route.shown and b.route.text == "Route To Quest" and b.route.enabled and b.mine.enabled and b.abandon.enabled
     assert not b.share.enabled, "Share Quest offered out of a group"
@@ -4991,12 +5133,31 @@ def main():
     b.share.scripts["OnClick"](b.share)
     assert lua.eval("STUB.pushed") == 1, "Share did not share it"
     lua.execute("STUB.group = {}")
+    # (Show On Globe shuts the book and turns the globe to where the quest is done)
     b.show.scripts["OnClick"](b.show)
     frames(90)
     place = lua.eval("function() return { PatchwerkForever.Guides.QuestPlace(9101) } end")()
     x, y, _z = ns.GlobeWhere(place[1], place[2], place[3])
     assert abs(x) < 1 and abs(y) < 1, ("Show On Globe did not turn the globe to where the quest is done", x, y)
-    # (Abandon asks first, naming what the quest takes back; No keeps it, Yes abandons it and the list shows again)
+    assert not ns.QuestLogState().shown and not ns.Get("globeQuestLog"), "Show On Globe did not shut the book"
+    # (a click on the overview does the same, to the middle of what it shows)
+    assert ns.QuestDetails(9101)
+    frames(70)
+    ql = ns.QuestLogState()
+    ov = ql.overview
+    ov.frame.scripts["OnEnter"](ov.frame)
+    assert stub.tip.title == "Kalimdor" and "show it on the globe" in list(stub.tip.lines.values())[-1], "pointing at the overview says nothing"
+    ov.frame.scripts["OnLeave"](ov.frame)
+    box = ov.box
+    middle = (-(box.Y0 + box.bh / 2), -(box.X0 + box.bw / 2))
+    ov.frame.scripts["OnClick"](ov.frame)
+    frames(90)
+    x, y, _z = ns.GlobeWhere(ov.region.map, middle[0], middle[1])
+    assert abs(x) < 1 and abs(y) < 1 and not ns.QuestLogState().shown, ("a click on the overview did not show it on the globe", x, y)
+    assert ns.QuestDetails(9101)
+    frames(70)
+    ql = ns.QuestLogState()
+    # (Abandon asks first, naming what the quest takes back; No keeps it, Yes abandons it and the page is left empty)
     b.abandon.scripts["OnClick"](b.abandon)
     ql = ns.QuestLogState()
     assert ql.asking and ql.ask == 'Abandon "Raptor Thieves"? The following items will be destroyed: Item 5001', ql.ask
@@ -5008,14 +5169,24 @@ def main():
     b.yes.scripts["OnClick"](b.yes)
     ql = ns.QuestLogState()
     assert lua.eval("STUB.abandoned") == 9101 and lua.eval("STUB.selected") == 0, "Yes did not abandon the quest"
-    assert ql.detail is None and not ql.details and ql.scroll.shown and not b.yes.shown, "after Abandon the list does not show again"
+    assert ql.detail is None and ql.empty and ql.picked is None and not b.yes.shown, "after Abandon the page is not left empty"
     # (by key: Fit with an area at the middle of the picture opens it)
     ns.Set("globeQuestLog", False)
     go(far["world"][0], far["world"][1], 1400)
+    assert not ns.QuestLogState().shown and not ns.GlobeCovered()
     assert ns.QuestAreaPress("LeftButton", 0, 0, True) and ns.QuestLogState().detail == 9101, "Fit by key on an area did not open it"
-    ql = ns.QuestLogState()
-    ql.buttons.back.scripts["OnClick"](ql.buttons.back)
+    ns.Set("globeQuestLog", False)
+    frames(40)
     assert not ns.QuestAreaPress("RightButton", 0, 0, True), "a right-click on an area was taken"
+    # (under the open book the globe names nothing pointed at)
+    ns.Set("globeQuestLog", True)
+    frames(70)
+    stub.cursor[1], stub.cursor[2] = far["mid"][0], far["mid"][1] + ns.GlobeState().lift
+    lua.execute("GameTooltip:Hide()")
+    frames(5)
+    assert not stub.tip.shown, ("under the book the globe still names what is pointed at", stub.tip.title)
+    ns.Set("globeQuestLog", False)
+    frames(40)
     # (a quest's mark on an area takes the click: it routes to the quest)
     go(*spot(50.5, 50), 1400)
     badge = named([m for m in marks("quests") if m.name], "Raptor Thieves")

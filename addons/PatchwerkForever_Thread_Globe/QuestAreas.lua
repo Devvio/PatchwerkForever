@@ -185,6 +185,29 @@ local areas = {}                      -- the areas as last worked out
 local byQuest = {}                    -- [quest] = true: it has an area
 local stale, builtKey = true, nil
 
+-- An outline's inside, in parts: each from the middle to three points of the outline, one after the other
+-- (i, j, l), or to two where three would span too much of a turn round the middle (l the same as j). A part
+-- with four corners is drawn as two triangles, and which two is the game's choice: so no part may be hollow at
+-- the middle, as one along the side of a long thin area would be.
+local function Fan(outline, cx, cy)
+	local n = #outline
+	local turn, fan = {}, {}
+	for i, o in ipairs(outline) do turn[i] = atan2(o[2] - cy, o[1] - cx) end
+	local i = 1
+	while i <= n do
+		local j = i % n + 1
+		local l = j % n + 1
+		if i < n and (turn[j] - turn[i]) % (2 * pi) + (turn[l] - turn[j]) % (2 * pi) < WEDGE then
+			fan[#fan + 1], fan[#fan + 2], fan[#fan + 3] = i, j, l
+			i = i + 2
+		else
+			fan[#fan + 1], fan[#fan + 2], fan[#fan + 3] = i, j, j
+			i = i + 1
+		end
+	end
+	return fan
+end
+
 -- One group of spots as an area: its outline and its middle as directions on the sphere.
 local function Area(group)
 	local outline = Outline(Hull(group.pts))
@@ -202,26 +225,42 @@ local function Area(group)
 	end
 	local mid = Marks.Where(group.map, cx, cy)
 	if not mid then return nil end
-	-- Its inside, in parts: each from the middle to three points of the outline, one after the other (i, j, l),
-	-- or to two where three would span too much of a turn round the middle (l the same as j). A part with four
-	-- corners is drawn as two triangles, and which two is the game's choice: so no part may be hollow at the
-	-- middle, as one along the side of a long thin area would be.
-	local turn, fan = {}, {}
-	for i, o in ipairs(outline) do turn[i] = atan2(o[2] - cy, o[1] - cx) end
-	local i = 1
-	while i <= n do
-		local j = i % n + 1
-		local l = j % n + 1
-		if i < n and (turn[j] - turn[i]) % (2 * pi) + (turn[l] - turn[j]) % (2 * pi) < WEDGE then
-			fan[#fan + 1], fan[#fan + 2], fan[#fan + 3] = i, j, l
-			i = i + 2
-		else
-			fan[#fan + 1], fan[#fan + 2], fan[#fan + 3] = i, j, j
-			i = i + 1
+	return { map = group.map, x = cx, y = cy, ring = ring, mid = mid, fan = Fan(outline, cx, cy), reach = reach, spots = #group.pts,
+		sx = {}, sy = {}, texts = {} }
+end
+
+-- For the quest journal's overview of where a quest is done (QuestLog.lua): each of its objectives, with the
+-- areas of those still to do in the world: { text =, done =, areas = { { map =, outline = { { x, y } }, x =, y =
+-- (its middle), fan =, spots = { { x, y } } } } }. A quest the game lists no objectives for has one, of all
+-- QuestieDB's spots for it. Nothing without QuestieDB; whether quest areas are shown on the globe or not.
+function ns.QuestAreaShapes(id)
+	local out = {}
+	if not (type(db) == 'table' and type(db.Ready) == 'function' and db:Ready() and type(db.Spots) == 'function') then return out end
+	local function Add(text, done, spots)
+		local entry = { text = text, done = done, areas = {} }
+		for _, group in ipairs(Groups(type(spots) == 'table' and spots or {})) do
+			local pts = {}
+			for i, p in ipairs(group.pts) do pts[i] = { p[1], p[2] } end
+			local outline = Outline(Hull(group.pts))
+			local n = #outline
+			if n >= 3 then
+				local cx, cy = 0, 0
+				for _, o in ipairs(outline) do cx, cy = cx + o[1], cy + o[2] end
+				cx, cy = cx / n, cy / n
+				entry.areas[#entry.areas + 1] = { map = group.map, outline = outline, x = cx, y = cy, fan = Fan(outline, cx, cy), spots = pts }
+			end
+		end
+		out[#out + 1] = entry
+	end
+	local any = false
+	for n, o in ipairs(Ask(log.GetQuestObjectives, id) or {}) do
+		if type(o) == 'table' then
+			any = true
+			Add(o.text, o.finished and true or false, not o.finished and (Ask(db.Spots, id, 'objective', n)) or nil)
 		end
 	end
-	return { map = group.map, x = cx, y = cy, ring = ring, mid = mid, fan = fan, reach = reach, spots = #group.pts,
-		sx = {}, sy = {}, texts = {} }
+	if not any then Add(nil, false, (Ask(db.Spots, id, 'objective'))) end
+	return out
 end
 
 local function Done(id)
@@ -536,7 +575,7 @@ ns.GlobeOn('frame', function()
 	local now
 	if hot then
 		tipUp = false                 -- (a mark is pointed at: the tooltip is its own now)
-	elseif #shown > 0 and not G.Turning() then
+	elseif #shown > 0 and not G.Turning() and not (ns.GlobeCovered and ns.GlobeCovered()) then
 		local _, view = G.Frames()
 		local x, y
 		if G.ByKeys() then

@@ -2067,7 +2067,8 @@ local function Update(_, elapsed)
 	if cross:IsShown() ~= byKeys then cross:SetShown(byKeys) end
 	if not drag then
 		local c, zone, area
-		if basis and not flat and (byKeys or view:IsMouseOver()) then
+		-- (not while the quest journal lies over the picture: QuestLog.lua)
+		if basis and not flat and (byKeys or view:IsMouseOver()) and not (ns.GlobeCovered and ns.GlobeCovered()) then
 			local p
 			if byKeys then p = Under(0, -lift) else p = Under(Pointer()) end
 			if p then c, zone, area = ZoneAt(p) end
@@ -2246,6 +2247,7 @@ function ns.GlobeKey(what, down)
 			aim.r, aim.p = min(RMAX, aim.r * 1.6), nil
 		end
 	elseif what == 'back' then
+		if ns.QuestLogClose and ns.QuestLogClose() then return end      -- (the quest journal closes first)
 		if not (ns.FlatOn and ns.FlatOn() and Fire('press', 'RightButton', 0, 0, true)) then StepOut() end
 	elseif what == 'full' then
 		Full()

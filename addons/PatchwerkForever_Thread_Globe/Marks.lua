@@ -177,6 +177,7 @@ local function ZoneMapAt(p)
 	end
 	return zone, continent, map, wx, wy
 end
+Marks.ZoneMapAt = ZoneMapAt            -- (the zone at a place, whatever flat map is up: the quest journal's overview)
 function Marks.ZoneMap(p)
 	local flat = ns.FlatMap and ns.FlatMap()
 	if flat then
@@ -742,7 +743,7 @@ ns.GlobeOn('frame', function(elapsed)
 		end
 	end
 	local m
-	if not G.Turning() then
+	if not G.Turning() and not (ns.GlobeCovered and ns.GlobeCovered()) then          -- (nothing is pointed at under the quest journal)
 		if G.ByKeys() then
 			m = AtCross()
 		elseif view:IsMouseOver() then

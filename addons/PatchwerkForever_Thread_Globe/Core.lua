@@ -63,7 +63,7 @@ ns.settings = {
 		choices = { { 'all', 'All Quests' }, { 'tracked', 'Tracked Quests' }, { 'one', 'Selected Quest' } },
 		desc = 'Which quests have their areas shaded. All Quests: every quest in your quest log. Tracked Quests: the ones you track. Selected Quest: only the quest your route follows, you clicked, or picked in the quest log. The selected quest, and one whose mark you point at, are shaded whichever you choose.' },
 	{ key = 'globeQuestLog', default = false, name = 'Show Quest Log',
-		desc = "Show a list of your quests at the right of the globe's window, as the world map's quest log does, with the stops of Dungeon Journal (Stitch)'s list under them. Click a quest to turn the globe to it; right-click it to route to it, open its details, or track or share it. The globe's picture is narrower while the list shows." },
+		desc = "Open the quest log, a book over the globe: your quests on its left page, with the stops of Dungeon Journal (Stitch)'s list under them, and the quest you select on its right page, with a map of where it is done and what it asks you to slay. Right-click a quest to route to it, show it on the globe, or track or share it. The close button, a click beside the book or Step Out closes it." },
 	{ key = 'globePlaces', default = true, name = 'Show Places',
 		desc = 'Show towns, landmarks, and dungeon and raid entrances as you zoom in; the place a city guard points you to; while you are dead, your corpse and the spirit healer; and on a battleground\'s map its places and flags.' },
 	{ key = 'globePeople', default = true, name = 'Show Your Group',
@@ -137,7 +137,7 @@ ns.settings = {
 	{ key = 'globeTable', default = true, name = 'Table',
 		desc = 'The globe stands on a cloth mat on a wooden table, in full screen and in a window, and its ring throws a shadow on the mat. Zoomed right out, the globe is a little smaller, so the mat shows round it. Off: a plain dark background.' },
 	{ key = 'globeBrass', default = true, name = 'Brass Buttons',
-		desc = 'The window\'s buttons are gold plates and its close button a gold knob, as the gold of the board. The quest log and the small panels are tablets of the board\'s stone, and a window out of full screen has a frame of it. Off: the game\'s own buttons, for those whose interface addon skins them.' },
+		desc = 'The window\'s buttons are gold plates and its close button a gold knob, as the gold of the board. The small panels are tablets of the board\'s stone, and a window out of full screen has a frame of it. Off: the game\'s own buttons, for those whose interface addon skins them.' },
 	{ key = 'globeThings', default = true, name = 'Things On The Table', parent = 'globeTable',
 		desc = 'Where there is room beside the mat, a board of stone lies at each side of it, with a small scene set into each corner, while the whole globe is in view. Each thing in a scene is a shortcut: an atlas (Go To), a map (World Map) and the candle in the study; a letter (Quest Log), a spool of thread (Route) and pins (Show) at the post; a spyglass (Find A Place), a compass (Where I Am) and a ledger (Explorer\'s Ledger) on the lookout; a roll of tools (Tools) and dividers (Measure) in the workshop. The candle lights itself at night, burns down as you play, and a click lights it or puts it out.' },
 	{ key = 'globeTableMove', default = true, name = 'Moving Things', parent = 'globeTable',
@@ -215,7 +215,7 @@ local function Help()
 	ns.Print('  /globe me: open it turned to where you are')
 	ns.Print('  /globe full: fill the screen with it, or back to a window')
 	ns.Print('  /globe levels: color the zones by level, or stop')
-	ns.Print('  /globe quests: show or hide the quest log beside the globe')
+	ns.Print('  /globe quests: open or close the quest log')
 	ns.Print('  /globe find: find a place on the globe')
 	ns.Print('  /globe photo: take a photo of the globe')
 	ns.Print("  /globe ledger: open the Explorer's Ledger")
@@ -240,7 +240,7 @@ SlashCmdList.PATCHWERKFOREVER_GLOBE = function(text)
 		ns.Set('globeLevels', not ns.Get('globeLevels'))
 		ns.Print(ns.Get('globeLevels') and 'Zones are colored by level.' or 'Zones are no longer colored by level.')
 	elseif word == 'quests' then
-		-- (with the globe closed, it opens with the quest log beside it)
+		-- (with the globe closed, it opens with the quest log open over it)
 		local window = ns.GlobeWindow()
 		ns.Set('globeQuestLog', not (window and window:IsShown() and ns.Get('globeQuestLog')))
 		ns.Try('the globe', ns.Toggle, true)
