@@ -29,7 +29,15 @@ local CHART = 0.9                     -- how much of the chart's lines shows at 
 -- zooming in, they fade out between these: their picture is the whole world in 1024 pixels, and closer in it
 -- would show as broad blurred bands (the tide as a dark shadow round the coasts)
 local CHART_GONE = { VIEW * 0.8, VIEW * 1.4 }
-local TIDE = { 0.20, 0.50 }           -- the tide's ripples breathe between these
+-- The tide's ripples breathe between these. They are a soft dark band round every coast, and at their
+-- strongest read as the shadow of the raised land on the sea. Each piece shows as much as its colour's
+-- alpha says and no other way (how far in you are, times the breath): before 1.11.1 the breath was the
+-- texture's own alpha (SetAlpha) over the colour's. A client that keeps one alpha for a picture then
+-- showed a piece at full strength when it was coloured (as the globe moved) and at the breath alone, a
+-- fifth to a half, once the globe had come to rest and the tide breathed again: the band came with every
+-- move and was gone after it. TIDE_ONE is for such a client: what was seen there while the globe moved,
+-- all the time. Elsewhere the breath is what it always was.
+local TIDE, TIDE_ONE = { 0.20, 0.50 }, { 0.80, 1.00 }
 local TIDE_GONE = { VIEW * 0.45, VIEW * 0.8 }     -- (gone as each continent's own pictures, with their own ripples, come in)
 local BREATH = 9                      -- seconds the tide takes to come in and go out
 local WALK = 7                        -- yards a second on foot
@@ -63,6 +71,28 @@ local function Sphere(file, layer)
 end
 
 local state = { clock = 0, breath = TIDE[1], chart = 0, tide = 0 }
+
+-- Does this client keep one alpha for a picture, so that the alpha given with a colour and the one given
+-- by SetAlpha are the same figure? Asked of the game once, with a picture of its own that is never shown,
+-- and kept with the saved data (oneAlpha), to be read afterwards.
+local function OneAlpha()
+	if state.one ~= nil then return state.one end
+	local _, _, canvas = G.Frames()
+	local t = state.asked or canvas:CreateTexture(nil, 'BACKGROUND')
+	state.asked = t
+	t:Hide()
+	local one = false
+	if type(t.GetAlpha) == 'function' then
+		t:SetAlpha(0.5)
+		t:SetVertexColor(1, 1, 1, 1)
+		local a = t:GetAlpha()
+		one = type(a) == 'number' and a > 0.75
+	end
+	state.one = one
+	ns.Kept().oneAlpha = one
+	state.breath = (one and TIDE_ONE or TIDE)[1]
+	return one
+end
 
 -- Which parts of the tide's picture have a ripple in them: the picture in cells of 16 pixels, a row of
 -- them to a line, four cells to a hex digit (the leftmost the highest). Written with the picture by
@@ -129,9 +159,10 @@ local function Rippled(u0, u1, v0, v1)
 end
 
 local function Breath()
-	if not (On('globeFxMove') and not ns.Still()) then return (TIDE[1] + TIDE[2]) / 2 end
+	local tide = state.one and TIDE_ONE or TIDE
+	if not (On('globeFxMove') and not ns.Still()) then return (tide[1] + tide[2]) / 2 end
 	local k = 0.5 - 0.5 * cos(state.clock / BREATH * 2 * pi)
-	return TIDE[1] + (TIDE[2] - TIDE[1]) * k
+	return tide[1] + (tide[2] - tide[1]) * k
 end
 
 ns.GlobeOn('pictures', function(r, _, style)
@@ -139,9 +170,8 @@ ns.GlobeOn('pictures', function(r, _, style)
 	if style ~= 'parchment' then return end
 	if not chart then
 		chart, tide = Sphere('chart', 'chart'), Sphere('tide', 'tide')
-		-- (a piece of the tide given its picture takes the breath it is at)
+		OneAlpha()
 		for _, pic in ipairs(tide) do
-			pic.Moved = function(_, t) t:SetAlpha(state.breath) end
 			-- (a piece with no ripple in it: none of it shows, 0)
 			local c = pic.coords
 			pic.Cut = function(fu0, fu1, fv0, fv1)
@@ -160,15 +190,16 @@ ns.GlobeOn('pictures', function(r, _, style)
 	local a = On('globeTide') and (1 - G.Smooth(TIDE_GONE[1], TIDE_GONE[2], r)) or 0
 	if a >= 0.02 then
 		state.tide = a
-		for _, pic in ipairs(tide) do G.Draw(pic, r, a, false) end
+		-- (each piece at the breath the tide is at: in its colour, as all of how much it shows is)
+		for _, pic in ipairs(tide) do G.Draw(pic, r, a * state.breath, false) end
 	end
 end)
 
--- (the tide breathes by its pieces' own alpha: nothing is drawn again for it)
-local function Breathe(p, k)
-	if p.tex then p.tex:SetAlpha(k) end
+-- (the tide breathes by its pieces' colour: nothing is drawn again for it)
+local function Breathe(p, alpha)
+	if p.tex then G.Shade(p, alpha) end
 	if p.kids then
-		for i = 1, 4 do Breathe(p.kids[i], k) end
+		for i = 1, 4 do Breathe(p.kids[i], alpha) end
 	end
 end
 
@@ -579,8 +610,10 @@ ns.GlobeOn('frame', function(elapsed)
 	local k = Breath()
 	if abs(k - state.breath) > 0.004 and tide and not (G.Turning() or G.Gliding() or G.Moving()) then
 		state.breath = k
-		for _, pic in ipairs(tide) do
-			if pic.root then Breathe(pic.root, k) end
+		if state.tide > 0 then
+			for _, pic in ipairs(tide) do
+				if pic.root then Breathe(pic.root, state.tide * k) end
+			end
 		end
 	end
 	-- the hand of the hour circle, now and then
@@ -593,5 +626,12 @@ end)
 -- For the checks outside the game.
 function ns.ChartState()
 	return { chart = state.chart, tide = state.tide, breath = state.breath, bar = state.bar, cartouche = state.cartouche,
-		dial = state.dial }
+		dial = state.dial, one = state.one }
+end
+-- For the checks outside the game: the client is asked again whether it keeps one alpha for a picture.
+function ns.TideAgain()
+	state.one = nil
+	local one = OneAlpha()
+	G.Changed()
+	return one
 end

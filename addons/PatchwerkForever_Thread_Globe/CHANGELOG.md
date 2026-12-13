@@ -1,5 +1,9 @@
 # Patchwerk Forever: Globe (Thread)
 
+## 1.11.1
+
+- **Fixed: the shadow round the continents was gone whenever the globe was at rest.** The dark band of ripple lines off every coast reads as the land's shadow on the sea. It showed in full while the globe was turned or zoomed, and faded to less than half as soon as the globe came to rest. Its strength was set in two ways at once, and where the game keeps one figure for both, the one set at rest took the place of the other. It is now set in one way, and the band is there all the time, as strong as it was while the globe moved. It still breathes a little with **Moving Sea And Sky**, and **Tide Lines** turns it off.
+
 ## 1.11.0
 
 A dungeon's map with your position on it, a zone's quests from the globe, and polish for the table. This entry holds everything since 1.10.0.
