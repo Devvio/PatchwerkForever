@@ -63,7 +63,7 @@ local SOUNDS = {
 -- (each: its name, what it says under that (words, or a function that gives them), what a click does, and
 -- what it is made of, for its sound; none: it makes its own)
 local DOES = {
-	letter = { 'Quest Log', 'Show or hide the quest log.',
+	letter = { 'Quest Log', 'Open or close the quest log.',
 		function() ns.Set('globeQuestLog', not ns.Get('globeQuestLog')) end, 'paper' },
 	ledger = { "Explorer's Ledger", 'What you have discovered, and when.',
 		function() if ns.ShowLedger then ns.ShowLedger() end end, 'book' },

@@ -1,5 +1,35 @@
 # Patchwerk Forever: Globe (Thread)
 
+## 1.13.0
+
+Quest areas on the globe, and the quest log as a book over it (1.12.0 was not released on its own: its quest areas are part of this one).
+
+**Quest areas**
+
+- **The areas of your quests**: zoom in to a zone and the area where each objective of your quests is done is shaded blue, with a line around it, as the game's own map shades the area of the quest you track. An objective found in several places has an area for each; a creature or an object that stands alone has a small round one. The areas lie on the land and turn and zoom with it. Needs QuestieDB, which says where each creature and object of an objective is; the game gives no addon the shape of its own areas.
+- **The selected quest stands out**: the quest your route follows, you clicked, or picked in the quest log is shaded more strongly, with a heavier line. So is the quest whose mark you point at. Its area takes the place of the ring that used to stand in for it; without QuestieDB the ring is there as before.
+- **Point at an area** for its quest and its objective. With keys or a gamepad, the area at the middle of the picture is named.
+- **Show Quest Areas** in the options, under Show Quests, and **Quest Areas** in the Show menu turn them off. **Quest Areas For** chooses whose are shaded: All Quests (as it comes), Tracked Quests, or Selected Quest.
+- An objective that is finished loses its area, and a quest that is ready to turn in has none: its question mark says where.
+- **Show Quests and Show Quest Areas are on.** Both were on as they came; if you had turned Show Quests off, this update turns both on once. Turned off afterwards, they stay off.
+
+**The quest log as a book**
+
+- **A journal over the globe**: the quest log no longer sits in a panel beside the globe. It is a leather-bound book that comes up over the picture, shut, and its cover swings open. The globe behind is dimmed and takes no clicks while it is open, and its picture keeps its whole size. The close button, a click beside the book, a right-click on its pages, **Step Out** or the key again close it, the cover swinging shut; closing the globe closes it too.
+- **Two pages**: your quests on the left, as before, under their headings, with Dungeon Journal (Stitch)'s stops under them; the quest you select on the right. A click on a quest turns the page to it, and no longer turns the globe: **Show On Globe**, on the page or in the quest's menu, closes the book and turns the globe to it.
+- **An overview of where a quest is done**: on its page, the zone's own map in ink, with the quest's areas shaded on it, the spots of what it asks for, where it is turned in and where you stand. Needs QuestieDB. Click it to close the book and see the place on the globe.
+- **What to slay**: beside the overview, the creature the quest asks you to slay, turning in a gold ring, with its level. For an item, the creature that drops it most, and how often. Under them, who the quest is turned in to.
+- **Click a quest's area** on the globe and the book opens at that quest. With keys or a gamepad, Fit opens the area at the middle of the picture.
+- **The quest's details**, as the game's quest log shows them: its title, level and kind, the players it suggests, Complete or Failed, the time left; Quest Objectives with their counts; Description; Rewards (point at one to see it, Shift-click to link it). Quest Details in a quest's right-click menu opens them here, in place of the game's own quest log.
+- With **Reduce Motion** the book is simply there, and its pages do not turn.
+- **Easy to read**: a quest's name is written in dark ink, with only its level in the color of its difficulty; the right page's words are a little larger than the game's quest log has them, and the reward names darker.
+- **Zones set apart**: each zone in the list is a heading of its own, in the quest title font with a double rule under it and the game's collapse button. Folded, it says how many quests are in it.
+- **The buttons**: the globe's (Route To Quest, Show On Globe, Add To My Route) on top; the game's own below (Track, Share, and Abandon at the far end, in red), under a rule. Each says what it does when you point at it, and why it cannot be pressed when it is greyed out.
+- The ribbon lies in the fold of the right page, clear of what is written; the portrait's icon is round; the turn-in's ? on the overview is larger.
+- **Depth**: the pages darken into the fold at the spine and a little at their corners; the ribbon lies on the page with its shadow under it; the overview stands off the page on a soft shadow, its map's edges pressed in with a second line inside its border, as a printed plate; the portrait's ring stands on a round shadow, with what is in it sunk in its well; each button has a shadow of its own; and a page or the cover throws its shadow on the page under it as it turns.
+- A quest at the edge of a zone: its overview is filled from the maps of the zones round it, and the continent's under them, where the zone's own map ends.
+- The book is painted: a red leather cover with a gold compass star, marbled endpapers, parchment pages, a red silk ribbon and a gold ring round the creature.
+
 ## 1.11.1
 
 - **Fixed: the shadow round the continents was gone whenever the globe was at rest.** The dark band of ripple lines off every coast reads as the land's shadow on the sea. It showed in full while the globe was turned or zoomed, and faded to less than half as soon as the globe came to rest. Its strength was set in two ways at once, and where the game keeps one figure for both, the one set at rest took the place of the other. It is now set in one way, and the band is there all the time, as strong as it was while the globe moved. It still breathes a little with **Moving Sea And Sky**, and **Tide Lines** turns it off.

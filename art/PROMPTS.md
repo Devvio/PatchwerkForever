@@ -814,6 +814,58 @@ A fat old coin of bright yellow gold, a little worn and not quite round, with a 
 The other side of the very same fat gold coin as in the reference picture, at the same size, seen from exactly straight above: on its face a bold raised sailing ship on three curling waves inside a ring of fat dots. The same gold, the same wear, the same light. A circle, centred, filling about 80 percent of a square 1:1 frame, on a flat magenta (#FF00FF) background. No letters, no numbers, no shadow on the background, no table, no purple, violet or pink.
 ```
 
+## The quest journal (1.13.0)
+
+The quest log is a book that opens over the globe (`QuestLog.lua`). Its pictures are made by `tools/globe_journal.py`: until these are painted, it makes stand-ins from the base addon's parchment and leather. Save each one in `art/PatchwerkForever_Thread_Globe/globe/journal/` on flat magenta and run `python globe_journal.py` in `tools`: it cuts them out and writes them into `Art/Journal`. The words on the pages are dark ink and red-brown, so the pages must stay light and plain; the cover is seen only while the book opens and shuts, so it may be rich. Give the board's guide picture as the reference for each, so the book is of the board's world.
+
+### Cover: `art/PatchwerkForever_Thread_Globe/globe/journal/cover.png`
+
+The front of the shut book. It swings open over the spine, so its left edge is the spine's edge.
+
+```text
+The front cover of a thick fantasy journal, seen exactly straight on and flat, by the same painter as the reference picture, in the look of the game boards of the card game Hearthstone: rich dark red-brown leather over chunky boards, worn and soft at the edges, with a raised gold-tooled border a little in from the edge, fat gold corner pieces with a round stud in each, and in the middle a bold raised gold eight-pointed compass star inside a ring. Its left edge is straight and plain, where the spine would be; the other three edges are softly rounded. Hand-painted, chunky, thick bevels, crisp bright highlights along the upper left of every raised part, deep warm shade at the lower right, smooth painted gradients. Not a photograph, not a 3D render. Upright, portrait 3:4, filling the whole frame edge to edge, on a flat magenta (#FF00FF) background. No letters, no title, no lock, no straps, no shadow, no purple, violet or pink.
+```
+
+### Inside of the cover: `art/PatchwerkForever_Thread_Globe/globe/journal/cover_inside.png`
+
+What shows of the cover as it swings past upright and lands on the left: paint it as the left half of the open book, its right edge at the spine.
+
+```text
+The inside of a fantasy journal's front cover, seen exactly straight on and flat, by the same painter as the reference picture, in the look of the card game Hearthstone's game boards: a marbled endpaper of swirling deep blue, teal and gold, pasted down inside a narrow turned-in rim of the same dark red-brown leather all round, the rim a little worn. Its right edge is straight and plain, where the spine would be. Hand-painted, smooth gradients, soft and low in contrast so it sits behind the page. Not a photograph. Upright, portrait 3:4, filling the whole frame edge to edge, on a flat magenta (#FF00FF) background. No letters, no shadow, no purple, violet or pink.
+```
+
+### Pages: `art/PatchwerkForever_Thread_Globe/globe/journal/pages.png`
+
+The two pages of the open book side by side, as one picture: the tool cuts it down the middle. Keep them plain: the quest log is written on them.
+
+```text
+The two facing pages of an open fantasy journal, seen exactly from straight above and flat, by the same painter as the reference picture, in the look of the card game Hearthstone's game boards: warm cream parchment, a little uneven and aged, darker and warmer toward the outer edges, the two pages meeting at a soft shaded fold down the exact middle where the paper curves into the spine. Blank: completely empty pages. Hand-painted, smooth gradients, very low contrast and light, so dark writing reads well on every part of it. Not a photograph. Landscape 3:2, the two pages filling the whole frame edge to edge, on a flat magenta (#FF00FF) background. No writing of any kind, no lines, no stains, no shadow, no purple, violet or pink.
+```
+
+### Boards: `art/PatchwerkForever_Thread_Globe/globe/journal/boards.png`
+
+The open book's leather under its pages, showing as a narrow rim round them.
+
+```text
+The open covers of a thick fantasy journal lying flat, seen exactly from straight above, by the same painter as the reference picture, in the look of the card game Hearthstone's game boards: dark red-brown leather over chunky boards, with a raised gold-tooled border running round the outer edges of both covers and fat gold corner pieces at the four outer corners, and the rounded leather spine running down the exact middle between them. Nothing lies on the covers: the inside is plain leather. Hand-painted, chunky, crisp highlights on the gold, deep warm shade, smooth painted gradients. Not a photograph. Landscape 2:1, filling the whole frame edge to edge, on a flat magenta (#FF00FF) background. No pages, no letters, no shadow, no purple, violet or pink.
+```
+
+### Ribbon: `art/PatchwerkForever_Thread_Globe/globe/journal/ribbon.png`
+
+The bookmark that hangs over the top of the right page. The lower part of it marks the quest selected in the list.
+
+```text
+A single bookmark ribbon of rich red silk, hanging straight down, seen exactly from the front, by the same painter as the reference picture, in the look of the card game Hearthstone's game boards: a soft sheen along its middle, slightly darker edges, a little fold near its top, its lower end cut in a swallowtail notch. Hand-painted, smooth gradients. Not a photograph. Upright, very tall and narrow, portrait 1:4, filling the frame from top to bottom, on a flat magenta (#FF00FF) background. No shadow, no letters, no purple, violet or pink.
+```
+
+### Portrait ring: `art/PatchwerkForever_Thread_Globe/globe/journal/ring.png`
+
+The gold ring round the creature a quest asks you to slay. The creature turns inside it, so its middle must be empty.
+
+```text
+A round gold frame for a portrait, seen exactly straight on, by the same painter as the reference picture, in the look of the card game Hearthstone's game boards: a chunky ring of bright yellow gold with a thick raised bevelled rim, a crisp highlight along its upper left and a deep warm shade at its lower right, four small round studs at the top, bottom, left and right. The whole middle inside the ring is empty, flat magenta. Hand-painted, smooth gradients. Not a photograph, not a 3D render. A perfect circle, centred, filling about 90 percent of a square 1:1 frame, on a flat magenta (#FF00FF) background. No portrait inside, no letters, no shadow, no purple, violet or pink.
+```
+
 ## If a picture comes out wrong
 
 - **Too real, too thin or too fine**: put the style first in the prompt and say it harder: "Stylized, chunky, squashed and exaggerated like a toy, thick bevels, hand-painted: not realistic". Give the guide and one thing that came out right as references.

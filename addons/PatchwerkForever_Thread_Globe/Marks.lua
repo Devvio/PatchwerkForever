@@ -177,6 +177,7 @@ local function ZoneMapAt(p)
 	end
 	return zone, continent, map, wx, wy
 end
+Marks.ZoneMapAt = ZoneMapAt            -- (the zone at a place, whatever flat map is up: the quest journal's overview)
 function Marks.ZoneMap(p)
 	local flat = ns.FlatMap and ns.FlatMap()
 	if flat then
@@ -742,7 +743,7 @@ ns.GlobeOn('frame', function(elapsed)
 		end
 	end
 	local m
-	if not G.Turning() then
+	if not G.Turning() and not (ns.GlobeCovered and ns.GlobeCovered()) then          -- (nothing is pointed at under the quest journal)
 		if G.ByKeys() then
 			m = AtCross()
 		elseif view:IsMouseOver() then
@@ -795,6 +796,8 @@ ns.GlobeOn('press', function(button, x, y, byKey)
 		local s = order[i]
 		if s.Press and (not s.Shown or s.Shown()) and ns.Try('the globe', s.Press, button, x, y, byKey) then return true end
 	end
+	-- (no mark there: a quest's area, QuestAreas.lua)
+	if ns.QuestAreaPress and ns.Try('the globe', ns.QuestAreaPress, button, x, y, byKey) then return true end
 	return flat and true or false       -- (nothing of the globe is under a flat map to take the press)
 end)
 

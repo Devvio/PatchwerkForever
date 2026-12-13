@@ -85,6 +85,8 @@ local function Describe(ui)
 	return d
 end
 
+ns.FlatDescribe = Describe            -- (for the quest journal's overview of a quest's zone: QuestLog.lua)
+
 -- The flat map to show for where you are: the city you are in, or the map of a place the globe does
 -- not have (a battleground). Nil out in the world.
 local function Mine()

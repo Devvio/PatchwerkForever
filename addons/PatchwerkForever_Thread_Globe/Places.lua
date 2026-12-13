@@ -277,7 +277,7 @@ Marks.On('GROUP_ROSTER_UPDATE', function() Marks.Changed('people') end)
 local function Pointed()
 	if G.ByKeys() then return G.Under(0, -G.Lift()) end
 	local _, view = G.Frames()
-	if view and view:IsMouseOver() then return G.Under(G.Pointer()) end
+	if view and view:IsMouseOver() and not (ns.GlobeCovered and ns.GlobeCovered()) then return G.Under(G.Pointer()) end
 	return nil
 end
 
