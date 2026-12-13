@@ -68,7 +68,7 @@ local function Build()
 	end
 	rim = {}
 	for i = 1, 8 do
-		local t = window:CreateTexture(nil, 'BACKGROUND', nil, 6)          -- (over the lights on the table: Life.lua)
+		local t = window:CreateTexture(nil, 'BACKGROUND', nil, 7)          -- (over the lights on the table: Life.lua)
 		t:SetTexture(FX .. 'light')
 		t:Hide()
 		rim[i] = t

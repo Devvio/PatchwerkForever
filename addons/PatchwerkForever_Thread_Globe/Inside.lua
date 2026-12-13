@@ -21,6 +21,13 @@
 -- Out in the world it is a place on the globe, so the route, quests and other marks are drawn on it. A
 -- dungeon is no part of that world: there you and your group are drawn, where the game says where you
 -- are (many game clients do not, inside a dungeon).
+--
+--   in a dungeon  where the game does say where you are, a large dungeon's map opens round you, and the
+--                map keeps you in its middle as you walk until it is dragged (Where I Am takes it back
+--                to you); where it does not, the map opens on the dungeon's middle and says so in words
+--   its look     a dungeon's map follows Map Style: with Parchment its pictures are drawn in brown ink
+--                on paper, with Minimap Pictures in the game's own colours on a dark ground. A
+--                building's map lies on the ground as the minimap has it, so it keeps those colours.
 local ADDON, ns = ...
 if not (ns.linked and ns.Marks and ns.ROOMS and ns.FlatShow) then return end
 local G, Marks = ns.G, ns.Marks
@@ -41,6 +48,12 @@ local LARGE = 200                     -- a model reaching further than this (yar
 local NEAR = 40                       -- yards from a building's rooms that still count as at it, zooming in on the globe
 local KEY_PAN, KEY_ZOOM = 420, 1.6    -- points a second, and how fast the keys zoom
 local BACK = { 0.06, 0.055, 0.07 }    -- what is behind a map with nothing under it
+local PAPER = { 0.80, 0.72, 0.55 }    -- and behind a dungeon's map on parchment
+local INK = { 1, 0.85, 0.62, 0.85 }   -- a dungeon's pictures on parchment: without their colours, in this ink, the paper showing through a little
+local WORDS = { 0.24, 0.15, 0.08 }    -- words on that paper
+local AROUND = 420                    -- a dungeon wider than this (yards) is opened round you, where the game says where you are
+local EDGES = 60                      -- a place this far (yards) outside all a dungeon's map has is not taken for a place in it
+local NO_PLACE = 'The game does not give your position in this instance.'
 
 local function Plain(v)
 	return v ~= nil and not (issecretvalue and issecretvalue(v))
@@ -138,10 +151,23 @@ end
 -- highest floor drawn (nil: all); floors: how many there are to take off. For a place out in the
 -- world, map is its continent, and Flat.lua's wx0 to wy1 are kept as the picture's edges, so the marks
 -- are laid on it as on a city's map.
-local function Dungeon(id)
+-- Whether a place the game gives is one of this dungeon's map (and not somewhere its rooms are not,
+-- should the game count its places another way than the map does).
+local function Within(mp, north, west)
+	return north >= mp.n0 - EDGES and north <= mp.n1 + EDGES and west >= mp.w0 - EDGES and west <= mp.w1 + EDGES
+end
+
+-- A dungeon's, with where you are in it (north, west) where the game says: the map then keeps you in
+-- its middle (d.follow), and a large dungeon is opened round you and not whole.
+local function Dungeon(id, north, west)
 	local mp = Map(id)
 	if not (mp and mp.fit) or G.continents[id] then return nil end
-	return { ui = 'inside:' .. id, inside = mp, name = mp.name, cn = mp.fit[1], cw = mp.fit[2], span = mp.fit[3], floors = mp.floors }
+	local d = { ui = 'inside:' .. id, inside = mp, name = mp.name, cn = mp.fit[1], cw = mp.fit[2], span = mp.fit[3], floors = mp.floors }
+	if north and Within(mp, north, west) then
+		d.follow, d.north, d.west = true, north, west
+		if d.span > AROUND then d.cn, d.cw, d.span = north, west, AROUND end
+	end
+	return d
 end
 
 local function Building(mp, place, index, name, north, west)
@@ -173,7 +199,7 @@ function ns.InsideMine()
 		if Plain(got) and type(got) == 'number' then id = got end
 	end
 	if not id then return nil end
-	if not G.continents[id] then return Dungeon(id) end
+	if not G.continents[id] then return Dungeon(id, north, west) end
 	if not (north and IsIndoors and IsIndoors()) then return nil end
 	local mp = Map(id)
 	local place, index = nil, nil
@@ -261,9 +287,22 @@ end
 ---------------------------------------------------------------------------
 -- Drawing
 ---------------------------------------------------------------------------
-local back, floorButton
+local back, floorButton, note
 local ground, groundUsed = {}, 0
 local rooms, spare, pass, roomsShown = {}, {}, 0, 0
+
+-- A picture of the map in the map's look: without its colours and in brown ink (a dungeon's, on
+-- parchment), or as the minimap has it.
+local function Tint(t, ink)
+	if t.globeInk == ink then return end
+	t.globeInk = ink
+	if t.SetDesaturated then t:SetDesaturated(ink) end
+	if ink then
+		t:SetVertexColor(INK[1], INK[2], INK[3], INK[4])
+	else
+		t:SetVertexColor(1, 1, 1, 1)
+	end
+end
 
 -- The map laid in the picture (vw by vh): the ground's pictures as they lie, then each room's picture
 -- with its four corners moved to where they are seen, as the globe moves its own (a model stands turned).
@@ -289,11 +328,18 @@ function ns.InsideLay(d, view, canvas, vw, vh)
 		if p then G.look.lat, G.look.lon = math.asin(max(-1, min(1, p[3]))), math.atan2(p[2], p[1]) end
 	end
 
+	-- (a dungeon's map on parchment is ink on paper; a building's lies on the ground as the minimap has it)
+	local ink = not d.map and ns.Get('globeStyle') ~= 'minimap'
+	d.ink = ink
 	if not back then
 		back = view:CreateTexture(nil, 'BACKGROUND')
 		back:SetDrawLayer('BACKGROUND', -8)
-		back:SetColorTexture(BACK[1], BACK[2], BACK[3], 1)
 		back:SetAllPoints(view)
+	end
+	if back.globeInk ~= ink then
+		back.globeInk = ink
+		local colour = ink and PAPER or BACK
+		back:SetColorTexture(colour[1], colour[2], colour[3], 1)
 	end
 	back:Show()
 
@@ -321,6 +367,7 @@ function ns.InsideLay(d, view, canvas, vw, vh)
 					t:SetSize(TILE * k, TILE * k)
 					t:ClearAllPoints()
 					t:SetPoint('TOPLEFT', view, 'CENTER', (d.cw - (EDGE - tx * TILE)) * k, ((EDGE - ty * TILE) - d.cn) * k)
+					Tint(t, ink)
 					t:Show()
 				end
 			end
@@ -371,6 +418,7 @@ function ns.InsideLay(d, view, canvas, vw, vh)
 							t:Show()
 						end
 						t.globePass = pass
+						Tint(t, ink)
 						t:SetVertexOffset(1, x1 + half, y1 - half)
 						t:SetVertexOffset(2, x2 + half, y2 + half)
 						t:SetVertexOffset(3, x3 - half, y3 - half)
@@ -401,6 +449,7 @@ function ns.InsideClear()
 	end
 	roomsShown = 0
 	if floorButton then floorButton:Hide() end
+	if note then note:Hide() end
 end
 
 -- Someone (you, one of your group) as a point of the picture; nil where the game does not say where
@@ -414,12 +463,79 @@ function ns.InsideUnit(d, unit)
 	return x, y
 end
 
+-- Where the game says you are, when that is in this map's dungeon: north, west, true. Nil, nil, false
+-- while you are in that dungeon and the game does not say where; nothing while you are somewhere else.
+local function Here(mp)
+	local ok, north, west, _, map = pcall(UnitPosition, 'player')
+	if ok and Plain(north) and Plain(west) and type(north) == 'number' and type(west) == 'number' and map == mp.id then
+		return north, west, true
+	end
+	if IsInInstance and IsInInstance() and GetInstanceInfo then
+		local got = select(8, GetInstanceInfo())
+		if Plain(got) and got == mp.id then return nil, nil, false end
+	end
+	return nil
+end
+
+-- What the game gave in the dungeon you were last in is kept with the saved data (instancePlace: the
+-- map, whether it gave a place, the place to the yard, and whether a room's picture is there), so it
+-- can be read afterwards whether this game gives a place inside a dungeon, and whether the rooms lie
+-- where it says you stand.
+local function Keep(mp, north, west, given)
+	local kept = ns.Kept()
+	local was = kept.instancePlace
+	if type(was) ~= 'table' then
+		was = {}
+		kept.instancePlace = was
+	end
+	local n, w = north and floor(north + 0.5) or nil, west and floor(west + 0.5) or nil
+	if was.map == mp.id and was.given == given and was.north == n and was.west == w then return end
+	was.map, was.given, was.north, was.west = mp.id, given, n, w
+	was.on = nil
+	if north then was.on = At(mp, north, west, 3) ~= nil end
+end
+
+-- The words under a dungeon's name while you are in it and the game does not say where.
+local function Say(d, given, view)
+	if given ~= false then
+		if note then note:Hide() end
+		return
+	end
+	if not note then
+		if not view then return end
+		note = view:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
+		note:SetPoint('TOP', G.ZoneText(), 'BOTTOM', 0, -4)
+		note:SetText(NO_PLACE)
+	end
+	if note.globeInk ~= d.ink then
+		note.globeInk = d.ink
+		if d.ink then
+			note:SetTextColor(WORDS[1], WORDS[2], WORDS[3])
+			note:SetShadowColor(0, 0, 0, 0)
+		else
+			note:SetTextColor(1, 1, 1)
+			note:SetShadowColor(0, 0, 0, 1)
+		end
+	end
+	note:Show()
+end
+
+-- You, in the dungeon whose map is up: the words where the game gives no place, and what it gave kept.
+local function Look(d, view)
+	if d.map then return nil end
+	local north, west, given = Here(d.inside)
+	Say(d, given, view)
+	if given ~= nil then Keep(d.inside, north, west, given) end
+	return north, west
+end
+
 -- The Floors button, by the Globe button (Flat.lua asks as it paints).
 local function FloorWords(d)
 	if not d.cap then return 'All Floors' end
 	return d.cap == 1 and 'Floor 1' or 'Floors 1-' .. d.cap
 end
 function ns.InsidePaint(d, view)
+	Look(d, view)
 	if (d.floors or 1) < 2 then
 		if floorButton then floorButton:Hide() end
 		return
@@ -498,6 +614,7 @@ function ns.FlatDrag(dx, dy)
 	local d = Now()
 	if not d or (dx == 0 and dy == 0) then return false end
 	d.cw, d.cn = d.cw + dx / d.k, d.cn - dy / d.k
+	d.follow = nil                    -- (moved by hand, it stays where it is put)
 	Changed(d)
 	return true
 end
@@ -516,15 +633,68 @@ function ns.FlatKeys(tx, ty, tz, elapsed)
 		d.k = min(NEAREST, k)
 	end
 	d.cw, d.cn = d.cw - tx * KEY_PAN * elapsed / d.k, d.cn + ty * KEY_PAN * elapsed / d.k
+	if tx ~= 0 or ty ~= 0 then d.follow = nil end
 	Changed(d)
 	return true
 end
+
+---------------------------------------------------------------------------
+-- Following you in a dungeon
+---------------------------------------------------------------------------
+-- Whether the part of the dungeon its map opens on is all in the picture: it is then left lying still.
+local function Whole(d)
+	local fit = d.inside.fit
+	return fit and fit[3] * d.k <= min(d.w, d.h) * FILLS + 0.001
+end
+
+-- While the map of the dungeon you are in is up and has not been moved by hand, you are kept in its
+-- middle, unless the whole dungeon is in the picture anyway.
+local sinceLook = 0
+ns.GlobeOn('frame', function(elapsed)
+	local d = Now()
+	if not d or d.map then return end
+	sinceLook = sinceLook + (elapsed or 0)
+	if sinceLook < 0.05 then return end
+	sinceLook = 0
+	local _, view = G.Frames()
+	local north, west = Look(d, view)
+	if not (north and d.follow and Within(d.inside, north, west)) or Whole(d) then return end
+	if abs(north - d.cn) * d.k < 0.5 and abs(west - d.cw) * d.k < 0.5 then return end
+	d.cn, d.cw = north, west
+	Changed(d)
+end)
+
+-- The globe opened, or Where I Am, while the map of the dungeon you are in is up already (Flat.lua; d
+-- is that map as it would open now): back to you, or to the dungeon's middle where the game does not
+-- say where you are. The zoom is left as it was.
+function ns.InsideBack(flat, d)
+	if flat.map or not (flat.w and d and d.inside == flat.inside) then return false end
+	flat.follow = d.follow
+	if d.follow and not Whole(flat) then
+		flat.cn, flat.cw = d.north, d.west
+	else
+		flat.cn, flat.cw = flat.inside.fit[1], flat.inside.fit[2]
+	end
+	Changed(flat)
+	return true
+end
+
+-- Map Style changed while a dungeon's map is up: it is drawn again in the other look.
+ns.OnSetting(function(key)
+	local d = key == 'globeStyle' and Now()
+	if d and not d.map then Changed(d) end
+end)
 
 -- For the checks outside the game.
 function ns.InsideState()
 	local d = Now()
 	if not d then return nil end
-	return { id = d.inside.id, rooms = roomsShown, ground = groundUsed, k = d.k, north = d.cn, west = d.cw, cap = d.cap,
+	local inked = 0
+	for _, t in pairs(rooms) do
+		if t.globeInk and (t.desaturated == nil or t.desaturated) then inked = inked + 1 end
+	end
+	return { id = d.inside.id, inked = inked, rooms = roomsShown, ground = groundUsed, k = d.k, north = d.cn, west = d.cw, cap = d.cap,
 		floors = d.floors, least = d.least, button = floorButton and floorButton:IsShown() and FloorWords(d) or nil,
-		spare = #spare }
+		spare = #spare, follow = d.follow or false, ink = d.ink or false, paper = back and back.globeInk or false,
+		note = note and note:IsShown() and NO_PLACE or nil }
 end

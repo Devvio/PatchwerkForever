@@ -6,8 +6,8 @@
 -- is there only while a light is in the picture (the night in view, zoomed out), and not in photo mode.
 --   Where it lies: on the board's right side, in the plain field between its two scenes, while the board
 -- is there and it fits between them; else in the picture's lower right corner. It is dragged to anywhere
--- in the picture, and stays there (kept as parts of the picture's width and height, for every character);
--- a right-click puts it back. Its close button turns Night Lights Legend off.
+-- in the picture and stays there, and a right-click puts it back: all of that is Panels.lua's, which the
+-- level colors' key and the dock board use too. Its close button turns Night Lights Legend off.
 --   The panel is as wide and as high as its text is at the Text Size set: every line is measured, and the
 -- panel laid out again when the size changes. (At a fixed size, larger text ran out of it at the right
 -- and below.)
@@ -29,62 +29,10 @@ local WIDE, ROW, PAD, DOT = 204, 15, 9, 18     -- (as wide and a row as high at 
 local max, min, floor, ceil = math.max, math.min, math.floor, math.ceil
 
 local CLOSE = 18                      -- its close button's size
-local abs = math.abs
 
 local panel
 local shownKey                        -- what the panel lists now
-local drag                            -- being dragged: where the pointer and the panel's middle were at the press, and where the middle is now
 local state = { shown = false, rows = {}, hint = false, wide = 0, high = 0, row = 0 }
-
--- The pointer, in points from the screen's lower left.
-local function Pointer()
-	local _, view = G.Frames()
-	local x, y = GetCursorPosition()
-	local s = view:GetEffectiveScale()
-	return x / s, y / s
-end
-
--- Where its middle lies when it has not been dragged anywhere (points from the picture's left and top):
--- between the two scenes of the board's right side, or in the lower right corner.
-local function Home(w, h)
-	local vw, vh = G.Size()
-	local scenes = ns.SceneSpot and ns.TABLE and ns.TABLE.scenes
-	local upper, lower
-	for name, scene in pairs(scenes or {}) do
-		if scene.corner == 'TR' then upper = name elseif scene.corner == 'BR' then lower = name end
-	end
-	if upper and lower then
-		local x, top, _, laid = ns.SceneSpot(upper, 0.5, 1)
-		local _, foot, _, laidToo = ns.SceneSpot(lower, 0.5, 0)
-		if laid and laidToo and foot - top >= h then return x, (top + foot) / 2 end
-	end
-	return vw - 10 - w / 2, vh - 10 - h / 2
-end
-
--- The panel put where it belongs now: where it is being dragged, where it was dragged to, or at home; and
--- wholly in the picture.
-local function Place()
-	if not panel then return end
-	local _, view = G.Frames()
-	local vw, vh = G.Size()
-	local w, h = state.wide, state.high
-	local kept = ns.Kept().legendAt
-	local x, y
-	if drag then
-		x, y = drag.x, drag.y
-	elseif type(kept) == 'table' and tonumber(kept[1]) and tonumber(kept[2]) then
-		x, y = kept[1] * vw, kept[2] * vh
-	else
-		x, y = Home(w, h)
-	end
-	x = max(w / 2, min(vw - w / 2, x))
-	y = max(h / 2, min(vh - h / 2, y))
-	state.moved = type(kept) == 'table'
-	if x == state.x and y == state.y then return end
-	state.x, state.y = x, y
-	panel:ClearAllPoints()
-	panel:SetPoint('CENTER', view, 'TOPLEFT', x, -y)
-end
 local WideOf, HighOf = ns.TextWide, ns.TextHigh     -- (a text measured as it stands: Globe.lua)
 
 local function Panel()
@@ -93,42 +41,10 @@ local function Panel()
 	panel = CreateFrame('Frame', nil, view)
 	panel:SetPoint('BOTTOMRIGHT', view, 'BOTTOMRIGHT', -10, 10)
 	panel:SetFrameLevel(view:GetFrameLevel() + 6)
-	-- dragged to where it is wanted; a right-click puts it back
-	if panel.EnableMouse then panel:EnableMouse(true) end
-	panel:SetScript('OnMouseDown', function(_, button)
-		if button ~= 'LeftButton' or not state.x then return end
-		local px, py = Pointer()
-		drag = { px = px, py = py, x0 = state.x, y0 = state.y, x = state.x, y = state.y }
-	end)
-	panel:SetScript('OnMouseUp', function(_, button)
-		if button == 'RightButton' then
-			drag, ns.Kept().legendAt = nil, nil
-			return Place()
-		end
-		local was = drag
-		drag = nil
-		if was and abs(was.x - was.x0) + abs(was.y - was.y0) > 2 then
-			local vw, vh = G.Size()
-			ns.Kept().legendAt = { state.x / vw, state.y / vh }
-		end
-		Place()
-	end)
-	panel:SetScript('OnEnter', function(self)
-		local tip = rawget(_G, 'GameTooltip')
-		if type(tip) ~= 'table' or drag then return end
-		tip:SetOwner(self, 'ANCHOR_TOP')
-		tip:SetText('Night Lights', 1, 0.82, 0)
-		if tip.AddLine then
-			tip:AddLine('Drag to move it.', 1, 1, 1, true)
-			tip:AddLine('Right-click to put it back.', 1, 1, 1, true)
-		end
-		tip:Show()
-	end)
-	panel:SetScript('OnLeave', function()
-		local tip = rawget(_G, 'GameTooltip')
-		if type(tip) == 'table' then tip:Hide() end
-	end)
-	panel:SetScript('OnHide', function() drag = nil end)
+	-- (its home is the right side of the board, under the dock board; its old place the lower right corner.
+	-- Dragged to where it is wanted, and put back by a right-click: Panels.lua)
+	ns.GlobePanel(panel, 'legend', { side = 'right', rank = 2, name = 'Night Lights',
+		corner = function(w, h, vw, vh) return vw - 10 - w / 2, vh - 10 - h / 2 end })
 	local close = CreateFrame('Button', nil, panel, 'UIPanelCloseButton')
 	close:SetSize(CLOSE, CLOSE)
 	close:SetPoint('TOPRIGHT', panel, 'TOPRIGHT', 1, 1)
@@ -240,7 +156,6 @@ local function Lay(lit, key)
 	state.hint = hint
 	state.wide, state.high, state.row = wide, high, step
 	p:SetSize(wide, high)
-	Place()
 end
 
 ns.GlobeOn('paint', function()
@@ -263,17 +178,9 @@ ns.GlobeOn('paint', function()
 	local key = table.concat(parts, ',')
 	if key == '' then return Hide() end
 	if key ~= shownKey then Lay(lit, key) end
-	Place()                                        -- (the board comes and goes, and the picture changes its size)
 	state.shown = true
 	if not panel:IsShown() then panel:Show() end
-end)
-
--- Dragged: its middle follows the pointer.
-ns.GlobeOn('frame', function()
-	if not drag then return end
-	local px, py = Pointer()
-	drag.x, drag.y = drag.x0 + (px - drag.px), drag.y0 - (py - drag.py)
-	Place()
+	ns.GlobePanelsPlace()
 end)
 
 ns.GlobeOn('hide', Hide)
@@ -287,6 +194,10 @@ ns.OnSetting(function(key)
 end)
 
 -- For the checks outside the game.
-function ns.LegendState() return state end
+function ns.LegendState()
+	local at = ns.GlobePanelState('legend')
+	state.x, state.y, state.moved = at and at.x, at and at.y, at and at.moved or false
+	return state
+end
 -- The panel itself (the checks drag it).
 function ns.LegendPanel() return panel end

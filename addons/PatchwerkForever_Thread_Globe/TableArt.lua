@@ -14,7 +14,10 @@ ns.TABLE = {
 	-- (drawn at their own shape; what is between them is drawn as long as the picture is high), and where a
 	-- scene sits in its corner: from the side's outer edge, from its top (an upper scene), from its foot (a
 	-- lower one), and how large (parts of the side's width)
-	side = { file = T .. 'side', shape = 0.4679, most = 0.4000, over = 0.0100, cut = 0.2200, scene = { 0.0725, 0.0710, 0.0920, 0.9000 } },
+	side = { file = T .. 'side', shape = 0.4673, most = 0.4000, over = 0.0100, cut = 0.2200, scene = { 0.0926, 0.0856, 0.1153, 0.8600 },
+		-- its shadow, laid under it: a picture of the side with room round it (pad: parts of the side's width),
+		-- of which a corner block takes so much of the height (cut)
+		shade = { file = T .. 'side_shade', pad = 0.1000, cut = 0.2440 } },
 	-- the corner scenes: each a square picture set into its corner of the board's side (T or B, then L
 	-- or R). An icon: its name (what it does: Things.lua), its piece of the scene, the piece's box in the
 	-- scene's picture and the box that takes the mouse (parts of the picture: left, top, right, bottom)

@@ -539,6 +539,40 @@ offline (`tools/lua_globe.py`, a step for each group), built into the game; not 
   time with the flight network, the ships (they redraw the globe once a second) and the stipple; the calendar's
   holidays; `Screenshot()` and `TakeTaxiNode` from the globe; addon messages in a group; the stand-in art.
 
+## A dungeon's map as the first view: your position, and what a route inside would take (2026-12-13, 1.11.0)
+
+Asked for on 2026-12-13: "when in a dungeon can the first view opened be the parchment map version of the dungeon, and accounting current position in the dungeon, and possible routing." The map itself is 1.5.0's (`Rooms.lua` from `tools/globe_rooms.py`, `Inside.lua`), and it already opened by itself in a dungeon. This adds your position and the parchment look; the route is not built, and why is below.
+
+**What the game gives inside a dungeon** (read from the game's files and the `forever` branch of the interface source; not tried in the game):
+
+- *Which dungeon*: `GetInstanceInfo()`'s eighth answer is the map's number, the one `Rooms.lua` is keyed by.
+- *No map of its own*: the game's table of maps (UiMap) has 60: the world, 4 continents, 51 zones and cities, 4 others. None is a dungeon. So `C_Map.GetBestMapForUnit` gives the zone outside or nothing, `C_Map.GetPlayerMapPosition` has no map to answer for, and the game's own frame that draws units on a map (`UnitPositionFrame`, which the world map uses for your group) has no map to draw on either.
+- *Your position*: `UnitPosition` is the only source. The interface source documents four numbers for every unit and says nothing of dungeons; the same words stand in the retail game's source, which gives nothing inside a dungeon. So only the game can say. `Inside.lua` takes both answers, and keeps what it was given with the saved data (`instancePlace`: the map, whether a position was given, the position to the yard, and whether a room's picture lies there), so it can be read from the saved file after one visit.
+- *Your height*: none (`UnitPosition`'s third number is not a height on this client). A map's floors are bands of height worked out from the rooms, and a cave has many: Molten Core has ten. Which one you are on can be told only where one alone lies under your position (38% to 92% of a dungeon's area, counted by the pictures' boxes), so the map does not take floors off by itself: in a cave that would hide the higher parts of the cave. The Floors button stays by hand.
+- *The part you are in, by name*: `GetSubZoneText` and `GetMinimapZoneText`. Not used yet (see below).
+
+**Built** (`Inside.lua`, a few lines of `Flat.lua`):
+
+- With a position, a dungeon wider than 420 yards opens round you (420 yards across), and the map keeps you in its middle until it is dragged; **Where I Am**, or opening the globe again, takes it back. A smaller dungeon opens whole and lies still, and follows you once zoomed in. A position more than 60 yards outside all the map has is not taken for a place in it (should the game count a dungeon's places another way than `globe_rooms.py` does): the map then opens on its middle, and the saved data says the position was off the map.
+- Without one, the map opens on its middle with the words "The game does not give your position in this instance."
+- A dungeon's map follows **Map Style**: with Parchment its pictures lose their colours and are drawn in brown ink on paper (`SetDesaturated`, a tint, the paper showing through a little); with Minimap Pictures as before. This is a reading of "the parchment map version": if the minimap's colours were meant to stay, it is the `ink` line in `ns.InsideLay`. A building's map out in the world keeps the minimap's colours, like the ground under it.
+
+**To try in the game:** whether the arrow shows in a dungeon (then the game gives a position there) or the words do; whether the arrow stands in the room you stand in (the one-model dungeons, the Stockade and Molten Core among them, are laid out from the world's middle, which was never tried against the game); how the ink reads on the paper; how following feels.
+
+**If the game gives no position**, the next step is the part you are in by its name: the game's table of the names of a building's rooms (WMOAreaTable) says which rooms each name covers, so `globe_rooms.py` can write a name's number beside each picture, and the map can open on the rooms whose name the minimap shows and mark them. Not built before the game has answered.
+
+**What a route inside a dungeon would take.** Routes (Thread) plans on map data for Kalimdor, the Eastern Kingdoms and Zephra's Isle; `INTERIORS-BLUEPRINT.md` leaves dungeons out ("maps of their own with no ground data"). A real route needs all of:
+
+1. *A position inside*, from the game (above). Without it there is no start and no following.
+2. *Map data for each dungeon*: 45 dungeons and raids are in `Rooms.lua`. `tools/walls.py` walks every floor a character can reach from the open ground of a continent; a dungeon has no open ground to start from, so the walk starts at the door inside (the game's table of doors, AreaTrigger, as for the tram), and its floors go on levels as 1.6.0's do. Packed as a data addon of its own, loaded on demand like the continents'.
+3. *The planner on a map that is no continent*: `Planner.lua`, `Levels.lua` and the trail take a continent's number today.
+4. *Somewhere to go*: this game's files have no bosses' places (no dungeon journal), and QuestieDB gives no coordinates inside a dungeon. What can be routed to: a pin put on the dungeon's map by a click, the way out, a member of your group; bosses only from a list made by hand.
+5. *Drawing it*: the marks layer has no place for a dungeon (`ns.FlatProject` is for maps that lie in the world); a dungeon's map needs a source of its own for the route's points, by level.
+
+None of that is built, and no stand-in for it: a straight line through walls is not a route.
+
+**Still open from Routes 1.6.0:** on a building's map out in the world the route is drawn already, over all its floors. Drawing each part on its own floor needs a way from Routes' levels to Globe's floors, and there is none yet: a level is the lowest free copy of the grid a place was laid on, a floor is a band of height in one model. Either `walls.py` writes each level's height where it lies, or `globe_rooms.py` learns the levels.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

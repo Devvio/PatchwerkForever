@@ -18,6 +18,8 @@
 --                sides whose pictures repeat along them
 --   the title    "Globe" is put away: the cartouche says where you are
 --   coordinates  on a small gold plate at the foot of the picture
+--   by night     the gold and the stone take half of the tint the board's scenes take (Life.lua tells how
+--                much of day there is), so they do not glare beside a darkened table; their words stay
 --
 -- Every one is told to ns.GlobeFit as it is made (Core.lua). Nothing of the game's is changed but how
 -- see-through it is and which font a button's word is in, and Brass Buttons off puts both back: for those
@@ -28,7 +30,11 @@ if not (ns.linked and ns.G and ns.TABLE and ns.TABLE.fit) then return end
 local G = ns.G
 local FIT = ns.TABLE.fit
 
-local max, min = math.max, math.min
+local max, min, floor = math.max, math.min, math.floor
+local NIGHT = { 0.68, 0.70, 0.74 }            -- a scene's colour by night, against its colour by day (Things.lua)
+local SHARE = 0.5                             -- how much of that the fittings take
+local tone = { 1, 1, 1 }                      -- their colour now
+local RAIL = { 0.62, 0.42, 0.10, 0.9 }        -- the scroll bar's rail
 local INK = { 0.22, 0.11, 0.02 }              -- a word on gold
 local LIGHT = { 1, 0.93, 0.62, 0.55 }         -- the light edge under it, which makes it look cut in
 local GLINT = 0.45                            -- seconds a glint takes to cross a button
@@ -123,8 +129,21 @@ local function Shown(list, on)
 	end
 end
 
+-- Pictures of ours at the colour of the hour, darker by `v` (a button held down).
 local function Tint(list, v)
-	for _, t in ipairs(list) do t:SetVertexColor(v, v, v) end
+	for _, t in ipairs(list) do t:SetVertexColor(v * tone[1], v * tone[2], v * tone[3]) end
+end
+
+-- A fitting's own pictures at the colour of the hour.
+local function Tone(e)
+	local v = e.held and 0.78 or 1
+	if e.plate then Tint(e.plate, v) end
+	if e.knob then e.knob:SetVertexColor(v * tone[1], v * tone[2], v * tone[3]) end
+	if e.slab then Tint(e.slab, 1) end
+	if e.thumb then
+		e.thumb:SetVertexColor(tone[1], tone[2], tone[3])
+		e.rail:SetColorTexture(RAIL[1] * tone[1], RAIL[2] * tone[2], RAIL[3] * tone[3], RAIL[4])
+	end
 end
 
 ---------------------------------------------------------------------------
@@ -147,8 +166,8 @@ function kinds.tab(e, on)
 		e.glint:SetTexture(FIT.glint.file)
 		if e.glint.SetBlendMode then e.glint:SetBlendMode('ADD') end
 		e.glint:Hide()
-		b:HookScript('OnMouseDown', function() if e.on then Tint(e.plate, 0.78) end end)
-		b:HookScript('OnMouseUp', function() Tint(e.plate, 1) end)
+		b:HookScript('OnMouseDown', function() if e.on then e.held = true; Tone(e) end end)
+		b:HookScript('OnMouseUp', function() e.held = nil; Tone(e) end)
 		b:HookScript('OnEnter', function()
 			if e.on and not ns.Still() then sweep = { e = e, t = 0 } end
 		end)
@@ -175,8 +194,8 @@ function kinds.knob(e, on)
 		e.lit:SetAllPoints(b)
 		e.lit:SetTexture(FIT.knob.file)
 		if e.lit.SetBlendMode then e.lit:SetBlendMode('ADD') end
-		b:HookScript('OnMouseDown', function() if e.on then e.knob:SetVertexColor(0.78, 0.78, 0.78) end end)
-		b:HookScript('OnMouseUp', function() e.knob:SetVertexColor(1, 1, 1) end)
+		b:HookScript('OnMouseDown', function() if e.on then e.held = true; Tone(e) end end)
+		b:HookScript('OnMouseUp', function() e.held = nil; Tone(e) end)
 	end
 	e.on = on
 	for _, get in ipairs({ 'GetNormalTexture', 'GetPushedTexture', 'GetHighlightTexture', 'GetDisabledTexture' }) do
@@ -243,7 +262,7 @@ function kinds.scroll(e, on)
 	if not e.thumb then
 		if not on then return end
 		e.rail = bar:CreateTexture(nil, 'BACKGROUND')
-		e.rail:SetColorTexture(0.62, 0.42, 0.10, 0.9)
+		e.rail:SetColorTexture(RAIL[1], RAIL[2], RAIL[3], RAIL[4])
 		e.rail:SetPoint('TOP', bar, 'TOP', 0, 0)
 		e.rail:SetPoint('BOTTOM', bar, 'BOTTOM', 0, 0)
 		e.rail:SetWidth(2)
@@ -264,7 +283,10 @@ end
 -- One fitting dressed or undressed, as the setting says (Core.lua's ns.GlobeFit calls it for each new one).
 function ns.Fit(entry)
 	local kind = kinds[entry.kind]
-	if kind then kind(entry, On()) end
+	if kind then
+		kind(entry, On())
+		Tone(entry)
+	end
 end
 
 ---------------------------------------------------------------------------
@@ -293,6 +315,8 @@ local function Frame()
 		t:Hide()
 		frame.sides[i] = t
 	end
+	Tint(frame.corners, 1)
+	Tint(frame.sides, 1)
 	return frame
 end
 
@@ -351,6 +375,7 @@ local function Coordinates()
 		plate:SetSize(100, PLATE)
 		plate.brass = Plate(plate, 'BACKGROUND', 1)
 		Shown(plate.brass, true)
+		Tint(plate.brass, 1)
 		plate.text = plate:CreateFontString(nil, 'OVERLAY', 'GameFontNormalSmall')
 		plate.text:SetPoint('CENTER', plate, 'CENTER', 0, 0)
 		plate.text:SetTextColor(INK[1], INK[2], INK[3])
@@ -379,6 +404,21 @@ end
 
 ns.GlobeOn('show', All)
 ns.GlobeOn('place', All)
+
+-- For Life.lua: how much of day there is (1 by day, 0 by night). Everything of gold and of stone takes its
+-- share of the night's tint.
+function ns.FittingsLight(day)
+	local night = floor((1 - max(0, min(1, day))) * SHARE * 50 + 0.5) / 50
+	if night == state.night then return end
+	state.night = night
+	for i = 1, 3 do tone[i] = 1 - night * (1 - NIGHT[i]) end
+	for _, e in ipairs(ns.fitted) do Tone(e) end
+	if frame then
+		Tint(frame.corners, 1)
+		Tint(frame.sides, 1)
+	end
+	if plate then Tint(plate.brass, 1) end
+end
 ns.OnSetting(function(key)
 	if key == 'globeBrass' and G.Frames() then All() end
 	if key == 'globeBold' then
@@ -416,10 +456,14 @@ end)
 
 -- For the checks outside the game.
 function ns.FitState()
-	local kindsOn = {}
+	local kindsOn, button, slab = {}, nil, nil
 	for _, e in ipairs(ns.fitted) do
 		if e.on then kindsOn[e.kind] = (kindsOn[e.kind] or 0) + 1 end
+		button = button or (e.plate and { e.plate[1]:GetVertexColor() })
+		slab = slab or (e.slab and { e.slab[1]:GetVertexColor() })
 	end
 	return { on = state.on, tabs = state.tabs, panels = state.panels, dressed = kindsOn, frame = state.frame or false,
+		night = state.night or 0, tone = { tone[1], tone[2], tone[3] }, button = button, slab = slab,
+		edge = frame and { frame.corners[1]:GetVertexColor() },
 		coords = plate and plate:IsShown() and plate.text:GetText() or nil, glint = sweep ~= nil }
 end

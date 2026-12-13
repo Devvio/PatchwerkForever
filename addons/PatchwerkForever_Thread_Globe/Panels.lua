@@ -1,0 +1,204 @@
+-- Globe (Thread): the small panels in the picture that have a home on the board and can be moved.
+--
+-- The night lights' legend, the level colors' key and the dock board each used to lie in a corner of the
+-- picture. With the board there, a corner holds a scene, and a panel in it covers that scene. So each has a
+-- home on the board: the plain field of a side, between that side's two scenes.
+--
+--   home         the panels of a side that are shown lie in its field one under the other, in their order,
+--                the lot in the field's middle. One that is wider than the field, or that makes the lot
+--                higher than the field, lies in its old corner instead (the last in order first).
+--   no board     with no scenes laid (a narrow window, zoomed in, a flat map), each lies in its old corner.
+--   moved        a panel is dragged to anywhere in the picture and stays there: its middle is kept as parts
+--                of the picture's width and height, for every character. A right-click puts it back.
+--
+-- ns.GlobePanel(frame, id, how) takes a panel in: `how.side` is 'left' or 'right', `how.rank` its order in
+-- that side's field, `how.corner(w, h, vw, vh)` gives the middle of its old place (points from the
+-- picture's left and top), `how.name` heads its tooltip. A panel shows, hides and sizes itself as before,
+-- and calls ns.GlobePanelsPlace() when it has: every panel shown is then put where it belongs.
+local ADDON, ns = ...
+if not (ns.linked and ns.G) then return end
+local G = ns.G
+local max, min, abs = math.max, math.min, math.abs
+
+local GAP = 8                         -- between two panels in a field, and from a field's ends
+
+local panels, byId = {}, {}
+local drag                            -- the panel being dragged: { p, px, py, x0, y0, x, y }
+
+-- The pointer, in points from the screen's lower left.
+local function Pointer()
+	local _, view = G.Frames()
+	local x, y = GetCursorPosition()
+	local s = view:GetEffectiveScale()
+	return x / s, y / s
+end
+
+-- Where a panel was dragged to (the parts of the picture's width and height its middle is at), or nothing.
+local function Kept(p)
+	local all = ns.Kept().panelAt
+	local at = type(all) == 'table' and all[p.id]
+	if type(at) == 'table' and tonumber(at[1]) and tonumber(at[2]) then return at end
+	return nil
+end
+
+-- The plain field of a side of the board, between its two scenes: its middle across, its top, its foot
+-- (points from the picture's left and top) and how wide it is. Nothing while the scenes are not laid.
+local function Field(side)
+	local scenes = ns.SceneSpot and ns.TABLE and ns.TABLE.scenes
+	if not scenes then return nil end
+	local l = side == 'left' and 'L' or 'R'
+	local upper, lower
+	for name, scene in pairs(scenes) do
+		if scene.corner == 'T' .. l then upper = name elseif scene.corner == 'B' .. l then lower = name end
+	end
+	if not (upper and lower) then return nil end
+	local x, top, wide, laid = ns.SceneSpot(upper, 0.5, 1)
+	local _, foot, _, laidToo = ns.SceneSpot(lower, 0.5, 0)
+	if not (laid and laidToo) then return nil end
+	return x, top, foot, wide
+end
+
+-- Where each panel that is at home lies on the board: the middle of each, by panel. One that is not in
+-- this list lies in its old corner.
+local function Homes()
+	local at = {}
+	for _, side in ipairs({ 'left', 'right' }) do
+		local x, top, foot, wide = Field(side)
+		if x then
+			local lot, high = {}, 0
+			for _, p in ipairs(panels) do
+				if p.side == side and p.frame:IsShown() and not Kept(p) and not (drag and drag.p == p)
+					and (p.frame:GetWidth() or 0) <= wide then
+					lot[#lot + 1] = p
+					high = high + (p.frame:GetHeight() or 0) + (#lot > 1 and GAP or 0)
+				end
+			end
+			while #lot > 0 and high > foot - top - 2 * GAP do
+				local p = table.remove(lot)
+				high = high - (p.frame:GetHeight() or 0) - (#lot > 0 and GAP or 0)
+			end
+			local y = (top + foot) / 2 - high / 2
+			for _, p in ipairs(lot) do
+				local h = p.frame:GetHeight() or 0
+				at[p] = { x, y + h / 2 }
+				y = y + h + GAP
+			end
+		end
+	end
+	return at
+end
+
+-- Every panel shown put where it belongs now: where it is being dragged, where it was dragged to, at its
+-- home on the board, or in its old corner; and wholly in the picture.
+function ns.GlobePanelsPlace()
+	local _, view = G.Frames()
+	if not view then return end
+	local vw, vh = G.Size()
+	local homes
+	for _, p in ipairs(panels) do
+		if p.frame:IsShown() then
+			local w, h = p.frame:GetWidth() or 0, p.frame:GetHeight() or 0
+			local kept = Kept(p)
+			local x, y
+			p.home = false
+			if drag and drag.p == p then
+				x, y = drag.x, drag.y
+			elseif kept then
+				x, y = kept[1] * vw, kept[2] * vh
+			else
+				homes = homes or Homes()
+				if homes[p] then
+					x, y = homes[p][1], homes[p][2]
+					p.home = true
+				else
+					x, y = p.corner(w, h, vw, vh)
+				end
+			end
+			x = max(w / 2, min(vw - w / 2, x))
+			y = max(h / 2, min(vh - h / 2, y))
+			p.moved = kept and true or false
+			if x ~= p.x or y ~= p.y then
+				p.x, p.y = x, y
+				p.frame:ClearAllPoints()
+				p.frame:SetPoint('CENTER', view, 'TOPLEFT', x, -y)
+			end
+		end
+	end
+end
+
+function ns.GlobePanel(frame, id, how)
+	local p = { frame = frame, id = id, side = how.side, rank = how.rank or 1, corner = how.corner, name = how.name }
+	panels[#panels + 1] = p
+	byId[id] = p
+	table.sort(panels, function(a, b) return a.rank < b.rank end)
+	if frame.EnableMouse then frame:EnableMouse(true) end
+	frame:SetScript('OnMouseDown', function(_, button)
+		if button ~= 'LeftButton' or not p.x then return end
+		local px, py = Pointer()
+		drag = { p = p, px = px, py = py, x0 = p.x, y0 = p.y, x = p.x, y = p.y }
+	end)
+	frame:SetScript('OnMouseUp', function(_, button)
+		if button == 'RightButton' then
+			drag = nil
+			local all = ns.Kept().panelAt
+			if type(all) == 'table' then all[id] = nil end
+			return ns.GlobePanelsPlace()
+		end
+		local was = drag
+		drag = nil
+		if was and was.p == p and abs(was.x - was.x0) + abs(was.y - was.y0) > 2 then
+			local vw, vh = G.Size()
+			local kept = ns.Kept()
+			if type(kept.panelAt) ~= 'table' then kept.panelAt = {} end
+			kept.panelAt[id] = { p.x / vw, p.y / vh }
+		end
+		ns.GlobePanelsPlace()
+	end)
+	frame:SetScript('OnEnter', function(self)
+		local tip = rawget(_G, 'GameTooltip')
+		if type(tip) ~= 'table' or drag then return end
+		tip:SetOwner(self, 'ANCHOR_TOP')
+		tip:SetText(p.name, 1, 0.82, 0)
+		if tip.AddLine then
+			tip:AddLine('Drag to move it.', 1, 1, 1, true)
+			tip:AddLine('Right-click to put it back.', 1, 1, 1, true)
+		end
+		tip:Show()
+	end)
+	frame:SetScript('OnLeave', function()
+		local tip = rawget(_G, 'GameTooltip')
+		if type(tip) == 'table' then tip:Hide() end
+	end)
+	frame:SetScript('OnHide', function()
+		if drag and drag.p == p then drag = nil end
+		p.x, p.y = nil, nil                          -- (set again when it is next shown)
+	end)
+	-- (1.10.0 kept the legend's place under a name of its own)
+	local kept = ns.Kept()
+	if id == 'legend' and type(kept.legendAt) == 'table' then
+		if type(kept.panelAt) ~= 'table' then kept.panelAt = {} end
+		kept.panelAt.legend = kept.panelAt.legend or kept.legendAt
+		kept.legendAt = nil
+	end
+	return p
+end
+
+-- Dragged: its middle follows the pointer.
+ns.GlobeOn('frame', function()
+	if not drag then return end
+	local px, py = Pointer()
+	drag.x, drag.y = drag.x0 + (px - drag.px), drag.y0 - (py - drag.py)
+	ns.GlobePanelsPlace()
+end)
+-- (the board comes and goes, the picture changes its size, and a panel beside this one is shown or hidden)
+ns.GlobeOn('paint', ns.GlobePanelsPlace)
+
+-- For the checks outside the game: a panel's middle, whether it was dragged there, whether it is at its
+-- home on the board; and a side's field.
+function ns.GlobePanelState(id)
+	local p = byId[id]
+	if not p then return nil end
+	return { x = p.x, y = p.y, moved = p.moved or false, home = p.home or false, shown = p.frame:IsShown() and true or false,
+		wide = p.frame:GetWidth(), high = p.frame:GetHeight(), frame = p.frame }
+end
+function ns.GlobePanelField(side) return Field(side) end

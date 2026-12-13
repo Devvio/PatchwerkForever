@@ -242,13 +242,17 @@ local function Scenes()
 		if ART.scenes[name] then scenes[name] = Scene(name) end
 	end
 	-- (the board's sides: over the table and the mat's edge, under the night's dark and the lights on the table)
+	-- (each side's shadow under it, on the table and on the mat's edge: blocks 4 to 6)
 	for i = 1, 2 do
 		wings[i] = {}
-		for j = 1, 3 do
-			local t = window:CreateTexture(nil, 'BACKGROUND', nil, 3)
-			t:SetTexture(SIDE.file)
-			t:Hide()
-			wings[i][j] = t
+		for j = 1, 6 do
+			local shade = j > 3
+			if not shade or SIDE.shade then
+				local t = window:CreateTexture(nil, 'BACKGROUND', nil, shade and 3 or 4)
+				t:SetTexture(shade and SIDE.shade.file or SIDE.file)
+				t:Hide()
+				wings[i][j] = t
+			end
 		end
 	end
 	return scenes
@@ -337,6 +341,17 @@ local function Side(set, left, x, w, vh, alpha)
 	Block(set[1], x, x + w, 0, corner, u0, u1, 0, SIDE.cut, alpha)
 	Block(set[2], x, x + w, corner, vh - corner, u0, u1, SIDE.cut, 1 - SIDE.cut, alpha)
 	Block(set[3], x, x + w, vh - corner, vh, u0, u1, 1 - SIDE.cut, 1, alpha)
+	-- its shadow: the same three blocks of a picture with room round the side, no further up or down than
+	-- the window reaches
+	local A = SIDE.shade
+	if not (A and set[4]) then return end
+	local window = G.Frames()
+	local pad = A.pad * w
+	local top = -min(pad, G.EDGE_TOP)
+	local foot = vh + max(0, min(pad, window:GetHeight() - G.EDGE_TOP - vh))
+	Block(set[4], x - pad, x + w + pad, top, corner, u0, u1, A.cut * (top + pad) / (corner + pad), A.cut, alpha)
+	Block(set[5], x - pad, x + w + pad, corner, vh - corner, u0, u1, A.cut, 1 - A.cut, alpha)
+	Block(set[6], x - pad, x + w + pad, vh - corner, foot, u0, u1, 1 - A.cut, 1 - A.cut * (vh + pad - foot) / (corner + pad), alpha)
 end
 
 local function Lay()
@@ -398,7 +413,7 @@ local function Lay()
 		Side(wings[2], false, vw - x0 - w + state.away, w, vh, alpha)
 	else
 		for i = 1, 2 do
-			for j = 1, 3 do wings[i][j]:Hide() end
+			for _, t in pairs(wings[i]) do t:Hide() end
 		end
 	end
 end

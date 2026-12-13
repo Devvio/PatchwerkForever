@@ -420,6 +420,99 @@ The user's screenshot of the painted board, and four asks. All in 1.10.0, checke
   - a panel: its field sunk under its rim.
   The light is from above. For the sides it is from straight above, as the right side is the left one mirrored.
 
+## Polish after 1.10.0
+
+Written 2026-12-12, after 1.10.0 went out. A list of the rough edges in the table as it stands, with the change for each. No new features: the tell-tales and the toys stay in T6 and T7.
+
+How it was made: your screenshot of 2026-12-11 looked at closely, corner by corner; the tool's own drawings; and the code read for each thing the screenshot raised. The screenshot is from before the last four changes (bolder text, the legend's place, the candle, the depth), so nothing here has seen those in the game.
+
+How to read the tables:
+
+- **From**: *shot* is seen in your screenshot; *code* is read from the code or counted in the pictures; *guess* is expected and not yet seen.
+- **Size**: S is under an hour, M a few hours.
+- **Game**: *before* means look in the game first (is it really there?); *after* means the change needs a look once made.
+
+### What is already sound
+
+- Every picture in `Art/Table` is named by the code: none is left over.
+- The pictures are stored compressed with their smaller copies, so 11.5 MB on disk is what they cost; a scene's 1024 pixels are about right for a 1440-line screen and not wasteful on a 4K one.
+- All offline checks pass on the committed files alone.
+
+### A. Seen in the screenshot
+
+| # | What is rough | The change | From | Size | Game |
+|---|---|---|---|---|---|
+| P1 | **A thin green line** runs along the edges of the mat, the stone sides, the stone panels and the frame's corners. They were painted on green, and the cut leaves green in the edge. Counted in the game's pictures: 4,026 greenish pixels in the side, 296 in the mat, 218 in the panel, 229 in a frame corner; none in the pictures painted on magenta. | In `cut_magenta`, for a picture on green: take the outline in by a pixel, and take the green out of every pixel within a few pixels of the edge, the solid ones too. The tool counts what is left and says so. | shot, code | S | after |
+| P2 | **The close knob is cut off by the screen's right edge** in full screen: about a third of it is missing. | Cause not known: the button is set at the window's very corner and the knob fills it. Find it in the game first (the window may be a little wider than the screen), then set the knob in by what is missing. | shot | S | before |
+| P3 | **The two lower scenes stand on the rim's foot**: their gold base lies over the stone rim, where the upper two are clear of it. | Raise them in `SIDE_HAND` until the gap under them equals the gap over the upper ones. Their new shadow needs that room too. | shot | S | after |
+| P4 | **Things painted on the table stick out from under the stone**: a pale wax spill at the upper left, ink blots at the left edge. Half covered, they read as mistakes. | Lay the table's picture so plain planks lie under the board's sides (slide or mirror it), or have the tool paint plank over those spots. A repaint of the table is the other way: see the decisions. | shot | S | after |
+| P5 | **Small titles in the map's lettering are hard to read**: in "Night Lights" the N reads as another letter. The same lettering, at 13 or 14 points, heads the dock board and the zone's ink frame. | Panel titles in the game's standard font, gold; the map's lettering only where it is large (the zone's scroll, the ledger's title, names on the globe). | shot | S | after |
+| P6 | **Quest titles are cut short with room to spare**: every line keeps 64 points free at the right for "Complete", also the lines that have no word there. | Keep the room only on a line that has a word at the right. | shot, code | S | |
+| P7 | **Grey lines are faint on the stone**: quests far under your level and objectives done. The panel has been darkened since, which may be enough. | Look first. If still faint: on a stone panel, grey is written no darker than 0.62. | shot | S | before |
+| P8 | **The board outshines the globe.** Bright gold and four busy scenes stand round a grey-blue night side, and the eye goes to the edges. | One number for the board by day, a little under full light, set by looking; or leave it. See the decisions. | shot | S | before |
+
+### B. Panels and words
+
+| # | What is rough | The change | From | Size | Game |
+|---|---|---|---|---|---|
+| P9 | **Two more panels lie over a scene**, as the legend did: the level colors' key over the post (lower left), the dock board over the lookout (upper right). | Homes on the board's plain fields: the key between the two left scenes, the dock board between the two right ones, above the legend. Where both do not fit, the legend goes back to its corner. All three moved, put back and kept by one shared piece of code (the legend's, lifted out). | code | M | after |
+| P10 | **Text Size does not reach the quest log**: its lines are written in the game's own font sizes. | Its lines go through the globe's text setting, a line is as high as its text, and the panel is wider with larger text. | code | M | after |
+| P11 | **Bolder Text has not been seen in the game.** Two things may show: a word in another colour inside a longer text (the ledger, the zone's lines) gets its heavier stroke in the text's main colour; and in the quest log the heavier stroke took the place of the dark shadow that lines had. | Look first. If a fringe shows: such a text is left as it was. If the quest log reads worse without its dark shadow: it keeps the shadow and is not made heavier. | guess | S | before |
+| P12 | **The gold and the stone do not follow the night.** The table, the mat and the scenes darken; the buttons, the panels and the frame stay as bright as by day. | The fittings' pictures take a part of the night's tint (half, set by looking); the words stay as they are. | code | S | after |
+
+### C. Depth and light
+
+| # | What is rough | The change | From | Size | Game |
+|---|---|---|---|---|---|
+| P13 | **The stone sides throw no shadow**, on the table or on the mat's edge they lie over. They are the largest pieces of the board and the flattest. | A shadow picture for the side, laid under it in the same three blocks. | code | M | after |
+| P14 | **The depth was set on the tool's drawing only.** The scenes' shadows, the sunken fields and the gold's shadow on the cloth may be too weak or too strong on the screen. | Look, then change the numbers (`SHADE_CAST`, `SIDE_SUNK`, `MAT_GOLD`). | guess | S | before |
+| P15 | **By day the window's light washes the stone pale**, and the sunken field loses the shade that makes it sunken. | Less of that light over the board's sides than over the bare table. | shot | S | after |
+| P16 | **A thing pointed at swells but throws no shadow** on its scene, so it grows flat. | A small soft shadow under the swollen piece, cut from the piece's own outline by the tool. | code | M | after |
+| P17 | **The right side is the left one mirrored**: the same cracks and chips at both sides, and its painted light comes from the wrong side. | A second painting for the right side, taken when it is there. See the decisions. | shot | S, and a picture | after |
+
+### D. In use
+
+| # | What is rough | The change | From | Size | Game |
+|---|---|---|---|---|---|
+| P18 | **Whether Console Port's pointer reaches the things in the scenes** has never been tried. The buttons along the top do the same, so nothing is lost if not. | Try it. If not: nothing, or a place for each thing in the gamepad's order. | guess | S | before |
+| P19 | **The setting names say brass and things.** "Brass Buttons" are gold and stone; "Things On The Table" is a board with scenes. | New names, the saved choices kept. See the decisions. | code | S | |
+
+### E. Round the addon
+
+| # | What is rough | The change | From | Size | Game |
+|---|---|---|---|---|---|
+| P20 | **The CurseForge page has no picture of the table.** There is no `listing` folder for the Globe. | Three screenshots from you (full screen by day, by night with the candle, a window with the quest log) and a banner cut from one; `release.py` takes them from `art/PatchwerkForever_Thread_Globe/listing/`. | code | S, and your screenshots | |
+| P21 | **The tool still carries every stand-in**: drawn scenes, a drawn side, mat, buttons and things (`globe_things.py`, the `_standin` functions), and `wing.png` lies unused. All are painted now. | Leave them: they cost nothing in the addon, and a picture taken away falls back to them. Only `wing.png` goes. | code | S | |
+
+### Seen in passing, not the table's
+
+- Two numbered marks close together are drawn into each other: "20" and "19" read as "2019". The globe's marks, not the table: for the globe's own list.
+
+### Order
+
+1. **Sure, and needing nothing from you**: P1, P3, P6, P9, P12, P13. One build, one look. **Built 2026-12-12 as Globe 1.10.1** (uncommitted, not yet seen in the game):
+   - P1: `cut_green` in `tools/globe_table.py` takes the green that shows through an edge pixel out of its colour and its cover, and thins the outline by a pixel. The tool prints what green is left: mat 1 pixel, the others none (before: side 4026, mat 296, panel 218, frame corners 229).
+   - P3: all four scenes are 0.86 of the side's width (were 0.90) and lie clear of the rim by 0.015 of that width at their sides and top and 0.022 at their foot (`SIDE_HAND`).
+   - P6: `QuestLog.lua` keeps the 64 points at a line's right only where the line has a word there.
+   - P9: `Panels.lua` is the one piece of code that places, moves and keeps the legend, the key and the dock board (`ns.GlobePanel`). A side's panels lie in its field one under the other, the lot in the middle; one too wide or one too many lies in its old corner. Places are kept in `panelAt` (the legend's from 1.10.0 is taken over). In full screen at 1080 high the field is about 220 points high, so the dock board and the legend do not both fit there: the legend then lies in its corner, over the workshop, while you stand at a dock.
+   - P12: `ns.FittingsLight(day)` in `Fittings.lua`, told by `Life.lua`: the buttons, panels, frame, scroll thumb and coordinates' plate take half of the scenes' night tint (0.84, 0.85, 0.87 at full night). Half is a first guess, to be judged in the game.
+   - P13: `side_shade.blp` (256 x 512, the side's outline with room round it, slid down and blurred), laid under each side in the same three blocks; the night's dark and the lights moved up a layer to make room.
+2. **After that look**: P2, P7, P8, P11, P14, P15, P18. Each is a look first and a small change after.
+3. **After your word**: P4, P5, P17, P19, P20.
+4. **When there is time**: P10, P16, P21.
+
+### For you to decide (polish)
+
+My pick is first in each.
+
+| # | Question | Pick | Other |
+|---|---|---|---|
+| P4 | The things painted on the table at its edges | The tool lays plain plank under the board's sides | A new painting of the table with nothing near its left and right edges |
+| P5 | Small panel titles | The game's standard font, gold | Keep the map's lettering, two points larger |
+| P8 | The board's brightness by day | Look first, then one number | Leave it as painted |
+| P17 | The right side | Keep it mirrored until the rest is done | A second painting now |
+| P19 | The settings' names | "Gold Buttons" and "Board And Scenes" | Keep "Brass Buttons" and "Things On The Table": people who know them find them |
+
 ## Milestones
 
 **T1 was built on 2026-12-11 as Globe 1.6.0** (`Table.lua`, `TableArt.lua`, `tools/globe_table.py`, stand-in pictures), checked outside the game only. What differs from the plan above is written into it: the picture keeps its place under the bar, and the candle's shade is carried on to the window's edges. Look at first: whether the globe sits on something; the join between the picture and the window's rim by candlelight at night; the mat while zooming in, in a window (it must stay inside the window); the table's sharpness in full screen.

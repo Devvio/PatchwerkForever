@@ -421,6 +421,10 @@ local function Board()
 	board = CreateFrame('Frame', nil, view)
 	board:SetSize(BOARD[1], BOARD[2])
 	board:SetPoint('TOPRIGHT', view, 'TOPRIGHT', -8, -8)
+	-- (its home is the right side of the board, over the night lights' legend; its old place the upper right
+	-- corner. Dragged and put back: Panels.lua)
+	ns.GlobePanel(board, 'dock', { side = 'right', rank = 1, name = 'Dock Board',
+		corner = function(w, h, vw, vh) return vw - 8 - w / 2, 8 + h / 2 end })
 	board:SetFrameLevel(view:GetFrameLevel() + 6)
 	ns.GlobeKeepClear(board)
 	local back = board:CreateTexture(nil, 'BACKGROUND')
@@ -547,6 +551,7 @@ ns.GlobeOn('frame', function(elapsed)
 	local b = Board()
 	local wide, high = LayBoard(b, kind:format(to and to.name or '?'), table.concat(lines, '\n'))
 	b:Show()
+	ns.GlobePanelsPlace()
 	boardShown = { title = b.title:GetText(), lines = lines, learned = learned, wide = wide, high = high }
 end)
 

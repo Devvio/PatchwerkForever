@@ -103,8 +103,14 @@ local function Bendable(t)
     end
     function t:SetAlpha(alpha) assert(alpha >= 0 and alpha <= 1, 'alpha out of range') self.alpha = alpha end
     function t:SetRotation(angle) assert(angle == angle) self.rotation = angle end
+    function t:SetDesaturated(on) assert(type(on) == 'boolean', 'desaturated or not, not said') self.desaturated = on end
     function t:SetVertexColor(r, g, b, a)
         assert(r and g and b and (a == nil or (a >= 0 and a <= 1)), 'a colour out of range') self.gradient = nil
+        self.vertex = { r, g, b }
+    end
+    function t:GetVertexColor()
+        local v = self.vertex or { 1, 1, 1 }
+        return v[1], v[2], v[3], 1
     end
     function t:SetGradient(how, from, to)
         assert((how == 'HORIZONTAL' or how == 'VERTICAL') and from.a and to.a, 'a gradient without its ends')
@@ -756,6 +762,30 @@ def main():
     def step(label):
         print("  " + label)
 
+    seen_places = set()
+
+    def panel_placed(pid, side, corner):
+        """A small panel of the picture (Panels.lua) lies where it belongs: wholly in the picture; at home in
+        its side's field on the board, between that side's two scenes, when it says so; else in its old
+        corner (`corner` gives its middle there from its size and the picture's)."""
+        p = ns.GlobePanelState(pid)
+        assert p is not None and p.shown and p.x is not None, ("this panel is not shown, or was never placed", pid)
+        vw, vh = ns.G.Size()
+        assert p.wide / 2 - 0.01 <= p.x <= vw - p.wide / 2 + 0.01 and p.high / 2 - 0.01 <= p.y <= vh - p.high / 2 + 0.01, (
+            "a panel is not wholly in the picture", pid, p.x, p.y, p.wide, p.high, vw, vh)
+        assert not p.moved, ("a panel nobody moved says it was moved", pid)
+        field = ns.GlobePanelField(side)
+        if p.home:
+            x, top, foot, wide = field
+            assert abs(p.x - x) < 0.01 and p.wide <= wide and top + 8 - 0.01 <= p.y - p.high / 2 and p.y + p.high / 2 <= foot - 8 + 0.01, (
+                "a panel at home is not in its side's field", pid, p.x, p.y, p.wide, p.high, tuple(field))
+        else:
+            cx, cy = corner(p.wide, p.high, vw, vh)
+            cx, cy = max(p.wide / 2, min(vw - p.wide / 2, cx)), max(p.high / 2, min(vh - p.high / 2, cy))
+            assert abs(p.x - cx) < 0.01 and abs(p.y - cy) < 0.01, ("a panel with no home is not in its old corner", pid, (p.x, p.y), (cx, cy))
+        seen_places.add((pid, bool(p.home)))
+        return p
+
     def state():
         st = ns.GlobeState()
         drawn = []
@@ -1224,6 +1254,27 @@ def main():
     frames(2)
     zone, lines = zone_state()
     assert zone.id == 14 and abs(look.r / fit_radius(zone.reach) - 1) < 0.01, ("a click on the next zone did not fit it", look.r)
+
+    step("Shift-click on a zone opens Routes' zone quests window; the Zone Quests key is told the zone pointed at")
+    lua.execute("""
+        OPENED = {}
+        local db = PatchwerkForever.QuestDB
+        SAVED_DB = { db.Ready, db.MapOfArea }
+        db.Ready = function() return true end
+        db.MapOfArea = function(area) return area == 17 and 1413 or area == 14 and 1411 or nil end
+        PatchwerkForever_Thread_Routes_ZoneOpen = function(map) table.insert(OPENED, map); return true end
+        STUB.shift = true
+    """)
+    point_at(*CROSSROADS)
+    frames(2)
+    assert G.PatchwerkForever_Thread_Globe_Zone() == 1413
+    r0, lat0 = look.r, look.lat
+    click()
+    assert list(G.OPENED.values()) == [1413] and look.r == r0 and look.lat == lat0, "the zone's quests did not open, or the globe moved"
+    lua.execute("STUB.shift = false; PatchwerkForever_Thread_Routes_ZoneOpen = nil; "
+                "PatchwerkForever.QuestDB.Ready, PatchwerkForever.QuestDB.MapOfArea = unpack(SAVED_DB)")
+    point_at(*RAZOR_HILL)
+    frames(2)
 
     step("closer in than the zone, a click leaves the globe as it is")
     for _ in range(3):
@@ -1975,6 +2026,8 @@ def main():
                     ("line", "- Find the fissure", ""), ("quest", "A Quest With No Place", ""), ("quest", "Disrupt the Attacks", ""),
                     ("quest", "Plainstrider Menace", "Complete")], rows
     assert ql.count == "4/25", ql.count
+    # (room at a line's right is kept only where the line has a word there)
+    assert [r.frame.roomy for r in ql.rows.values()] == [True] * 6 + [False], "a line with no word at its right keeps room for one"
 
     def row(text):
         return [r for r in ns.QuestLogState().rows.values() if r.text.endswith(text)][0]
@@ -2796,6 +2849,8 @@ def main():
     ns.Set("globeStyle", "minimap")
     frames(5)
     assert wash_of(1413) and ns.WashState().key, "no wash over the minimap's pictures"
+    # (the key: on the board's left side between its two scenes, or in the lower left corner over the scale bar)
+    panel_placed("key", "left", lambda w, h, vw, vh: (8 + w / 2, vh - 26 - h / 2))
     ns.Set("globeStyle", "parchment")
     # a city's own flat map: no wash, no key; back on the globe, both again
     assert ns.FlatOpen(1454)
@@ -3492,6 +3547,13 @@ def main():
     longest = max(len(t) for t in list(board.lines.values()) + [board.title])
     assert board.wide >= max(200, longest * 8 + 40) and board.high >= 100, ("the dock board is smaller than its words", board.wide, board.high)
     small = (board.wide, board.high)
+    # (the board: on the board's right side between its two scenes, over the night lights' legend when both
+    # are there; else in the upper right corner)
+    dock = panel_placed("dock", "right", lambda w, h, vw, vh: (vw - 8 - w / 2, 8 + h / 2))
+    lg = ns.GlobePanelState("legend")
+    if dock.home and lg and lg.shown and lg.home:
+        assert dock.y + dock.high / 2 + 8 <= lg.y - lg.high / 2 + 0.01, ("the dock board and the legend overlap", dock.y, dock.high, lg.y, lg.high)
+        seen_places.add(("both", True))
     ns.Set("globeTextSize", 160)
     frames(70)
     board = ns.SkyState().board
@@ -3714,6 +3776,74 @@ def main():
     assert ts.u == 1 and abs(ts.v - 2 * 664 / 1400) < 1e-6, ("the table is not cut to a wide window", ts.u, ts.v)
     lying = ns.ThingsState().shown
     assert ts.wing > 150 and lying.letter and lying.ledger and lying.dividers, ("no things on a wide table", ts.wing)
+    def panels_tried():
+        # (Panels.lua, with the board there: a side's panels lie in its field between its two scenes, one under
+        # the other in their order, the lot in the field's middle; one wider than the field, or one too many
+        # for its height, lies in its old corner)
+        field = ns.GlobePanelField("right")
+        assert field is not None and ns.GlobePanelField("left") is not None, "with the scenes laid, the board's sides have no fields"
+        fx, ftop, ffoot, fwide = field
+        assert fwide > 60 and ffoot - ftop > 100, ("the right side's field is too small to try", fwide, ffoot - ftop)
+        make = lua.eval("""function(ns, id, rank, w, h)
+            local _, view = ns.G.Frames()
+            local f = CreateFrame('Frame', nil, view)
+            f:SetSize(w, h)
+            f:Hide()
+            ns.GlobePanel(f, id, { side = 'right', rank = rank, name = id,
+                corner = function(pw, ph, vw, vh) return vw - 8 - pw / 2, 8 + ph / 2 end })
+            return f
+        end""")
+        for other in ("dock", "legend"):
+            there = ns.GlobePanelState(other)
+            assert not (there and there.shown), ("a panel of the right side is shown where the checks want the field empty", other)
+        high = (ffoot - ftop - 16 - 8) / 2 - 4
+        one, two = make(ns, "try one", 0.1, fwide - 20, high), make(ns, "try two", 0.2, fwide - 30, high)
+        one.Show(one)
+        ns.GlobePanelsPlace()
+        p1 = ns.GlobePanelState("try one")
+        assert p1.home and abs(p1.x - fx) < 0.01 and abs(p1.y - (ftop + ffoot) / 2) < 0.01, ("one panel is not in the middle of its field", p1.x, p1.y, tuple(field))
+        two.Show(two)
+        ns.GlobePanelsPlace()
+        p1, p2 = ns.GlobePanelState("try one"), ns.GlobePanelState("try two")
+        assert p1.home and p2.home and abs(p1.x - fx) < 0.01 and abs(p2.x - fx) < 0.01, "two panels that fit are not both in the field"
+        assert abs((p2.y - high / 2) - (p1.y + high / 2) - 8) < 0.01, ("two panels do not lie one under the other in their order", p1.y, p2.y, high)
+        assert abs((p1.y - high / 2) - ftop - (ffoot - (p2.y + high / 2))) < 0.01, "two panels are not in the field's middle together"
+        # (too many for the field's height: the last in order goes back to its corner)
+        two.SetSize(two, fwide - 30, high + 40)
+        ns.GlobePanelsPlace()
+        p1, p2 = ns.GlobePanelState("try one"), ns.GlobePanelState("try two")
+        vw_p, vh_p = ns.G.Size()
+        assert p1.home and not p2.home and abs(p1.y - (ftop + ffoot) / 2) < 0.01, "a panel too many did not leave the field to the first"
+        assert abs(p2.x - (vw_p - 8 - p2.wide / 2)) < 0.01 and abs(p2.y - (8 + p2.high / 2)) < 0.01, ("a panel too many is not in its old corner", p2.x, p2.y)
+        # (wider than the field: its old corner)
+        two.SetSize(two, fwide + 10, high)
+        ns.GlobePanelsPlace()
+        p2 = ns.GlobePanelState("try two")
+        assert not p2.home and abs(p2.x - (vw_p - 8 - p2.wide / 2)) < 0.01, "a panel wider than the field lies in it"
+        # (dragged and let go, it stays and the other has the field to itself; a right-click puts it back)
+        two.SetSize(two, fwide - 30, high)
+        ns.GlobePanelsPlace()
+        was = ns.GlobePanelState("try two")
+        cursor_p = (lua.eval("STUB.cursor[1]"), lua.eval("STUB.cursor[2]"))
+        lua.execute("STUB.cursor = { 500, 300 }")
+        two.scripts["OnMouseDown"](two, "LeftButton")
+        lua.execute("STUB.cursor = { 300, 330 }")          # (200 to the left, 30 up)
+        frames(2)
+        two.scripts["OnMouseUp"](two, "LeftButton")
+        frames(2)
+        p1, p2 = ns.GlobePanelState("try one"), ns.GlobePanelState("try two")
+        assert p2.moved and not p2.home and abs(p2.x - (was.x - 200)) < 0.01 and abs(p2.y - (was.y - 30)) < 0.01, ("dragged, a panel did not go with the pointer and stay", was.x, was.y, p2.x, p2.y)
+        assert ns.Kept().panelAt["try two"] is not None and p1.home and abs(p1.y - (ftop + ffoot) / 2) < 0.01, "with one dragged away, the other is not in the field's middle"
+        two.scripts["OnMouseUp"](two, "RightButton")
+        p2 = ns.GlobePanelState("try two")
+        assert ns.Kept().panelAt["try two"] is None and p2.home and abs(p2.x - was.x) < 0.01 and abs(p2.y - was.y) < 0.01, "a right-click did not put a panel back"
+        lua.execute("STUB.cursor = { %s, %s }" % cursor_p)
+        one.Hide(one)
+        two.Hide(two)
+        if one.scripts["OnHide"]:
+            one.scripts["OnHide"](one)
+            two.scripts["OnHide"](two)
+    panels_tried()
     ns.Set("globeThings", False)
     frames(3)
     assert ns.ThingsState().n == 0, "the things stayed with Things On The Table off"
@@ -3947,6 +4077,9 @@ def main():
     lf = life()
     assert lf.night is False and lf.lit == 0 and not lf.flame and not lf.poolShown, ("the candle burns by day", lf.lit)
     assert lf.day == 1 and abs(lf.daylight - 0.20) < 1e-6 and lf.dusk == 0, ("no window's light by day", lf.daylight)
+    # (by day the window's gold and stone are their own colour)
+    fit = ns.FitState()
+    assert fit.night == 0 and list(fit.tone.values()) == [1, 1, 1] and list(fit.button.values())[:3] == [1, 1, 1], "the fittings are tinted by day"
     assert ns.CandleFlame() == 0 and ns.TableState().sway is None, "the ring's shadow sways with no flame"
     shade = ns.EffectsState().light
     frames(7)
@@ -3964,6 +4097,12 @@ def main():
     lf = life()
     assert lf.lit == 1 and lf.flame and lf.poolShown and lf.flare == 0 and lf.day == 0, ("no candle at night", lf.lit, lf.day)
     assert abs(lf.daylight - 0.05) < 1e-6 and abs(lf.dusk - 0.30) < 1e-6, ("the moon's light is not faint, or the table no darker", lf.daylight, lf.dusk)
+    # (by night the buttons, the panels and the frame take half of the scenes' tint: 0.68, 0.70, 0.74)
+    fit = ns.FitState()
+    want = [0.84, 0.85, 0.87]
+    assert fit.night == 0.5 and all(abs(a - b) < 1e-6 for a, b in zip(fit.tone.values(), want)), ("the fittings do not follow the night", fit.night)
+    for what in ("button", "slab", "edge"):
+        assert fit[what] is not None and all(abs(a - b) < 1e-6 for a, b in zip(list(fit[what].values())[:3], want)), ("by night this is not tinted", what)
     px, py, psize, palpha = list(lf.pool.values())
     study = scenes_of(ns.ThingsState())["study"]
     assert 10 + study[0] < px < 10 + study[0] + study[2] and 30 + study[1] < py < 30 + study[1] + study[2], ("the flame is not in the study", px, py, study)
@@ -4380,12 +4519,14 @@ def main():
     def legend_home():
         lg = ns.LegendState()
         vw, vh = ns.G.Size()
+        # (Panels.lua: in the middle of the right side's field while the scenes are laid, the legend is no
+        # wider than the field and no higher than it less a gap at each end; else in the lower right corner)
         up, low = ns.SceneSpot("lookout", 0.5, 1), ns.SceneSpot("workshop", 0.5, 0)
-        if up[3] and low[3] and low[1] - up[1] >= lg.high:
+        if up[3] and low[3] and lg.wide <= up[2] and lg.high <= low[1] - up[1] - 16:
             return up[0], (up[1] + low[1]) / 2
         return vw - 10 - lg.wide / 2, vh - 10 - lg.high / 2
     lp = ns.LegendPanel()
-    assert not ns.LegendState().moved and ns.Kept().legendAt is None, "the legend has been moved before anyone moved it"
+    assert not ns.LegendState().moved and (ns.Kept().panelAt is None or ns.Kept().panelAt.legend is None), "the legend has been moved before anyone moved it"
     home = legend_in()
     want = legend_home()
     vw_l, vh_l = ns.G.Size()
@@ -4403,7 +4544,7 @@ def main():
     lp.scripts["OnMouseUp"](lp, "LeftButton")
     lua.execute("STUB.cursor = { 0, 0 }")
     frames(3)
-    kept_at = ns.Kept().legendAt
+    kept_at = ns.Kept().panelAt.legend
     assert ns.LegendState().moved and kept_at is not None and abs(kept_at[1] * vw_l - dragged[0]) < 0.01 and abs(kept_at[2] * vh_l - dragged[1]) < 0.01, (
         "let go, the legend's place is not kept")
     assert legend_in() == dragged, ("let go, the legend did not stay", dragged, legend_in())
@@ -4413,7 +4554,7 @@ def main():
     assert legend_in() == dragged
     lp.scripts["OnMouseUp"](lp, "RightButton")
     frames(2)
-    assert ns.Kept().legendAt is None and not ns.LegendState().moved and legend_in() == home, ("a right-click did not put the legend back", home, legend_in())
+    assert ns.Kept().panelAt.legend is None and not ns.LegendState().moved and legend_in() == home, ("a right-click did not put the legend back", home, legend_in())
     lua.execute("STUB.cursor = { %s, %s }" % cursor_was)
     legend_close = [f for f in stub.frames.values() if f.template == "UIPanelCloseButton" and same(f.parent, lp)]
     assert len(legend_close) == 1, "the legend has no close button"
@@ -4468,7 +4609,7 @@ def main():
     assert len(drawn) > 200, ("zoomed right out, the world is gone", len(drawn))
     within_globe(look, drawn)
     assert chat() == "", "something was said"
-    step("dungeon and building maps: opened where you are in one, dragged and zoomed, floors taken off; from the globe")
+    step("dungeon and building maps: opened where you are in one, round you and following you, dragged and zoomed, floors taken off; from the globe")
     def reopen():
         if window.shown:
             ns.Toggle()
@@ -4491,6 +4632,21 @@ def main():
     assert ins.id == 409 and ins.rooms >= 40 and ins.ground == 0, (ins.rooms, ins.ground)
     assert st.w == 600 and st.h == 600 and st.back and not st.me and zone_text.text == "Molten Core"
     assert not state()[1], "the globe is still drawn under the dungeon's map"
+    # (it opens on the dungeon's middle, says in words that the game gives no place, and keeps that it gave none)
+    NO_PLACE = "The game does not give your position in this instance."
+    kept = lambda: lua.eval("PatchwerkForever_Thread_GlobeDB.instancePlace")
+    assert ins.note == NO_PLACE and not ins.follow and abs(ins.north - 871) < 1 and abs(ins.west - -776) < 1, (ins.note, ins.north, ins.west)
+    assert kept().map == 409 and kept().given is False and kept().north is None, "what the game gave in the dungeon was not kept"
+    # (its look follows Map Style: the minimap's colours on a dark ground, or brown ink on paper)
+    assert ns.Get("globeStyle") == "minimap" and not ins.ink and not ins.paper and ins.inked == 0
+    ns.Set("globeStyle", "parchment")
+    frames(3)
+    inked = flat().inside
+    assert inked.ink and inked.paper and inked.inked == inked.rooms == ins.rooms, ("on parchment the dungeon's map is not in ink", inked.inked, inked.rooms)
+    assert inked.note == NO_PLACE
+    ns.Set("globeStyle", "minimap")
+    frames(3)
+    assert flat().inside.inked == 0 and not flat().inside.paper, "back to Minimap Pictures, the ink stayed"
     # (the wheel zooms on what is under the pointer)
     stub.cursor[1], stub.cursor[2] = 100, 50
     under = (ins.north + 50 / ins.k, ins.west - 100 / ins.k)
@@ -4527,6 +4683,10 @@ def main():
     frames(8)
     st = flat()
     assert st.me and abs(st.me[1] - 30 * dragged.k) < 0.01 and abs(st.me[2] - 20 * dragged.k) < 0.01, "you are not where you stand in the dungeon"
+    assert st.inside.note is None, "the game says where you are, and the words stayed"
+    assert kept().map == 409 and kept().given is True and kept().north == round(dragged.north + 20), "the place the game gave was not kept"
+    # (the map was moved by hand before the game said where you are: it stays where it was put)
+    assert not st.inside.follow and abs(st.inside.north - dragged.north) < 1e-6
     # (zoomed out past all there is, it is left)
     stub.cursor[1], stub.cursor[2] = 0, 0
     for _ in range(40):
@@ -4535,6 +4695,75 @@ def main():
         view.scripts["OnMouseWheel"](view, -1)
         frames(2)
     assert flat() is None, "zooming out did not leave the dungeon's map"
+    # (opened where the game says where you are: a large dungeon's map opens round you, with you in its middle)
+    was = (stub.player.map, stub.player.x, stub.player.y)
+    stub.player.x, stub.player.y = 971.0, -826.0
+    reopen()
+    st = flat()
+    ins = st.inside
+    assert st.ui == "inside:409" and st.auto and ins.follow, "the dungeon's map did not open on you"
+    assert abs(ins.north - 971) < 1e-6 and abs(ins.west - -826) < 1e-6 and abs(ins.k - 600 * 0.9 / 420) < 1e-6, (ins.north, ins.west, ins.k)
+    assert st.me and abs(st.me[1]) < 0.01 and abs(st.me[2]) < 0.01 and ins.note is None and kept().on is True
+    # (it follows you as you walk, and a zoom does not stop that)
+    stub.player.x, stub.player.y = 1001.0, -846.0
+    frames(8)
+    ins = flat().inside
+    assert abs(ins.north - 1001) < 1e-6 and abs(ins.west - -846) < 1e-6 and abs(flat().me[1]) < 0.01, "the map did not follow you"
+    stub.cursor[1], stub.cursor[2] = 120, -80
+    view.scripts["OnMouseWheel"](view, 1)
+    frames(8)
+    ins = flat().inside
+    assert ins.follow and abs(ins.north - 1001) < 1e-6 and abs(ins.west - -846) < 1e-6, "zoomed, the map left you"
+    # (dragged, it stays where it is put while you walk on)
+    stub.cursor[1], stub.cursor[2] = 0, 0
+    view.scripts["OnMouseDown"](view, "LeftButton")
+    stub.cursor[1], stub.cursor[2] = 40, 0
+    frames(2)
+    view.scripts["OnMouseUp"](view, "LeftButton")
+    frames(2)
+    put = flat().inside
+    assert not put.follow and abs(put.west - (-846 + 40 / put.k)) < 1e-6
+    stub.player.x = 1021.0
+    frames(8)
+    assert abs(flat().inside.north - put.north) < 1e-6 and abs(flat().me[2] - (1021 - put.north) * put.k) < 0.01, "dragged, the map still followed you"
+    # (Where I Am takes it back to you)
+    ns.CenterOnMe()
+    frames(8)
+    ins = flat().inside
+    assert ins.follow and abs(ins.north - 1021) < 1e-6 and abs(ins.west - -846) < 1e-6 and abs(ins.k - put.k) < 1e-9, "Where I Am did not go back to you"
+    # (the game stops saying where you are: the words, and Where I Am goes to the dungeon's middle)
+    lua.execute("STUB.noPlace = true")
+    frames(8)
+    assert flat().inside.note == NO_PLACE and not flat().me
+    ns.CenterOnMe()
+    frames(3)
+    ins = flat().inside
+    assert not ins.follow and abs(ins.north - 871) < 1 and abs(ins.west - -776) < 1, "with no place, Where I Am did not go to the dungeon's middle"
+    lua.execute("STUB.noPlace = false")
+    # (a small dungeon is opened whole and lies still while you walk; zoomed in on, it follows you)
+    lua.execute("STUB.instanceId = 34")
+    stub.player.map, stub.player.x, stub.player.y = 34, 85.0, -5.0
+    reopen()
+    st = flat()
+    ins = st.inside
+    assert st.ui == "inside:34" and ins.follow and abs(ins.north - 65) < 1 and abs(ins.west - -15) < 1 and st.me, "the Stockade did not open whole"
+    stub.player.x = 95.0
+    frames(8)
+    assert abs(flat().inside.north - ins.north) < 1e-6 and flat().me, "whole in the picture, the map moved with you"
+    stub.cursor[1], stub.cursor[2] = 0, 0
+    view.scripts["OnMouseWheel"](view, 1)
+    frames(8)
+    assert abs(flat().inside.north - 95) < 1e-6 and abs(flat().inside.west - -5) < 1e-6, "zoomed in on, the map did not follow you"
+    # (a place the game gives that is nowhere near the dungeon's rooms: the map opens on its middle, and that is kept)
+    stub.player.x, stub.player.y = 9000.0, 9000.0
+    reopen()
+    ins = flat().inside
+    assert not ins.follow and abs(ins.north - 65) < 1 and not flat().me and ins.note is None, (ins.follow, ins.north, flat().me, ins.note)
+    assert kept().map == 34 and kept().given is True and kept().on is False, "a place off the map was not kept as one"
+    click("RightButton")
+    assert flat() is None
+    lua.execute("STUB.instanceId = 409")
+    stub.player.map, stub.player.x, stub.player.y = was
     # (one opened by its number, as Go To and a click on its entrance do: with its own ground; a right-click leaves it)
     assert ns.InsideOpen(209)
     frames(3)

@@ -155,19 +155,42 @@ def cut_magenta(path):
     hand_made), or bright green for a picture with purple in it (the board's stone, its mat), which a cut
     from magenta would eat holes into. Which of the two it is, the picture's corners say."""
     a = np.asarray(Image.open(path).convert("RGB"), np.float32)
-    green = on_green(a)
-    if green:
-        d = np.sqrt(a[..., 0] ** 2 + (255 - a[..., 1]) ** 2 + a[..., 2] ** 2)
-    else:
-        d = np.sqrt((255 - a[..., 0]) ** 2 + a[..., 1] ** 2 + (255 - a[..., 2]) ** 2)
+    if on_green(a):
+        return cut_green(a)
+    d = np.sqrt((255 - a[..., 0]) ** 2 + a[..., 1] ** 2 + (255 - a[..., 2]) ** 2)
     alpha = np.clip((d - 60) / 90, 0, 1)
     rgb = np.where(alpha[..., None] > 0, a, 0)
-    if green:
-        # (what is left of the green along a soft edge: no greener there than it is red or blue)
-        rgb[..., 1] = np.where(alpha < 1, np.minimum(rgb[..., 1], np.maximum(rgb[..., 0], rgb[..., 2])), rgb[..., 1])
-    else:
-        rgb[..., 1] = np.maximum(rgb[..., 1], np.minimum(rgb[..., 0], rgb[..., 2]) * (1 - alpha))
+    rgb[..., 1] = np.maximum(rgb[..., 1], np.minimum(rgb[..., 0], rgb[..., 2]) * (1 - alpha))
     return np.dstack([np.clip(rgb, 0, 255), alpha * 255]).astype(np.uint8)
+
+
+GREEN_FROM, GREEN_FULL = 10, 210     # how much greener than red and blue a pixel is where the green begins to show through, and where it is all green
+GREEN_LEFT = 18                      # a pixel this much greener than it is red or blue still looks green (greenish, below)
+
+
+def cut_green(a):
+    """A picture on bright green, cut from it. Nothing painted on green is itself green (stone, gold, violet
+    cloth), so how much greener a pixel is than it is red or blue says how much of the green shows through
+    it: that much is taken out of its colour and of its cover. Cut by its distance from green, as before,
+    a pixel a third green stayed solid and green, and a thin green line ran along every edge."""
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    through = np.clip((g - np.maximum(r, b) - GREEN_FROM) / (GREEN_FULL - GREEN_FROM), 0, 1)
+    alpha = 1 - through
+    # (the pixel's own colour, with the green that showed through it taken out again)
+    keep = np.maximum(alpha, 0.2)
+    rgb = np.dstack([r / keep, (g - through * 255) / keep, b / keep])
+    rgb[..., 1] = np.minimum(rgb[..., 1], np.maximum(rgb[..., 0], rgb[..., 2]))
+    rgb = np.clip(rgb, 0, 255)
+    # (the outline taken in by a pixel: the outermost pixels are the least sure)
+    alpha = np.asarray(Image.fromarray((alpha * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(3)), np.float32) / 255
+    rgb = np.where(alpha[..., None] > 0, rgb, 0)
+    return np.dstack([rgb, alpha * 255]).astype(np.uint8)
+
+
+def greenish(rgba):
+    """How many pixels of a picture still look green: for the pictures cut from green."""
+    r, g, b, a = [rgba[..., i].astype(int) for i in range(4)]
+    return int(((g - np.maximum(r, b) > GREEN_LEFT) & (a > 40)).sum())
 
 
 def in_the_middle(rgba, side, part):
@@ -760,12 +783,22 @@ SIDE_OVER = 0.010             # its lip lies this far over the mat's edge (a par
 # top (an upper scene), from its foot (a lower one), and how large. Both are set by looking at the side's
 # picture: a corner block holds the whole bulge of the rim round its corner, and a scene's slab (0.92 of its
 # picture) sits in the sunken field, snug against the rim.
-SIDE_HAND = (0.22, (0.0725, 0.071, 0.092, 0.900))       # the painted side.png's (measured 2026-12-11)
+# (2026-12-12: a scene's painting was as wide as the field and its foot lay on the rim. It is a little
+# smaller now, clear of the rim by 0.015 of the side's width at its sides and its top, and by 0.022 at its
+# foot, where its shadow falls. A scene's picture is clear of its painting by 0.040 of itself at the sides,
+# 0.047 at the top and 0.045 at the foot; the field begins 0.112 in from the outer edge, 0.111 under the
+# top and 0.132 over the foot.)
+SIDE_HAND = (0.22, (0.0926, 0.0856, 0.1153, 0.860))     # the painted side.png's (measured 2026-12-11)
 # a painted side's field, to sink it: the box it lies in (parts of the picture: left, right, top, foot),
 # how dark stone must be to be field and not rim, the rim's shade in it (how far down, how soft, how dark,
 # and how dark along every wall), and the outline raised (how deep, how light above, how dark below)
 SIDE_FIELD, SIDE_FIELD_DARK = (0.105, 0.935, 0.048, 0.940), 112
 SIDE_SUNK, SIDE_EDGE = (30, 17, 0.62, 0.42), (5, 0.25, 0.40)
+# a side's shadow on the table and on the mat's edge: a picture of its own, laid under it by Things.lua in
+# the same three blocks. Its picture's size, the room round the side in it, how far down the shadow falls,
+# how soft it is (all three in parts of the side's width), and how dark.
+SIDE_SHADE_W, SIDE_SHADE_H = 256, 512
+SIDE_SHADE = (0.10, 0.034, 0.028, 0.62)
 SIDE_STANDIN = (0.36, (0.060, 0.060, 0.060, 0.914))     # the stand-in's
 SIDE_CUT, SIDE_SCENE = SIDE_STANDIN                      # (side() sets them to the painting's when there is one)
 SIDE_SHAPE = SIDE_W / SIDE_H                             # the side's own width against its height (side() sets it)
@@ -1010,6 +1043,24 @@ def side():
     return side_standin(), False
 
 
+def side_shade(rgba):
+    """A side's shadow: its outline with room round it, slid down, blurred, in black; and what Things.lua
+    needs to lay it: the room (parts of the side's width) and how much of the picture's height a corner
+    block takes."""
+    pad, drop, soft, dark = SIDE_SHADE
+    # (a pixel across is the side's width / SIDE_W; a pixel down is the side's height / SIDE_H, and the side
+    # is its width / SIDE_SHAPE high)
+    across, down = SIDE_W, SIDE_H * SIDE_SHAPE
+    ph, pv = round(pad * across), round(pad * down)
+    a = np.zeros((SIDE_H + 2 * pv, SIDE_W + 2 * ph), np.float32)
+    a[pv:pv + SIDE_H, ph:ph + SIDE_W] = rgba[..., 3].astype(np.float32) / 255
+    a = blur(slid(a, 0, round(drop * down)), soft * (across + down) / 2) * dark
+    small = Image.fromarray(np.clip(a * 255, 0, 255).astype(np.uint8)).resize((SIDE_SHADE_W, SIDE_SHADE_H), Image.LANCZOS)
+    out = np.zeros((SIDE_SHADE_H, SIDE_SHADE_W, 4), np.uint8)
+    out[..., 3] = np.asarray(small)
+    return out, pad, (pv + SIDE_CUT * SIDE_H) / (SIDE_H + 2 * pv)
+
+
 def apart(hits):
     """The boxes that take the mouse, so that no two in a scene share a place: where two lie over each other,
     each gives up its half of what they share, along the side where that is least."""
@@ -1056,7 +1107,7 @@ def ring_numbers():
     return {k: float(v) for k, v in re.findall(r"(\w+) = ([0-9.]+)", line.group(1))}
 
 
-def write_lua(has_ring, scenes, candle_shape):
+def write_lua(has_ring, scenes, candle_shape, side_shade_numbers):
     lines = [
         "-- Globe (Thread): the table's pictures, and how each is laid (made by tools/globe_table.py; not edited by hand).",
         "local ADDON, ns = ...",
@@ -1078,8 +1129,11 @@ def write_lua(has_ring, scenes, candle_shape):
               "\t-- (drawn at their own shape; what is between them is drawn as long as the picture is high), and where a",
               "\t-- scene sits in its corner: from the side's outer edge, from its top (an upper scene), from its foot (a",
               "\t-- lower one), and how large (parts of the side's width)",
-              "\tside = { file = T .. 'side', shape = %.4f, most = %.4f, over = %.4f, cut = %.4f, scene = { %.4f, %.4f, %.4f, %.4f } },"
+              "\tside = { file = T .. 'side', shape = %.4f, most = %.4f, over = %.4f, cut = %.4f, scene = { %.4f, %.4f, %.4f, %.4f },"
               % ((SIDE_SHAPE, SIDE_MOST, SIDE_OVER, SIDE_CUT) + SIDE_SCENE),
+              "\t\t-- its shadow, laid under it: a picture of the side with room round it (pad: parts of the side's width),",
+              "\t\t-- of which a corner block takes so much of the height (cut)",
+              "\t\tshade = { file = T .. 'side_shade', pad = %.4f, cut = %.4f } }," % side_shade_numbers,
               "\t-- the corner scenes: each a square picture set into its corner of the board's side (T or B, then L",
               "\t-- or R). An icon: its name (what it does: Things.lua), its piece of the scene, the piece's box in the",
               "\t-- scene's picture and the box that takes the mouse (parts of the picture: left, top, right, bottom)",
@@ -1184,12 +1238,25 @@ def look(pictures, numbers, night=False):
     slab = Image.fromarray(pictures["side"])
     cut = round(SIDE_CUT * SIDE_H)
     corner = min(round(SIDE_CUT / SIDE_SHAPE * slab_w), round(vh / 2))
+    # (its shadow first, as Things.lua lays it: the same three blocks, with room round them)
+    shade = Image.fromarray(pictures["side_shade"])
+    pad = round(numbers["side_pad"] * slab_w)
+    scut = round(numbers["side_shade_cut"] * SIDE_SHADE_H)
+    under = Image.new("RGBA", (slab_w + 2 * pad, round(vh) + 2 * pad))
+    under.paste(shade.crop((0, 0, SIDE_SHADE_W, scut)).resize((slab_w + 2 * pad, pad + corner), Image.BICUBIC), (0, 0))
+    under.paste(shade.crop((0, scut, SIDE_SHADE_W, SIDE_SHADE_H - scut)).resize((slab_w + 2 * pad, round(vh) - 2 * corner), Image.BICUBIC), (0, pad + corner))
+    under.paste(shade.crop((0, SIDE_SHADE_H - scut, SIDE_SHADE_W, SIDE_SHADE_H)).resize((slab_w + 2 * pad, pad + corner), Image.BICUBIC), (0, pad + round(vh) - corner))
     block = Image.new("RGBA", (slab_w, round(vh)))
     block.paste(slab.crop((0, 0, SIDE_W, cut)).resize((slab_w, corner), Image.LANCZOS), (0, 0))
     block.paste(slab.crop((0, cut, SIDE_W, SIDE_H - cut)).resize((slab_w, round(vh) - 2 * corner), Image.LANCZOS), (0, corner))
     block.paste(slab.crop((0, SIDE_H - cut, SIDE_W, SIDE_H)).resize((slab_w, corner), Image.LANCZOS), (0, round(vh) - corner))
     left_x = round(10 + room + lap) - slab_w                  # the left side's outer edge
     right_x = round(10 + vw - room - lap)                   # the right side's lip
+    for x, mirrored in ((left_x, False), (right_x, True)):
+        piece = under.transpose(Image.FLIP_LEFT_RIGHT) if mirrored else under
+        # (only what lies in the window is drawn)
+        box = (max(0, pad - x), max(0, pad - 30), min(piece.width, W - x + pad), min(piece.height, H - 30 + pad))
+        scene.alpha_composite(piece.crop(box), (x - pad + box[0], 30 - pad + box[1]))
     scene.alpha_composite(block, (left_x, 30))
     scene.alpha_composite(block.transpose(Image.FLIP_LEFT_RIGHT), (right_x, 30))
     S = SIDE_SCENE[3] * slab_w
@@ -1324,6 +1391,7 @@ def main():
     pictures["side"], hand = side()
     if hand:
         mine.append("side")
+    pictures["side_shade"], numbers["side_pad"], numbers["side_shade_cut"] = side_shade(pictures["side"])
     for name, old in (("letter", "letter"), ("dividers", "dividers"), ("inkpot_quill", "quill")):
         if all("scene_" + s[0] in mine for s in SCENES):
             break                                      # (every scene is painted: the things' own pictures are not used)
@@ -1355,13 +1423,16 @@ def main():
     for name in sorted(scenes):
         if name.startswith("scene_"):
             Image.fromarray(scenes[name]).save(os.path.join(WORLD, name + ".png"))
-    write_lua(shadow is not None, numbers["scenes"], numbers["candle"])
+    write_lua(shadow is not None, numbers["scenes"], numbers["candle"], (numbers["side_pad"], numbers["side_shade_cut"]))
     look(scene, numbers)
     look(scene, numbers, night=True)
     look_window(pictures)
     print("written %d pictures into Art/Table (%.2f MB), TableArt.lua, world/look_table.png, look_table_night.png and look_window.png" % (len(pictures), total / 1e6))
     print("hand-made: %s" % (", ".join(mine) or "none yet (the stand-ins are drawn here)"))
     print("the table's light is %.0f%% of white on average" % (100 * pictures["table"][..., :3].mean() / 255))
+    # (the pictures cut from green: how many of their pixels still look green)
+    left = ["%s %d" % (n, greenish(pictures[n])) for n in ("mat", "side", "folio", "frame_c", "frame_h", "frame_v") if greenish(pictures[n]) > 0]
+    print("green left along the cut edges: %s" % (", ".join(left) or "none"))
     for note in notes:
         print("NOTE " + note)
 

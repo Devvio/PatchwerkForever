@@ -108,6 +108,10 @@ local function Key(on)
 		key = CreateFrame('Frame', nil, view)
 		key:SetSize(92, #BANDS * ROW + 8)
 		key:SetPoint('BOTTOMLEFT', view, 'BOTTOMLEFT', 8, 26)
+		-- (its home is the left side of the board; its old place the lower left corner, over the scale bar.
+		-- Dragged and put back: Panels.lua)
+		ns.GlobePanel(key, 'key', { side = 'left', rank = 1, name = 'Level Colors',
+			corner = function(w, h, vw, vh) return 8 + w / 2, vh - 26 - h / 2 end })
 		-- (over the globe's own drawing and the candlelight, both on the canvas)
 		if key.SetFrameLevel and canvas.GetFrameLevel then key:SetFrameLevel((canvas:GetFrameLevel() or 1) + 5) end
 		local back = key:CreateTexture(nil, 'BACKGROUND')
@@ -136,6 +140,7 @@ local function Key(on)
 		row.colour = { r, g, b }
 	end
 	key:Show()
+	ns.GlobePanelsPlace()
 end
 
 ns.GlobeOn('paint', function()

@@ -146,12 +146,12 @@ local function Build()
 	local window, view = G.Frames()
 	if not view then return false end
 	-- (over the table, the mat and the ring's shadow, the night's dark first; under the shade at the window's rim)
-	dusk = window:CreateTexture(nil, 'BACKGROUND', nil, 4)
+	dusk = window:CreateTexture(nil, 'BACKGROUND', nil, 5)
 	dusk:SetColorTexture(NIGHT[2], NIGHT[3], NIGHT[4], 1)
 	dusk:SetAllPoints(window)
 	dusk:Hide()
-	daylight = Added(window:CreateTexture(nil, 'BACKGROUND', nil, 5), L.day.file)
-	pool = Added(window:CreateTexture(nil, 'BACKGROUND', nil, 5), L.pool.file)
+	daylight = Added(window:CreateTexture(nil, 'BACKGROUND', nil, 6), L.day.file)
+	pool = Added(window:CreateTexture(nil, 'BACKGROUND', nil, 6), L.pool.file)
 	air = CreateFrame('Frame', nil, view)
 	air:SetAllPoints(view)
 	air:SetFrameLevel(view:GetFrameLevel() + 6)
@@ -308,6 +308,8 @@ local function Lights()
 	end
 	-- (the scenes are darker by night, and the candle's own is lit by it)
 	if ns.ScenesLight then ns.ScenesLight(on and day or 1, lit, state.flicker, SCENE) end
+	-- (and so are the window's gold and stone, by less: Fittings.lua)
+	if ns.FittingsLight then ns.FittingsLight(on and day or 1) end
 end
 
 -- Things.lua lays the candle's scene; the candle goes with it, and its light.

@@ -9,7 +9,7 @@ ns.settings = {
 	{ header = true, name = 'The Map' },
 	{ key = 'globeStyle', default = 'parchment', name = 'Map Style',
 		choices = { { 'parchment', 'Parchment' }, { 'minimap', 'Minimap Pictures' } },
-		desc = 'Parchment: the painted world map of each continent, as the world map shows it. Minimap Pictures: the land as the minimap shows it, from above.' },
+		desc = 'Parchment: the painted world map of each continent, as the world map shows it. Minimap Pictures: the land as the minimap shows it, from above. A dungeon\'s map follows it: ink on paper with Parchment, the minimap\'s own colors with Minimap Pictures.' },
 	{ key = 'globeNames', default = true, name = 'Show Names',
 		desc = 'Show the names of the continents when the whole globe is in view, and of the zones as you zoom in.' },
 	{ key = 'globeNameEdge', default = 'outline', name = 'Name Outline',
@@ -50,7 +50,7 @@ ns.settings = {
 		desc = 'When the globe is opened, or Where I Am is pressed, while you are in a city or a battleground, show that place\'s own map in the window. A right-click, Step Out or zooming out goes back to the globe. Off: such a map is opened from Go To, or by a click on a city that already fills the picture.' },
 
 	{ key = 'globeInside', default = true, name = 'Dungeon And Building Maps',
-		desc = 'When the globe is opened, or Where I Am is pressed, while you are in a dungeon or inside a building, show a map of it, put together from the game\'s own minimap pictures. Drag it to move it, zoom with the mouse wheel; a right-click, Step Out or zooming all the way out goes back to the globe. Off: such a map is opened from Go To, by a click on a dungeon\'s entrance, or by zooming in on a building once the globe is as close as it goes.' },
+		desc = 'When the globe is opened, or Where I Am is pressed, while you are in a dungeon or inside a building, show a map of it, put together from the game\'s own minimap pictures. In a dungeon, where the game gives your position, the map opens around you and follows you until you drag it. Drag it to move it, zoom with the mouse wheel; a right-click, Step Out or zooming all the way out goes back to the globe. Off: such a map is opened from Go To, by a click on a dungeon\'s entrance, or by zooming in on a building once the globe is as close as it goes.' },
 
 	{ header = true, name = 'Marks' },
 	{ key = 'globeRoute', default = true, name = 'Show Your Route',

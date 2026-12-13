@@ -22,6 +22,7 @@ local Base = ns.Base
 local Guides, Choice, Following, MyRoute = Base.Guides, Base.Choice, Base.Following, Base.MyRoute
 
 local WIDTH = 252                     -- the panel (points)
+local RIGHT_ROOM = 64                 -- kept free at a line's right for its word there (Complete, Failed, Next)
 local GAP = 4                         -- between the picture and the panel
 local TOP = 24                        -- the panel's own title above its list
 local ROW, LINE = 18, 14              -- a heading's, quest's or stop's row, and an objective's line
@@ -321,7 +322,7 @@ local function Row(i)
 	r.dot:Hide()
 	r.text = r:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
 	r.text:SetPoint('LEFT', r, 'LEFT', 9, 0)
-	r.text:SetPoint('RIGHT', r, 'RIGHT', -64, 0)
+	r.text:SetPoint('RIGHT', r, 'RIGHT', -RIGHT_ROOM, 0)
 	r.text:SetJustifyH('LEFT')
 	r.text:SetWordWrap(false)
 	r.right = r:CreateFontString(nil, 'OVERLAY', 'GameFontNormalSmall')
@@ -404,6 +405,9 @@ local function Draw()
 		r.text:SetText(text)
 		Colour(r.text, colour)
 		r.right:SetText(right)
+		-- (room at the right only for a line that has a word there: a title runs on to the edge otherwise)
+		r.text:SetPoint('RIGHT', r, 'RIGHT', right ~= '' and -RIGHT_ROOM or -2, 0)
+		r.roomy = right == ''
 		Colour(r.right, row.failed and { 1, 0.2, 0.2 } or GOLD)
 		r.back:SetShown(row.kind ~= 'heading' and row.kind ~= 'line' and row.key == picked)
 		r.dot:SetShown((row.kind == 'quest' and row.id == routed) or (row.kind == 'stop' and row.first and following))
@@ -430,6 +434,7 @@ local function Draw()
 		r.text:SetText('No quests.')
 		Colour(r.text, GRAY)
 		r.right:SetText('')
+		r.text:SetPoint('RIGHT', r, 'RIGHT', -2, 0)
 		r.back:Hide()
 		r.dot:Hide()
 		r:ClearAllPoints()

@@ -1,5 +1,23 @@
 # Patchwerk Forever: Globe (Thread)
 
+## 1.11.0
+
+A dungeon's map with your position on it, a zone's quests from the globe, and polish for the table. This entry holds everything since 1.10.0.
+
+- **A dungeon's map follows you**: open the globe in a dungeon and its map opens, as before. Where the game gives your position, a large dungeon's map now opens around you and not on the dungeon's middle, and keeps you in its middle as you walk. A small dungeon is still shown whole, and follows you once you zoom in.
+- **Drag it and it stays**: a dragged map stays where you put it. **Where I Am**, or closing and opening the globe, takes it back to you.
+- **Where the game gives no position**: the map opens on the dungeon's middle and says so under the dungeon's name: "The game does not give your position in this instance." Whether this game gives a position inside a dungeon has not been seen yet.
+- **In ink on paper**: with **Map Style** set to Parchment, a dungeon's map is drawn in brown ink on paper. With Minimap Pictures it keeps the minimap's own colors on a dark ground, as before. A building's map out in the world is unchanged: it lies on the ground as the minimap shows it.
+- **Zone quests**: with Routes (Thread) 1.7.0 and QuestieDB, Shift-click a zone for the window of its quests, or press Routes' **Zone Quests** key for the zone pointed at.
+- **No green edges**: the mat, the board's stone sides, the stone panels and the window's frame had a thin green line along their cut edges. It is gone.
+- **The lower scenes sit in their field**: the two lower scenes of the board lay on the stone rim under them. All four are a little smaller now and lie clear of the rim on every side.
+- **The board's sides throw a shadow** on the table and on the mat's edge, so they stand on the table like the mat and the scenes do.
+- **The window's gold and stone follow the night**: by night the buttons, the stone panels and the window's frame are a little darker and cooler, as the board's scenes are, and no longer glare beside a darkened table. Their words stay as they are.
+- **The level colors' key and the dock board have a place on the board**: the key lay over the lower left scene and the dock board over the upper right one. The key now lies between the two scenes at the board's left, and the dock board between the two at its right, above the night lights' legend; where the two do not both fit, the legend lies in the lower right corner as before. Where the board is not shown, each lies in its old corner.
+- **Drag them**: the key and the dock board are moved like the legend: drag one to where you want it, and right-click it to put it back. Each place is kept, for every character.
+- **Quest log**: a quest's name runs to the edge of the list, where it used to stop short to leave room for a word such as "Complete" even on lines that have none.
+- Not in this version: a route inside a dungeon. Routes (Thread) has map data for the open world only.
+
 ## 1.10.0
 
 The globe stands on a table: a mat, a board of stone with a small scene in each corner, a candle, and buttons of gold. (Versions 1.6.0 to 1.9.0 were steps on the way to this and were not released.)
