@@ -156,6 +156,7 @@ local function Help()
 	ns.Print('  /thread skin: route to where most of the creatures you have skinned stand, at your skill (skin list; needs QuestieDB)')
 	ns.Print('  /thread farm <item>: route to where an item is most likely to drop, by Wowhead drop rates (quest items and the like; needs QuestieDB)')
 	ns.Print('  /thread givers: route to the nearest quest giver with a quest you can take now, then the next (givers stop; needs QuestieDB)')
+	ns.Print('  /thread zone: a window with the quests your zone, or a zone you name, has for you (zone start and zone stop route them; zone text, zone now and so on say them in chat; Shift-click a zone on the map; needs QuestieDB)')
 	ns.Print('  /thread level: route to the next level at your destination, where it has more than one: a cave under a hill, an upper floor (Switch Level; level here: switch the level you are on)')
 	ns.Print('  /thread config: open the options')
 	ns.Print('  /thread where: show your position as the planner sees it')
@@ -209,6 +210,8 @@ SlashCmdList.PATCHWERKFOREVER_THREAD = function(text)
 		ns.Try('farm', ns.FarmSay, (text or ''):match('^%s*%S+%s*(.-)%s*$'))
 	elseif word == 'givers' or word == 'giver' then
 		ns.Try('givers', ns.GiversSay, rest)
+	elseif word == 'zone' then
+		ns.Try('zone', ns.ZoneSay, rest)
 	elseif word == 'level' or word == 'levels' then
 		ns.Try('level', ns.LevelSay, rest)
 	else
@@ -225,6 +228,7 @@ BINDING_NAME_PATCHWERKFOREVER_THREAD_STOP = 'Stop Routing'
 BINDING_NAME_PATCHWERKFOREVER_THREAD_STEP = 'Show Step Text Again'
 BINDING_NAME_PATCHWERKFOREVER_THREAD_GATHER = 'Toggle Gathering Run'
 BINDING_NAME_PATCHWERKFOREVER_THREAD_DISCOVER = 'Toggle Flight Point Search'
+BINDING_NAME_PATCHWERKFOREVER_THREAD_ZONE = 'Zone Quests'
 -- (a click on Tracking.lua's secure button, which casts Find Herbs or Find Minerals: an addon may not switch tracking itself)
 _G['BINDING_NAME_CLICK PatchwerkForeverTrackSwitch:LeftButton'] = 'Switch Herb/Ore Tracking'
 BINDING_NAME_PATCHWERKFOREVER_THREAD_FOCUS_NEXT = 'Next Focus'

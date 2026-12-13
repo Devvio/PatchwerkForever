@@ -557,6 +557,87 @@ function QuestDB.FindItem(text)
 	return nil;
 end
 
+---------------------------------------------------------------
+-- For a part that reads quests itself (Routes' zone lists)
+---------------------------------------------------------------
+-- Ask Ready() first: these read what that found.
+QuestDB.MapOfArea = MapOfArea;
+QuestDB.Done = Done;
+QuestDB.InLog = InLog;
+QuestDB.Friendly = Friendly;
+
+-- Each thing a quest asks for, as QuestieDB lists them (for a quest not in your log, which has no
+-- objectives of the game's to go by): { slot = 1 a creature, 2 an object, 3 an item, 4 a kill that
+-- counts for others, 5 an event; id =; name =; spots = { spots } }.
+function QuestDB.Objectives(id)
+	if not ( QuestDB:Ready() and type(id) == 'number' ) then return {} end;
+	local db = Get('Quest', id, 'objectives') or {};
+	local out = {};
+	local KIND = { 'Npc', 'Object', 'Item' };
+	for slot = 1, 3 do
+		for _, e in ipairs(type(db[slot]) == 'table' and db[slot] or {}) do
+			local spots = {};
+			if ( slot == 1 ) then Gather(spots, { e[1] })
+			elseif ( slot == 2 ) then Gather(spots, nil, { e[1] })
+			else
+				ItemSources(spots, e[1]);
+				if ( #spots == 0 ) then Gather(spots, Get('Item', e[1], 'vendors')) end;
+			end
+			out[#out + 1] = { slot = slot, id = e[1], name = e[2] or Get(KIND[slot], e[1], 'name'), spots = spots };
+		end
+	end
+	for _, credit in ipairs(type(db[5]) == 'table' and db[5] or {}) do
+		local spots = {};
+		Gather(spots, credit[1]);
+		out[#out + 1] = { slot = 4, id = credit[2], name = credit[3] or Get('Npc', credit[2], 'name'), spots = spots };
+	end
+	if ( Get('Quest', id, 'triggerEnd') ) then
+		local spots = {};
+		ObjectiveSpots(spots, id, db, { type = 'event' }, 0);
+		out[#out + 1] = { slot = 5, name = spots[1] and spots[1].name, spots = spots };
+	end
+	return out;
+end
+
+function QuestDB.AllIds()
+	if not QuestDB:Ready() then return {} end;
+	local ok, ids = pcall(lib.Quest.GetAllIds);
+	return ok and type(ids) == 'table' and ids or {};
+end
+
+-- QuestieDB's support data of one name ('ZoneDB', 'QuestXP'), or nil.
+function QuestDB.Support(name)
+	if not QuestDB:Ready() then return nil end;
+	local support = lib.Support;
+	if not ( type(support) == 'table' and type(support.Get) == 'function' ) then return nil end;
+	local ok, data = pcall(support.Get, name);
+	return ok and type(data) == 'table' and data or nil;
+end
+
+-- The game's map numbers QuestieDB's areas lie on: { [uiMap] = true }.
+function QuestDB.Maps()
+	if not QuestDB:Ready() then return {} end;
+	MapOfArea(0)
+	local out = {};
+	for _, m in pairs(areaMap or {}) do
+		if ( type(m) == 'number' and m > 0 ) then out[m] = true end;
+	end
+	return out;
+end
+
+-- Your race and class as QuestieDB's bitmasks (nil where not known).
+function QuestDB.Me()
+	if not QuestDB:Ready() then return nil end;
+	local raceID, classID;
+	if UnitRace then raceID = select(3, UnitRace('player')) end;
+	if UnitClass then classID = select(3, UnitClass('player')) end;
+	local race = raceID and lib.Enum and lib.Enum.raceMaskById and lib.Enum.raceMaskById[raceID];
+	return race, classID and 2 ^ ( classID - 1 ) or nil;
+end
+
+-- Questie's own check of whether you can take a quest, where Questie runs; else nil.
+QuestDB.Doable = QuestieDoable;
+
 local watch = CreateFrame('Frame');
 for _, event in ipairs({ 'QUEST_ACCEPTED', 'QUEST_TURNED_IN', 'QUEST_REMOVED', 'PLAYER_LEVEL_UP' }) do
 	pcall(watch.RegisterEvent, watch, event)

@@ -104,6 +104,7 @@ QuestieDB is the quest database that comes with Questie. With it installed, and 
 - **Every spot of that quest shows on the minimap and the world map** (Show Quest Spots On Minimap / World Map), the one routed to larger: yellow for an objective, blue for the turn-in.
 - **A RestedXP step that only names a quest**, with no place of its own, goes to that quest's giver, objective or turn-in.
 - **`/thread givers`** leads to the nearest quest giver on your continent with a quest you can take now, then the next. A giver is left behind once you have taken its quests or walk away from it; `/thread givers stop` ends it. It is a side path like a gathering run. Which quests you can take is Questie's own check when Questie runs; with QuestieDB alone, your level, race, class and the quests before it are checked, and quests that ask for a profession or reputation are left out.
+- **Zone quests.** Shift-click a zone on a continent's map or on Globe (Thread) (or `/thread zone`, `/thread zone westfall`, or the **Zone Quests** key) for a window with the quests that zone has for you: the chains in the order done, then the rest by whether you can take them now, later, or not yet, and what the locked ones wait for. A quest several offer, of which you may take one, is listed once; holiday quests show only while Questie says they can be taken. **Levels above yours** and **Grey quests** widen what counts as in your range. `/thread zone text` says the summary in chat, and `/thread zone now` (or `carried`, `later`, `high`, `low`, `hard`, `locked`, `done`) lists one kind. **Start Route** (or `/thread zone start`) follows them: pickups, objectives and hand-ins in an order that walks little, never breaking a chain or overfilling your quest log. It becomes the **Zone Route** focus, so the trail, the step text and Tracker (Thread) show it; it is planned again when you accept, finish, hand in or abandon a quest and when you level up, and My Route is not touched. Click a quest in the window to leave it out, or to put a group or dungeon quest in. Skipping a step leaves its quest out; `/thread zone stop` ends the route. Distances are straight lines, so water and cliffs can make the order worse than it looks.
 - The other Patchwerk Forever tools (Tracker, Globe, My Route) use the same spots, through Patchwerk Forever 2.12.0.
 
 Without QuestieDB, or for a quest it does not know, the game's own quest marks are used as before. Nothing of QuestieDB's or Questie's is changed.
@@ -236,10 +237,13 @@ Under **Destinations**: **Route To Map Pin**, **Route To My Corpse**, **Follow G
 | `/thread skin` / `skin list` | with QuestieDB: to where most creatures you can skin stand; the ones known |
 | `/thread farm <item>` | with QuestieDB: to where the item is most likely to drop |
 | `/thread givers` / `givers stop` | with QuestieDB: to the nearest quest giver with a quest you can take now, and on to the next; end it |
+| `/thread zone` / `zone <name>` | with QuestieDB: the window of a zone's quests |
+| `/thread zone start` / `zone start <name>` / `zone stop` | with QuestieDB: route a zone's quests; end it |
+| `/thread zone text` / `zone now` and the like | the same in chat: the summary, or one kind |
 
 ## Key bindings
 
-Bind these under Options → Keybindings → Patchwerk Forever, or in Console Port's binding list: **Start Routing** (`/thread go`), **Stop Routing**, **Show Step Text Again**, **Switch Level**, **Toggle Gathering Run**, **Switch Herb/Ore Tracking**, **Toggle Flight Point Search**, **Next Focus** (goes round the focuses that can be chosen), and one for each focus: **Focus: Auto**, **Focus: RestedXP**, **Focus: Dungeon Journal**, **Focus: Quests** and **Focus: My Route**.
+Bind these under Options → Keybindings → Patchwerk Forever, or in Console Port's binding list: **Start Routing** (`/thread go`), **Stop Routing**, **Show Step Text Again**, **Switch Level**, **Toggle Gathering Run**, **Switch Herb/Ore Tracking**, **Toggle Flight Point Search**, **Zone Quests**, **Next Focus** (goes round the focuses that can be chosen), and one for each focus: **Focus: Auto**, **Focus: RestedXP**, **Focus: Dungeon Journal**, **Focus: Quests** and **Focus: My Route**.
 
 ## What it does not do yet
 

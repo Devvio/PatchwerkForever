@@ -1,5 +1,9 @@
 # Patchwerk Forever
 
+## 2.14.0
+
+- For the parts: the QuestieDB service gives more to a part that reads quests itself (`Objectives`, `AllIds`, `Support`, `Maps`, `Me`, `MapOfArea`, `Done`, `InLog`, `Friendly`, `Doable`), so Routes (Thread) 1.7.0 can list a zone's quests and route them.
+
 ## 2.13.0
 
 - **A minimap button**: Patchwerk Forever's icon on the edge of the minimap. A click opens the options; drag it to move it round the minimap's edge, and it stays where you leave it. **Minimap Button** (on the first page of the options) hides it. It is the standard kind of minimap button (LibDataBroker and LibDBIcon, taken from the other addons that bring them), so addons that gather minimap buttons know it by its name; with no addon bringing those libraries, the base makes a button of its own.

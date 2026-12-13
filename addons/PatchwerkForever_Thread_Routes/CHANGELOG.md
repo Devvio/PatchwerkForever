@@ -1,5 +1,15 @@
 # Patchwerk Forever: Routes (Thread)
 
+## 1.7.0
+
+Zone quests: a window with the quests a zone has for you, and a route through them. Needs QuestieDB and Patchwerk Forever 2.14.0. The three map data addons are 1.7.0 too; their data is as it was in 1.6.0.
+
+- **The Zone Quests window.** Shift-click a zone on a continent's map or on Globe (Thread) 1.11.0, type `/thread zone` for the zone you are in or `/thread zone westfall` for one you name, or press the new **Zone Quests** key. The window lists the quests that zone has for you: the chains in the order done, then the rest by whether you can take them now, later, or not yet, and what the locked ones wait for. A quest several offer, of which you may take one, is listed once; holiday quests show only while Questie says they can be taken. **Levels above yours** and **Grey quests** widen what counts as in your range.
+- **Start Route** (or `/thread zone start`) follows them: pickups, objectives and hand-ins in an order that walks little, never breaking a chain or overfilling your quest log. It is the new **Zone Route** focus, so the trail, the step text and Tracker (Thread) show it. It is planned again when you accept, finish, hand in or abandon a quest and when you level up. My Route is not touched. `/thread zone stop` ends the route.
+- **Leave a quest out**: click a quest in the window to leave it out, or to put a group or dungeon quest in. Skipping a step leaves its quest out.
+- **In chat**: `/thread zone text` says the summary, and `/thread zone now` (or `carried`, `later`, `high`, `low`, `hard`, `locked`, `done`) lists one kind.
+- Not yet: distances between stops are straight lines, so water and cliffs can make the order worse than it looks. With an older Patchwerk Forever the window says to update it.
+
 ## 1.6.0
 
 Routes lead inside: into caves and mines that run under a hill, up to an upper floor and down to a cellar, and through the Undercity. Ironforge is walked through its halls, and Thunder Bluff is climbed by its lifts. The three map data addons are 1.6.0 too, all with new data (about 6.5 MB in all, 4 MB before). This entry holds everything since 1.5.1.

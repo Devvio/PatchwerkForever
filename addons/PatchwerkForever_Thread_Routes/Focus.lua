@@ -14,9 +14,10 @@ local WORDS = {
 	dj = 'fdj', fdj = 'fdj', journal = 'fdj', dungeonjournal = 'fdj',
 	quests = 'quests', quest = 'quests',
 	route = 'route', myroute = 'route',
+	zone = 'zone',
 }
 -- the names of the focuses we know, for one whose addon is not running (the base names only those it has)
-local NAMES = { auto = 'Auto', rxp = 'RestedXP', fdj = 'Dungeon Journal', quests = 'Quests', route = 'My Route' }
+local NAMES = { auto = 'Auto', rxp = 'RestedXP', fdj = 'Dungeon Journal', quests = 'Quests', route = 'My Route', zone = 'Zone Route' }
 
 local function Focus()
 	local focus = ns.Base.Focus
