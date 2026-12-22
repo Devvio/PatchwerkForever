@@ -1,5 +1,10 @@
 # Patchwerk Forever: Console Port (Stitch)
 
+## 2.4.2
+
+- Ready for patch 1.60.2: the game no longer lists this addon as out of date there. Console Port itself lists only 1.60.1 so far, so until it is updated, 1.60.2 needs **Load out of date AddOns** ticked in the game's addon list for it.
+- Checked against Console Port 3.3.22: nothing needed changing.
+
 ## 2.4.1
 
 Brought up to Console Port 3.3.20.

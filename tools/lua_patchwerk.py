@@ -851,6 +851,28 @@ def main():
     info = G.Read(G, 9, "fdj")
     assert [a.lines[1].text for a in info.after.values()][-1] == "Accept: First Things (needed for Chained Job)"
     assert len(info.after) == 3
+    # an optional quest and a breadcrumb do not hold a quest back; one that must be done first, after them, does
+    s.lua.execute("""
+        STUB.chain = ForeverDungeonJournal_NS.QUEST_PREREQ_CHAINS[5004]
+        ForeverDungeonJournal_NS.QUEST_START_MAPS[5011] = STUB.spot(-500, 0)
+        ForeverDungeonJournal_NS.QUEST_START_MAPS[5012] = STUB.spot(-600, 0)
+        ForeverDungeonJournal_NS.QUEST_START_MAPS[5004] = STUB.spot(-700, 0)
+        ForeverDungeonJournal_NS.QUEST_PREREQ_CHAINS[5004] = { { id = 5011, name = 'Side Story', optional = true },
+            { id = 5012, name = 'Go And See Him', breadcrumb = true }, STUB.chain[1] }
+    """)
+    last = lambda: [a.lines[1].text for a in G.Read(G, 9, "fdj").after.values()][-1]
+    assert last() == "Accept: First Things (needed for Chained Job)", last()
+    s.lua.execute("ForeverDungeonJournal_NS.QUEST_PREREQ_CHAINS[5004][3] = nil")
+    assert last() == "Accept: Chained Job", "an optional quest or a breadcrumb is asked for first: " + last()
+    s.lua.execute("""
+        ForeverDungeonJournal_NS.QUEST_PREREQ_CHAINS[5004] = STUB.chain
+        ForeverDungeonJournal_NS.QUEST_START_MAPS[5004] = nil
+    """)
+    # a quest the journal counts as lost is no stop, and is not counted
+    s.lua.execute("ForeverDungeonJournal_NS.IsQuestLost = function(quest) return quest.id == 5003 end")
+    lost = G.Read(G, 9, "fdj")
+    assert lost.total == 4 and not any("Second Job" in a.lines[1].text for a in lost.after.values()), "a lost quest is a stop"
+    s.lua.execute("ForeverDungeonJournal_NS.IsQuestLost = nil")
     # skipping a stop: a click on the stop shown next skips the one you are on, and the one clicked leads,
     # though from where you stand now another is nearer
     s.lua.execute("STUB.player.x, STUB.player.y = -420, 0")

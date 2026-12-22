@@ -205,11 +205,13 @@ local function Says(journal, fn, ...)
 end
 
 -- Whether the journal lists a quest of a dungeon for this character, as its own tracker does: your
--- side, your class and professions, still available, and not locked by its RPG Mode.
+-- side, your class and professions, still available, not lost (another quest you handed in closes it
+-- for good: Blackfathom Villainy and In Search of Thaelrid), and not locked by its RPG Mode.
 local function ForMe(journal, name, quest, side)
 	if not ForMySide(journal, quest, side) then return false end;
 	if ( Says(journal, 'QuestCountsForCharacter', quest) == false ) then return false end;
 	if Says(journal, 'IsQuestUnavailable', quest) then return false end;
+	if Says(journal, 'IsQuestLost', quest) then return false end;
 	if ( name and Says(journal, 'RPGQuestHidden', name, quest) ) then return false end;
 	return true;
 end
@@ -246,10 +248,12 @@ local function StopFor(journal, quest)
 		local place = Place(Ask(journal.TurnInSpotFor, quest));
 		return place and Stop(id, 'turnin', 'Turn in: ' .. name, place) or nil;
 	end
-	-- not taken yet: a quest that must be done first comes before it
+	-- not taken yet: a quest that must be done first comes before it (not one the journal marks as
+	-- optional, nor a breadcrumb, which only points to the next: the quest is offered without those)
 	local chains = type(journal.QUEST_PREREQ_CHAINS) == 'table' and journal.QUEST_PREREQ_CHAINS[id];
 	for _, first in ipairs(type(chains) == 'table' and chains or {}) do
-		if ( type(first) == 'table' and type(first.id) == 'number' and not first.itemStep and not HandedIn(first.id) ) then
+		if ( type(first) == 'table' and type(first.id) == 'number' and not first.itemStep
+		and not first.optional and not first.breadcrumb and not HandedIn(first.id) ) then
 			if Held(first.id) then return nil end;                -- (under way: nothing to fetch for it)
 			local more = type(details[first.id]) == 'table' and details[first.id] or {};
 			local place = StartPlace(journal, first.id, more.map, more.startItem);
