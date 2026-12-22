@@ -1,5 +1,9 @@
 # Patchwerk Forever: Immersive Plainsrunning (Thread)
 
+## 1.3.3
+
+- Ready for patch 1.60.2: the game no longer lists this addon as out of date there. It works on 1.60.1 as before.
+
 ## 1.3.2
 
 - No more error in a fight ("Auras cannot be accessed when secret") when the game keeps auras from addons: the stacks are read again once it allows it.

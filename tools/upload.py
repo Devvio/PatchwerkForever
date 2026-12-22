@@ -113,21 +113,28 @@ def call(base, path, data=None, content_type=None):
         sys.exit("CurseForge's answer to %s was not understood: %s" % (path, body[:300]))
 
 
-def version_name(interface):
-    """The game version a TOC's interface number stands for: 16001 is 1.60.1."""
-    n = int(interface)
-    return "%d.%d.%d" % (n // 10000, n // 100 % 100, n % 100)
+def version_names(interface):
+    """The game versions a TOC's interface numbers stand for: "16001, 16002" is 1.60.1 and 1.60.2."""
+    numbers = [int(n) for n in interface.split(",")]
+    return ["%d.%d.%d" % (n // 10000, n // 100 % 100, n % 100) for n in numbers]
 
 
 def game_versions(base, cfg, interface):
-    """The ids of the game version to file the upload under."""
+    """The ids of the game versions to file the upload under. One CurseForge does not list yet (a patch
+    still on the PTR) is said and left out, as long as it lists another of them."""
     if cfg.get("game_version_ids"):
         return [int(i) for i in cfg["game_version_ids"]]
-    name = cfg.get("game_version") or version_name(interface)
+    names = [cfg["game_version"]] if cfg.get("game_version") else version_names(interface)
     known = call(base, "/api/game/versions")
-    found = [v for v in known if str(v.get("name")) == name]
-    if len(found) == 1:
-        return [found[0]["id"]]
+    listed = {name: [v for v in known if str(v.get("name")) == name] for name in names}
+    if any(listed.values()) and all(len(found) <= 1 for found in listed.values()):
+        for name in names:
+            if not listed[name]:
+                print("  CurseForge does not list %s yet: the file is not marked for it" % name)
+        return [listed[name][0]["id"] for name in names if listed[name]]
+    # (none of them, or one listed twice: that one is shown)
+    name = next((n for n in names if len(listed[n]) > 1), names[0])
+    found = listed[name]
     print("CurseForge lists %d game versions named \"%s\". Ones like it:" % (len(found), name))
     for v in sorted(known, key=lambda v: str(v.get("name"))):
         if name.rsplit(".", 1)[0] in str(v.get("name")) or v in found:
@@ -203,7 +210,7 @@ def upload(key, cfg, send, test=False, kind=None):
     print("  changelog: %d lines, beginning \"%s\"" % (metadata["changelog"].count("\n"), metadata["changelog"].splitlines()[0][:70]))
     if not send:
         print("  game version: %s (looked up when it is sent)" % (cfg.get("game_version_ids") or cfg.get("game_version")
-                                                                   or version_name(fields["Interface"])))
+                                                                   or ", ".join(version_names(fields["Interface"]))))
         print("  NOT SENT (--dry-run)")
         return
     metadata["gameVersions"] = game_versions(base, cfg, fields["Interface"])

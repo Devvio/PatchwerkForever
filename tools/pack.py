@@ -312,7 +312,7 @@ def pack_map(map_id, flights):
     write("Extra.lua", "".join(extra))
 
     with open(os.path.join(folder, "PatchwerkForever_Thread_Routes_%s.toc" % NAMES[map_id]), "w", encoding="utf-8", newline="\n") as f:
-        f.write("## Interface: 16001\n## Title: Routes Map: %s (Thread)\n"
+        f.write("## Interface: %s\n## Title: Routes Map: %s (Thread)\n"
                 "## Notes: Map data for Patchwerk Forever: Routes (Thread). Loaded by it when needed.\n"
                 "## Author: Tyrone\n## Version: %s\n"
                 # (the game's addon list shows it under the parent; without this line it stood apart)
@@ -320,7 +320,7 @@ def pack_map(map_id, flights):
                 "## IconTexture: Interface\\AddOns\\PatchwerkForever_Thread_Routes\\Media\\icon\n"
                 "## X-License: MIT (code); map data made from the game's own files\n"
                 "## Dependencies: PatchwerkForever_Thread_Routes\n## LoadOnDemand: 1\n\n%s\n"
-                % (TITLES[map_id], routes_version(), "\n".join(files)))
+                % (routes_line("Interface"), TITLES[map_id], routes_line("Version"), "\n".join(files)))
     print("map %d -> %s: %d tiles (%d with roads), %d blocks (%d with roads), %d links, %d flight points, %d flights; "
           "%d files, %.1f MB%s" % (
         map_id, os.path.basename(folder), len(tiles), len(road_tiles), len(graph), len(roadgraph), len(far),
@@ -328,13 +328,13 @@ def pack_map(map_id, flights):
         total / 1e6, "; %d links between cells side by side" % odd if odd else ""))
 
 
-def routes_version():
-    """The version of Routes (Thread) itself: its map data carries the same (release.py checks it)."""
+def routes_line(name):
+    """A line of Routes (Thread)'s own TOC (Version, Interface): its map data carries the same (release.py checks it)."""
     main = "PatchwerkForever_Thread_Routes"
     for line in open(os.path.join(ADDONS, main, main + ".toc"), encoding="utf-8"):
-        if line.startswith("## Version:"):
+        if line.startswith("## %s:" % name):
             return line.split(":", 1)[1].strip()
-    raise SystemExit("no version in %s.toc" % main)
+    raise SystemExit("no %s in %s.toc" % (name, main))
 
 
 def lifts(path=None):

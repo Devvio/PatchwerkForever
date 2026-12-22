@@ -159,7 +159,46 @@ def toc_files(folder, name):
             yield os.path.join(folder, *line.split("\\"))
 
 
+def closed_waypoint():
+    """Patch 1.60.2: C_Navigation is closed to addons but for one function. Everything loads, no beam is
+    drawn or looked for, and the options and /sparkle status say why."""
+    lua = LuaRuntime(unpack_returned_tuples=True)
+    lua.execute(open(os.path.join(HERE, "wowstub.lua"), encoding="utf-8").read())
+    lua.execute(MORE)
+    lua.execute("""
+        C_AddOns.GetAddOnMetadata = function() return nil end
+        C_Navigation = { GetNextWaypointForMap = function() end }
+        function print(...)
+            local out = {}
+            for i = 1, select('#', ...) do out[#out + 1] = tostring((select(i, ...))) end
+            STUB.messages[#STUB.messages + 1] = table.concat(out, ' ')
+        end
+        tinsert = table.insert
+    """)
+    load = lua.eval("function(code, name, addon, ns) return assert(loadstring(code, name))(addon, ns) end")
+    stub = lua.globals().STUB
+    for addon in (BASE, SPARKLE):
+        ns = lua.table()
+        for path in toc_files(os.path.join(ADDONS, addon), addon):
+            load(open(path, encoding="utf-8").read(), "@" + addon + "/" + os.path.basename(path), addon, ns)
+        stub.Fire("ADDON_LOADED", addon)
+    stub.Fire("PLAYER_LOGIN")
+    stub.Fire("PLAYER_ENTERING_WORLD")
+    stub.QuestAt(77, "The Den", 1, 100, 100)
+    stub.focus = 77
+    for _ in range(40):
+        stub.Frame()
+    assert ns.WaypointClosed() and ns.WaypointMark() is None, "a beam with C_Navigation closed"
+    show = [d for d in ns.settings.values() if d.key == "look.waypoint.show"][0]
+    assert "Not available in this version of the game" in show.desc, show.desc
+    before = len(list(stub.messages.values()))
+    lua.globals().SlashCmdList.PATCHWERKFOREVER_SPARKLE("status")
+    said = " ".join(list(stub.messages.values())[before:])
+    assert "Waypoint: not available: from patch 1.60.2" in said, said
+
+
 def main():
+    closed_waypoint()
     lua = LuaRuntime(unpack_returned_tuples=True)
     lua.execute(open(os.path.join(HERE, "wowstub.lua"), encoding="utf-8").read())
     lua.execute(MORE)
@@ -951,6 +990,25 @@ def main():
     for _ in range(40):
         stub.Frame()
     assert w.shown and w.name.text.startswith("Map Pin"), w.name.text
+    # patch 1.60.2: C_Navigation closed to addons (a call refused, or its functions gone): no beam, said plainly
+    assert "Not available" not in by_key["look.waypoint.show"].desc
+    lua.execute("""
+        STUB.openNav, STUB.refused = C_Navigation, 0
+        C_Navigation = setmetatable({ GetFrame = function() STUB.refused = STUB.refused + 1 error('blocked') end }, { __index = STUB.openNav })
+    """)
+    for _ in range(40):
+        stub.Frame()
+    assert not w.shown and stub.refused == 1, "a refused call asked again: %s" % stub.refused
+    assert "Waypoint: not available: from patch 1.60.2" in status()
+    sp.waypointRefused = None
+    lua.execute("C_Navigation = { GetNextWaypointForMap = function() end }")
+    for _ in range(40):
+        stub.Frame()
+    assert not w.shown and "Waypoint: not available" in status()
+    lua.execute("C_Navigation = STUB.openNav")
+    for _ in range(40):
+        stub.Frame()
+    assert w.shown, "the beam did not come back"
     stub.trackPin = False
     stub.nav = None
     stub.Frame()

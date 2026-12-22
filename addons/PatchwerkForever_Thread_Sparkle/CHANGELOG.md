@@ -1,5 +1,10 @@
 # Patchwerk Forever: Sparkle (Thread)
 
+## 1.6.1
+
+- Ready for patch 1.60.2: the game no longer lists this addon as out of date there. It works on 1.60.1 as before.
+- **The Waypoint sparkle does not work on 1.60.2.** That patch stops telling addons where the game's waypoint marker is on screen, so there is no place to put the beam. The game's own marker still shows, and Mark The Way Ahead in Patchwerk Forever: Routes (Thread) still moves it along the trail. On 1.60.2 the options and `/sparkle status` say so; your Waypoint settings are kept. On 1.60.1 the beam works as before.
+
 ## 1.6.0
 
 Threat and fishing alerts, on **Sparkle: Alerts** under two new headings. All are off to begin with.

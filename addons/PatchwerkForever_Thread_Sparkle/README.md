@@ -45,6 +45,8 @@ It follows the object the game's own interact key would use: one at a time, the 
 
 ## The waypoint
 
+**On patch 1.60.2 this does not work:** from that patch the game no longer tells addons where its waypoint marker is on screen, so there is nowhere to put the beam. The game's own marker still shows. What follows is for 1.60.1.
+
 The **Waypoint** kind hangs a light beam on the game's own waypoint marker. Besides the object in front of you, that marker is the one place in the world whose spot on screen the game tells an addon.
 
 With **Patchwerk Forever: Routes (Thread)** and its **Mark The Way Ahead** (on to begin with), the marker stands on the route's trail a little way ahead of you and moves on as you walk, so the beam follows the path you are on, round walls and through gates, with where the route leads and how far under it ("Peacebloom (120 yd)"). Your map pin and tracked quest are lent for it and given back afterwards (see Routes' README). Without Routes the beam stands over the quest you track or your map pin.

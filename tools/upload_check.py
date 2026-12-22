@@ -189,6 +189,14 @@ def main():
     assert "has no id" in run(["sparkle"], env, expect=1)
     assert len(SEEN) == before
 
+    print("two game versions: the one CurseForge does not list yet is left out and said; once listed, both are sent")
+    assert toc(PROJECTS["routes"]["main"])[0]["Interface"] == "16001, 16002"
+    out = run(["routes"], env)
+    assert "does not list 1.60.2 yet" in out and SEEN[-1][3]["gameVersions"] == [502], out
+    server.versions = VERSIONS + [{"id": 503, "gameVersionTypeID": 1, "name": "1.60.2", "slug": "1-60-2"}]
+    out = run(["routes"], env)
+    assert "does not list" not in out and SEEN[-1][3]["gameVersions"] == [502, 503], out
+
     print("a game version CurseForge does not list: stops and shows the ones like it")
     server.versions = [v for v in VERSIONS if v["name"] != "1.60.1"]
     out = run(["routes"], env, expect=1)

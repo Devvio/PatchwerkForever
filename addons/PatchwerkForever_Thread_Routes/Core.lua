@@ -94,7 +94,7 @@ ns.settings = {
 	{ page = 'Routes: Trail', key = 'minimap', default = true, name = 'Show On Minimap',
 		desc = 'Draw the route on the minimap.' },
 	{ page = 'Routes: Trail', key = 'wayAhead', default = true, name = 'Mark The Way Ahead',
-		desc = 'Put the game\'s waypoint marker, and its arrow at the edge of the screen, on the trail a little way ahead of you, moving on as you walk, so the way round walls and through gates shows in the world (Sparkle (Thread) can light it up). Your own map pin and the quest you track are lent for it: the trail still goes where they say, and they are given back when the route ends, when you disable this, and at logout. Needs Patchwerk Forever 2.9.0.' },
+		desc = 'Put the game\'s waypoint marker, and its arrow at the edge of the screen, on the trail a little way ahead of you, moving on as you walk, so the way round walls and through gates shows in the world. Your own map pin and the quest you track are lent for it: the trail still goes where they say, and they are given back when the route ends, when you disable this, and at logout. Needs Patchwerk Forever 2.9.0.' },
 	{ page = 'Routes: Trail', header = true, name = 'Line' },
 	{ page = 'Routes: Trail', key = 'trailStyle', default = 'solid', name = 'Line Style',
 		choices = { { 'solid', 'Solid' }, { 'dashes', 'Dashed' }, { 'dots', 'Dotted' } },
