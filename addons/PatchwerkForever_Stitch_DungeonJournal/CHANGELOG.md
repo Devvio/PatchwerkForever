@@ -1,5 +1,13 @@
 # Patchwerk Forever: Dungeon Journal (Stitch)
 
+## 1.3.4
+
+Two wrong stops in the quest list, found against DungeonJournal 3.0.15.
+
+- **A quest you can no longer get is not a stop.** With Blackfathom Villainy turned in and In Search of Thaelrid never taken, the list still sent you to accept In Search of Thaelrid. It now leaves out the quests the journal counts as lost.
+- **Optional quests are not asked for first.** The list sent you to Divine Retribution as needed for A Taste of Flame, though the journal marks that chain as optional. Optional quests, and those that only point you to the next one, no longer hold a quest back.
+- Ready for patch 1.60.2: the game no longer lists this addon as out of date there. DungeonJournal itself lists only 1.60.1 so far, so until it is updated, 1.60.2 needs **Load out of date AddOns** ticked in the game's addon list for it.
+
 ## 1.3.3
 
 Brought up to DungeonJournal 3.0.7.

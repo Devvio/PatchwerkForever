@@ -1,5 +1,9 @@
 # Patchwerk Forever: Globe (Thread)
 
+## 1.13.1
+
+- Ready for patch 1.60.2: the game no longer lists this addon as out of date there. It works on 1.60.1 as before.
+
 ## 1.13.0
 
 Quest areas on the globe, and the quest log as a book over it (1.12.0 was not released on its own: its quest areas are part of this one).

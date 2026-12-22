@@ -1,5 +1,9 @@
 # Patchwerk Forever: MelloUI Route (Stitch)
 
+## 2.1.2
+
+- Ready for patch 1.60.2: the game no longer lists this addon as out of date there. MelloUI itself lists only 1.60.1 so far, so until it is updated, 1.60.2 needs **Load out of date AddOns** ticked in the game's addon list for it.
+
 ## 2.1.1
 
 - **Now named Patchwerk Forever: MelloUI Route (Stitch)**: the name comes first and what kind of addon it is after it, in brackets (it was Stitch (MelloUI Route)). The options page is named the same way.

@@ -1,5 +1,9 @@
 # Patchwerk Forever
 
+## 2.14.1
+
+- Ready for patch 1.60.2: the game no longer lists this addon as out of date there. It works on 1.60.1 as before.
+
 ## 2.14.0
 
 - For the parts: the QuestieDB service gives more to a part that reads quests itself (`Objectives`, `AllIds`, `Support`, `Maps`, `Me`, `MapOfArea`, `Done`, `InLog`, `Friendly`, `Doable`), so Routes (Thread) 1.7.0 can list a zone's quests and route them.

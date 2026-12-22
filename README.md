@@ -136,7 +136,7 @@ python upload.py all                  every project, the Stitches and tools befo
 python upload.py versions 1.60        the game versions CurseForge knows
 ```
 
-The game version is worked out from the TOC's interface number (16001 is 1.60.1) and looked up by that name. If CurseForge calls Forever's version something else, the tool stops and lists the ones like it; put the right id in `curseforge.json` as `"game_version_ids": [id]`.
+The game versions are worked out from the TOC's interface numbers (16001 is 1.60.1; `16001, 16002` is 1.60.1 and 1.60.2) and looked up by name. One that CurseForge does not list yet, such as a patch still on the PTR, is said and left out, and the file is marked for the others. If it lists none of them, or calls Forever's version something else, the tool stops and lists the ones like it; put the right id in `curseforge.json` as `"game_version_ids": [id]`.
 
 It will not send a zip built from files that are not committed, and it only talks to an https address.
 

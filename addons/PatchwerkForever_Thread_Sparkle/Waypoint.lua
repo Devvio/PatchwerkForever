@@ -16,6 +16,10 @@
 -- valid spot on screen or the way to it is not valid (C_Navigation.HasValidScreenPosition and
 -- GetTargetState, as the game's own marker asks), nor while the place is off screen and the frame is
 -- held at the screen's edge (WasClampedToScreen), where the game's arrow shows the way.
+--
+-- Patch 1.60.2 closes C_Navigation to addons (its environment is SecureOnly there) and keeps its own
+-- marker's place to itself, so there is no beam from then on: nothing is drawn or looked for, and the
+-- options and /sparkle status say why (Core.lua's WaypointClosed). Seen on the PTR, build 71567.
 local ADDON, ns = ...
 if not ns.linked then return end
 
@@ -49,9 +53,11 @@ end
 -- show it (nothing tracked, no valid spot on screen, no valid way), while it is off screen and held at
 -- the edge, or while it is lent to the route and not standing on the way.
 local function Navigation()
+	if ns.WaypointClosed() then return nil end
 	local nav = rawget(_G, 'C_Navigation')
-	if not (type(nav) == 'table' and type(nav.GetFrame) == 'function') then return nil end
 	local ok, frame = pcall(nav.GetFrame)
+	-- (refused: not asked again, so the game does not report a blocked call over and over)
+	if not ok then ns.waypointRefused = true end
 	if not (ok and frame and frame.GetCenter) then return nil end
 	local track = rawget(_G, 'C_SuperTrack')
 	if Asked(track, 'IsSuperTrackingAnything') == false then return nil end
@@ -77,7 +83,7 @@ local function Distance()
 		if px and map == info.map then return ((px - info.x) ^ 2 + (py - info.y) ^ 2) ^ 0.5 end
 	end
 	local nav = rawget(_G, 'C_Navigation')
-	if not (type(nav) == 'table' and type(nav.GetDistance) == 'function') then return nil end
+	if ns.WaypointClosed() or type(nav.GetDistance) ~= 'function' then return nil end
 	local ok, d = pcall(nav.GetDistance)
 	if ok and Plain(d) and type(d) == 'number' and d >= 0 then return d end
 	return nil
@@ -161,6 +167,10 @@ local function Place(self, elapsed)
 end
 
 local function Drive(self, elapsed)
+	if ns.WaypointClosed() then
+		if mark and mark:IsShown() then mark:Hide() end
+		return
+	end
 	-- (while there is no marker, it is looked for a few times a second, not every frame)
 	if not (mark and mark:IsShown()) then
 		idle = idle - (elapsed or 0)
@@ -196,6 +206,10 @@ end)
 
 -- /sparkle status: a line for the waypoint, when the game shows one.
 function ns.WaypointSay()
+	if ns.WaypointClosed() then
+		if ns.Shown('waypoint') then ns.Print(('Waypoint: not available: %s.'):format(ns.WAYPOINT_CLOSED)) end
+		return
+	end
 	local x = Navigation()
 	local far = Distance()
 	if not x and not far then return end

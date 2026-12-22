@@ -170,7 +170,7 @@ The ground is one level. What lies over or under it is on a level of its own: th
 
 **Mark The Way Ahead** (on Routes: Trail, on to begin with) puts the game's own waypoint marker, and its arrow at the edge of the screen, on the trail about 40 yards ahead of you, and moves it on as you walk: the way round walls and through gates shows in the world. Near the end it stands on the destination, and where the trail takes a flight, a boat or a zeppelin it stands where that leaves. An addon cannot draw in the world, and the game's marker is the one thing there that it can move.
 
-For that, your map pin and the quest you track are lent (through Patchwerk Forever 2.9.0). The route still goes where they say, and they are given back when the route ends, when you disable the setting, and at logout. A pin you set or a quest you choose meanwhile is yours, and is routed to. **Patchwerk Forever: Sparkle (Thread)** lights the marker up with its Waypoint sparkle.
+For that, your map pin and the quest you track are lent (through Patchwerk Forever 2.9.0). The route still goes where they say, and they are given back when the route ends, when you disable the setting, and at logout. A pin you set or a quest you choose meanwhile is yours, and is routed to. **Patchwerk Forever: Sparkle (Thread)** lights the marker up with its Waypoint sparkle (on 1.60.1; from patch 1.60.2 the game no longer lets addons do that).
 
 ## Herb and ore spots
 

@@ -1,5 +1,9 @@
 # Patchwerk Forever: Tracker (Thread)
 
+## 1.8.1
+
+- Ready for patch 1.60.2: the game no longer lists this addon as out of date there. It works on 1.60.1 as before.
+
 ## 1.8.0
 
 Buttons for what Routes (Thread) 1.5.0 can now do, so nothing needs a command. Needs Patchwerk Forever 2.12.0; with older parts these rows are simply not shown.

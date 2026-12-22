@@ -25,7 +25,7 @@ Nothing in DungeonJournal's own files is changed, and none of its data is in thi
 - **Track a dungeon in the journal** as you always do. Its quests become stops: where to **accept** each one, and where to **turn it in** once it is complete.
 - **Tracker (Thread) lists the stops** in a section of their own, beside your leveling guide: the stop you are on, and the next few.
 - **Click that section** and **Routes (Thread)** leads you along the list in its selected-route color, nearest stop first, moving on as you accept or turn in each quest. Click it again to go back to your guide. The stop that leads keeps the lead until another is clearly nearer.
-- **A quest that needs another done first** sends you to that one.
+- **A quest that needs another done first** sends you to that one. Quests the journal marks as optional are not asked for first, and a quest you can no longer get is left out.
 - **A quest you hold and have not finished** has no stop: its work is inside the dungeon.
 - **Put a spot on the journal's map** and that spot comes first, until you take it off the map; on a listed stop, it is that stop. After it comes the spot the journal's own map arrow is on (DungeonJournal 2.x, and 3.0.7 and later). A spot where a quest is turned in counts only once that quest is complete.
 - **Skip a stop** from the right-click menu in the tracker, or click the stop shown next to go there instead; skips last until you log out or reload. **Previous Step** or `/tracker back` takes the last one back, and when every stop is skipped the key binding brings them all back.

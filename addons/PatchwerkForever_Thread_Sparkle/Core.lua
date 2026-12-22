@@ -21,6 +21,12 @@ local EFFECTS = {
 	{ 'rays', 'Themed: Sun Rays' },
 	{ 'none', 'None (Name Only)' },
 }
+-- (the waypoint's place on screen comes from C_Navigation, which patch 1.60.2 closes to addons)
+ns.WAYPOINT_CLOSED = 'from patch 1.60.2 the game no longer tells addons where its waypoint marker is on screen'
+function ns.WaypointClosed()
+	local nav = rawget(_G, 'C_Navigation')
+	return ns.waypointRefused == true or type(nav) ~= 'table' or type(nav.GetFrame) ~= 'function'
+end
 -- the kinds of thing that can sparkle: key, its heading, its color and its effect to begin with, whether
 -- it has a Show tick box of its own on the Appearance page (corpses have theirs on the first page), and
 -- other starting values where they differ ('loot' is a chest; 'questcorpse' a corpse with loot for you
@@ -119,7 +125,9 @@ for _, kind in ipairs(ns.KINDS) do
 	add({ header = true, name = kind[2] })
 	if show then
 		add({ key = show, default = true, name = 'Show',
-			desc = 'Show a sparkle and name on ' .. (SAID[k] or k) .. '.' })
+			desc = 'Show a sparkle and name on ' .. (SAID[k] or k) .. '.'
+				.. ( ( k == 'waypoint' and ns.WaypointClosed() )
+					and ' Not available in this version of the game: ' .. ns.WAYPOINT_CLOSED .. '.' or '' ) })
 	end
 	add({ key = 'look.' .. k .. '.effect', default = kind[4], name = 'Effect', choices = EFFECTS, parent = show,
 		desc = 'Sparkle effect.' })
