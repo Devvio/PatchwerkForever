@@ -137,7 +137,7 @@ What is known already is given as a start, not as the answer. P numbers are from
 | 22 | done | The globe keeps up with you: a short hop takes a third of a second instead of over a second, pressing on goes on without a stop, the quest book opens a third faster and at once if touched; and with Reduce Motion nothing turns or slides any more | `096f9c4` |
 | 23 | done | The globe fits the window you give it: from the smallest to an ultrawide screen, at any Text Size, no button, scroll, scale, name or panel lies on another, and the buttons' words grow with Text Size too | `07bdc1b` |
 | 24 | done | Everything on the globe can be done with a gamepad or keys alone: the D-pad (or one key) opens a list of it all, stepped through line by line; and what was told by red and green only is told by shape, or by the colors for color blindness | `26bc735` |
-| 25 | done | Lighter and tidied: the globe draws again only when something changed, also with Reduce Motion and in flight; the nearest innkeeper is always the nearest; changelog and README read from the player's side, and the test list begins with the ten minutes that matter most | (cycle 25) |
+| 25 | done | Lighter and tidied: the globe draws again only when something changed, also with Reduce Motion and in flight; the nearest innkeeper is always the nearest; changelog and README read from the player's side, and the test list begins with the ten minutes that matter most | `5ac6b6b` |
 
 (One row a cycle as each is done: done, swapped for something else, or taken back out.)
 
