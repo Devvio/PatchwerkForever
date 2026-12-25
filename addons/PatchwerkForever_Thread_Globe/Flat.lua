@@ -486,6 +486,7 @@ ns.GlobeOn('paint', function()
 		backButton:SetScript('OnClick', function() ns.Try('the globe', Close, true) end)
 		ns.GlobeFit(backButton, 'tab')
 	end
+	ns.ButtonFit(backButton)
 	backButton:Show()
 	if flat.inside then ns.InsidePaint(flat, view) end
 	PaintMe()

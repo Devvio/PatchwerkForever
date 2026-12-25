@@ -270,6 +270,7 @@ end
 
 -- The journey you are on: a flight, or a boat or zeppelin (Sky.lua). { kind, name, ahead = { directions }, arc,
 -- left (seconds), learned }; nil on none.
+local drawnAt = 0                     -- when the globe was last drawn for it
 local crumbs = {}                     -- where you have been this journey: directions on the sphere
 local function Journey()
 	if flying and OnTaxi() then
@@ -369,7 +370,11 @@ ns.GlobeOn('frame', function(elapsed)
 		look.lat = look.lat + (lat - look.lat) * k
 		look.lon = look.lon + dlon * k
 	end
-	G.Changed()
+	-- (with Reduce Motion its dashes do not march: a few drawings a second are enough for the way itself)
+	if not ns.Still() or GetTime() - drawnAt > 0.2 then
+		drawnAt = GetTime()
+		G.Changed()
+	end
 end)
 
 -- (the flight ended: its time is kept when it came down where it was going)

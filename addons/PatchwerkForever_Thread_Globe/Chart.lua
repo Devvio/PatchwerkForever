@@ -272,12 +272,17 @@ local function PaintBar(r)
 	else
 		walk = ('%.1f hours on foot'):format(minutes / 60)
 	end
-	b.text:SetText(('%s yards, %s'):format(ns.Grouped(yards), walk))
 	local _, view = G.Frames()
-	if ns.TextWide(b.text) > 0.4 * view:GetWidth() then b.text:SetText(ns.Grouped(yards) .. ' yards') end
+	-- (its words measured only when they, or the room for them, are others)
+	local vw, scale, said = view:GetWidth(), ns.TextScale(), b.said or {}
+	if said[1] ~= yards or said[2] ~= vw or said[3] ~= scale then
+		b.text:SetText(('%s yards, %s'):format(ns.Grouped(yards), walk))
+		if ns.TextWide(b.text) > 0.4 * vw then b.text:SetText(ns.Grouped(yards) .. ' yards') end
+		b.said = { yards, vw, scale, ns.TextWide(b.text) }
+	end
 	-- (over the coordinates where it would run into them)
 	local wide, high = ns.CoordsBox()
-	local up = max(length, ns.TextWide(b.text)) + 22 > (view:GetWidth() - wide) / 2 and high or 0
+	local up = max(length, b.said[4]) + 22 > (vw - wide) / 2 and high or 0
 	if up ~= b.up then
 		b.up = up
 		b:ClearAllPoints()
@@ -650,16 +655,9 @@ ns.GlobeOn('frame', function(elapsed)
 end)
 
 -- For the checks outside the game.
-function ns.ChartParts()
-	local out = {}
-	if frame and frame:IsShown() then out.scroll = frame end
-	if bar and bar:IsShown() then out.scale = bar.text end
-	if ns.FitState().plate then out.coordinates = ns.FitState().plate end
-	return out
-end
 function ns.ChartState()
 	return { chart = state.chart, tide = state.tide, breath = state.breath, bar = state.bar, cartouche = state.cartouche,
-		dial = state.dial, one = state.one }
+		dial = state.dial, one = state.one, scroll = frame and frame:IsShown() and frame or nil, scale = bar and bar:IsShown() and bar.text or nil }
 end
 -- For the checks outside the game: the client is asked again whether it keeps one alpha for a picture.
 function ns.TideAgain()

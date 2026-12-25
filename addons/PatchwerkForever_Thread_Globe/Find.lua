@@ -220,6 +220,7 @@ local function About(one)
 	local far = ns.AwayFrom(one.p)
 	return far ~= '' and (one.kind .. ', ' .. far) or one.kind
 end
+ns.PlaceAbout = About
 
 ---------------------------------------------------------------------------
 -- The box

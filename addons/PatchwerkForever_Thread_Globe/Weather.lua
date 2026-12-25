@@ -513,4 +513,3 @@ function ns.WeatherState()
 		day = (ns.DayTime()), dawn = dawn, long = day, sun = ns.SunHour(), here = here, seen = Seen(), told = told,
 		rules = Rules() }
 end
-function ns.WeatherLook() Look() end

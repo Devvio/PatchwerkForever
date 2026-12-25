@@ -19,10 +19,8 @@ local ADDON, ns = ...
 if not (ns.linked and ns.G and ns.HereShow and ns.HereStep) then return end
 local G = ns.G
 
-local GOLD = '|cffffdb7a%s|r'
 local BOX = 'Interface\\Buttons\\UI-CheckBox-'
 local stack = {}                      -- the lists gone through: { build, entries, title, sel }
-local waiting                         -- the line to light once the panel is laid: its number, or true for the first
 local LIST = { flat = true }
 
 ---------------------------------------------------------------------------
@@ -42,8 +40,8 @@ local function Add(self, one)
 	return one
 end
 function Node:CreateTitle(text) return Add(self, New({ kind = 'title', text = text })) end
-function Node:CreateButton(text, fn, data) return Add(self, New({ kind = 'button', text = text, fn = fn, data = data })) end
-function Node:CreateCheckbox(text, is, fn, data) return Add(self, New({ kind = 'check', text = text, is = is, fn = fn, data = data })) end
+function Node:CreateButton(text, fn) return Add(self, New({ kind = 'button', text = text, fn = fn })) end
+function Node:CreateCheckbox(text, is, fn) return Add(self, New({ kind = 'check', text = text, is = is, fn = fn })) end
 Node.CreateRadio = Node.CreateCheckbox
 function Node:SetEnabled(on) self.off = not on end
 
@@ -57,9 +55,9 @@ local function Build(level)
 	level.title = level.title or first and first.kind == 'title' and first.text or 'Globe'
 end
 
-local function Close()
+local function Close(light)
 	stack = {}
-	if ns.HereShowing() == LIST then ns.HereShow(nil) end
+	if ns.HereShowing() == LIST then ns.HereShow(nil, light) end
 end
 
 local function Push(level)
@@ -67,8 +65,7 @@ local function Push(level)
 	if last then last.sel = ns.HereSel() end
 	stack[#stack + 1] = level
 	Build(level)
-	waiting = true
-	ns.HereShow(LIST)
+	ns.HereShow(LIST, true)
 end
 
 local function Back()
@@ -76,23 +73,22 @@ local function Back()
 	local level = stack[#stack]
 	if not level then return Close() end
 	Build(level)
-	waiting = level.sel or true
-	ns.HereShow(LIST)
+	ns.HereShow(LIST, level.sel or true)
 end
 
 local function Click(one)
 	if #one.kids > 0 then return Push({ entries = one.kids, title = one.text:gsub('|c%x%x%x%x%x%x%x%x.*$', '') }) end
 	if one.kind == 'check' then
-		one.fn(one.data)
+		one.fn()
 		Build(stack[#stack])
 		return ns.HereFresh()
 	end
 	local deep = #stack
-	one.fn(one.data)
+	one.fn()
 	if #stack > deep then return end              -- (it opened a list of its own)
 	-- (or another list in the panel: that one is stepped through then)
-	if ns.HereShowing() ~= LIST and ns.HereShowing() then waiting = true end
-	Close()
+	if ns.HereShowing() ~= LIST and ns.HereShowing() then ns.HereLight(true) end
+	Close(one.light)
 end
 
 function LIST.title() return stack[#stack] and stack[#stack].title or 'Globe' end
@@ -104,9 +100,9 @@ function LIST.Lines()
 	for _, one in ipairs(level.entries) do checks = checks or one.kind == 'check' end
 	for i, one in ipairs(level.entries) do
 		if one.kind == 'title' then
-			if i > 1 then out[#out + 1] = { text = GOLD:format(one.text) } end
+			if i > 1 then out[#out + 1] = { text = ns.Coloured(ns.WORDS.stone.title, one.text) } end
 		else
-			local on = one.kind == 'check' and one.is and one.is(one.data)
+			local on = one.kind == 'check' and one.is()
 			local can = not one.off and (one.fn or #one.kids > 0)
 			out[#out + 1] = { text = one.text, inset = checks and one.kind ~= 'check', far = (#one.kids > 0 or one.more) and '>' or '',
 				icon = one.kind == 'check' and 'box' or nil, file = one.kind == 'check' and (on and BOX .. 'Check' or BOX .. 'Up') or nil,
@@ -131,22 +127,18 @@ end
 ---------------------------------------------------------------------------
 -- The first list
 ---------------------------------------------------------------------------
-local reading = false                 -- who offers what is being read (Services.lua), a little each frame
 local function Nearest(root)
 	root:CreateTitle('Nearest')
-	reading = true
 	local all = ns.ServicesUsual()
 	for _, one in ipairs(all) do
-		root:CreateButton(('%s  |cffa0a0a0%s, %s|r'):format(one.name, one.kind, (ns.AwayFrom(one.p))), function() ns.GoToPlace(one) end)
+		root:CreateButton(ns.With(one.name, ns.PlaceAbout(one)), function() ns.GoToPlace(one) end)
 	end
 	if #all == 0 then root:CreateButton('None is known here'):SetEnabled(false) end
 end
 ns.GlobeOn('frame', function()
-	if not reading then return end
+	-- (who offers what is read a little each frame while it is asked: Services.lua)
 	local level = stack[#stack]
-	if not (level and level.build == Nearest) then
-		reading = false
-	elseif ns.ServicesRead() then
+	if level and level.build == Nearest and ns.ServicesRead() then
 		Build(level)
 		ns.HereFresh()
 	end
@@ -159,9 +151,8 @@ local function First(root)
 	if ns.CardLines then ns.CardLines(root) end
 	More('Go To', function() ns.GoToMenu(view) end)
 	root:CreateButton(ns.ZoneInView(G.look.r) and 'What Is Here' or 'Zones For Your Level', function()
-		if not ns.HereOn() then ns.HereToggle() end
-		waiting = true
-	end)
+		if not ns.HereOn() then ns.Kept().here = true end
+	end).light = true
 	if ns.ServicesUsual then More('Nearest Innkeeper, Repairs And Trainer', function() G.Menu(view, Nearest) end) end
 	if ns.WaysFromHere then root:CreateButton('Ways From Here', function() ns.WaysFromHere() end) end
 	root:CreateButton('Quest Log', function() ns.Set('globeQuestLog', true) end)
@@ -194,7 +185,6 @@ function ns.ListStep(what)
 	if what == 'menu' then
 		if mine then Close() else Open() end
 	elseif what == 'up' or what == 'down' then
-		if waiting then return true end
 		if not ns.HereStep(what == 'down' and 1 or -1) then Open() end
 	elseif what == 'right' then
 		local line = ns.HereLine()
@@ -214,17 +204,7 @@ function ns.ListHeld()
 	return ns.GlobeCovered and ns.GlobeCovered() or ns.HereLine() ~= nil or ns.HereShowing() == LIST
 end
 
--- (the panel is laid by now: Here.lua's own hook comes first)
-ns.GlobeOn('paint', function()
-	if not waiting or not ns.HereLaid() then return end
-	local at = waiting
-	waiting = nil
-	if at == true then ns.HereStep(1) else ns.HereAt(at) end
-end)
-ns.GlobeOn('hide', function()
-	waiting = nil
-	Close()
-end)
+ns.GlobeOn('hide', function() Close() end)
 
 -- For the checks outside the game.
 function ns.ListState()

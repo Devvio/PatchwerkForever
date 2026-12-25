@@ -123,15 +123,12 @@ end
 -- (only once the globe rests: while it is turned or zoomed the names keep their places on it)
 local waiting = false
 local function Resting() return not (G.Turning() or G.Moving() or G.Gliding()) end
--- The letters of the names along the globe that were gone through: { left, right, low, high }.
-local written = {}
+local Written = Marks.NewRoom()       -- the letters of the names along the globe that were gone through
 local function OnAnother(label, dy, high)
 	for _, l in ipairs(label.letters) do
 		if l.x and l.ch ~= ' ' then
 			local w, y = (l.w or 10) / 2, l.y + dy
-			for _, box in ipairs(written) do
-				if box[1] < l.x + w and box[2] > l.x - w and box[3] < y + high and box[4] > y - high then return true end
-			end
+			if Written.Under(l.x - w, l.x + w, y - high, y + high, 0) > 0 then return true end
 		end
 	end
 	return false
@@ -148,7 +145,7 @@ local function Bent()
 		waiting = true
 		return
 	end
-	for i = #written, 1, -1 do written[i] = nil end
+	Written.Clear()
 	restLat, restLon, restR, waiting = look.lat, look.lon, look.r, false
 	local moved = false
 	for _, label in ipairs(G.Labels()) do
@@ -177,13 +174,14 @@ local function Bent()
 			-- (the next one keeps clear of this one)
 			local dy, high = Seen(best) - here, max(8, (select(2, label.letters[1].fs:GetFont()) or 15) / 2)
 			if OnAnother(label, dy, high * 0.8) then
-				label.away, moved = true, true
+				label.away, label.lettersShown, label.shown = true, false, false
+				for _, l in ipairs(label.letters) do l.fs:Hide() end
 			else
 				for _, l in ipairs(label.letters) do
 					if l.x then
 						local w = (l.w or 10) / 2
 						Room.Take(l.x - w - 4, l.x + w + 4, l.y + dy - high, l.y + dy + high)
-						if l.ch ~= ' ' then written[#written + 1] = { l.x - w, l.x + w, l.y + dy - high * 0.8, l.y + dy + high * 0.8 } end
+						if l.ch ~= ' ' then Written.Take(l.x - w, l.x + w, l.y + dy - high * 0.8, l.y + dy + high * 0.8) end
 					end
 				end
 			end

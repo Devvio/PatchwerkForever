@@ -1424,7 +1424,7 @@ function Curved.Hide(label)
 end
 function Curved.Paint(label, style, a, r)
 	local letters = Curved.Letters(label, style)
-	if #letters == 0 then return false end
+	if #letters == 0 then return end
 	local at = label.at
 	-- (moved north or south out of the way of what lies there: Names.lua)
 	local lat0, lon0 = asin(max(-1, min(1, at[3]))) + (label.north or 0), atan2(at[2], at[1])
@@ -1465,7 +1465,6 @@ function Curved.Paint(label, style, a, r)
 		end
 	end
 	label.lettersShown = any
-	return any
 end
 
 local function PaintLabels(r)
@@ -2084,6 +2083,10 @@ local function Update(_, elapsed)
 		Changed()
 	end
 	local tx, ty, tz = max(-1, min(1, held.x + pad.x)), max(-1, min(1, held.y + pad.y)), max(-1, min(1, held.z + pad.z))
+	if ns.GlobeCovered and ns.GlobeCovered() then      -- (over the open quest log they are its page's)
+		if tz ~= 0 then ns.QuestPull(tz * elapsed) end
+		tx, ty, tz = 0, 0, 0
+	end
 	if flat then
 		-- (a dungeon's or a building's map is moved and zoomed by them: Inside.lua; on any other, zooming
 		-- out with a key or a stick steps out of the flat map)
@@ -2116,12 +2119,9 @@ local function Update(_, elapsed)
 		if elapsed > 0 then
 			glide.nowlat, glide.nowlon, glide.nowr = (look.lat - lat0) / elapsed, (look.lon - lon0) / elapsed, log(look.r / r0) / elapsed
 		end
-		if glide.still then
-			MOVES.faint = t < 1
-			canvas:SetAlpha(MOVES.FAINT + (1 - MOVES.FAINT) * t)
-		end
-		if t >= 1 then glide = nil end
-		Changed()
+		-- (with Reduce Motion it is there at the first frame, and only comes up from faint after that)
+		if not (glide.still and glide.there) or t >= 1 then Changed() end
+		glide.there = true
 	elseif abs(log(aim.r / look.r)) > 0.002 then
 		look.r = exp(log(look.r) + log(aim.r / look.r) * min(1, elapsed * 12))
 		if abs(log(aim.r / look.r)) <= 0.002 then look.r = aim.r end
@@ -2130,10 +2130,10 @@ local function Update(_, elapsed)
 	elseif aim.p then
 		aim.p = nil
 	end
-	if MOVES.faint and not (glide and glide.still) then
-		MOVES.faint = false                -- (cut short while it came up)
-		canvas:SetAlpha(1)
-	end
+	local up = glide and glide.still and glide.t or 1        -- (whole again when it is over, or cut short)
+	if up ~= (MOVES.up or 1) then canvas:SetAlpha(MOVES.FAINT + (1 - MOVES.FAINT) * up) end
+	MOVES.up = up
+	if glide and glide.t >= 1 then glide = nil end
 	-- Turn When Left Alone: zoomed out and left alone a while, the globe turns slowly by itself
 	if not (drag or glide or coast or flat or tx ~= 0 or ty ~= 0 or tz ~= 0) and ns.Get('globeTurntable') and not ns.Still()
 		and look.r <= RMIN * 1.6 and GetTime() - idleSince > MOVES.IDLE then
@@ -2262,14 +2262,9 @@ function ns.GlobeKey(what, down)
 			return
 		end
 		-- (while a line of a list is lit, the keys that turn the globe step through the list instead)
-		-- (and those that zoom scroll the open quest log's page)
-		if axis[1] == 'z' and ns.QuestPull and (ns.GlobeCovered() or down == false) then
-			ns.QuestPull(down ~= false and axis[2] or 0)
-			if down ~= false then return end
-		end
 		if down ~= false and axis[1] ~= 'z' and ns.ListHeld and ns.ListHeld() then
 			ns.ListStep(what)
-			return Changed()
+			return
 		end
 		-- (letting go of one of a pair stops it only if it is the one that is turning)
 		if down ~= false then
@@ -2297,6 +2292,7 @@ function ns.GlobeKey(what, down)
 	byKeys = true
 	if what == 'step' then
 		ns.ListStep(down)
+		return
 	elseif what == 'fit' then
 		if ns.ListStep and ns.ListStep('press') then return Changed() end
 		if Fire('press', 'LeftButton', 0, -lift, true) then
@@ -2328,12 +2324,6 @@ end
 
 -- A gamepad's sticks (Pad.lua): the view's way east and north, and the zoom, each -1 to 1.
 function ns.GlobePad(x, y, z)
-	-- (over the open quest log the sticks are its page's)
-	if ns.QuestPull and (z or x) then
-		local covered = ns.GlobeCovered()
-		if z then ns.QuestPull(covered and z or 0) end
-		if covered then x, y, z = 0, 0, 0 end
-	end
 	pad.x, pad.y, pad.z = x or pad.x, y or pad.y, z or pad.z
 	if window and window:IsShown() and (pad.x ~= 0 or pad.y ~= 0 or pad.z ~= 0) then
 		byKeys = true

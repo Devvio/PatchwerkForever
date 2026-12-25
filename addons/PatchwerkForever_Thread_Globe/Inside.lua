@@ -554,6 +554,7 @@ function ns.InsidePaint(d, view)
 		ns.GlobeFit(floorButton, 'tab')
 	end
 	floorButton:SetText(FloorWords(d))
+	ns.ButtonFit(floorButton)
 	floorButton:Show()
 end
 

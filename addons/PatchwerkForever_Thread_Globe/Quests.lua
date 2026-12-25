@@ -99,7 +99,7 @@ local function Route(id)
 end
 local function QuestClick(_, m) Route(m.quest) end
 -- (for the quest log beside the globe: QuestLog.lua)
-ns.QuestRoute, ns.QuestChosen, ns.QuestPicked, ns.QuestDone = Route, Chosen, Picked, Done
+ns.QuestRoute, ns.QuestChosen, ns.QuestPicked = Route, Chosen, Picked
 
 -- Your quests that have a place on the map, where each is to be gone on with: { { id, name, done, map, x, y, p }, ... },
 -- in the log's order. Kept for a few seconds (the marks, Find A Place and What Is Here all ask).

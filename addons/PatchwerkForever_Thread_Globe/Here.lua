@@ -40,6 +40,7 @@ local GREY = '|cffb0a896%s|r'
 local function On() return ns.Kept().here == true end
 
 local function Count(n, one, many) return n == 1 and one or many:format(n) end
+ns.Count = Count
 
 ---------------------------------------------------------------------------
 -- What there is
@@ -251,10 +252,11 @@ local function Row(i)
 	return row
 end
 
-local list                            -- another list laid in the panel in place of What Is Here (Ways.lua): { title, Lines }
+local list                            -- another list laid in the panel in place of What Is Here (Ways.lua, Lists.lua): { title, Lines, flat (on flat maps too) }
+local wish                            -- the line to light once the panel is laid: its number, or true for the first that can be pressed
 -- Another list in the panel, or none (What Is Here again, if it was open): laid anew; and the one there.
-function ns.HereShow(one)
-	list, shown, sel = one, nil, nil
+function ns.HereShow(one, light)
+	list, shown, sel, wish = one, nil, nil, light
 	G.Changed()
 end
 function ns.HereShowing() return list end
@@ -287,20 +289,13 @@ local function Panel()
 	return panel
 end
 
--- (from: the first line in it; kept: the lines as they were, only others of them in the panel)
-local function Lay(what, from, kept)
+-- The panel laid with its lines from the `from`th on: as many as there is room for.
+local function Draw(from)
+	local what, lines = shown.what, shown.lines
 	local zone = what ~= list and what
+	local ui = zone and ns.MapOfZone(zone)
 	local p = Panel()
 	local s = ns.TextScale()
-	local ui = zone and ns.MapOfZone(zone)
-	local was = shown
-	local lines = kept and was.lines or list and list.Lines() or zone and Lines(zone, ui) or Next()
-	shown = { what = what, lines = lines, at = GetTime(), made = kept and was.made or GetTime(), wide = kept and was.wide or 0 }
-	if sel then
-		if not (was and was.what == what) then sel = nil end
-		while sel and sel > 0 and not (lines[sel] and lines[sel].click) do sel = sel - 1 end
-		if sel == 0 then sel = nil end
-	end
 	if list then
 		p.title:SetText(type(list.title) == 'function' and list.title() or list.title)
 	elseif not zone then
@@ -317,13 +312,12 @@ local function Lay(what, from, kept)
 	p.levels:SetPoint('TOPLEFT', p, 'TOPLEFT', PAD, -y)
 	if p.levels:GetText() ~= '' then y = y + ceil(ns.TextHigh(p.levels)) end
 	y = y + 5
-	-- (as many lines as there is room for; the one stepped to among them)
-	local wide = max(LEAST * s, ns.TextWide(p.title) + 18, ns.TextWide(p.levels), shown.wide)
+	local wide = max(LEAST * s, ns.TextWide(p.title) + 18, ns.TextWide(p.levels), shown.wide or 0)
 	local icon = floor(ICON * s + 0.5)
 	local _, vh = G.Size()
 	local rows = min(#lines, MOST_ROWS, max(5, floor((vh * 0.86 - y - (ns.CartoucheHigh() or 0)) / (max(icon, 13 * s) + GAP))))
-	from = max(1, min(from or was and was.what == what and was.from or 1, #lines - rows + 1))
-	shown.from, shown.rows = from, rows
+	from = max(1, min(from, #lines - rows + 1))
+	shown.from, shown.rows, shown.at = from, rows, GetTime()
 	for i = 1, rows do
 		local line = lines[from + i - 1]
 		local row = Row(i)
@@ -371,13 +365,36 @@ local function Lay(what, from, kept)
 	ns.GlobePanelsPlace()
 end
 
+-- Laid for a zone, for none (the zones for your level), or for another list, its lines asked for anew. The line
+-- stepped to stays, or the one above it that can be pressed.
+local function Lay(what)
+	local lines = list and list.Lines() or what and Lines(what, ns.MapOfZone(what)) or Next()
+	local from = 1
+	if shown and shown.what == what then from = shown.from else sel = nil end
+	shown = { what = what, lines = lines, made = GetTime() }
+	if wish then
+		sel = wish == true and 1 or wish
+		while wish == true and lines[sel] and not lines[sel].click do sel = sel + 1 end
+		from, wish = max(1, sel - 3), nil
+	end
+	while sel and not (lines[sel] and lines[sel].click) do sel = sel > 1 and sel - 1 or nil end
+	Draw(from)
+end
+
+-- Other lines of it in the panel, or only another of them lit.
+local function From(from)
+	from = max(1, min(from, #shown.lines - shown.rows + 1))
+	if from ~= shown.from then return Draw(from) end
+	for i = 1, shown.rows do Lit(panel.rows[i]) end
+end
 function ns.HereScroll(by)
-	if shown and panel and panel:IsShown() then Lay(shown.what, (shown.from or 1) + by, true) end
+	if shown and panel:IsShown() then From(shown.from + by) end
 end
 
 -- The next line that can be pressed, `by` 1 on or -1 back (from the last the first again). False with none.
 function ns.HereStep(by)
-	if not (shown and panel and panel:IsShown()) then return false end
+	if wish then return true end                       -- (it is laid in a moment)
+	if not (shown and panel:IsShown()) then return false end
 	local n = #shown.lines
 	local at = sel or (by > 0 and 0 or n + 1)
 	for _ = 1, n do
@@ -387,7 +404,7 @@ function ns.HereStep(by)
 			local from = shown.from
 			-- (a line of what comes next is seen too)
 			if at <= from then from = at - 1 elseif at >= from + shown.rows - 1 then from = at - shown.rows + 2 end
-			Lay(shown.what, from, true)
+			From(from)
 			return true
 		end
 	end
@@ -402,17 +419,13 @@ function ns.HerePress()
 	return true
 end
 function ns.HereSel() return sel end
-function ns.HereAt(n)
-	sel = n
-	Lay(shown.what, max(1, n - 3), true)
-end
-function ns.HereLaid() return shown ~= nil and panel:IsShown() and shown.what == want end
+function ns.HereLight(at) wish = at end
 function ns.HereFresh() if shown then Lay(shown.what) end end
 function ns.HereLine() return sel and shown and shown.lines[sel] or nil end
 function ns.HereLetGo()
 	if not sel then return false end
 	sel = nil
-	if shown and panel:IsShown() then Lay(shown.what, nil, true) end
+	if shown and panel:IsShown() then From(shown.from) end
 	return true
 end
 
@@ -442,7 +455,7 @@ ns.GlobeOn('frame', function()
 		if line.p and not line.far then panel.rows[i].far:SetText((ns.AwayFrom(line.p))) end
 	end
 end)
-ns.GlobeOn('hide', function() shown, sel = nil, nil end)
+ns.GlobeOn('hide', function() shown, sel, wish = nil, nil, nil end)
 for _, event in ipairs({ 'QUEST_LOG_UPDATE', 'QUEST_ACCEPTED', 'QUEST_REMOVED', 'QUEST_TURNED_IN', 'PLAYER_LEVEL_UP', 'MAP_EXPLORATION_UPDATED' }) do
 	Marks.On(event, ns.HereStale)
 end

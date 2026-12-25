@@ -94,6 +94,9 @@ end
 local function Words(button, on, k)
 	local mine = Font(k)
 	if not mine then return end
+	button.fits = nil
+	if button.worn == (on and mine or false) then return end
+	button.worn = on and mine or false
 	for how, theirs in pairs({ SetNormalFontObject = 'GameFontNormal', SetHighlightFontObject = 'GameFontHighlight',
 		SetDisabledFontObject = 'GameFontDisable' }) do
 		local to = on and mine or rawget(_G, theirs)
@@ -202,8 +205,12 @@ function ns.ButtonWords(b, k)
 end
 -- A button of a width that is not its words': their size is Text Size's, or as much smaller as fits.
 function ns.ButtonFit(b)
-	local room, k = (b:GetWidth() or 0) - 14, ns.ButtonWords(b)
-	while k and k > 0.75 and ns.ButtonWide(b, 0, 0) > room do k = ns.ButtonWords(b, k - 0.1) end
+	local wide, text, scale = b:GetWidth() or 0, b:GetText(), ns.TextScale()
+	local was = b.fits
+	if was and was[1] == wide and was[2] == text and was[3] == scale then return end
+	local k = ns.ButtonWords(b)
+	while k and k > 0.75 and ns.ButtonWide(b, 0, 0) > wide - 14 do k = ns.ButtonWords(b, k - 0.1) end
+	b.fits = { wide, text, scale }
 end
 
 function kinds.knob(e, on)
@@ -498,7 +505,6 @@ ns.GlobeOn('frame', function(elapsed)
 end)
 
 -- For the checks outside the game.
-function ns.FrameSides() return state.frame and frame and frame.sides or nil end
 function ns.FitState()
 	local kindsOn, button, slab = {}, nil, nil
 	for _, e in ipairs(ns.fitted) do
@@ -508,6 +514,6 @@ function ns.FitState()
 	end
 	return { on = state.on, tabs = state.tabs, panels = state.panels, dressed = kindsOn, frame = state.frame or false,
 		night = state.night or 0, tone = { tone[1], tone[2], tone[3] }, button = button, slab = slab,
-		edge = frame and { frame.corners[1]:GetVertexColor() },
+		sides = state.frame and frame and frame.sides or nil, edge = frame and { frame.corners[1]:GetVertexColor() },
 		plate = plate and plate:IsShown() and plate or nil, coords = plate and plate:IsShown() and plate.text:GetText() or nil, glint = sweep ~= nil }
 end

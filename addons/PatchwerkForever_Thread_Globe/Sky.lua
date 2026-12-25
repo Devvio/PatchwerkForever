@@ -193,8 +193,8 @@ local LIGHT = {                       -- by kind: its colour, how bright it is, 
 	own = { tint = { 0.28, 0.95, 0.88 }, clear = { 0.80, 1, 1 }, alpha = 1 },
 }
 local OF_ITSELF = { fire = true, fel = true, arcane = true, dream = true }     -- (lit whatever the lamplight is)
--- (for the legend, Legend.lua: the kinds' looks, the lamp's picture, and the kinds lit this night)
-ns.NightLights = { looks = LIGHT, lamp = LAMP, lit = nil }
+-- (for the legend, Legend.lua: the kinds' colors, the lamp's picture, and the kinds lit this night)
+ns.NightLights = { lamp = LAMP, lit = nil }
 function ns.NightLights.Tint(kind)
 	local look = LIGHT[kind]
 	return look.clear and ns.Get('globeLevelColors') == 'clear' and look.clear or look.tint

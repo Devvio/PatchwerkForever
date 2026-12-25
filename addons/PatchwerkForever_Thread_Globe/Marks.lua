@@ -635,10 +635,9 @@ end
 
 -- What is taken in the picture: boxes (left, right, bottom, top; points from the globe's middle) of the marks,
 -- your arrow, and the words laid since. Each file that lays words looks here for room, then takes it.
-local Room = {}
-Marks.Room = Room
-do
-	local boxes, n = {}, 0
+-- (Marks.NewRoom: such a store of its own)
+function Marks.NewRoom()
+	local Room, boxes, n = {}, {}, 0
 	function Room.Clear() n = 0 end
 	function Room.Take(l, r, b, t)
 		n = n + 1
@@ -661,7 +660,10 @@ do
 		end
 		return sum
 	end
+	return Room
 end
+local Room = Marks.NewRoom()
+Marks.Room = Room
 
 local cand, taken, kept = {}, {}, {}
 local function Paint(r)

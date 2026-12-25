@@ -56,13 +56,14 @@ end
 -- Where those of a trade stand, of your side: { { id, map, x, y }, ... }, worked out once.
 local function Stands(trade)
 	if trade.stands then return trade.stands end
-	trade.stands = {}
+	local stands = {}
 	for _, id in ipairs(trade.npcs) do
 		if not db.Friendly or db.Friendly(id) then
-			for _, spot in ipairs(db.NpcSpots(id)) do trade.stands[#trade.stands + 1] = { id, spot[1], spot[2], spot[3] } end
+			for _, spot in ipairs(db.NpcSpots(id)) do stands[#stands + 1] = { id, spot[1], spot[2], spot[3] } end
 		end
 	end
-	return trade.stands
+	if ready then trade.stands = stands end        -- (not while they are still being read)
+	return stands
 end
 
 -- The nearest of a trade, of your side and on your continent: { { name, kind, p, reach, yards }, ... }.

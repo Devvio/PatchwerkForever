@@ -82,7 +82,7 @@ local function Lay()
 		for _, b in pairs(buttons) do k = ns.ButtonWords and ns.ButtonWords(b.frame, size) end
 		top, world, first, fits = Room(room)
 	until fits or not k or k < 0.75
-	laid.room, laid.scale, laid.top, laid.world = room, ns.TextScale(), top, world
+	laid.room, laid.scale, laid.top = room, ns.TextScale(), top
 	local function Row(group, at, x, y, away, from, to)      -- (from a corner of the window: away -1 lays them leftward)
 		local ids = ORDER[group]
 		for i = from or 1, to or #ids do
@@ -157,4 +157,4 @@ function ns.GlobeButton(id, words, click, tip, key)
 end
 
 -- For the checks outside the game.
-function ns.BarState() return { buttons = buttons, top = laid.top, world = laid.world } end
+function ns.BarState() return { buttons = buttons, top = laid.top } end

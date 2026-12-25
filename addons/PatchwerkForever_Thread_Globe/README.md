@@ -18,31 +18,46 @@ The game's continents are separate maps with no sea between them, so where each 
 
 ## Using it
 
-- `/globe` opens or closes it; `/globe me` opens it turned to where you are; `/globe full` fills the screen with it, or goes back to a window; `/globe levels` colours the zones by level, or stops; `/globe quests` opens or closes the quest log; `/globe find` finds a place; `/globe photo` takes a photo; `/globe ledger` opens the Explorer's Ledger; `/globe shared` turns it to a view someone in your group shared.
-- Drag the window's corner to size it. **Full Screen** fills the screen. Escape closes it.
-- The buttons are in three groups: where you are and where you go (**Where I Am**, **Go To**, **Route**, **Quest Log**) at the upper left; what is on the globe and what you can do with it (**Show**, **Tools**), and the window itself (**World Map**, **Full Screen**), at the upper right. Point at one for what it does and the key it is bound to. In a small window Show and Tools move to the lower right.
+Open it with `/globe`, its key binding, or your map key (**The Map Key Opens The Globe**). The first time, a small panel says the five things that work it and ticks each as you do it; **Tools > How To Use The Globe** brings it back.
+
 - Drag to turn it; it carries on a little after you let go. The mouse wheel zooms toward the pointer, and a double-click zooms in on a spot.
+- Point at a zone and it is outlined, its name and levels at the top; zoomed in, the smaller place under the pointer is named under it. Click a zone and the globe turns and zooms to fit it. A right-click steps back out: to the whole continent, then the whole globe.
+- Point at anything for its name, what it is, how far it is from you, and what a click does. With keys or a gamepad, the middle of the picture points, and the line names your key or button instead.
 - **Go To** has what you want most at the top: where you are, your next stop, the inn of your hearthstone and Find A Place, then the last five places you went to, your saved views, and the zones by continent, yours first, each with its levels in the color they have for you. Under those are the maps of cities, battlegrounds, dungeons and raids, the whole globe, and the game's world map.
+- **Show** says what is on the globe. Four looks set it with one click: **Questing**, **Exploring**, **Traveling** and **Clean Map**. What you had chosen yourself is kept as **My Own Choice**. Under the looks is every single thing, in short groups.
+
+### Finding a place
+
 - **Find A Place** (in Go To, and a key) is a box to type in. It finds zones, towns, camps and landmarks, your quests, dungeons and raids, and the flight points of your side; with **QuestieDB** installed also who offers what: type **innkeeper**, **trainer**, **repair**, **bank** or any trade for the nearest of your side. Each is listed with what it is and how far. A slip in the spelling is forgiven. Up and Down choose, Enter or a click turns the globe there, with a ring there for a while. Before you type, it lists what you found last and the nearest innkeeper, repairs and class trainer.
 - **Saved Views** (in Go To, and keys): four views to come back to, kept for every character, each listed by the zone it is of.
-- A glide takes as long as its way: a third of a second to the next mark, a second across the world. One to somewhere far off pulls back on its way, so you see where it goes, and dives in again. Turn or zoom at any moment and it stops for you.
-- **Tools**, at the foot of the window: Measure, Take A Photo, the Explorer's Ledger, and sharing with your group.
-- **Measure**: Alt-drag from one place to another (or pick Measure in Tools and drag) and a pair of brass dividers is stretched between them, with how far it is in yards and how long that takes on foot and riding. The way is straight: roads, hills and water are not counted. Click the dividers to take them away.
-- **Show** turns each kind of mark off and on (guild members and friends among them), and the names, the coordinates, the fog of war, the zones' colours by level, the aged paper, and the light and movement.
-- Zoomed right out, the whole globe is in view inside its brass ring. Zooming in, the ball grows to fill the window and the ring slides out of it.
-- Point at anything for its name, what it is, how far it is from you, and what a click does. With keys or a gamepad, the middle of the picture points, and the line names your key or button instead.
-- **Show** says what is on the globe. Four looks set it with one click: **Questing**, **Exploring**, **Traveling** and **Clean Map**. What you had chosen yourself is kept as **My Own Choice**. Under the looks is every single thing, in short groups.
-- The options (`/globe config`, or Show → All Settings) are on four pages. The first has what you may want every day: how it opens, sizes, the gamepad, Reduce Motion. The others are **What Is Shown**, **The Map** and **Light And Table**.
 - **Where I Am** glides it to your place, an arrow turned the way you face.
-- The continents' names show when the whole globe is in view, and the zones' names as you zoom in (**Names**). **Name Style** sets them off with a thin outline, with a shadow only, or on a soft dark plate.
-- Point at a zone and it is outlined, its name and levels at the top; zoomed in, the smaller place under the pointer is named under it. Click a zone and the globe turns and zooms to fit it. A right-click steps back out: to the whole continent, then the whole globe.
 - With **Routes (Thread)** and QuestieDB, Shift-click a zone for the window of its quests, or press Routes' **Zone Quests** key for the zone pointed at.
+
+### What you see
+
+- Zoomed right out, the whole globe is in view inside its brass ring. Zooming in, the ball grows to fill the window and the ring slides out of it.
+- The continents' names show when the whole globe is in view, and the zones' names as you zoom in (**Names**). **Name Style** sets them off with a thin outline, with a shadow only, or on a soft dark plate.
+- Zoomed in, the minimap's pictures of the ground fade in over the parchment, in their true colors. They are drawn where there is land and fade out to the parchment sea a little way off the coast.
 - Your coordinates, and those of the place under the pointer, are at the lower edge of the picture (**Coordinates**).
-- Zoomed in, the minimap's pictures of the ground fade in over the parchment, in their true colours. They are drawn where there is land and fade out to the parchment sea a little way off the coast.
-- For testing, `/globe stats on` shows numbers under it (`/globe stats off` puts them away): how many pieces are drawn and how long that takes, part by part: the map, what is laid over it (fog, wash, clouds, the night), the names, and the marks. `/globe stats` says them in chat.
+- A glide takes as long as its way: a third of a second to the next mark, a second across the world. One to somewhere far off pulls back on its way, so you see where it goes, and dives in again. Turn or zoom at any moment and it stops for you.
+
+### Tools
+
+- **Tools**: Measure, Take A Photo, the Explorer's Ledger, and sharing with your group.
+- **Measure**: Alt-drag from one place to another (or pick Measure in Tools and drag) and a pair of brass dividers is stretched between them, with how far it is in yards and how long that takes on foot and riding. The way is straight: roads, hills and water are not counted. Click the dividers to take them away.
+
+### The window
+
+- Drag the window's corner to size it. **Full Screen** fills the screen. Escape closes it.
+- The buttons are in three groups: where you are and where you go (**Where I Am**, **Go To**, **Route**, **Quest Log**) at the upper left; what is on the globe and what you can do with it (**Show**, **Tools**), and the window itself (**World Map**, **Full Screen**), at the upper right. Point at one for what it does and the key it is bound to. In a small window Show and Tools move to the lower right.
 - **Text Size** and **Mark Size** make the words and the marks on the globe larger or smaller; **Bolder Text** (on as it comes) writes the words on the panels, in the quest log and on the buttons a little heavier.
 - **Fade While Moving** (off as it comes) lets the world show through the window while your character moves. The **Show The Globe While Held** key opens it while held and closes it when let go.
-- Options: **Globe (Thread)** in Patchwerk Forever's options window, `/globe config`.
+- The options (`/globe config`, or Show → All Settings) are on four pages. The first has what you may want every day: how it opens, sizes, the gamepad, Reduce Motion. The others are **What Is Shown**, **The Map** and **Light And Table**.
+
+### Commands
+
+- `/globe` opens or closes it; `/globe me` opens it turned to where you are; `/globe full` fills the screen with it, or goes back to a window; `/globe levels` colors the zones by level, or stops; `/globe quests` opens or closes the quest log; `/globe find` finds a place; `/globe photo` takes a photo; `/globe ledger` opens the Explorer's Ledger; `/globe shared` turns it to a view someone in your group shared.
+- For testing, `/globe stats on` shows numbers under it (`/globe stats off` puts them away): how many pieces are drawn and how long that takes, part by part: the map, what is laid over it (fog, wash, clouds, the night), the names, and the marks. `/globe stats` says them in chat.
 
 ## The furniture of a chart
 
@@ -58,14 +73,14 @@ The game's continents are separate maps with no sea between them, so where each 
 
 Land you have not been to lies under a thin fog, where the world map leaves it blank. The painted map shows through it, and **Fog Opacity** sets how much the fog hides. Zoomed in to the ground, the minimap's pictures come in only over land you have discovered; the rest stays the painted map under its fog. The fog clears as you discover the land, while the window is open too. **Fog Of War** turns all of this off and shows everything. It is for the parchment style; the minimap's pictures are not covered.
 
-## Zones coloured by level
+## Zones colored by level
 
-**Zones Colored By Level** (off as it comes) lays a thin wash of colour over each zone, to say how its levels stand to yours. The colours are the ones the levels by a zone's name are written in: grey for a zone far below you, green for one below, yellow for one at your level, orange for one above and red for one far above. While it shows, a small key says which is which: between the two scenes at the board's left, or in the lower left corner of the picture where the board is not shown. Drag it to move it, and right-click it to put it back.
+**Zones Colored By Level** (off as it comes) lays a thin wash of color over each zone, to say how its levels stand to yours. The colors are the ones the levels by a zone's name are written in: gray for a zone far below you, green for one below, yellow for one at your level, orange for one above and red for one far above. While it shows, a small key says which is which: between the two scenes at the board's left, or in the lower left corner of the picture where the board is not shown. Drag it to move it, and right-click it to put it back.
 
 - The Show menu turns it on and off (**Zones Colored By Level**), and so do `/globe levels` and a key binding.
 - The levels are asked of the game a few zones at a time while the globe is open, so the washes come in over the first second or two. They are worked out again when you gain a level.
 - A zone the game gives no levels for has no wash. Neither have Orgrimmar, Thunder Bluff, Darnassus, Stormwind City, the Gates of Ahn'Qiraj, Gillijim's Isle and Gilneas: the game's map has no pictures of them for the globe to take their shape from.
-- **Colors: For Color Blindness** (the options' page The Map) swaps the five colours, in the wash, its key and by a zone's name, for magenta, orange, yellow, teal and blue, which are told apart without red and green, and the night's quest lights for four that are too. Everything else on the globe is told by its shape as well: a flight point you have not found is a dark disc with a pale rim, a pin you are not being led to is hollow, and whoever is dead has a cross through them.
+- **Colors: For Color Blindness** (the options' page The Map) swaps the five colors, in the wash, its key and by a zone's name, for magenta, orange, yellow, teal and blue, which are told apart without red and green, and the night's quest lights for four that are too. Everything else on the globe is told by its shape as well: a flight point you have not found is a dark disc with a pale rim, a pin you are not being led to is hollow, and whoever is dead has a cross through them.
 - It lies over the parchment and the minimap's pictures alike, and under the marks and the names. It fades out as you zoom in toward the ground, and it is not drawn on a city's or battleground's own map.
 
 ## Cities and battlegrounds
@@ -96,15 +111,15 @@ This game has no maps of dungeons, but it has a minimap picture of every room of
 
 Point at a mark for its name and what a click does. Marks on the far side of the globe are hidden, and where they crowd the more important one is kept, with a small +2 beside it for those under it: point at it and they open round it. Each kind has a setting of its own, and the **Show** menu has them all.
 
-- **Your route** (with Routes (Thread)): the trail it leads you along, in its own colours. A flight is a dashed arc, a boat or zeppelin a dashed line across the sea. My Route's stops are numbered; click one for Go Here First, Move Earlier, Move Later and Remove From My Route.
+- **Your route** (with Routes (Thread)): the trail it leads you along, in its own colors. A flight is a dashed arc, a boat or zeppelin a dashed line across the sea. My Route's stops are numbered; click one for Go Here First, Move Earlier, Move Later and Remove From My Route.
 - **Your quests**: a numbered mark where each quest's next objective is, a question mark where it is handed in. Click one and the route goes there first; click it again to go back to your main route. Quests on offer in the zone at the middle show an exclamation mark, and the steps of the guide you run are numbered.
 - **Quest areas** (with QuestieDB): zoomed in to a zone, a line is drawn round the area where each objective of your quests is done. An objective found in several places has an area for each. The quest you have selected is shaded in gold; the others are a blue line with the number on the quest's mark in it, so a full log does not cover the land (with only a few, and none selected, they are shaded blue too). Point at an area and all of that quest's areas light up, with its name and objective, and the names of other quests that lie there as well. Click it to open the quest's details in the quest log; where several lie over each other, you are asked which. **Quest Areas** turns them off, and **Quest Areas For** chooses whose are shown: All Quests, Tracked Quests, or Selected Quest.
 - **How to get there**: a click on a place opens its card beside it: what it is, how far, how long on foot, riding, and by flight where Routes (Thread) knows the flights and flying is quicker. **Take Me There** sets your map pin there and leads you to it, **Add To Route** puts it at the end of My Route, and **Share** pings it for your group or links it in chat. It opens for the ground of a zone that fills the picture, for a mark that has nothing else to do on a click (a flight point, a dock, an inn, a rare), for the map pin, and for a place gone to by name. With keys or a gamepad, the press that opened it takes you there when made again, and Step Out closes it.
 - **The map pin**: Ctrl-click sets it, as on the game's map. A click on it opens its card, a Ctrl-click clears it, a Shift-click links it in chat.
-- **Flight points** of your side (grey where not yet discovered), **boats and zeppelins** with what they go to and the wait, the **Deeprun Tram** between Stormwind and Ironforge, the **lifts** Routes (Thread) knows (the Great Lift, Freewind Post, Thunder Bluff), and the **herb and ore nodes** Routes (Thread) has recorded.
+- **Flight points** of your side (a dark disc with a pale rim where not yet discovered), **boats and zeppelins** with what they go to and the wait, the **Deeprun Tram** between Stormwind and Ironforge, the **lifts** Routes (Thread) knows (the Great Lift, Freewind Post, Thunder Bluff), and the **herb and ore nodes** Routes (Thread) has recorded.
 - **Places**: towns, landmarks, and dungeon and raid entrances as you zoom in to a zone; the place a city guard points you to; while you are dead, your corpse and the spirit healer.
-- **Your group**: the members of your party or raid, each in the colour of their class.
-- **Guild members** and **friends** (**Guild Members** and **Friends**, both off as they come): one mark for each zone some of them are in, by the zone's name, with how many. Point at it for who they are, the guild's and the friends listed apart, each name in the colour of its class where the game says it, with the level. Click it and the globe turns and fits that zone. Only those online in this game are counted, never yourself, and a guild member who is also a friend is counted once. Battle.net friends are counted while they play this game. The game says which zone or town each is in and no more, so the mark is for the zone, not a spot in it; someone in a place the globe finds no zone for is left out. While the globe is open the lists are asked for again every 15 seconds, and the marks follow.
+- **Your group**: the members of your party or raid, each in the color of their class.
+- **Guild members** and **friends** (**Guild Members** and **Friends**, both off as they come): one mark for each zone some of them are in, by the zone's name, with how many. Point at it for who they are, the guild's and the friends listed apart, each name in the color of its class where the game says it, with the level. Click it and the globe turns and fits that zone. Only those online in this game are counted, never yourself, and a guild member who is also a friend is counted once. Battle.net friends are counted while they play this game. The game says which zone or town each is in and no more, so the mark is for the zone, not a spot in it; someone in a place the globe finds no zone for is left out. While the globe is open the lists are asked for again every 15 seconds, and the marks follow.
 - **Rares and treasures**: the rare creatures, treasures and events the game marks on the minimap while they are near you.
 - **The flight network** (with Routes (Thread)): at continent zoom, a smooth, faded, dashed arc joins each two flight points of your side that have a flight between them, stronger where you know both. Point at a flight point and its flights are picked out.
 - **Ships under way** (with Routes (Thread)): a small ink ship or zeppelin sails each boat's and zeppelin's way. The game does not say where its ships are: each is where it might be by the times Routes knows, and, once you have seen one leave, by that.
@@ -133,11 +148,11 @@ Kept for each character from the time this version is installed:
 
 ## With your group
 
-While you are in a party or raid there is a **Group** button beside Quest Log (and **Your Group** in Tools). It lists everyone with how far away they are and in which zone, the nearest first, and a click turns the globe there. A member whose place the game does not give (inside a dungeon) is listed without one. In a party, whoever is out of the picture has an arrow at its edge, in their class's colour, with how far; click it to go there.
+While you are in a party or raid there is a **Group** button beside Quest Log (and **Your Group** in Tools). It lists everyone with how far away they are and in which zone, the nearest first, and a click turns the globe there. A member whose place the game does not give (inside a dungeon) is listed without one. In a party, whoever is out of the picture has an arrow at its edge, in their class's color, with how far; click it to go there.
 
 The Group menu also has these. Only players with the globe see them: they go by addon messages to your party or raid.
 
-- **Ping A Place**, then click on the globe (or Alt-click at any time; with keys or a gamepad it pings the middle of the picture): rings spread there on the globes of your group, in your class's colour, with a line in chat, and an arrow for whoever has that place out of view (**Pings From Your Group**). **Ping Where I Am** pings you.
+- **Ping A Place**, then click on the globe (or Alt-click at any time; with keys or a gamepad it pings the middle of the picture): rings spread there on the globes of your group, in your class's color, with a line in chat, and an arrow for whoever has that place out of view (**Pings From Your Group**). **Ping Where I Am** pings you.
 - **Share My Route**: the stops of My Route show on their globes, numbered; a click on one has Copy To My Route.
 - **Share This View**: a line in their chat names the place, and `/globe shared` turns their globe to it.
 - **Guild members and friends** within three levels of you are named as near your level, and a Ctrl-click on their mark opens a whisper to one of them.
@@ -160,7 +175,7 @@ The quest log is a leather-bound book that opens over the globe. The **Quest Log
 - **The right page**, as the game's quest log shows a quest: its title and level, its kind (Elite, Dungeon, Daily) and the players it suggests, Complete or Failed, the time left. Under them, in one line, what to do now and how far that is; and with the objectives, which of your other quests are close by and worth doing with it. Then two things the game's has not:
   - **an overview of where it is done**: the zone's own map, inked, with the quest's areas shaded on it, the spots of what it asks for, where it is turned in (a ?) and where you stand. It needs QuestieDB; without it the overview shows where the game says the quest is done. Click it to close the book and turn the globe there.
   - **what it asks you to slay**: the creature itself, turning in a gold ring, with its level; for an item, the creature that drops it most, and how often. Below, who it is turned in to.
-- Then Quest Objectives with each objective's count, and the money it asks; Description; Rewards (the items to choose one of and those that come with it, spells, money, a title, experience: point at one to see it, Shift-click to link it). At the foot, under a rule: **Route To Quest**, **Show On Globe** (it closes the book and turns the globe to the quest, near enough to see all its areas; the button at the foot of the globe, **Back To Its Page**, a right-click, or the Step Out key brings you back to the page, and the globe to where it was). Click a quest's mark on the globe and the same button offers to **Open Its Page**. Beside it is **Add To My Route**; below them the game's own, **Track** or **Untrack**, **Share** in a group, and **Abandon** at the far end (it asks first, on the page). Point at a button for what it does, and, greyed out, why it cannot be pressed.
+- Then Quest Objectives with each objective's count, and the money it asks; Description; Rewards (the items to choose one of and those that come with it, spells, money, a title, experience: point at one to see it, Shift-click to link it). At the foot, under a rule: **Route To Quest**, **Show On Globe** (it closes the book and turns the globe to the quest, near enough to see all its areas; the button at the foot of the globe, **Back To Its Page**, a right-click, or the Step Out key brings you back to the page, and the globe to where it was). Click a quest's mark on the globe and the same button offers to **Open Its Page**. Beside it is **Add To My Route**; below them the game's own, **Track** or **Untrack**, **Share** in a group, and **Abandon** at the far end (it asks first, on the page). Point at a button for what it does, and, grayed out, why it cannot be pressed.
 - Right-click a quest for Show On Globe, Route To Quest (or Stop Routing To Quest), Quest Details, Track Quest (or Untrack Quest), Share Quest while you are in a group, and Add To My Route.
 - With **Dungeon Journal (Stitch)**, the stops of its list are under your quests: the dungeon quests to pick up and turn in, in the order it would take them. Click one and the book closes and the globe turns to it; right-click for Follow This List (or Back To Your Main Route) and Add To My Route.
 - With keys, **Next Quest In The Quest Log** selects each quest of the list in turn: in the open book its page turns to it; with the book shut the globe turns to it.

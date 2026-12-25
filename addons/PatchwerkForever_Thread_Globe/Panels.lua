@@ -43,14 +43,20 @@ end
 
 -- The plain field of a side of the board, between its two scenes: its middle across, its top, its foot
 -- (points from the picture's left and top) and how wide it is. Nothing while the scenes are not laid.
+local ends = {}                       -- the scenes a side's field lies between, by side: { upper, lower }
 local function Field(side)
 	local scenes = ns.SceneSpot and ns.TABLE and ns.TABLE.scenes
 	if not scenes then return nil end
-	local l = side == 'left' and 'L' or 'R'
-	local upper, lower
-	for name, scene in pairs(scenes) do
-		if scene.corner == 'T' .. l then upper = name elseif scene.corner == 'B' .. l then lower = name end
+	local of = ends[side]
+	if not of then
+		of = {}
+		local l = side == 'left' and 'L' or 'R'
+		for name, scene in pairs(scenes) do
+			if scene.corner == 'T' .. l then of[1] = name elseif scene.corner == 'B' .. l then of[2] = name end
+		end
+		ends[side] = of
 	end
+	local upper, lower = of[1], of[2]
 	if not (upper and lower) then return nil end
 	local x, top, wide, laid = ns.SceneSpot(upper, 0.5, 1)
 	local _, foot, _, laidToo = ns.SceneSpot(lower, 0.5, 0)

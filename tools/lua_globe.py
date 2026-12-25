@@ -5937,6 +5937,26 @@ def eyes(b):
     assert tuple(lights.Tint("pvp").values()) == (1, 0.28, 0.40), "the colors changed for those who did not ask"
 
 
+def unused():
+    """What the addon's own files name and nothing reads: settings, functions of its table, marks' pictures."""
+    folder = os.path.join(ADDONS, GLOBE)
+    files = {f: open(os.path.join(folder, f), encoding="utf-8").read() for f in os.listdir(folder) if f.endswith(".lua")}
+    everything = "\n".join(files.values())
+    tools = "\n".join(open(os.path.join(HERE, f), encoding="utf-8").read() for f in ("lua_globe.py", "globe_shot.py"))
+    keys = set(re.findall(r"key = '(globe\w+)'", files["Core.lua"]))
+    readers = "\n".join(text for f, text in files.items() if f not in ("Core.lua", "Show.lua"))
+    idle = sorted(k for k in keys if "'%s'" % k not in readers)
+    assert len(keys) > 60 and not idle, ("settings nothing reads", idle)
+    named = re.findall(r"\bns\.([A-Za-z]+)\b", re.sub(r"--[^\n]*", "", everything))
+    # (only what is made here: the rest is the main addon's, by Link.lua)
+    made = set(re.findall(r"function ns\.([A-Za-z]+)", everything)) | set(re.findall(r"\bns\.([A-Za-z]+)\s*=[^=]", everything))
+    once = sorted({n for n in made if named.count(n) == 1 and not re.search(r"\b%s\b" % n, tools)})
+    assert not once, ("made, and used by nothing", once)
+    for f in os.listdir(os.path.join(folder, "Media")):
+        name = f.split(".")[0].replace("mark_", "")
+        assert re.search(r"'%s'|mark_%s|%s" % (name, name, "Media.." + name), everything) or name == "icon", ("a picture nothing shows", f)
+
+
 def newer():
     """What the 25 cycles brought (GLOBE-CYCLES.md, 1.14.0), in a session of its own: a player at the Crossroads
     with twelve quests, as globe_shot.py draws it. Quick to run alone: python lua_globe.py new"""
@@ -6746,16 +6766,15 @@ def newer():
                 rect = b.lua.globals().SHOT.Rect
                 boxes = {}
                 # (the gold frame is as large as the window, sized by its corner too)
-                sides = b.ns.FrameSides()
+                sides = b.ns.FitState().sides
                 assert not sides or all(rect(s)[2] <= rect(window)[2] + 1 and rect(s)[1] >= rect(window)[1] - 1 for s in sides.values()), "the frame stands out"
                 for name, one in b.ns.BarState().buttons.items():
                     if one.frame.shown:
                         boxes[name] = one.frame
                         words = b.ns.TextWide(one.frame.GetFontString(one.frame))
                         assert words <= one.frame.width - 10, ("a button's word does not fit", name, words, one.frame.width)
-                chart = b.ns.ChartParts()
-                for name, one in chart.items():
-                    boxes[name] = one
+                chart = b.ns.ChartState()
+                boxes.update({name: one for name, one in (("scroll", chart.scroll), ("scale", chart.scale), ("coordinates", b.ns.FitState().plate)) if one})
                 where = (sw, size, text, zoom)
                 at = {name: tuple(rect(one)) for name, one in boxes.items()}
                 L, B, R, T = rect(window)
@@ -6943,6 +6962,42 @@ def newer():
 
     step("cycle 24, everyone's eyes: what is told by color is told by shape or light too, for one who does not see red and green")
     eyes(b)
+    step("cycle 25, finish: nothing kept that nothing uses, nothing drawn that did not change, and the nearest innkeeper is the nearest")
+    unused()
+    b = globe_shot.Game()
+    b.open()
+    b.go(-1500, -2600, 3200)
+    b.frames(60)
+    drawn = [0]
+    b.ns.GlobeOn("paint", lambda *_: drawn.__setitem__(0, drawn[0] + 1))
+    # (Reduce Motion: coming up from faint is no reason to draw the globe again each frame)
+    b.ns.Set("globeStill", True)
+    b.frames(5)
+    drawn[0] = 0
+    b.ns.G.GlideTo(b.ns.G.WorldOnGlobe(b.ns.G.continents[1], -1000, -4500), 3200)
+    n = 0
+    while b.ns.G.Gliding():
+        b.frames(1)
+        n += 1
+    assert n > 8 and drawn[0] <= 3, ("drawn over and over while it only comes up", drawn[0], n)
+    b.ns.Set("globeStill", False)
+    b.frames(20)
+    # (the nearest innkeeper asked for while who offers what is only half read: right once it is all read)
+    b.lua.execute("""
+        local npcs = { [1] = { 'Far Inn', 60, 80 }, [900] = { 'Near Inn', 52, 30 } }
+        rawset(LibQuestieDB.Npc, 'GetAllIds', function() local out = {} for i = 1, 900 do out[i] = i end return out end)
+        for i = 1, 900 do
+            local n = npcs[i]
+            SHOT.npcs[i] = n and { name = n[1], subName = 'Innkeeper', friendlyToFaction = 'H', spawns = { [17] = { { n[2], n[3] } } } } or { name = 'Beast' }
+        end
+        UnitFactionGroup = function() return 'Horde' end
+    """)
+    b.ns.ServicesRead()
+    assert [o.name for o in b.ns.ServicesUsual().values()] == ["Far Inn"], "the half is read already"
+    while not b.ns.ServicesRead():
+        pass
+    assert b.ns.ServicesUsual()[1].name == "Near Inn", "the first answer is kept, the nearest is not found"
+    assert not list(b.problems()), list(b.problems())
     print("Globe (Thread), what is new: all passed.")
 
 

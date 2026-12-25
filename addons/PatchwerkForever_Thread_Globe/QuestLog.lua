@@ -107,7 +107,7 @@ local laid = {}                       -- the size the book was laid out for
 
 local function Shown() return dim ~= nil and dim:IsShown() end
 local function Open() return Shown() and target == 1 end
-local function Still() return ns.Get('globeStill') and true or false end
+local Still = ns.Still
 
 -- The quest selected in the journal, while it is open: Quests.lua and QuestAreas.lua pick it out on the globe.
 function ns.QuestLogPicked()
@@ -1932,6 +1932,17 @@ local function Inks()
 	end
 end
 
+-- The button of the open book that keys or a gamepad have lit, or none.
+local function Light(b)
+	if book.lit == b then return end
+	if book.lit then
+		if book.lit.UnlockHighlight then book.lit:UnlockHighlight() end
+		ns.TipOff()
+	end
+	book.lit = b
+	if b and b.LockHighlight then b:LockHighlight() end
+end
+
 ---------------------------------------------------------------------------
 -- Opening and closing
 ---------------------------------------------------------------------------
@@ -1973,9 +1984,8 @@ local function Apply()
 		Pose()
 		Refresh()
 	elseif dim:IsShown() then
-		target, asking, book.pull = 0, false, 0
-		if book.lit and book.lit.UnlockHighlight then book.lit:UnlockHighlight() end
-		book.lit = nil
+		target, asking = 0, false
+		Light(nil)
 		dim:EnableMouse(false)              -- (while it shuts, the globe can be used already)
 		book:EnableMouse(false)
 		if Still() then
@@ -2008,14 +2018,12 @@ Select = function(id)
 		if dscroll then dscroll:SetVerticalScroll(0) end
 	end
 	asking = false
-	if ns.Get('globeQuestLog') then Apply() else ns.Set('globeQuestLog', true) end
-	Refresh()
+	if ns.Get('globeQuestLog') then Apply() else ns.Set('globeQuestLog', true) end      -- (either lays it anew)
 	return true
 end
 
 -- Opens a quest's details in the journal (a click on its area on the globe: QuestAreas.lua).
 function ns.QuestDetails(id) return Select(id) end
-function ns.QuestDetailsShown() return Open() and shown ~= nil end
 
 ---------------------------------------------------------------------------
 -- When it is drawn again
@@ -2056,9 +2064,6 @@ ns.GlobeOn('frame', function(elapsed)
 		return
 	end
 	PortraitFrame(elapsed)
-	if (book.pull or 0) ~= 0 and dscroll then
-		dscroll:SetVerticalScroll(max(0, min(dscroll:GetVerticalScrollRange(), dscroll:GetVerticalScroll() - book.pull * elapsed * PULL)))
-	end
 	since = since + elapsed
 	if dirty or since >= EVERY then ns.Try('the quest log', Draw) end
 end)
@@ -2095,21 +2100,10 @@ end
 
 -- The open book by keys or a gamepad (Lists.lua): up and down turn from quest to quest, left and right go along the
 -- page's buttons (and the list's order), and 'press' presses the one that is lit, Show On Globe first.
-local function Light(b)
-	if book.lit == b then return end
-	if book.lit then
-		if book.lit.UnlockHighlight then book.lit:UnlockHighlight() end
-		ns.TipOff()
-	end
-	book.lit = b
-	if b and b.LockHighlight then b:LockHighlight() end
-end
 function ns.QuestStep(what)
 	if what == 'up' or what == 'down' then
 		Turn(what == 'down' and 1 or -1)
 		return true
-	elseif what == 'back' then
-		return false
 	end
 	local all = asking and { noButton, yesButton } or shown and { showButton, routeButton, mineButton, trackButton, shareButton, abandonButton, left.order } or { left.order }
 	local at
@@ -2118,7 +2112,7 @@ function ns.QuestStep(what)
 		local b = all[at or 1]
 		Light(b)
 		if not b.IsEnabled or b:IsEnabled() then b:GetScript('OnClick')(b) end
-		if not (asking or Open()) then Light(nil) elseif asking then Light(noButton) end
+		if asking then Light(noButton) end
 	else
 		at = at and (at - 1 + (what == 'right' and 1 or -1)) % #all + 1 or what == 'right' and min(2, #all) or #all
 		Light(all[at])
@@ -2127,8 +2121,10 @@ function ns.QuestStep(what)
 	end
 	return true
 end
--- The page scrolled while a stick or key is held: how fast, -1 (down) to 1 (up).
-function ns.QuestPull(z) if book then book.pull = z end end
+-- The page scrolled while a stick or key is held (Globe.lua's Update): up by so many seconds of it.
+function ns.QuestPull(z)
+	if dscroll then dscroll:SetVerticalScroll(max(0, min(dscroll:GetVerticalScrollRange(), dscroll:GetVerticalScroll() - z * PULL))) end
+end
 
 -- Keys: open or shut the book; the next quest.
 ns.GlobeOn('key', function(what)

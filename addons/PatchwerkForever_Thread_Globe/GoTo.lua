@@ -12,6 +12,7 @@ local G = ns.G
 local GREY = '%s  |cffa0a0a0%s|r'
 
 local function With(name, words) return words and words ~= '' and GREY:format(name, words) or name end
+ns.With = With                        -- a name, and more of it in grey
 
 -- A zone's levels, in the colour they have for you; nil for one that has none (a city).
 local function Levels(zone)

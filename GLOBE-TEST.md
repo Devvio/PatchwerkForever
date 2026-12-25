@@ -1,27 +1,36 @@
 # Globe (Thread) 1.14.0: what to look at in the game
 
-Written as the 25 cycles go (`GLOBE-CYCLES.md`). All of it is built and checked outside the game (`tools/lua_globe.py`, `tools/globe_shot.py`), and **none of it has been seen in the game yet**. Each line is one thing to look at. The order is by cycle until the last one, which puts it in the order to test in.
+All of this is built and checked outside the game (`tools/lua_globe.py`, `tools/globe_shot.py`), and **none of it has been seen in the game yet**. It is in the order to test in: the first ten minutes find what matters most; each part after it can be done on its own. The number is the cycle in `GLOBE-CYCLES.md` that made it, and each cycle is a commit of its own.
+
+## First: ten minutes, the things most likely to be wrong
+
+If one of these fails, write it down and go on; the rest does not hang on it.
 
 | Cycle | Do this | It should |
 |---|---|---|
 | 1 | Open the globe in full screen, then as a window, zoomed right out | The ball fills most of the height; the finer ring is sharp, its studs round, and no join shows in the knotwork |
+| 23 | Full screen: look at the close knob in the upper right corner | It is whole. (Seen cut off in 1.10.0; the cause is still not known, and it cannot be seen outside the game) |
 | 1 | Log in, open the globe for the first time, on each continent | Your continent faces you. Close, turn it, open again: it is as you left it |
-| 1 | Look at the hour circle at the top of the ring, by day and by night | It sits on the north point and its hand can be read at its smaller size |
 | 2 | Follow a route, track a quest, set and track a map pin, in turn | The ring moves to each, with the right name; the distance falls as you run toward it |
-| 2 | Turn the globe until the next stop is out of view, zoomed in and with the whole globe showing | The arrowhead stands at the edge on the right side, its words inside the picture; a click turns the globe there |
-| 2 | Look for yourself in a city, on snow and on sand | The white arrow with its blue glow is seen at once, and turns the way you face |
-| 3 | Zoom out over a zone with many quests; point at a mark with +2 or more | It opens after a moment on a dark ground; each mark in it can be pointed at and clicked; it closes when the pointer leaves |
-| 3 | The same with keys and with a gamepad: Next Mark over a stack, then Fit | The stack opens under the cross, Next Mark goes to each in turn, Fit presses the one named |
-| 3 | Stand on a flight master or a quest giver and open the globe zoomed in | Its mark stands beside your arrow, not under it |
-| 4 | Look at the whole globe, then a continent, then a zone, with a full quest log | No name lies on a mark or on another name; none is far from the land it names |
-| 4 | Turn the globe slowly and let it rest; zoom slowly in and out | The names do not jump about: a zone's name may shift by a line, a continent's only once the globe rests |
-| 5 | Set Text Size to 70, 100 and 160% and open: the quest log, Night Lights, Level Colors, Find A Place, a harbor's board, the Explorer's Ledger | Every line is whole, nothing lies over something else; the quest log's lines stand further apart with larger text |
-| 5 | Look at the numbers on quests and route stops, by day and by night | Dark on a pale disc, in its middle |
+| 12 | Go To, with a route or a tracked quest | Where I Am, Next Stop with its name and how far, your inn, Find A Place; the lines and small titles between the groups |
+| 13 | Fit a zone, then click bare ground, a flight point, an inn or a dock | A card beside it; it stays with its place as the globe turns, and never lies outside the picture |
+| 14 | Zoom in to a zone and click its scroll | The list opens under it; the numbers agree with your quest log and the game's flight map |
+| 16 | Open the quest log with ten quests or more | What is ready to hand in comes first, then the nearest; the distances are about right |
+| 18 | In the quest log, press Show On Globe | The globe comes in on all of the quest's areas; Back To Its Page is at its foot |
+| 24 | Gamepad: open the globe, press the D-pad down | The globe's menu at the left, its first line lit; down and up go through it, the first button presses, the second goes back; your character's action bar does nothing meanwhile |
+| 22 | Turn or scroll while it glides | It stops gliding at once and does what you do |
+| 7 | Size the window from its smallest to full screen | The buttons never lie on each other; Show and Tools go to the top row once there is room; World Map goes first where there is none |
+
+## A new player
+
+On a character of an account that has not opened 1.14.0, before anything else is set.
+
+| Cycle | Do this | It should |
+|---|---|---|
 | 6 | On a character of an account that has not seen it (or Tools > How To Use The Globe): do the five things with the mouse | Each is ticked as it is done, not before; then the panel offers the map key; Yes makes M open the globe |
 | 6 | The same with keys bound, and with a gamepad | The lines change to those keys' names, or to the sticks and buttons, once they are used |
 | 6 | In full screen, and in a small window | On the board's left field in full screen; in the lower left corner in the window; it can be dragged, and its X closes it |
-| 6 | Night Lights and Level Colors on the board, with both on | At home between the scenes, not over them (the field lets a panel nearer its ends now) |
-| 7 | Size the window from its smallest to full screen | The buttons never lie on each other; Show and Tools go to the top row once there is room; World Map goes first where there is none |
+| 10 | Move the globe with keys while the welcome is open | It speaks of keys, not of the gamepad (until now it took any key for a gamepad) |
 | 7 | Point at each button, with and without a key bound for it | A line on what it does, and the key where there is one |
 | 8 | Show, then each of the four looks, over a zone with quests | The marks change at once, the look is ticked, the menu stays open |
 | 8 | Turn one box off by hand, try a look, then My Own Choice | Your boxes are as you had them |
@@ -30,74 +39,121 @@ Written as the 25 cycles go (`GLOBE-CYCLES.md`). All of it is built and checked 
 | 9 | Options > AddOns > Patchwerk Forever > Globe (Thread) | The everyday page first; What Is Shown, The Map, and Light And Table under it; a box that hangs from another is greyed when that one is off |
 | 9 | On an account that had Tide Lines or Moving Things off, or Name Backing on, before 1.14.0 | It still looks as it did |
 | 9 | /globe stats on, then off | The drawing numbers under the globe come and go; a photo has none |
-| 10 | Point at a quest, a flight point, a dock, a friend's zone, the map pin, a dungeon | Name in gold; under it in grey what it is; how far; in blue what a click does |
-| 10 | The same by keys and by gamepad, at the cross in the middle | The blue line begins with your key, or with the gamepad's own button picture |
-| 10 | Move the globe with keys while the welcome is open | It speaks of keys, not of the gamepad (until now it took any key for a gamepad) |
-| 11 | Find A Place (Go To, or its key), with QuestieDB installed, nothing typed | What you found last, then the nearest innkeeper, one who repairs, your class's trainer, each with how far; no hitch as it opens |
-| 11 | Type innkeeper, repair, bank, stable | The nearest of your side; the one it goes to stands there in the game |
-| 11 | Type barens, then ashenvlae | The Barrens; Ashenvale |
-| 11 | Type two letters, then Down, Down, Enter | The third in the list is lit and gone to; the arrow keys work without Alt |
-| 12 | Go To, with a route or a tracked quest | Where I Am, Next Stop with its name and how far, your inn, Find A Place; the lines and small titles between the groups |
-| 12 | Go To, your continent | Its zones with their levels in color; the list scrolls and does not run off the screen |
-| 12 | Go to three places, save a view, then Go To again | The three are listed, newest first; the view is listed by its zone |
-| 13 | Fit a zone, then click bare ground, a flight point, an inn or a dock | A card beside it; it stays with its place as the globe turns, and never lies outside the picture |
-| 13 | Take Me There on the card | Your map pin is there, the game's arrow leads you, and Routes (Thread) draws the way; the button says Stop Leading Me |
-| 13 | The card of a far place, with Routes (Thread) installed | A line for the flight, with the flight point to go to; the time is close to what the game takes |
-| 13 | Share, alone and in a group | Link It In Chat puts the pin's link in your chat line; Ping It For Your Group is there only in a group |
-| 13 | A double-click on the ground of a fitted zone | It zooms in on the spot; the card that the first click opened is not in the way |
-| 14 | Zoom in to a zone and click its scroll | The list opens under it; the numbers agree with your quest log and the game's flight map |
-| 14 | Turn to the next zone with the list open | It changes with the zone within a moment, with no hitch |
-| 14 | With QuestieDB, a zone you have few quests in | How many there are to pick up, a second or two after the list is first opened |
-| 14 | Click the line for parts not discovered | Faded question marks come up on the map, and go with another click |
-| 14 | Drag the list elsewhere, close the globe, open it again | It is where you put it |
-| 15 | Zoom out to a continent and click its scroll | Up to six zones, and you agree with the first one or two; none that only the other side starts in |
-| 15 | Click the first zone | The globe goes there and the list turns into what is here |
-| 15 | The same without QuestieDB | The zones by level alone, with your own quests counted |
-| 15 | On a character at the highest level | The zones for it, or a line that none is known, and no error |
-| 16 | Open the quest log with ten quests or more | What is ready to hand in comes first, then the nearest; the distances are about right |
-| 16 | Click By What To Do at the top, close the book, open it again | The quests are under their zones, and stay so |
-| 16 | Pick a quest with others in the same field | The page names them as worth doing with it |
-| 16 | Walk toward a quest with the book open | Its distance goes down, and it moves up the list, without the page jumping |
-| 16 | Take a photo with What Is Here open | The list is not in it, and is back after it |
-| 16 | A card open, then Go To > a zone | The card goes away |
-| 17 | A zone with a full quest log, one quest selected | Its areas are gold and stand out; the others' lines and numbers can be read on grass, sand and snow |
-| 17 | Point at a quest's area, then at its mark | All its areas light up in blue, either way |
-| 17 | Point where two areas lie over each other, then click | Both quests are named; the click asks which |
-| 17 | No quest selected and only a few in the zone | They are shaded in blue as before |
-| 18 | In the quest log, press Show On Globe | The globe comes in on all of the quest's areas; Back To Its Page is at its foot |
-| 18 | Press it; then do the same with a right-click, with the Step Out key and with a gamepad | The book opens at the same page each time, and the globe is where it was before |
-| 18 | Show On Globe, then drag the globe far away | The button goes, and a right-click steps out as usual |
-| 18 | Click a quest's mark on the globe | The button reads Open Its Page |
-| 19 | Go To > Ways From Here | The hearthstone (ready, or how many minutes), flights with times, docks with where they go, flight points not yours yet |
-| 19 | Use your hearthstone, then look again | Its line counts down in minutes |
-| 19 | Click a line | The globe shows that place; the list stays |
-| 19 | Close it with its cross, once with What Is Here open before and once without | What Is Here comes back only if it was open |
-| 19 | Routes (Thread) turned off | The hearthstone and the flight points are still listed |
-| 20 | Join a party | A Group button comes beside Quest Log; it goes when you leave the party |
-| 20 | Open it with a member far away and one in a dungeon | The nearest is first, with how far and the zone; the one in the dungeon has no place and cannot be clicked |
-| 20 | Zoom in where a member is out of the picture | An arrow at the edge in their class's color, with name and distance; two who stand together share one |
-| 20 | Group > Ping A Place, then click on a mark | It pings there; the other player (with the globe) sees the rings, or an arrow to them |
-| 20 | In a raid | No arrows for members, only the list |
-| 20 | Click a place so that its card opens, then right-click twice | The first closes the card, the second steps out |
+
+## The whole globe
+
+Zoomed right out, in full screen.
+
+| Cycle | Do this | It should |
+|---|---|---|
+| 1 | Look at the hour circle at the top of the ring, by day and by night | It sits on the north point and its hand can be read at its smaller size |
+| 4 | Look at the whole globe, then a continent, then a zone, with a full quest log | No name lies on a mark or on another name; none is far from the land it names |
+| 23 | Zoom right out and look at the names of the seas | No two on each other; in a tiny window one of them may be missing |
+| 6 | Night Lights and Level Colors on the board, with both on | At home between the scenes, not over them (the field lets a panel nearer its ends now) |
 | 21 | Finish a quest, then open the globe zoomed out | A sealed letter lies on the left of the board with '1 quest to hand in'; pointed at, it names the quest; a click goes to where you hand it in |
 | 21 | Hand it in and open the globe again | The letter is gone |
 | 21 | Use your hearthstone, then open the globe | The stone on the right is dull with 'Ready in N min'; when it is ready it glows |
 | 21 | Open What Is Here while the letters lie there | The panel takes the letters' place, and they come back when it is closed |
 | 21 | Zoom in | Letters and stone slide off with the scenes; nothing is left on the map |
-| 22 | Step through marks with the Next Mark key, slowly and then fast | Short hops are quick; pressed fast, the globe flows on without stopping at each |
-| 22 | Turn or scroll while it glides | It stops gliding at once and does what you do |
+| 24 | Options, The Map, Colors: For Color Blindness, at night with QuestieDB | The four quest lights and their key change: yellow, blue, dark red and near white |
+| 15 | Zoom out to a continent and click its scroll | Up to six zones, and you agree with the first one or two; none that only the other side starts in |
+| 15 | Click the first zone | The globe goes there and the list turns into what is here |
+| 15 | The same without QuestieDB | The zones by level alone, with your own quests counted |
+| 15 | On a character at the highest level | The zones for it, or a line that none is known, and no error |
+
+## Out in a zone
+
+With a full quest log, zoomed in where you stand.
+
+| Cycle | Do this | It should |
+|---|---|---|
+| 2 | Look for yourself in a city, on snow and on sand | The white arrow with its blue glow is seen at once, and turns the way you face |
+| 2 | Turn the globe until the next stop is out of view, zoomed in and with the whole globe showing | The arrowhead stands at the edge on the right side, its words inside the picture; a click turns the globe there |
+| 3 | Stand on a flight master or a quest giver and open the globe zoomed in | Its mark stands beside your arrow, not under it |
+| 3 | Zoom out over a zone with many quests; point at a mark with +2 or more | It opens after a moment on a dark ground; each mark in it can be pointed at and clicked; it closes when the pointer leaves |
+| 4 | Turn the globe slowly and let it rest; zoom slowly in and out | The names do not jump about: a zone's name may shift by a line, a continent's only once the globe rests |
+| 5 | Look at the numbers on quests and route stops, by day and by night | Dark on a pale disc, in its middle |
+| 10 | Point at a quest, a flight point, a dock, a friend's zone, the map pin, a dungeon | Name in gold; under it in grey what it is; how far; in blue what a click does |
+| 17 | A zone with a full quest log, one quest selected | Its areas are gold and stand out; the others' lines and numbers can be read on grass, sand and snow |
+| 17 | Point at a quest's area, then at its mark | All its areas light up in blue, either way |
+| 17 | Point where two areas lie over each other, then click | Both quests are named; the click asks which |
+| 17 | No quest selected and only a few in the zone | They are shaded in blue as before |
+| 14 | Turn to the next zone with the list open | It changes with the zone within a moment, with no hitch |
+| 14 | With QuestieDB, a zone you have few quests in | How many there are to pick up, a second or two after the list is first opened |
+| 14 | Click the line for parts not discovered | Faded question marks come up on the map, and go with another click |
+| 14 | Drag the list elsewhere, close the globe, open it again | It is where you put it |
+| 24 | A flight point not found beside one that is; a pin with Stop Leading Me; someone of your group dead | Told apart at a glance, without looking at the color |
+
+## The quest log
+
+| Cycle | Do this | It should |
+|---|---|---|
+| 16 | Click By What To Do at the top, close the book, open it again | The quests are under their zones, and stay so |
+| 16 | Pick a quest with others in the same field | The page names them as worth doing with it |
+| 16 | Walk toward a quest with the book open | Its distance goes down, and it moves up the list, without the page jumping |
+| 18 | Press it; then do the same with a right-click, with the Step Out key and with a gamepad | The book opens at the same page each time, and the globe is where it was before |
+| 18 | Show On Globe, then drag the globe far away | The button goes, and a right-click steps out as usual |
+| 18 | Click a quest's mark on the globe | The button reads Open Its Page |
 | 22 | Open the quest log and click on it while the cover swings | It is open at once |
-| 22 | Turn Reduce Motion on, then pick a far zone under Go To | No slide: the globe is there, a little faint for a moment. Dragged and let go it stops at once |
-| 22 | With Reduce Motion, look for anything that still moves (candle, clouds, sea, storms, portrait, ping, a flight) | Nothing does |
-| 23 | Make the window as small as it goes | Where I Am and Go To at the top, Route and Quest Log at the lower left; nothing on anything else; no scroll over the map |
-| 23 | Drag the corner slowly | The gold frame goes with it all the way |
-| 23 | Text Size at 160%, in the window and in full screen | The buttons' words are larger, also in the quest log; none is cut off |
-| 23 | Zoom right out and look at the names of the seas | No two on each other; in a tiny window one of them may be missing |
-| 23 | Full screen: look at the close knob in the upper right corner | It is whole. (Seen cut off in 1.10.0; the cause is still not known, and it cannot be seen outside the game) |
-| 24 | Gamepad: open the globe, press the D-pad down | The globe's menu at the left, its first line lit; down and up go through it, the first button presses, the second goes back; your character's action bar does nothing meanwhile |
+
+## Finding and traveling
+
+| Cycle | Do this | It should |
+|---|---|---|
+| 11 | Find A Place (Go To, or its key), with QuestieDB installed, nothing typed | What you found last, then the nearest innkeeper, one who repairs, your class's trainer, each with how far; no hitch as it opens |
+| 11 | Type innkeeper, repair, bank, stable | The nearest of your side; the one it goes to stands there in the game |
+| 11 | Type barens, then ashenvlae | The Barrens; Ashenvale |
+| 11 | Type two letters, then Down, Down, Enter | The third in the list is lit and gone to; the arrow keys work without Alt |
+| 12 | Go To, your continent | Its zones with their levels in color; the list scrolls and does not run off the screen |
+| 12 | Go to three places, save a view, then Go To again | The three are listed, newest first; the view is listed by its zone |
+| 13 | Take Me There on the card | Your map pin is there, the game's arrow leads you, and Routes (Thread) draws the way; the button says Stop Leading Me |
+| 13 | The card of a far place, with Routes (Thread) installed | A line for the flight, with the flight point to go to; the time is close to what the game takes |
+| 13 | Share, alone and in a group | Link It In Chat puts the pin's link in your chat line; Ping It For Your Group is there only in a group |
+| 13 | A double-click on the ground of a fitted zone | It zooms in on the spot; the card that the first click opened is not in the way |
+| 16 | A card open, then Go To > a zone | The card goes away |
+| 16 | Take a photo with What Is Here open | The list is not in it, and is back after it |
+| 19 | Go To > Ways From Here | The hearthstone (ready, or how many minutes), flights with times, docks with where they go, flight points not yours yet |
+| 19 | Use your hearthstone, then look again | Its line counts down in minutes |
+| 19 | Click a line | The globe shows that place; the list stays |
+| 19 | Close it with its cross, once with What Is Here open before and once without | What Is Here comes back only if it was open |
+| 19 | Routes (Thread) turned off | The hearthstone and the flight points are still listed |
+| 20 | Click a place so that its card opens, then right-click twice | The first closes the card, the second steps out |
+
+## In a party
+
+Needs one more player, better one with the globe.
+
+| Cycle | Do this | It should |
+|---|---|---|
+| 20 | Join a party | A Group button comes beside Quest Log; it goes when you leave the party |
+| 20 | Open it with a member far away and one in a dungeon | The nearest is first, with how far and the zone; the one in the dungeon has no place and cannot be clicked |
+| 20 | Zoom in where a member is out of the picture | An arrow at the edge in their class's color, with name and distance; two who stand together share one |
+| 20 | Group > Ping A Place, then click on a mark | It pings there; the other player (with the globe) sees the rings, or an arrow to them |
+| 20 | In a raid | No arrows for members, only the list |
+
+## Keys and gamepad
+
+| Cycle | Do this | It should |
+|---|---|---|
 | 24 | Gamepad: Show, Exploring; then Go To, a continent, a zone | The look changes and the list stays; the globe turns to the zone and the list goes |
 | 24 | Gamepad: the quest log. D-pad up and down, left and right, the first button, the right stick | From quest to quest; along the page's buttons, each with its words; Show On Globe; the page scrolls |
 | 24 | Bind The Globe's Menu to a key; the same with that key and the keys that turn the globe | The same. With the light out the keys turn the globe again |
 | 24 | With the mouse: Go To, Show, Tools, Route | The game's own menus, as before |
-| 24 | Options, The Map, Colors: For Color Blindness, at night with QuestieDB | The four quest lights and their key change: yellow, blue, dark red and near white |
-| 24 | A flight point not found beside one that is; a pin with Stop Leading Me; someone of your group dead | Told apart at a glance, without looking at the color |
+| 3 | The same with keys and with a gamepad: Next Mark over a stack, then Fit | The stack opens under the cross, Next Mark goes to each in turn, Fit presses the one named |
+| 10 | The same by keys and by gamepad, at the cross in the middle | The blue line begins with your key, or with the gamepad's own button picture |
+| 22 | Step through marks with the Next Mark key, slowly and then fast | Short hops are quick; pressed fast, the globe flows on without stopping at each |
+
+## Sizes and Reduce Motion
+
+Last, as they change how everything else looks.
+
+| Cycle | Do this | It should |
+|---|---|---|
+| 5 | Set Text Size to 70, 100 and 160% and open: the quest log, Night Lights, Level Colors, Find A Place, a harbor's board, the Explorer's Ledger | Every line is whole, nothing lies over something else; the quest log's lines stand further apart with larger text |
+| 23 | Text Size at 160%, in the window and in full screen | The buttons' words are larger, also in the quest log; none is cut off |
+| 23 | Make the window as small as it goes | Where I Am and Go To at the top, Route and Quest Log at the lower left; nothing on anything else; no scroll over the map |
+| 23 | Drag the corner slowly | The gold frame goes with it all the way |
+| 22 | Turn Reduce Motion on, then pick a far zone under Go To | No slide: the globe is there, a little faint for a moment. Dragged and let go it stops at once |
+| 22 | With Reduce Motion, look for anything that still moves (candle, clouds, sea, storms, portrait, ping, a flight) | Nothing does |
+| 25 | With Reduce Motion, open the globe during a flight | Your arrow goes along the dashed line in small steps, five a second; the line itself stands still |
+| 25 | Take hold of the window's corner and drag it about, small and large | The buttons go along with it without a stutter, and lie right at every size |

@@ -40,7 +40,7 @@ local function Build(root)
 		local zone = one.p and select(2, G.ZoneAt(one.p))
 		local where = one.p and (one.words .. (zone and (', ' .. G.ZoneName(zone)) or '')) or 'place not known'
 		if one.dead then where = 'dead, ' .. where end
-		local line = root:CreateButton(('%s  |cffa0a0a0%s|r'):format(ns.Coloured(one.colour or LIGHT, one.name), where),
+		local line = root:CreateButton(ns.With(ns.Coloured(one.colour or LIGHT, one.name), where),
 			function() if one.p then ns.GoToPlace({ name = one.name, kind = 'In Your Group', p = one.p }, true) end end)
 		if not one.p and line and line.SetEnabled then line:SetEnabled(false) end
 	end
@@ -52,7 +52,7 @@ function ns.GlobeGroupMenu(owner) G.Menu(owner, Build) end
 
 local made
 local function Button()
-	made = made or ns.GlobeButton('group', 'Group', function(self) G.Menu(self, Build) end,
+	made = made or ns.GlobeButton('group', 'Group', ns.GlobeGroupMenu,
 		'Where your group is, pinging a place for them, and sharing your route or this view. Alt-click on the globe pings at once.')
 	ns.GlobeButtonOn('group', ns.PingSeen())
 end
