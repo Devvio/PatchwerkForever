@@ -848,7 +848,7 @@ local function Far(m)
 	if not map and m.p then map, x, y = Marks.Place(m.p) end
 	local words, yards = '', nil
 	if map then words, yards = ns.Away(map, x, y) end
-	return yards and yards >= 20 and words .. ' away' or yards and 'You are here' or nil
+	return yards and yards >= 20 and words or yards and 'You are here' or nil
 end
 
 -- The tooltip of the mark pointed at (was: the one pointed at before). A mark may put up one of its

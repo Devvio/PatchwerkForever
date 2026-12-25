@@ -52,7 +52,7 @@ local ROW, LINE = 22, 16              -- a quest's or stop's row, and an objecti
 local HEAD, GAP = 28, 8               -- a zone's heading, and the room left above it after the zone before
 local LEVEL_W = 30                    -- the room for a quest's level, before its name
 local INDENT = 10                     -- a quest under its heading; its objectives further in
-local RIGHT_ROOM = 72                 -- kept free at a row's right for its word there (Complete, Failed, Next, or how far)
+local RIGHT_ROOM = 92                 -- kept free at a row's right for its word there (Complete, Failed, Next, or how far)
 local JOURNAL = 'fdj'                 -- Dungeon Journal (Stitch)'s reader, in the base's Guides
 local AHEAD = 30                      -- how many of the journal's stops are read after the first
 local NEAR, TOGETHER = 800, 300       -- yards: a quest near you, and two worth doing in one go
@@ -167,7 +167,7 @@ local function Mine()
 				text = type(info.title) == 'string' and info.title or Ask(log.GetTitleForQuestID, id) or ('Quest ' .. tostring(id)),
 				failed = Ask(log.IsFailed, id) and true or false, lines = Objectives(id) }
 			if Guides and Guides.QuestPlace then one.map, one.x, one.y = Guides.QuestPlace(id) end
-			if one.map then one.away, one.yards = ns.Away(one.map, one.x, one.y) end
+			if one.map then one.away, one.yards, one.near = ns.Away(one.map, one.x, one.y) end
 			out[#out + 1] = one
 		end
 	end
@@ -387,7 +387,7 @@ local function Enter(self)
 	for _, line in ipairs(quest.kind == 'quest' and quest.lines or {}) do
 		lines[#lines + 1] = ns.LineSays(line)
 	end
-	if quest.kind == 'quest' and quest.done then lines[#lines + 1] = 'Ready to turn in' end
+	if quest.kind == 'quest' and quest.done then lines[#lines + 1] = 'Ready to hand in' end
 	ns.Tip(self, 'ANCHOR_LEFT', { name = quest.text, lines = lines, what = quest.kind ~= 'quest' and 'Dungeon Journal' or quest.level and ('Quest, level %d, %s'):format(quest.level, ns.HowHard(quest.level) or 'right for you') or 'Quest',
 		does = quest.kind == 'quest' and { 'read it', right = 'what you can do with it' } or { 'show it on the globe', right = 'follow this list' } })
 end
@@ -562,7 +562,7 @@ local function DrawList()
 			elseif row.done and ByZone() then
 				right, rightColour = 'Complete', INK_GREEN
 			elseif row.yards and not ByZone() then
-				right, rightColour = row.yards < 20 and 'here' or row.away, row.done and INK_GREEN or INK_SOFT
+				right, rightColour = row.near, row.done and INK_GREEN or INK_SOFT
 			end
 		elseif row.kind == 'line' then
 			h, indent, font, fallback, scale = Room(LINE), INDENT * 2 + Room(LEVEL_W), 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1
@@ -1044,7 +1044,7 @@ local function DrawPortrait(d)
 		under = (under ~= '' and under .. '\n' or '') .. (t.rate and ('Drops %s (%d%%)'):format(t.itemName, floor(t.rate + 0.5)) or ('Drops %s'):format(t.itemName))
 	end
 	f.under:SetText(under)
-	f.turnin:SetText(d.turnin and d.turnin.name and ('Turn in to %s'):format(d.turnin.name) or '')
+	f.turnin:SetText(d.turnin and d.turnin.name and ('Hand in to %s'):format(d.turnin.name) or '')
 	f:SetShown(t ~= nil)
 end
 
@@ -1195,7 +1195,7 @@ local function Now(d, mine)
 		for _, line in ipairs(d.lines) do if not line.done then to = to or line.text end end
 	end
 	local yards = mine and mine.yards
-	local away = yards and (yards < 20 and 'you are there' or mine.away .. ' away') or mine and mine.map and 'on another continent' or nil
+	local away = yards and mine.away or mine and mine.map and 'on another continent' or nil
 	if to and away then return to .. ', ' .. away end
 	return to or away or ''
 end

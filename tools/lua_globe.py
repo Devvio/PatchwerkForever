@@ -3859,7 +3859,7 @@ def main():
     stub.alt = False
     frames(3)
     me = ns.MeasureState()
-    assert me.first and me.first.endswith("yards") and "on foot" in me.second, (me.first, me.second)
+    assert me.first and re.fullmatch(r"[\d,]+ yards( [a-z-]+)?", me.first) and "on foot" in me.second, (me.first, me.second)
     assert int(me.first.split()[0].replace(",", "")) in range(690, 730), me.first
     assert strokes("measure"), "the dividers are not drawn"
     ns.MeasureClear()
@@ -6234,7 +6234,7 @@ def newer():
         b.ns.GlobeKey("next")
         b.frames(90)
     assert b.ns.Using() == "keys" and lines()[0] == "Quest" and lines()[-1].startswith("N: "), (b.stub.tip.title, lines())
-    assert [t for t in lines() if re.fullmatch(r"([\d,]+ yards away|You are here)", t)], (lines(), "it does not say how far")
+    assert [t for t in lines() if re.fullmatch(r"([\d,]+ yards (north|south|east|west)(-east|-west)?|You are here)", t)], (lines(), "it does not say how far")
     b.ns.PadState().catcher.scripts["OnGamePadButtonDown"](b.ns.PadState().catcher, "PAD3")
     b.frames(90)
     assert b.ns.Using() == "pad", b.ns.Using()
@@ -6291,7 +6291,7 @@ def newer():
         menu_key(b.ns, "goto")
         return [(re.sub(r"[|]c\w{8}|[|]r", "", k.text), k) for k in b.stub.menu.kids.values()]
     top = [t for t, _ in menu()]
-    assert top[0] == "Where I Am" and top[1].startswith("Next Stop: Raptor Thieves  ") and top[1].endswith(" yards"), top
+    assert top[0] == "Where I Am" and top[1].startswith("Next Stop: Raptor Thieves  ") and top[1].endswith(" yards south"), top
     assert top[2].startswith("Hearthstone: Ratchet  ") and top[3:6] == ["Ways From Here", "Find A Place", "Save This View"] and top[7] == "Kalimdor", top
     zones = [k for t, k in menu() if t == "Kalimdor"][0]
     levels = {re.sub(r"[|]c\w{8}|[|]r", "", k.text): k for k in zones.kids.values()}
@@ -6330,7 +6330,7 @@ def newer():
     press()
     assert lead_at() and lead_at().shown, "a click on the ground of a zone in view opened none"
     c = lead_at()
-    assert "The Barrens" in c.name + c.what and "yards away" in c.far and "on foot" in c.far and not c.lit, (c.name, c.what, c.far)
+    assert "The Barrens" in c.name + c.what and "yards south-east" in c.far and "on foot" in c.far and not c.lit, (c.name, c.what, c.far)
     assert set(c.buttons) == {"lead", "route", "share"}, list(c.buttons)
     c.buttons.lead.scripts["OnClick"](c.buttons.lead)
     c = lead_at()
@@ -6391,7 +6391,7 @@ def newer():
     assert here().shown and scroll.here.text == "Hide What Is Here" and bare(here().levels) == "Levels 10-25, right for you", bare(here().levels)
     assert {"Plainstrider Menace, to hand in", "10 of your quests", "Camp Taurajo", "Ratchet, not yours yet", "Wailing Caverns, dungeon"} <= set(said), list(said)
     assert "1 quest to pick up, 1 later" in said, list(said)
-    assert said["Camp Taurajo"].far == "2,100 yards"
+    assert said["Camp Taurajo"].far.startswith("2,100 yards ")
     said["Camp Taurajo"].row.scripts["OnClick"](said["Camp Taurajo"].row)
     b.frames(90)
     assert b.ns.CardState().name == "Camp Taurajo", "a line does not go to its place"
@@ -6444,17 +6444,17 @@ def newer():
     heads = [r.text for r in rows if r.kind == "heading"]
     assert heads == ["Ready To Hand In", "Near You", "Further Away"], heads
     named = [(r.text, r.right) for r in rows if r.kind == "quest"]
-    assert {n for n, _ in named[:2]} == {"Plainstrider Menace", "Stolen Booty"} and all(far.endswith("yards") for _, far in named), named
+    assert {n for n, _ in named[:2]} == {"Plainstrider Menace", "Stolen Booty"} and all(re.fullmatch(r"[\d,]+ yards [NESW]{1,2}", far) for _, far in named), named
     yards = [int(far.split()[0].replace(",", "")) for _, far in named[2:]]
     assert yards == sorted(yards) and len(yards) == 10, yards
     b.ns.QuestDetails([r.id for r in rows if r.text == "Plainstrider Menace"][0])
     b.frames(60)
     ql = b.ns.QuestLogState()
-    assert ql.now.startswith("Hand it in") and ql.now.endswith("40 yards away"), ql.now
+    assert ql.now.startswith("Hand it in") and ql.now.endswith("40 yards east"), ql.now
     b.ns.QuestDetails([r.id for r in rows if r.text == "Raptor Thieves"][0])
     b.frames(60)
     ql = b.ns.QuestLogState()
-    assert ql.now == "Raptor Head: 4/12, 520 yards away", ql.now
+    assert ql.now == "Raptor Head: 4/12, 520 yards south", ql.now
     ql.order.scripts["OnClick"](ql.order)
     b.frames(2)
     ql = b.ns.QuestLogState()
@@ -6542,7 +6542,7 @@ def newer():
     lines = [(bare(l.text), bare(l.far or "")) for l in here.lines.values()]
     assert here.title == "Ways From Here" and lines[0] == ("Hearthstone: Orgrimmar", "ready in 50 min"), lines[:2]
     assert lines[1][0] == "Fly from The Crossroads" and [l[0] for l in lines[2:5]] == ["Camp Taurajo", "Thunder Bluff", "Orgrimmar"], lines
-    assert lines[4][1] == "2 min" and ("Ratchet, boat to Booty Bay", "1,400 yards") in lines, lines
+    assert lines[4][1] == "2 min" and ("Ratchet, boat to Booty Bay", "1,400 yards south-east") in lines, lines
     assert not [l for l in lines if "Theramore" in l[0] or "Auberdine" in l[0]], ("the other side's boats are listed", lines)
     assert [l[0] for l in lines if "not yours yet" in l[0]] == ["Ratchet, not yours yet", "Sun Rock Retreat, not yours yet"], lines
     # (a click shows it on the globe; the list stays, and tells of a flight point found)
@@ -6588,7 +6588,7 @@ def newer():
     globe_shot.group(b)
     point = b.ns.NextState().pointers
     assert not (point.group1 and point.group1.shown) and not point.group3 and point.group2.shown and point.group2.name == "Mira, Tovek", list(point)
-    assert point.group2.words.endswith(" yards"), point.group2.words
+    assert point.group2.words.endswith(" yards north-east"), point.group2.words
     point.group2.scripts["OnClick"](point.group2)
     b.frames(120)
     assert not point.group2.shown and point.group1.shown and point.group1.name == "Kargal", "the pointer stayed with them in view"
@@ -6596,7 +6596,7 @@ def newer():
     menu = [k for k in b.stub.menu.kids.values() if k.text == "Your Group"][0]
     said = [bare(k.text) for k in menu.kids.values()]
     assert [w.split("  ")[0] for w in said[:4]] == ["Kargal", "Mira", "Tovek", "Dessa"], said
-    assert said[0].endswith(" yards, The Barrens") and said[3] == "Dessa  place not known", said
+    assert said[0].endswith(" yards south-west, The Barrens") and said[3] == "Dessa  place not known", said
     assert said[4:8] == ["Ping A Place", "Ping Where I Am", "Share My Route", "Share This View"], said
     # (Ping A Place: the next click pings, and only that one)
     n = len(b.stub.sent)

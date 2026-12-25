@@ -703,6 +703,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-2.md`; here is how e
 
 **44.** **The quest log's words and shapes** are in `Page.lua`. The tick and the bars are drawn from plain textures: the game's own check mark is yellow, and its letters have none. How hard a quest is goes by the color the game gives it (`ns.LevelBand`), so the word and the color cannot disagree. Nothing is said of a quest at your level: a word on every line would be read on none.
 
+**45.** **Which way** (`Next.lua`, `ns.WhichWay`): one of eight words, from the game's own coordinates (north is x, west is y). `ns.Away` gives the words, the yards, and short words for a narrow column. The words are kept by distance and way, so that telling them again makes no new ones.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

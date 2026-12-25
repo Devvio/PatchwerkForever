@@ -9,6 +9,7 @@ key goes to the globe's own frame and is passed on, or not, as the game would; a
 import math
 import multiprocessing
 import os
+import pathlib
 import re
 import sys
 import time
@@ -1517,6 +1518,46 @@ def c44():
     g.frames(40)
     lines = ns.LineSays(g.lua.table(text="Plainstrider Beak: 7/7", done=True))
     assert lines.endswith(", done|r") and ns.LineSays(g.lua.table(text="Zhevra Hooves: 1/4")) == "Zhevra Hooves: 1/4"
+
+
+def c45():
+    """Wherever a distance stands it says which way, and the way is right by the globe itself; and one thing has one word everywhere"""
+    g = Hands(full=True)
+    ns = g.ns
+    c, me, wx, wy = ns.G.MyPlace()
+    home = [m for m in dict(ns.G.continents) if ns.Away(m, wx, wy)[1] is not None][0]
+    names = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"]
+    for i, name in enumerate(names):
+        a = i * math.pi / 4
+        for off in (-0.3, 0, 0.3):
+            words, yards, short = ns.Away(home, wx + 520 * math.cos(a + off), wy - 520 * math.sin(a + off))
+            assert words == "520 yards " + name and abs(yards - 520) < 0.01, (name, words)
+            assert short == "520 yards " + "".join(w[0].upper() for w in name.split("-")), short
+    assert ns.Away(home, wx + 5, wy)[0] == "you are here"
+    # by the globe itself: what is told as north of you lies nearer its pole, what is told as east lies further round
+    seen = 0
+    for q in ns.QuestPlaces().values():
+        words, yards = ns.AwayFrom(q.p)[:2]
+        if not yards or yards < 300:
+            continue
+        way = words.split()[-1]
+        up = math.asin(q.p[3]) - math.asin(me[3])
+        round_ = math.atan2(q.p[2], q.p[1]) - math.atan2(me[2], me[1])
+        round_ = (round_ + math.pi) % (2 * math.pi) - math.pi
+        if "north" in way or "south" in way:
+            assert (up > 0) == ("north" in way), (q.name, words, up)
+        if "east" in way or "west" in way:
+            assert (round_ > 0) == ("east" in way), (q.name, words, round_)
+        seen += 1
+    assert seen >= 6, seen
+    # one word for one thing: none of the others in what is written on the screen or in the guide
+    bad = re.compile(r"\b(turn in\b|ready to turn in|waypoint|flight path|you are there|yards away|quest giver|^go there$)", re.I)
+    for path in sorted(pathlib.Path(__file__).parent.parent.joinpath("addons", "PatchwerkForever_Thread_Globe").glob("*.lua")):
+        for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            code = re.sub(r"--.*", "", line)
+            for words in re.findall(r"'((?:[^'\\]|\\.)*)'|\"((?:[^\"\\]|\\.)*)\"", code):
+                words = words[0] or words[1]
+                assert not bad.search(words), (path.name, n, words)
 
 
 def run(name):

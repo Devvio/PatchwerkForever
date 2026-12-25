@@ -105,16 +105,28 @@ for _, event in ipairs({ 'QUEST_LOG_UPDATE', 'SUPER_TRACKING_CHANGED', 'USER_WAY
 ---------------------------------------------------------------------------
 -- How far away
 ---------------------------------------------------------------------------
--- The way from you to a place in a straight line, in words, and in yards; '' and nil from another continent.
-local said = {}                       -- distances put in words, by the number
+-- Which of the eight ways a step (north, west, in yards) goes, from the north round by the east.
+local WAYS = { 'north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west' }
+local LETTERS = { 'N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW' }
+local function Which(north, west) return floor(atan2(-west, north) / (math.pi / 4) + 0.5) % 8 + 1 end
+function ns.WhichWay(north, west) return WAYS[Which(north, west)] end
+
+-- The way from you to a place in a straight line, in words ('520 yards south-west'), in yards, and in short words
+-- ('520 yards SW': where a column is narrow); '' and nil from another continent.
+local said, short = {}, {}            -- distances put in words, by the number and the way
 function ns.Away(map, x, y)
 	local c, _, wx, wy = G.MyPlace()
 	if not c or c ~= G.continents[map] then return '', nil end
 	local yards = sqrt((x - wx) ^ 2 + (y - wy) ^ 2)
-	if yards < 20 then return 'you are there', yards end
+	if yards < 20 then return 'you are here', yards, 'here' end
 	local n = yards < 1000 and floor(yards / 10 + 0.5) * 10 or floor(yards / 100 + 0.5) * 100
-	said[n] = said[n] or ns.Grouped(n) .. ' yards'
-	return said[n], yards
+	local way = Which(x - wx, y - wy)
+	local key = n * 8 + way
+	if not said[key] then
+		said[key] = ('%s yards %s'):format(ns.Grouped(n), WAYS[way])
+		short[key] = ('%s yards %s'):format(ns.Grouped(n), LETTERS[way])
+	end
+	return said[key], yards, short[key]
 end
 -- The same for a point of the sphere.
 function ns.AwayFrom(p)
@@ -145,7 +157,7 @@ local function Pointer(id)
 		G.GlideTo(self.p, max(G.look.r, TURN_TO))
 	end)
 	b:SetScript('OnEnter', function(self)
-		ns.Tip(self, 'ANCHOR_CURSOR', { name = self.name, lines = self.words, does = { 'turn the globe there' } })
+		ns.Tip(self, 'ANCHOR_CURSOR', { name = self.name, lines = self.words, does = { 'show it on the globe' } })
 	end)
 	b:SetScript('OnLeave', ns.TipOff)
 	b:Hide()

@@ -84,7 +84,7 @@ local function Lines(zone, ui)
 	local out = {}
 	local function add(line)
 		if #out >= MOST then return end
-		if line.p then line.click, line.does = function() ns.GoToPlace(line, true) end, 'go there' end
+		if line.p then line.click, line.does = function() ns.GoToPlace(line, true) end, 'show it on the globe' end
 		out[#out + 1] = line
 	end
 	Quests(add, zone)
@@ -181,7 +181,7 @@ local function Next()
 		if one.now and one.now > 0 then tip[#tip + 1] = Count(one.now, '1 quest to pick up now', '%d quests to pick up now') end
 		if one.own > 0 then tip[#tip + 1] = Count(one.own, 'You have 1 quest there', 'You have %d quests there') end
 		if one.c ~= mine then tip[#tip + 1] = 'On another continent' end
-		out[i] = { text = ('%d  %s  %s'):format(i, one.name, ns.LevelsText(one.least, one.most)), far = ns.ZoneFor(one), tip = tip, does = 'go there',
+		out[i] = { text = ('%d  %s  %s'):format(i, one.name, ns.LevelsText(one.least, one.most)), far = ns.ZoneFor(one), tip = tip, does = 'show it on the globe',
 			click = function() ns.GoToPlace(ns.ZonePlace(one.c, one.zone), true) end }
 	end
 	if #out == 0 then out[1] = { text = GREY:format('No zone for your level is known yet.') } end

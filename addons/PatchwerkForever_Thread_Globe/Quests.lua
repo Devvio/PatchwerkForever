@@ -71,7 +71,7 @@ local function QuestLines(m)
 			lines[#lines + 1] = ns.LineSays(o)
 		end
 	end
-	if m.done then lines[#lines + 1] = 'Ready to turn in' end
+	if m.done then lines[#lines + 1] = 'Ready to hand in' end
 	return lines
 end
 local function QuestDoes(m)

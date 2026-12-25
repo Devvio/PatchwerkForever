@@ -123,8 +123,9 @@ As in `GLOBE-CYCLES.md`, and:
 | 41 | done | Every word on the globe and its panels stands out from its ground by 4.5 to 1 and every line that tells something by 3 to 1, by day and by night: seas' names, quest areas, boats and zeppelins, flights, quest levels and lit list lines were too faint; measured from now on by a check | `eb3b120` |
 | 42 | done | What is said of a thing you point at is as large as Text Size says, lies beside the thing and never over it, and moves with it; numbers no longer outgrow their marks | `7fe855f` |
 | 43 | done | Lists have a shape: headings with room and a line, the chosen line marked by a gold bar and not by shade alone, and a rail that shows how far down a long list you are and turns its pages by a click | `e8b0cd8` |
-| 44 | done | The quest log says in words and shapes what only color said: how hard a quest is, how far an objective is, what is done; and a page says when there is more below, a click away | (cycle 44) |
-| 45 to 50 | to do | | |
+| 44 | done | The quest log says in words and shapes what only color said: how hard a quest is, how far an objective is, what is done; and a page says when there is more below, a click away | `6066f21` |
+| 45 | done | Wherever a distance stands it says which way too: 520 yards south-west. And one thing has one word everywhere: hand in, show it on the globe, you are here | (cycle 45) |
+| 46 to 50 | to do | | |
 
 (One row a cycle as each is done: done, swapped for something else, or taken back out.)
 
@@ -133,6 +134,7 @@ As in `GLOBE-CYCLES.md`, and:
 - **After 30.** Looked at as three players: with a gamepad, with keys, with one hand on the mouse. Found and put right: a key used once kept Tab, Enter and Space for the globe even after the pointer had gone back to the world (now any move of the pointer or press of its buttons, anywhere, gives them back). Seen and left for its cycle: the welcome still says "the third button" where the foot's line says "X" (47); the grey fan of an opened stack hides the cross's arms a little (36). The queue stays as it is.
 - **After 35.** The three pairs of hands again. Gamepad: every part is reached; what it says is still said in the chat, which a gamepad's player hardly sees (38). Keys: the same. One button: all of the map is reached now; what is left is the right-click on a quest's line (its page has the same buttons) and dragging a panel (never needed). Seen in passing: the coordinates' plate and small scale text stay hard to read on pale ground (41). The queue stays as it is.
 - **After 40.** Mouse, keys and gamepad each: open, find, act, take it back, read the answer, close. What stood in the way of each is gone, by the checks; not one of the three has been tried in the game. Reading is the larger part of what is left: the distance under a name, the counts beside a stack and the scale's words have no ground of their own, and the lines of quest areas are thin and dark (41). With larger words the lists show few lines, so how far down one is matters more (43). The queue stays as it is.
+- **After 45.** The globe, its lists, the book and the tooltip read once each, whole, at Text Size 100 and 150. What is written has ground under it and enough contrast, by measure and not by eye; how hard, how far done, which way and where in a list are in words or shapes. Seen and left for its cycle: what is read is still only read (46); the welcome names a gamepad's buttons by number (47). Seen and left as it is: a zone's levels keep a color, now with "right for you" beside it in What Is Here. The queue stays as it is.
 
 ## Choices taken
 
@@ -166,5 +168,7 @@ As in `GLOBE-CYCLES.md`, and:
 - **43.** The count ("1 to 13 of 26") stays beside the rail: the rail is seen, the count can be read out.
 - **44.** Yellow quests, those at your level, have no word: only what differs is said.
 - **44.** The bar is left out for an objective of one (0/1): the numbers say it all.
+- **45.** The quest log says SW where the lists say south-west: its column is narrow, and a quest's name matters more there.
+- **45.** North is the world's north, not where you face: it is the map's, and stays true while you turn.
 
 ## End

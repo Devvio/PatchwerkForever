@@ -67,7 +67,7 @@ local function Things()
 			if i > 8 then lines[i] = ('and %d more'):format(#told.letters - 8) break end
 			lines[i] = ns.With(one.name, one.far)
 		end
-		return { name = 'Ready To Hand In', lines = lines, does = { #lines > 1 and 'go to the nearest' or 'go there' } }
+		return { name = 'Ready To Hand In', lines = lines, does = { #lines > 1 and 'show the nearest on the globe' or 'show it on the globe' } }
 	end)
 	for i = LETTERS, 1, -1 do Picture(letters, i, T .. 'post_letter', LETTERS - i) end
 	function letters.Tell()

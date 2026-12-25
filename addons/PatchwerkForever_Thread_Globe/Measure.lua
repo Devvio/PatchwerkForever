@@ -20,12 +20,12 @@ local label
 function ns.MeasureArmed() return armed end
 function ns.MeasureArm() armed = true end
 
--- How far it is between two places (yards), and whether that is over the ground of one continent.
+-- How far it is between two places (yards), and which way the second lies where that is over the ground of one continent.
 local function Yards(a, b)
 	local ma, xa, ya = Marks.Place(a)
 	local mb, xb, yb = Marks.Place(b)
-	if ma and ma == mb then return sqrt((xa - xb) ^ 2 + (ya - yb) ^ 2), true end
-	return acos(max(-1, min(1, G.Dot(a, b)))) * G.RW, false
+	if ma and ma == mb then return sqrt((xa - xb) ^ 2 + (ya - yb) ^ 2), ns.WhichWay(xb - xa, yb - ya) end
+	return acos(max(-1, min(1, G.Dot(a, b)))) * G.RW, nil
 end
 
 function ns.Grouped(n)
@@ -50,7 +50,7 @@ function ns.Walk(yards) return Took(yards / WALK), Took(yards / RIDE), yards / R
 local function Words()
 	if not (measure and measure.to) then return nil end
 	local yards, ground = Yards(measure.from, measure.to)
-	return ('%s yards'):format(ns.Grouped(yards)),
+	return ('%s yards%s'):format(ns.Grouped(yards), ground and ' ' .. ground or ''),
 		('%s on foot, %s riding%s'):format(Took(yards / WALK), Took(yards / RIDE), ground and '' or ' (across the sea)')
 end
 

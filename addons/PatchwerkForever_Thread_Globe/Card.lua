@@ -154,7 +154,7 @@ local function Way()
 	local far, yards = ns.Away(at.map, at.x, at.y)
 	if not yards then return 'On another continent' end
 	if yards < 20 then return 'You are here' end
-	out[1] = far .. ' away'
+	out[1] = far
 	local foot, ride, riding = ns.Walk(yards)
 	out[2] = ('%s on foot, %s riding'):format(foot, ride)
 	local secs, from = nil, nil

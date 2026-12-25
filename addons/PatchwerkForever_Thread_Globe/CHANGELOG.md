@@ -42,6 +42,8 @@ Worked by any hands, read by any eyes.
 - **Lists with a shape.** Headings stand apart, with a line after them; the line you have stepped to has a gold bar at its left; and a list longer than its panel has a rail that shows how far down you are.
 - The red of zones far above your level is paler on the dark panels, where it was hard to read.
 - **A quest log that reads easily.** A quest that is not at your level says so in a word (easy, hard, too hard), an objective you have begun has a bar, one that is done has a tick, and nothing is grey on yellow paper any more.
+- **Which way, in words.** Every distance says where to head: *520 yards south-west* in lists, tooltips, cards, your group and the ring round your next stop, *SW* in the quest log's narrow column, and between the dividers of Measure.
+- One thing, one word: quests are handed in, a click shows a place on the globe, and where you stand is "you are here", everywhere.
 
 ### Heard and helped
 
