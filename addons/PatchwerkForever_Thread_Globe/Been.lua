@@ -60,6 +60,22 @@ end
 
 ns.OnSetting(function(key) if key == 'globeExplore' then ns.InsideAgain() end end)
 
+-- One has fallen, where you are now: kept with this visit. The dungeon's number, or nil outside one.
+function ns.FallenAdd(name)
+	local mp = Mine()
+	if not mp then return nil end
+	Look(mp)
+	local been = Kept()
+	been.fallen = been.fallen or {}
+	been.fallen[name] = been.at
+	return mp.id
+end
+-- Those that fell in a dungeon on this visit: { [name] = when }. Looked at from outside too, while it is still this visit.
+function ns.FallenNow(id)
+	local been = Kept()
+	return been and been.id == id and time() - been.at < AWAY and been.fallen or {}
+end
+
 -- (looked at while you are in a dungeon, the globe open or not)
 local watch, inIt = CreateFrame('Frame'), nil
 watch:SetScript('OnUpdate', function(self, elapsed)

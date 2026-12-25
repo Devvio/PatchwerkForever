@@ -116,7 +116,7 @@ def c51():
     g.stub.noPlace = False
     g.enter(36, (-160.0, -500.0))
     g.frames(10)
-    assert g.scroll()[2] == "" and g.flat.me, g.scroll()
+    assert g.scroll()[2] == "What Is Here" and g.flat.me, g.scroll()
     # the group finder's levels come first, and are not "about"
     g.lua.execute("""C_LFGList = { GetAvailableActivities = function() return { 1, 2 } end, GetActivityInfoTable = function(id)
         return { mapID = 36, minLevelSuggestion = id == 1 and 18 or 19, maxLevelSuggestion = 23, maxNumPlayers = 5 } end }""")
@@ -759,12 +759,15 @@ def c60():
     flag = names(g, "own").get("Meet Here")
     assert flag and abs(flag.sx) < 1 and abs(flag.sy) < 1, "by keys the mark is not at the cross"
     # by gamepad: letters pressed, any of them
-    g.pad("PADDRIGHT", hold=2)
+    g.pad("PADDRIGHT", hold=2)            # (the D-pad steps through What Is Here, as on the globe; the second button leaves it)
+    if g.ns.HereLine():
+        g.pad("PAD2")
+    assert g.flat and not g.ns.HereLine()
     at = spot(g)
     g.ns.InsideGo(*g.lua.eval("function(ns, x, y) local n, w = ns.InsidePlace(x, y) return { n, w } end")(g.ns, *at).values())
     g.frames(40)
     g.pad("PAD1")
-    assert g.ns.ListOn()
+    assert g.ns.ListOn(), (g.ns.Using(), g.ns.Marks.Hot() and g.ns.Marks.Hot().name, at, g.ns.HereState().title, g.ns.BackSays(), g.ns.HereLine() and g.ns.HereLine().text)
     for _ in range(12):
         if "Boss" in (g.ns.HereLine().text or ""):
             break
@@ -850,7 +853,7 @@ def c61():
     assert plain(st.levels) == "About levels 17-24, above you", st.levels
     lines = [(plain(l.text), l.far) for l in st.lines.values()]
     assert lines == [("Leaders of the Fang, to hand in", ""), ("Deviate Eradication", "1 of 2"), ("Deviate Hides", "5 of 20"), ("2 quests to pick up, 1 later", ""),
-        ("On This Map", ""), ("Lord Cobrahn", ""), ("Way in", "")], lines
+        ("Bosses", ""), ("Lord Cobrahn", ""), ("On This Map", ""), ("Way in", "")], lines
     # none of the zone's quests is among them; who has the hides is said
     row = st.lines[3].row
     row.scripts["OnEnter"](row)
@@ -897,6 +900,69 @@ def c61():
     g.ns.InsideOpen(34)
     g.frames(5)
     assert "None of your quests" in g.ns.HereState().lines[1].text
+
+
+def here(g):
+    """What Is Here as it reads: (words, on the right, the icon) a line."""
+    plain = lambda s: re.sub(r"[|]c\w{8}|[|]r", "", s or "")
+    return [(plain(l.text), l.far or "", l.row.line.icon) for l in g.ns.HereState().lines.values()]
+
+
+def c62():
+    """the bosses: from the game's own journal where it has one, from what you are saved to, and as they fall; the fallen crossed out on the map and in the list, for this visit"""
+    g = Maps(36)
+    g.lua.execute(globe_shot.JOURNAL)
+    g.ns.JournalForget()
+    g.ns.Marks.AllChanged()
+    g.ns.HereToggle()
+    g.frames(10)
+    lines = here(g)
+    assert ("Bosses", "", None) in lines and [w for w, _, i in lines if i == "boss"] == ["Rhahk'Zor", "Sneed", "Gilnid", "Edwin VanCleef"], lines
+    on = names(g, "bosses")
+    assert set(on) == {"Rhahk'Zor", "Edwin VanCleef"} and on["Rhahk'Zor"].icon.endswith("mark_boss"), "a boss with no place is on the map, or one with a place is not"
+    # one falls: crossed out in both; told twice, it is one
+    g.event("BOSS_KILL", 502, "Sneed")
+    g.event("ENCOUNTER_END", 502, "Sneed", 1, 5, 1)
+    g.event("ENCOUNTER_END", 503, "Gilnid", 1, 5, 0)       # (a wipe is no kill)
+    g.event("BOSS_KILL", 501, "Rhahk'Zor")
+    g.frames(60)
+    lines = here(g)
+    assert ("Bosses, 2 of 4 fallen", "", None) in lines and [w for w, _, i in lines if i == "fallen"] == ["Rhahk'Zor, fallen", "Sneed, fallen"], lines
+    assert names(g, "bosses")["Rhahk'Zor"].icon.endswith("mark_fallen") and names(g, "bosses")["Edwin VanCleef"].icon.endswith("mark_boss")
+    # a line goes to its place; one with no place asks for it, and the press puts it there
+    row = lambda words: next(l.row for l in g.ns.HereState().lines.values() if words in l.text)
+    row("Edwin").scripts["OnClick"](row("Edwin"), "LeftButton")
+    g.frames(40)
+    m = names(g, "bosses")["Edwin VanCleef"]
+    assert abs(m.sx) < 220 and abs(m.sy) < 220
+    row("Gilnid").scripts["OnClick"](row("Gilnid"), "LeftButton")
+    assert g.ns.NextPressWaits() and g.ns.BackSays() == "Never mind"
+    x, y = spot(g)
+    g.click(x, y, n=4)
+    assert abs(names(g, "own")["Gilnid"].sx - x) < 1, "the boss is not where the map was shown"
+    g.event("BOSS_KILL", 503, "Gilnid")
+    g.frames(5)
+    assert names(g, "own")["Gilnid"].icon.endswith("mark_fallen")
+    # a reload keeps them; another visit has them all standing again
+    assert g.lua.eval("function(ns) return ns.Mine().been.fallen.Sneed ~= nil end")(g.ns)
+    g.enter()
+    g.event("PLAYER_ENTERING_WORLD")
+    g.stub.time += 2400
+    g.ns.InsideOpen(36)
+    g.ns.Marks.AllChanged()
+    g.ns.HereStale()
+    g.frames(60)
+    assert not [w for w, _, i in here(g) if i == "fallen"] and names(g, "own")["Gilnid"].icon.endswith("mark_boss")
+    # saved to a raid: how many, for how long, and who; asked of the game once
+    g.ns.InsideOpen(409)
+    g.frames(10)
+    lines = here(g)
+    assert ("Saved, 1 of 3 fallen", "2 days", "fallen") in lines and ("Lucifron, fallen", "", "fallen") in lines and ("Magmadar", "", "boss") in lines, lines
+    assert g.stub.askedRaid == 1, g.stub.askedRaid
+    # (one you are not saved to says nothing of it, and nobody has told of its boss)
+    g.ns.InsideOpen(249)
+    g.frames(10)
+    assert not [l for l in here(g) if "Saved" in l[0] or "Boss" in l[0]], here(g)
 
 
 def main(only=()):

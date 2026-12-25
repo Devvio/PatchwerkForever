@@ -21,6 +21,7 @@ Better maps, indoors and out.
 - Where you have been: in a dungeon, the rooms you have not been in yet are drawn lighter (darker with Minimap Pictures), whether the globe was open or not as you walked. Another dungeon, or half an hour away, starts over; so does Start Over in Tools. It goes with Fog Of War.
 - Your own marks: press a room and put a boss, a chest, a note or a place to meet there. A boss takes the name of your target, or one you write (with a gamepad, letters to press). They are there on every visit, for all your characters; press one to name it anew, move it or take it off, and Undo takes that back.
 - What Is Here, in a dungeon: press the scroll (or its key) for its levels and what they mean for you, your quests for it with how far each is, those still to be picked up (with QuestieDB), and all that is marked on the map. Point at a quest for what is left and who has it. The map moves over to make room for the list.
+- Bosses: What Is Here lists the bosses of a dungeon and the map marks those with a known place. One that falls is crossed out in both until your visit is over. If you are saved to it, the list says how many have fallen and how long until it is new.
 
 ### Buildings and caves
 

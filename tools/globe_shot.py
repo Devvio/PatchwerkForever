@@ -1412,6 +1412,35 @@ end
 """
 
 
+# the game's own journal for the Deadmines, two of its bosses with a place; and a raid you are saved to
+JOURNAL = """
+local bosses = { { "Rhahk'Zor", 501 }, { "Sneed", 502 }, { "Gilnid", 503 }, { "Edwin VanCleef", 504 } }
+C_EncounterJournal = C_EncounterJournal or {}
+C_EncounterJournal.GetInstanceForGameMap = function(id) return id == 36 and 63 or nil end
+EJ_GetEncounterInfoByIndex = function(i, instance) local b = instance == 63 and bosses[i] if b then return b[1], '', b[2] end end
+EJ_GetInstanceInfo = function(id) if id == 63 then return 'Deadmines', '', 1, 2, 3, 4, 291 end end
+C_EncounterJournal.GetEncountersOnMap = function(ui) return ui == 291 and { { encounterID = 501, mapX = 0.3, mapY = 0.3 }, { encounterID = 504, mapX = 0.6, mapY = 0.6 } } or {} end
+local of = PatchwerkForever.Guides.WorldOf
+PatchwerkForever.Guides.WorldOf = function(ui, x, y) if ui == 291 then return 36, x < 0.5 and -190 or -110, x < 0.5 and -480 or -400 end return of(ui, x, y) end
+GetNumSavedInstances = function() return 2 end
+GetSavedInstanceInfo = function(i)
+    if i == 1 then return "Onyxia's Lair", 7, 0, 1, false, false, 0, true, 40, '40 Player', 1, 0, false, 249 end
+    return 'Molten Core', 8, 200000, 1, true, false, 0, true, 40, '40 Player', 3, 1, false, 409
+end
+GetSavedInstanceEncounterInfo = function(i, n) if i == 2 then return ({ 'Lucifron', 'Magmadar', 'Gehennas' })[n], nil, n == 1 end end
+RequestRaidInfo = function() STUB.askedRaid = (STUB.askedRaid or 0) + 1 end
+"""
+
+
+def fallen(g):
+    """a dungeon's bosses, one of them fallen"""
+    g.lua.execute(JOURNAL)
+    _in(g, 36)
+    g.stub.Fire("BOSS_KILL", 501, "Rhahk'Zor")
+    g.ns.HereToggle()
+    g.frames(60)
+
+
 def dungeonhere(g):
     """What Is Here in a dungeon: your quests for it, those to pick up, and what is on its map"""
     g.lua.execute(CAVERNS)
@@ -1436,7 +1465,7 @@ def showing(g):
     g.frames(5)
 
 
-SHOTS = {"dungeonhere": (dungeonhere, "what is here, in a dungeon"), "dungeonherewindow": (dungeonherewindow, "the same in the window"), "ownmarks": (ownmarks, "your own marks"), "been": (been, "rooms been in"), "beenmini": (beenmini, "the same in the minimap's colours"), "roomnames": (roomnames, "the rooms by name"), "guzzler": (guzzler, "a dungeon opened round the room you showed it"), "showing": (showing, "showing the map the room you are in"),
+SHOTS = {"fallen": (fallen, "a dungeon's bosses"), "dungeonhere": (dungeonhere, "what is here, in a dungeon"), "dungeonherewindow": (dungeonherewindow, "the same in the window"), "ownmarks": (ownmarks, "your own marks"), "been": (been, "rooms been in"), "beenmini": (beenmini, "the same in the minimap's colours"), "roomnames": (roomnames, "the rooms by name"), "guzzler": (guzzler, "a dungeon opened round the room you showed it"), "showing": (showing, "showing the map the room you are in"),
          "city": (city, "a city's own map"), "field": (field, "a battleground"), "dungeon": (dungeon, "a small dungeon, on parchment, your place not known"),
          "wing": (wing, "one part of a dungeon in parts"), "maul": (maul, "another in parts, in the window"), "lair": (lair, "a raid whose map has other halls too"),
          "floors": (floors, "one floor of it picked"), "floorsmini": (floorsmini, "one floor of a large one, in the minimap's colours, in the window"),

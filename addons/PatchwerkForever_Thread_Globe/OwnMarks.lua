@@ -27,11 +27,18 @@ local function List(id, make)
 	return type(kept.marks[id]) == 'table' and kept.marks[id] or {}
 end
 
--- All that is marked on a dungeon's map: yours, and the ways in: { { name, icon, north, west }, ... }.
+-- The bosses among them.
+function ns.OwnBosses(id)
+	local out = {}
+	for _, one in ipairs(List(id)) do if one.kind == 'boss' then out[#out + 1] = one end end
+	return out
+end
+
+-- What else is marked on a dungeon's map: yours, and the ways in: { { name, icon, north, west }, ... }.
 function ns.DungeonMarks(id)
 	local out = {}
 	for _, one in ipairs(List(id)) do
-		if KINDS[one.kind] then out[#out + 1] = { name = one.name, icon = KINDS[one.kind].icon, north = one.north, west = one.west } end
+		if KINDS[one.kind] and one.kind ~= 'boss' then out[#out + 1] = { name = one.name, icon = KINDS[one.kind].icon, north = one.north, west = one.west } end
 	end
 	for _, way in ipairs(ns.DUNGEON_WAYS[id] or {}) do out[#out + 1] = { name = way[3] or 'Way in', icon = 'door', north = way[1], west = way[2] } end
 	return out
@@ -50,6 +57,7 @@ local function Change(id, was, one, words, undo)
 		end
 		if to then list[#list + 1] = to end
 		Marks.Changed('own')
+		ns.HereStale()
 	end
 	Swap(was, one)
 	ns.Did(words, undo, function() Swap(one, was) end)
@@ -68,6 +76,12 @@ local function Put(id, kind, name, north, west)
 end
 local function AskName(kind, first, Done)
 	ns.FindAPlace({ hint = KINDS[kind].hint, names = { first or KINDS[kind].name }, about = first and 'as it is' or 'with no name', Done = Done })
+end
+
+-- A boss whose place nobody has told: the next press on the map is where it stands.
+function ns.OwnBossAt(id, name)
+	ns.Say(('Press the place on the map where %s stands.'):format(name))
+	ns.DungeonNextPress(id, 'It stands here', 'There is no room there.', function(north, west) Put(id, 'boss', name, north, west) end)
 end
 
 -- A press on the map of the dungeon, at x, y of the picture: what to put there. False off its rooms.
@@ -131,7 +145,8 @@ Marks.Source('own', {
 		for _, one in ipairs(id and List(id) or {}) do
 			local kind = KINDS[one.kind]
 			if kind then
-				mark({ on = d.ui, u = one.north, v = one.west, icon = Marks.Icon(kind.icon), size = kind.size, rank = kind.rank, keep = true, name = one.name, what = kind.what,
+				local fallen = one.kind == 'boss' and ns.HasFallen(id, one.name)
+				mark({ on = d.ui, u = one.north, v = one.west, icon = Marks.Icon(fallen and 'fallen' or kind.icon), size = kind.size, rank = kind.rank, keep = true, name = one.name, what = fallen and 'A boss, fallen' or kind.what,
 					words = (one.kind ~= 'chest' or one.name ~= kind.name) and not (d.parts and not d.part) and one.name or nil,
 					does = { 'another name, another place, or off with it' }, click = function() Click(id, one) end })
 			end

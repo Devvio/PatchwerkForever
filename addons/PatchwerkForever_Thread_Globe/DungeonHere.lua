@@ -5,8 +5,10 @@
 --     ?  Red Silk Bandanas, to hand in
 --     o  The Defias Brotherhood                       1 of 3
 --     !  2 quests to pick up, 1 later                 (with QuestieDB)
---     On This Map
+--     Bosses, 1 of 2 fallen
+--     x  Rhahk'Zor, fallen
 --     x  Edwin VanCleef
+--     On This Map
 --     n  Way in
 --
 -- Your quests for it are those the game's own log has under its name, or that QuestieDB has there. Pointed at, one says what
@@ -147,6 +149,7 @@ function ns.DungeonLines(id)
 			does = 'list them', click = function() PickUp(id, name) end }
 	end
 	if #out == 0 then out[1] = { text = GREY:format('None of your quests is in here.') } end
+	ns.BossLines(id, function(line) out[#out + 1] = line end)
 	local head = false
 	for i, one in ipairs(ns.DungeonMarks(id)) do
 		if i > MOST then break end

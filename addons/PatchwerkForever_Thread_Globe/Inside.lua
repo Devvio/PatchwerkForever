@@ -796,8 +796,10 @@ end
 
 -- The map brought to a box of the dungeon (Fits), in a moment; at once with Reduce Motion.
 local GOES = 0.35                     -- seconds
-local function Go(d, fit)
+-- spot: a place and not a box: it comes to the picture's very middle, where the cross of keys and gamepad is.
+local function Go(d, fit, spot)
 	local north, west, k = Fit(d, fit, d.w, d.h)
+	if spot then north, west = fit[1], fit[2] end
 	d.follow, d.span, d.fitted = nil, nil, true
 	if ns.Still() then
 		d.cn, d.cw, d.k = north, west, k
@@ -825,7 +827,7 @@ function ns.InsideGo(north, west, round)
 	local d = Now()
 	if not d then return false end
 	round = round and min(round, d.inside.fit and d.inside.fit[3] or round) or min(d.w, d.h) * FILLS / d.k
-	Go(d, { north, west, round, round / 2, round / 2 })
+	Go(d, { north, west, round, round / 2, round / 2 }, true)
 	d.fitted = nil
 	return true
 end
