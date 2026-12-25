@@ -27,6 +27,20 @@ local function Plate(i, canvas)
 	return p
 end
 
+-- The words written on a plate, and measured only when they are others (or written larger or bolder).
+local function Write(p, words)
+	local scale = ns.TextScale()
+	if p.text ~= words or p.scale ~= scale then
+		p.fs:SetText(words)
+		p.text, p.scale = words, scale
+		p.across, p.down = ns.TextWide(p.fs) / 2 + PAD, ns.TextHigh(p.fs) / 2 + HIGH / 2 + 1
+	end
+	return p.across, p.down
+end
+ns.OnSetting(function(key)
+	if key == 'globeNameEdge' or key == 'globeBold' then for _, p in ipairs(plates) do p.text = nil end end
+end)
+
 local function Higher(a, b)
 	if (a.rank or 1) ~= (b.rank or 1) then return (a.rank or 1) > (b.rank or 1) end
 	return (a.sx or 0) < (b.sx or 0)
@@ -37,14 +51,16 @@ ns.GlobeOn('paint', function()
 	used = 0
 	if ns.FlatOn and ns.FlatOn() then
 		for i = #list, 1, -1 do list[i] = nil end
-		for _, m in ipairs(Marks.Shown()) do if m.words then list[#list + 1] = m end end
+		-- (on the whole of a dungeon in parts the parts' names have the room)
+		local d = ns.FlatNow()
+		local whole = d and d.parts and not d.part
+		for _, m in ipairs(Marks.Shown()) do if m.words and (m.keepWords or not whole) then list[#list + 1] = m end end
 		table.sort(list, Higher)
 		local _, _, canvas = G.Frames()
 		local Room, right, low, top = Marks.Room, G.Edges()
 		for _, m in ipairs(list) do
 			local p = Plate(used + 1, canvas)
-			p.fs:SetText(m.words)
-			local w, h = ns.TextWide(p.fs) / 2 + PAD, ns.TextHigh(p.fs) / 2 + HIGH / 2 + 1
+			local w, h = Write(p, m.words)
 			local far = (m.shown or 0) / 2 + 1
 			local bx, by, least
 			for i = m.bare and 5 or 1, m.bare and 5 or 4 do

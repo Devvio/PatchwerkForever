@@ -134,33 +134,36 @@ end
 
 -- The areas that are dungeons and raids, by QuestieDB's list of them (the game's tag for a quest is not
 -- always there to ask: it comes with the quest's text, which the game may not have fetched yet).
-local dungeons
-local dungeonOf = {}                  -- which of our dungeons each such area is (Inside.lua's number for it)
+local dungeons                        -- by area: which dungeon of ours it is (Inside.lua's number for it), or true where it is none
+local triedAt
+local NONE = {}
 local function Dungeons()
 	if dungeons then return dungeons end
+	if triedAt and GetTime() - triedAt < 5 then return NONE end
 	dungeons = {}
 	local lib = rawget(_G, 'LibQuestieDB')
 	local zones = type(lib) == 'table' and type(lib.Support) == 'table' and Ask(lib.Support.Get, 'ZoneDB')
 	local list = type(zones) == 'table' and type(zones.private) == 'table' and zones.private.dungeons
 	for area, entry in pairs(type(list) == 'table' and list or {}) do
-		dungeons[area] = true
 		local id = type(entry) == 'table' and ns.InsideNamed and ns.InsideNamed(entry[1]) or nil
-		dungeonOf[area] = id
+		dungeons[area] = id or true
 		for _, other in ipairs(type(entry) == 'table' and type(entry[2]) == 'table' and entry[2] or {}) do
-			dungeons[other] = true
-			dungeonOf[other] = id
+			dungeons[other] = id or true
 		end
 	end
 	-- (QuestieDB has it a moment after it loads: asked again until then)
 	if type(list) ~= 'table' then
-		dungeons = nil
-		return {}
+		dungeons, triedAt = nil, GetTime()
+		return NONE
 	end
 	return dungeons
 end
 
 -- The dungeon an area of QuestieDB's is, by the game's number for its map; nil for any other area.
-function ns.DungeonOfArea(area) return Dungeons() and dungeonOf[area or 0] end
+function ns.DungeonOfArea(area)
+	local id = Dungeons()[area or 0]
+	return id ~= true and id or nil
+end
 
 -- The kind of a quest: by the game's own tag for it where it has one, else by what QuestieDB says.
 local function Kind(id)

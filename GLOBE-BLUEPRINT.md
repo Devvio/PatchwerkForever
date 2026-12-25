@@ -743,6 +743,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-3.md`; here is how e
 
 **62.** Fallen.lua. Who the bosses are: `C_EncounterJournal.GetInstanceForGameMap`, `EJ_GetEncounterInfoByIndex` and `GetEncountersOnMap` (in the game's files for this build; whether it has the old dungeons in it is not known, and each call may answer nothing), `GetSavedInstanceInfo` and its encounters, `BOSS_KILL` and `ENCOUNTER_END`, and the player's own boss marks. Fallen this visit is kept in `Mine().been.fallen`, and goes with the visit (Been.lua). A place from the journal more than 40 yards from every room is not used.
 
+**63.** Fallen.lua `Learn`; kept in `Kept().fell[map][name]`, as a place that each kill makes truer, or as the name of a room, whose place is looked up when it is known. The readers' work: `ns.Plain`, `ns.BareName` and `ns.KeptFor` once in Core.lua; `ns.DungeonChanged` in place of naming each other's marks; `LOOKS` in Inside.lua, one table for rooms and ground; `Stay` for a map moved by hand; `ns.InsideSpot`. Not done yet, for the cycles they belong to: one kind of place for every flat map (66), a list each flat map brings along (88), zoom and drag for all of them (86).
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

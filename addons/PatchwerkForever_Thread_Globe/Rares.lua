@@ -20,9 +20,7 @@ local function Ask(fn, ...)
 end
 
 -- A value the game lets an addon read (in a fight it may hand over one that can only be passed on).
-local function Plain(v)
-	return v ~= nil and not (issecretvalue and issecretvalue(v))
-end
+local Plain = ns.Plain
 
 local function XY(pos)
 	if not Plain(pos) or type(pos) ~= 'table' then return nil end

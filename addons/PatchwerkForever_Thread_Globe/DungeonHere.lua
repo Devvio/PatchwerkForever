@@ -31,49 +31,69 @@ end
 local function Get(kind, id, field) return QuestDB and QuestDB.Get and QuestDB.Get(kind, id, field) or nil end
 
 -- The dungeon that creatures stand in, by where QuestieDB has them; nil out in the world.
+-- (kept for the session once QuestieDB has it)
+local npcs = {}
 local function DungeonOfNpc(npc)
+	if npcs[npc] ~= nil then return npcs[npc] or nil end
 	for area in pairs(Get('Npc', npc, 'spawns') or {}) do
 		local id = ns.DungeonOfArea and ns.DungeonOfArea(area)
-		if id then return id end
+		if id then
+			npcs[npc] = id
+			return id
+		end
 	end
+	if QuestDB and QuestDB:Ready() then npcs[npc] = false end
 	return nil
 end
-local function Has(list, id)
-	for _, npc in ipairs(type(list) == 'table' and list or {}) do if DungeonOfNpc(npc) == id then return true end end
-	return false
-end
 
--- Whether a quest is done in this dungeon (header: the game's words over it in the log): kept for the session.
-local is = {}
-local function For(quest, header, id)
-	local key = quest * 10000 + id
-	if is[key] ~= nil then return is[key] end
+-- The dungeons a quest is done in, { [id] = true } (header: the game's words over it in the log): kept for the session.
+local whither = {}
+local function Dungeons(quest, header)
+	if whither[quest] then return whither[quest] end
+	local out = {}
+	local ready = QuestDB and QuestDB:Ready()
 	local at = ns.InsideNamed(header) or ns.DungeonOfArea and ns.DungeonOfArea(Get('Quest', quest, 'zoneOrSort'))
-	local yes = at == id
-	if not at and QuestDB and QuestDB:Ready() then
+	if at then
+		out[at] = true
+	elseif ready then
+		-- (by who is to be slain, and who has what is to be fetched)
+		local function Of(npcs)
+			for _, npc in ipairs(type(npcs) == 'table' and npcs or {}) do
+				local id = DungeonOfNpc(type(npc) == 'table' and npc[1] or npc)
+				if id then out[id] = true end
+			end
+		end
 		local parts = Get('Quest', quest, 'objectives') or {}
-		for _, one in ipairs(type(parts[1]) == 'table' and parts[1] or {}) do yes = yes or DungeonOfNpc(one[1]) == id end
-		for _, one in ipairs(type(parts[3]) == 'table' and parts[3] or {}) do yes = yes or Has(Get('Item', one[1], 'npcDrops'), id) end
+		Of(parts[1])
+		for _, one in ipairs(type(parts[3]) == 'table' and parts[3] or {}) do Of(Get('Item', one[1], 'npcDrops')) end
 	end
-	is[key] = yes
-	return yes
+	-- (QuestieDB may come a moment later: asked again until it is there)
+	if at or ready then whither[quest] = out end
+	return out
 end
 
--- Your quests for a dungeon: { { id, name, done, parts = the game's objectives }, ... }, those to hand in first.
-function ns.QuestsIn(id)
-	local out, header = {}, nil
+-- Each quest of your log: fn(its number, its place in the log, its name, the dungeons it is done in).
+local function EachOfLog(fn)
+	local header
 	for i = 1, Ask(log.GetNumQuestLogEntries) or 0 do
 		local info = Ask(log.GetInfo, i)
 		if type(info) == 'table' then
 			if info.isHeader then
 				header = info.title
-			elseif not info.isHidden and type(info.questID) == 'number' and For(info.questID, header, id) then
-				local quest = info.questID
-				out[#out + 1] = { id = quest, n = i, name = info.title or 'Quest', done = (Ask(log.IsComplete, quest) or Ask(log.ReadyForTurnIn, quest)) and true or false,
-					parts = Ask(log.GetQuestObjectives, quest) or {} }
+			elseif not info.isHidden and type(info.questID) == 'number' then
+				fn(info.questID, i, info.title or 'Quest', Dungeons(info.questID, header))
 			end
 		end
 	end
+end
+local function Done(quest) return (Ask(log.IsComplete, quest) or Ask(log.ReadyForTurnIn, quest)) and true or false end
+
+-- Your quests for a dungeon: { { id, name, done, parts = the game's objectives }, ... }, those to hand in first.
+function ns.QuestsIn(id)
+	local out = {}
+	EachOfLog(function(quest, n, name, at)
+		if at[id] then out[#out + 1] = { id = quest, n = n, name = name, done = Done(quest), parts = Ask(log.GetQuestObjectives, quest) or {} } end
+	end)
 	table.sort(out, function(a, b)
 		if a.done ~= b.done then return a.done end
 		return a.n < b.n
@@ -84,14 +104,13 @@ end
 -- Who has what a quest still asks for, in words: 'Red Silk Bandana: Defias Miner, Defias Overseer'.
 local function Who(quest, id)
 	local out = {}
-	for _, one in ipairs(QuestDB and QuestDB.Objectives and QuestDB.Objectives(quest) or {}) do
-		if one.slot == 3 and one.name then
-			local names = {}
-			for _, npc in ipairs(Get('Item', one.id, 'npcDrops') or {}) do
-				if #names < WHO and DungeonOfNpc(npc) == id then names[#names + 1] = Get('Npc', npc, 'name') end
-			end
-			if #names > 0 then out[#out + 1] = ('%s: from %s'):format(one.name, table.concat(names, ', ')) end
+	local parts = Get('Quest', quest, 'objectives')
+	for _, item in ipairs(type(parts) == 'table' and type(parts[3]) == 'table' and parts[3] or {}) do
+		local name, names = Get('Item', item[1], 'name'), {}
+		for _, npc in ipairs(name and Get('Item', item[1], 'npcDrops') or {}) do
+			if #names < WHO and DungeonOfNpc(npc) == id then names[#names + 1] = Get('Npc', npc, 'name') end
 		end
+		if #names > 0 then out[#out + 1] = ('%s: from %s'):format(name, table.concat(names, ', ')) end
 	end
 	return out
 end
@@ -150,13 +169,9 @@ function ns.DungeonLines(id)
 	end
 	if #out == 0 then out[1] = { text = GREY:format('None of your quests is in here.') } end
 	ns.BossLines(id, function(line) out[#out + 1] = line end)
-	local head = false
 	for i, one in ipairs(ns.DungeonMarks(id)) do
 		if i > MOST then break end
-		if not head then
-			out[#out + 1] = { head = true, text = 'On This Map' }
-			head = true
-		end
+		if i == 1 then out[#out + 1] = { head = true, text = 'On This Map' } end
 		out[#out + 1] = { icon = one.icon, text = one.name, does = 'show it on the map', click = function() ns.InsideGo(one.north, one.west, 200) end }
 	end
 	return out

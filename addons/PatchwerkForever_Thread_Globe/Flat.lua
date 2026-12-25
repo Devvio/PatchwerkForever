@@ -50,9 +50,7 @@ local function Ask(fn, ...)
 	return nil
 end
 
-local function Plain(v)
-	return v ~= nil and not (issecretvalue and issecretvalue(v))
-end
+local Plain = ns.Plain
 
 local function XY(pos)
 	if not Plain(pos) or type(pos) ~= 'table' then return nil end

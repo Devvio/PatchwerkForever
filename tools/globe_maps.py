@@ -965,6 +965,101 @@ def c62():
     assert not [l for l in here(g) if "Saved" in l[0] or "Boss" in l[0]], here(g)
 
 
+def c63():
+    """where a boss fell is learned: the spot where the game gives your place, else its room by name, marked the next visit; once told twice it counts once; put right, forgotten, and forgotten taken back"""
+    at = lambda g, name: names(g, "bosses").get(name)
+    place = lambda g, id, name: g.lua.eval("function(ns, id, name) local a = (ns.Kept().fell[id] or {})[name] if a then return a[1] or false, a[2] or false, a[3] or false, a.room or false end end")(g.ns, id, name)
+    # the game gives your place
+    g = Maps(43, at=(-90, 20))
+    g.event("BOSS_KILL", 1, "Lord Cobrahn")
+    g.event("ENCOUNTER_END", 1, "Lord Cobrahn", 1, 5, 1)
+    n, w, times, room = place(g, 43, "Lord Cobrahn")
+    assert (round(n), round(w), times, room) == (-90, 20, 1, False), (n, w, times, room)
+    g.frames(5)
+    assert at(g, "Lord Cobrahn").icon.endswith("mark_fallen")
+    # the next visit it stands there, not fallen, and is in the list
+    g.stub.time += 2400
+    g.event("PLAYER_ENTERING_WORLD")
+    g.ns.Marks.AllChanged()
+    g.frames(60)
+    assert at(g, "Lord Cobrahn").icon.endswith("mark_boss")
+    if not g.ns.HereState().shown:
+        g.ns.HereToggle()
+    g.frames(10)
+    assert ("Lord Cobrahn", "", "boss") in here(g), here(g)
+    # pressed: put somewhere else it is a mark of yours, and there is one of it
+    m = at(g, "Lord Cobrahn")
+    g.click(m.sx, m.sy)
+    pick(g, "It Stands Somewhere Else")
+    assert g.ns.NextPressWaits()
+    x, y = spot(g)
+    g.click(x, y, n=4)
+    assert at(g, "Lord Cobrahn") is None and abs(names(g, "own")["Lord Cobrahn"].sx - x) < 1
+    g.ns.Undo()
+    g.frames(4)
+    m = at(g, "Lord Cobrahn")
+    g.click(m.sx, m.sy)
+    pick(g, "Forget Where It Fell")
+    g.frames(4)
+    assert at(g, "Lord Cobrahn") is None and place(g, 43, "Lord Cobrahn") is None
+    g.ns.Undo()
+    g.frames(4)
+    assert at(g, "Lord Cobrahn") is not None
+    # the game does not give it: the room, by its name; the map does not know that room yet, so it says which it was
+    g = Maps(36)
+    g.event("PLAYER_ENTERING_WORLD")
+    g.lua.execute("GetSubZoneText = function() return 'Mast Room' end")
+    g.event("BOSS_KILL", 2, "Sneed")
+    assert place(g, 36, "Sneed") == (False, False, False, "Mast Room"), place(g, 36, "Sneed")
+    g.frames(5)
+    assert at(g, "Sneed") is None
+    g.ns.HereToggle()
+    g.frames(10)
+    row = next(l.row for l in g.ns.HereState().lines.values() if "Sneed" in l.text)
+    row.scripts["OnEnter"](row)
+    assert "It fell in Mast Room" in g.tip(), g.tip()
+    row.scripts["OnLeave"](row)
+    # that room shown to the map, it stands there
+    g.ns.IAmHere()
+    x, y = spot(g)
+    g.click(x, y, n=80)
+    assert at(g, "Sneed") is not None and at(g, "Sneed").icon.endswith("mark_fallen")
+    # and one that falls where the game has no name for the room is listed, with no place
+    g.lua.execute("GetSubZoneText = function() return '' end GetMinimapZoneText = GetSubZoneText")
+    g.event("BOSS_KILL", 3, "Gilnid")
+    g.frames(5)
+    assert at(g, "Gilnid") is None and place(g, 36, "Gilnid") == (False, False, False, False)
+    # names in letters that are not English ones are each their own; and the rooms started over, the fallen stay fallen
+    g.event("BOSS_KILL", 4, "\u041a\u0440\u0435\u0441\u0442\u043d\u0438\u043a")
+    g.event("BOSS_KILL", 5, "\u041a\u0443\u043a\u0438\u0441")
+    g.frames(5)
+    assert len(list(g.ns.DungeonBosses(36)[0].values())) == 4, "two bosses are one"
+    [b for words, b in g.menu("tools").items() if "Start Over" in words][0].click()
+    g.frames(3)
+    assert g.ns.DungeonBosses(36)[1] == 4, "the fallen are forgotten with the rooms"
+    # a dungeon opened in one of its parts, then the whole: the whole is what it is fitted to again
+    g = Maps(189)
+    d = g.ns.FlatNow()
+    g.ns.InsidePart(d.parts[2])
+    g.frames(40)
+    g.ns.InsidePart(None)
+    g.frames(40)
+    k = g.ns.FlatNow().k
+    g.ns.HereToggle()
+    g.frames(20)
+    g.ns.HereToggle()
+    g.frames(20)
+    assert abs(g.ns.FlatNow().k - k) < 0.02 * k, (g.ns.FlatNow().k, k)
+    # and with the zone's scroll turned off, the map is still laid beside What Is Here
+    g = Maps(43)
+    g.ns.Set("globeCartouche", False)
+    g.frames(5)
+    g.ns.HereToggle()
+    g.frames(10)
+    now, st = g.ns.FlatNow(), g.ns.HereState()
+    assert (now.cw - now.inside.fit[2] - now.inside.fit[5]) * now.k >= 10 + g.ns.FloorsWide() + st.panel.GetWidth(st.panel) - now.w / 2 - 1, "the rooms lie under the list"
+
+
 def main(only=()):
     globe_hands.main(only, "globe_maps", "its maps")
 

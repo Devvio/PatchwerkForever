@@ -51,13 +51,18 @@ local NEAR = 40                       -- yards from a building's rooms that stil
 local KEY_PAN, KEY_ZOOM = 420, 1.6    -- points a second, and how fast the keys zoom
 local BACK = { 0.06, 0.055, 0.07 }    -- what is behind a map with nothing under it
 local PAPER = { 0.80, 0.72, 0.55 }    -- and behind a dungeon's map on parchment
-local INK = { 1, 0.85, 0.62, 0.92 }   -- a dungeon's rooms on parchment: without their colours, in this ink, the paper showing through a little
--- The ground round a dungeon's rooms (red, green, blue, how much of it shows): faint, so that the rooms are what is
--- read; as strong as they are where the dungeon is the ground itself (OPEN).
-local FAINT = { ink = { 1, 0.85, 0.62, 0.26 }, plain = { 0.52, 0.52, 0.56, 1 }, openInk = { 1, 0.85, 0.62, 0.92 }, open = { 1, 1, 1, 1 },
-	halfInk = { 1, 0.85, 0.62, 0.5 }, half = { 0.75, 0.75, 0.77, 1 } }
-local UNSEEN = 0.5                    -- and of a room you have not been in yet
-local UNDER = 0.2                     -- how much shows of a dungeon's floors that are not the one picked
+-- How a picture of the map is drawn (red, green, blue, how much of it shows, without its own colours): by name, a room's and
+-- the ground's under it. On parchment they are brown ink, the paper showing through; else as the minimap has them. A
+-- dungeon's ground is faint, so that its rooms are what is read; as strong as they are where the dungeon is the ground
+-- itself (OPEN), and between the two where it is some of it.
+local LOOKS = {
+	ink = { 1, 0.85, 0.62, 0.92, true }, plain = { 1, 1, 1, 1 },
+	['light ink'] = { 1, 0.85, 0.62, 0.5, true }, dark = { 0.5, 0.5, 0.5, 1 },          -- a room you have not been in yet
+	['faint ink'] = { 1, 0.85, 0.62, 0.2, true }, faint = { 0.55, 0.55, 0.55, 0.45 },   -- on a floor that is not the one picked
+	['ground ink'] = { 1, 0.85, 0.62, 0.26, true }, ground = { 0.52, 0.52, 0.56, 1 },
+	['half ground ink'] = { 1, 0.85, 0.62, 0.5, true }, ['half ground'] = { 0.75, 0.75, 0.77, 1 },
+	['open ground ink'] = { 1, 0.85, 0.62, 0.92, true }, ['open ground'] = { 1, 1, 1, 1 },
+}
 local COLUMN = 48                     -- points at the picture's left that the floors' buttons take
 local EDGE_IN = 110                   -- yards over which that ground thins out at its ends
 local OPEN = 0.4                      -- a dungeon whose rooms cover less than this share of what its map opens on is one under the sky
@@ -66,9 +71,7 @@ local AROUND = 420                    -- a dungeon wider than this (yards) is op
 local EDGES = 60                      -- a place this far (yards) outside all a dungeon's map has is not taken for a place in it
 local NO_PLACE = 'The game does not give your position in this instance.'
 
-local function Plain(v)
-	return v ~= nil and not (issecretvalue and issecretvalue(v))
-end
+local Plain = ns.Plain
 
 ---------------------------------------------------------------------------
 -- What Rooms.lua holds, made ready as it is first asked for
@@ -152,7 +155,7 @@ local function Map(id)
 			mp.parts = {}
 			local all = { huge, -huge, huge, -huge }
 			for _, one in ipairs(parts) do
-				local box, area = Box(mp, one.Has, one.model and { [one.model] = true })
+				local box = Box(mp, one.Has, one.model and { [one.model] = true })
 				if box then
 					mp.parts[#mp.parts + 1] = { name = one.name, side = one.side, least = one.least, most = one.most, model = one.model, Has = one.Has, fit = Fits(box), box = box }
 					all = { min(all[1], box[1]), max(all[2], box[2]), min(all[3], box[3]), max(all[4], box[4]) }
@@ -281,9 +284,9 @@ local function Dungeon(id, north, west)
 	if north then
 		-- (in a part of it: that part's map, as large as it would be were it all there is)
 		for _, part in ipairs(mp.parts or {}) do
-			if not d.part and InPart(part, north, west) then d.part, d.fit = part, part.fit end
+			if not d.part and InPart(part, north, west) then d.part = part end
 		end
-		if d.fit[3] > AROUND then d.cn, d.cw, d.k, d.span = north, west, nil, AROUND end
+		if (d.part or d).fit[3] > AROUND then d.cn, d.cw, d.k, d.span = north, west, nil, AROUND end
 	end
 	d.floors = Many(mp, nil, d.part)
 	return d
@@ -353,9 +356,7 @@ end
 -- "The Stockade" for "Stormwind Stockade"): its number, or nil.
 local named
 local ALSO = { templeofatalhakkar = 109, templeofahnqiraj = 531 }
-local function Bare(name)
-	return (name:lower():gsub('^the ', ''):gsub('[^%w]', ''))
-end
+local Bare = ns.BareName
 ns.InsideMapOf, ns.InsideRoomAt, ns.InsideEachOver, ns.InsideHere = Map, At, EachOver, Here
 function ns.InsideNamed(name)
 	if type(name) ~= 'string' or name == '' then return nil end
@@ -411,28 +412,12 @@ local back, note
 local ground, groundUsed = {}, 0
 local rooms, spare, pass, roomsShown, faint = {}, {}, 0, 0, 0
 
--- A picture of the map in the map's look: without its colours and in brown ink (a dungeon's, on
--- parchment), or as the minimap has it.
--- (unseen: a room you have not been in yet)
-local function Tint(t, ink, under, unseen)
-	local key = ink and (under and 'faint ink' or unseen and 'light ink' or 'ink') or under and 'faint' or unseen and 'dark' or 'plain'
-	if t.globeInk == key then return end
-	t.globeInk = key
-	if t.SetDesaturated then t:SetDesaturated(ink) end
-	if ink then
-		t:SetVertexColor(INK[1], INK[2], INK[3], under and UNDER or unseen and UNSEEN or INK[4])
-	else
-		local v = under and 0.55 or unseen and 0.5 or 1
-		t:SetVertexColor(v, v, v, under and 0.45 or 1)
-	end
-end
-
--- A piece of a dungeon's own ground, in a look of FAINT.
-local function Lie(t, look)
-	if t.globeInk == look then return end
-	t.globeInk = look
-	local c = FAINT[look]
-	if t.SetDesaturated then t:SetDesaturated(look:lower():find('ink') ~= nil) end
+-- A picture of the map in one of LOOKS.
+local function Dress(t, name)
+	if t.globeInk == name then return end
+	t.globeInk = name
+	local c = LOOKS[name]
+	if t.SetDesaturated then t:SetDesaturated(c[5] or false) end
 	t:SetVertexColor(c[1], c[2], c[3], c[4])
 end
 
@@ -497,9 +482,10 @@ function ns.InsideLay(d, view, canvas, vw, vh)
 	local mp = d.inside
 	-- (the picture made larger or smaller: fitted to it again, unless you have moved or zoomed it)
 	-- (or What Is Here opened or closed beside it)
-	local corner = ns.CornerBox and select(2, ns.CornerBox()) or 0
-	if d.fitted and d.w and (d.w ~= vw or d.h ~= vh or d.corner ~= corner) then d.k, d.least, d.go = nil, nil, nil end
-	d.corner = corner
+	local wide, high = 0, 0
+	if ns.CornerBox then wide, high = ns.CornerBox() end
+	if d.fitted and d.w and (d.w ~= vw or d.h ~= vh or d.cornerWide ~= wide or d.cornerHigh ~= high) then d.k, d.least, d.go = nil, nil, nil end
+	d.cornerWide, d.cornerHigh = wide, high
 	if not d.k then
 		d.fitted = true
 		if d.span then
@@ -544,6 +530,7 @@ function ns.InsideLay(d, view, canvas, vw, vh)
 	local before, stripsBefore = groundUsed, stripsUsed
 	groundUsed, stripsUsed = 0, 0
 	local tiles = Ground(mp)
+	local lies = d.map and 'plain' or (mp.open and 'open ground' or mp.half and 'half ground' or 'ground') .. (ink and ' ink' or '')
 	local tx0, tx1 = floor((EDGE - d.wy0) / TILE), floor((EDGE - d.wy1) / TILE)
 	local ty0, ty1 = floor((EDGE - d.wx0) / TILE), floor((EDGE - d.wx1) / TILE)
 	if tiles and (tx1 - tx0 + 1) * (ty1 - ty0 + 1) <= 144 then
@@ -565,12 +552,8 @@ function ns.InsideLay(d, view, canvas, vw, vh)
 					t:SetSize(TILE * k, TILE * k)
 					t:ClearAllPoints()
 					t:SetPoint('TOPLEFT', view, 'CENTER', (d.cw - (EDGE - tx * TILE)) * k, ((EDGE - ty * TILE) - d.cn) * k)
-					if d.map then
-						Tint(t, ink)
-					else
-						Lie(t, mp.open and (ink and 'openInk' or 'open') or mp.half and (ink and 'halfInk' or 'half') or ink and 'ink' or 'plain')
-						Ends(view, tiles, tx, ty, t, k, ink)
-					end
+					Dress(t, lies)
+					if not d.map then Ends(view, tiles, tx, ty, t, k, ink) end
 					t:Show()
 				end
 			end
@@ -582,6 +565,7 @@ function ns.InsideLay(d, view, canvas, vw, vh)
 	pass = pass + 1
 	roomsShown, faint = 0, 0
 	local been = not d.map and ns.Been and ns.Been(mp.id) or nil
+	local seen, unseen, other = ink and 'ink' or 'plain', ink and 'light ink' or 'dark', ink and 'faint ink' or 'faint'
 	local right, top = vw / 2, vh / 2
 	for index, place in ipairs(mp.list) do
 		if abs(place.mn - d.cn) <= hn + place.reach and abs(place.mw - d.cw) <= hw + place.reach then
@@ -594,52 +578,50 @@ function ns.InsideLay(d, view, canvas, vw, vh)
 			local mine = steps and min(d.floor, stories)
 			for i = 0, m.n - 1 do
 				local at = i * PER
-				do
-					local x, y, w, h = m[at + 2], m[at + 3], m[at + 4], m[at + 5]
-					-- (its lower left corner, then along its width and up its height)
-					local x2, y2 = ox - (s * x + c * y), oy + (c * x - s * y)
-					local x4, y4 = x2 - s * w, y2 + c * w
-					local x1, y1 = x2 - c * h, y2 - s * h
-					local x3, y3 = x4 - c * h, y4 - s * h
-					if max(x1, x2, x3, x4) >= -right and min(x1, x2, x3, x4) <= right
-						and max(y1, y2, y3, y4) >= -top and min(y1, y2, y3, y4) <= top then
-						local key = index * 4096 + i
-						local t = rooms[key]
-						if not t then
-							t = spare[#spare]
-							if t then
-								spare[#spare] = nil
-							else
-								t = canvas:CreateTexture(nil, 'BACKGROUND')
-								if t.SetSnapToPixelGrid then
-									t:SetSnapToPixelGrid(false)
-									t:SetTexelSnappingBias(0)
-								end
-								-- (it rests on the whole picture; only its corners are moved)
-								t:SetPoint('TOPLEFT', canvas, 'TOPLEFT', 0, 0)
-								t:SetSize(VIEW, VIEW)
-								t:SetBlendMode('BLEND')             -- (a room's picture is see-through where the room is not)
+				local x, y, w, h = m[at + 2], m[at + 3], m[at + 4], m[at + 5]
+				-- (its lower left corner, then along its width and up its height)
+				local x2, y2 = ox - (s * x + c * y), oy + (c * x - s * y)
+				local x4, y4 = x2 - s * w, y2 + c * w
+				local x1, y1 = x2 - c * h, y2 - s * h
+				local x3, y3 = x4 - c * h, y4 - s * h
+				if max(x1, x2, x3, x4) >= -right and min(x1, x2, x3, x4) <= right
+					and max(y1, y2, y3, y4) >= -top and min(y1, y2, y3, y4) <= top then
+					local key = index * 4096 + i
+					local t = rooms[key]
+					if not t then
+						t = spare[#spare]
+						if t then
+							spare[#spare] = nil
+						else
+							t = canvas:CreateTexture(nil, 'BACKGROUND')
+							if t.SetSnapToPixelGrid then
+								t:SetSnapToPixelGrid(false)
+								t:SetTexelSnappingBias(0)
 							end
-							rooms[key] = t
-							t:SetTexture(m[at + 1])
-							t.globeLayer = nil
-							t:Show()
+							-- (it rests on the whole picture; only its corners are moved)
+							t:SetPoint('TOPLEFT', canvas, 'TOPLEFT', 0, 0)
+							t:SetSize(VIEW, VIEW)
+							t:SetBlendMode('BLEND')             -- (a room's picture is see-through where the room is not)
 						end
-						t.globePass = pass
-						local under = steps and steps[i] ~= mine or false
-						local layer = steps and not under and 'BORDER' or 'BACKGROUND'
-						if t.globeLayer ~= layer then
-							t.globeLayer = layer
-							t:SetDrawLayer(layer, min(7, m[at + 7] - 8))        -- (the higher room over the lower)
-						end
-						Tint(t, ink, under, been and not been[key])
-						if under then faint = faint + 1 end
-						t:SetVertexOffset(1, x1 + half, y1 - half)
-						t:SetVertexOffset(2, x2 + half, y2 + half)
-						t:SetVertexOffset(3, x3 - half, y3 - half)
-						t:SetVertexOffset(4, x4 - half, y4 + half)
-						roomsShown = roomsShown + 1
+						rooms[key] = t
+						t:SetTexture(m[at + 1])
+						t.globeLayer = nil
+						t:Show()
 					end
+					t.globePass = pass
+					local under = steps and steps[i] ~= mine or false
+					local layer = steps and not under and 'BORDER' or 'BACKGROUND'
+					if t.globeLayer ~= layer then
+						t.globeLayer = layer
+						t:SetDrawLayer(layer, min(7, m[at + 7] - 8))        -- (the higher room over the lower)
+					end
+					Dress(t, under and other or been and not been[key] and unseen or seen)
+					if under then faint = faint + 1 end
+					t:SetVertexOffset(1, x1 + half, y1 - half)
+					t:SetVertexOffset(2, x2 + half, y2 + half)
+					t:SetVertexOffset(3, x3 - half, y3 - half)
+					t:SetVertexOffset(4, x4 - half, y4 + half)
+					roomsShown = roomsShown + 1
 				end
 			end
 		end
@@ -690,6 +672,14 @@ function ns.InsidePlace(x, y)
 	local d = ns.FlatNow()
 	if not (d and d.inside and d.k) then return nil end
 	return d.cn + y / d.k, d.cw - x / d.k
+end
+-- (the same, where something can be put or stood on: in a room or at its walls, or anywhere under an open sky; else nil)
+local SLACK = 6
+function ns.InsideSpot(x, y)
+	local north, west = ns.InsidePlace(x, y)
+	local mp = north and ns.FlatNow().inside
+	if mp and (mp.open or At(mp, north, west, SLACK)) then return north, west end
+	return nil
 end
 function ns.InsideMe()
 	local d = ns.FlatNow()
@@ -777,6 +767,9 @@ local function Changed(d)
 	G.Changed()
 end
 
+-- The map is to stay where it is put now (moved by hand, or brought to a place): it goes with you no more.
+local function Stay(d) d.follow, d.near, d.guessed, d.go, d.fitted = nil, nil, nil, nil, nil end
+
 -- The floor drawn over the others (nil: all alike). By a step up (1) or down (-1): from all to the lowest and up to
 -- the highest, then all again; or the other way.
 function ns.InsideFloorTo(floor)
@@ -800,7 +793,8 @@ local GOES = 0.35                     -- seconds
 local function Go(d, fit, spot)
 	local north, west, k = Fit(d, fit, d.w, d.h)
 	if spot then north, west = fit[1], fit[2] end
-	d.follow, d.span, d.fitted = nil, nil, true
+	Stay(d)
+	d.span, d.fitted = nil, true
 	if ns.Still() then
 		d.cn, d.cw, d.k = north, west, k
 	else
@@ -813,7 +807,7 @@ ns.GlobeOn('frame', function(elapsed)
 	local go = d and d.go
 	if not go then return end
 	go.t = min(1, go.t + (elapsed or 0) / GOES)
-	local s = go.t * go.t * (3 - 2 * go.t)
+	local s = G.Smooth(0, 1, go.t)
 	-- (the zoom grows by the same share each moment, and the place goes with it, so that it is one move)
 	local k = go[3] * (go[6] / go[3]) ^ s
 	local far = abs(go[6] / go[3] - 1) > 0.01 and (1 / go[3] - 1 / k) / (1 / go[3] - 1 / go[6]) or s
@@ -838,8 +832,8 @@ function ns.InsidePart(part)
 	if not (d and d.parts) or d.part == part then return false end
 	d.part, d.floor = part, nil
 	d.floors = Many(d.inside, nil, part)
-	Marks.Changed('parts')
-	Go(d, (part or d.inside).fit)
+	Marks.AllChanged()                 -- (another map, for what is marked on it)
+	Go(d, (part or d).fit)
 	return true
 end
 -- Going back, from a part: the whole dungeon. False where there is nothing on this map to go back to.
@@ -851,7 +845,7 @@ local function PartAt(d, north, west)
 end
 local function InParts()
 	local d = Now()
-	return d and d.parts and not d.part and not d.map and d or nil
+	return d and d.parts and not d.part and d or nil
 end
 Marks.Source('parts', {
 	order = 30, plain = true,
@@ -870,7 +864,7 @@ Marks.Source('parts', {
 		local d = InParts()
 		if button ~= 'LeftButton' or not d then return false end
 		if byKey then x, y = 0, 0 end
-		local part = PartAt(d, d.cn + y / d.k, d.cw - x / d.k)
+		local part = PartAt(d, ns.InsidePlace(x, y))
 		return part and ns.InsidePart(part) or false
 	end,
 })
@@ -899,7 +893,7 @@ function ns.FlatDrag(dx, dy)
 	local d = Now()
 	if not d or (dx == 0 and dy == 0) then return false end
 	d.cw, d.cn = d.cw + dx / d.k, d.cn - dy / d.k
-	d.follow, d.near, d.go, d.fitted, d.guessed = nil, nil, nil, nil, nil         -- (moved by hand, it stays where it is put)
+	Stay(d)
 	Changed(d)
 	return true
 end
@@ -919,7 +913,7 @@ function ns.FlatKeys(tx, ty, tz, elapsed)
 		d.k = min(NEAREST, k)
 	end
 	d.cw, d.cn = d.cw - tx * KEY_PAN * elapsed / d.k, d.cn + ty * KEY_PAN * elapsed / d.k
-	if tx ~= 0 or ty ~= 0 then d.follow, d.near, d.guessed = nil, nil, nil end
+	if tx ~= 0 or ty ~= 0 then Stay(d) end
 	Changed(d)
 	return true
 end
@@ -929,7 +923,7 @@ end
 ---------------------------------------------------------------------------
 -- Whether the part of the dungeon its map opens on is all in the picture: it is then left lying still.
 local function Whole(d)
-	return d.k <= select(3, Fit(d, (d.part or d.inside).fit, d.w, d.h)) + 1e-6
+	return d.k <= select(3, Fit(d, (d.part or d).fit, d.w, d.h)) + 1e-6
 end
 
 -- While the map of the dungeon you are in is up and has not been moved by hand, you are kept in its
@@ -962,12 +956,10 @@ function ns.InsideBack(flat, d, asked)
 		local north, west, words = nil, nil, nil
 		if not flat.guessed then north, west, words = ns.InsideGuess(flat.inside.id) end
 		if north then
-			flat.guessed = true
 			ns.InsideGo(north, west, ROUND)
-			flat.near = true
+			flat.guessed, flat.near = true, true
 			ns.Say('The game does not give your place here. This is ' .. words .. '.')
 		else
-			flat.guessed, flat.near = nil, nil
 			if not ns.InsidePart(nil) then Go(flat, flat.inside.fit) end
 		end
 		return true
@@ -977,8 +969,8 @@ function ns.InsideBack(flat, d, asked)
 		flat.cn, flat.cw = d.north, d.west
 	else
 		-- (its middle, at the zoom it has)
-		local north, west, k = Fit(flat, (flat.part or flat.inside).fit, flat.w, flat.h)
-		local fit = (flat.part or flat.inside).fit
+		local north, west, k = Fit(flat, (flat.part or flat).fit, flat.w, flat.h)
+		local fit = (flat.part or flat).fit
 		flat.cn, flat.cw = fit[1] + (north - fit[1]) * k / flat.k, fit[2] + (west - fit[2]) * k / flat.k
 	end
 	Changed(flat)

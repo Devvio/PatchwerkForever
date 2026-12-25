@@ -45,9 +45,7 @@ local function Ask(fn, ...)
 end
 
 -- A value the game lets an addon read (it may hand over one that can only be passed on).
-local function Plain(v)
-	return v ~= nil and not (issecretvalue and issecretvalue(v))
-end
+local Plain = ns.Plain
 
 local function Text(v)
 	return Plain(v) and type(v) == 'string' and v ~= '' and v or nil

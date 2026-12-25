@@ -192,8 +192,9 @@ Used where a cycle turns out not to be worth doing, or as the review says.
 | 59 | done | In a dungeon, the rooms you have been in on this visit stand out, and the others are lighter | `9ae0130` |
 | 60 | done | Put a boss, a chest, a note or a place to meet on a dungeon's map with a press, by mouse, keys or gamepad | `a7bdff8` |
 | 61 | done | What Is Here works in a dungeon: its levels, your quests for it and who has what they ask for, those to pick up, and what is on its map | `5b12053` |
-| 62 | done | A dungeon's bosses are listed and marked, the fallen ones crossed out; what you are saved to says how many have fallen and when it is new again | (cycle 62) |
-| 63 to 100 | to do | | |
+| 62 | done | A dungeon's bosses are listed and marked, the fallen ones crossed out; what you are saved to says how many have fallen and when it is new again | `2a2a57a` |
+| 63 | done | A boss's place is learned as it falls and marked the next time; and four readers went over cycles 51 to 63: seven mistakes put right, and much less done over again while a dungeon's map is dragged | (cycle 63) |
+| 64 to 100 | to do | | |
 
 ### Reviews
 
@@ -215,6 +216,7 @@ Each is one that could have gone another way. The cycle's commit can be turned b
 - **60.** A press on a room opens the list at once, with no key held: the rooms had nothing else to press for, and a gamepad has no Ctrl. The map pin's own key does the same there.
 - **61.** Quests out of the log only with QuestieDB: the game has no list of a dungeon's quests to ask.
 - **62.** A boss nobody has told of is not listed, and no list of bosses is written into the addon.
+- **63.** A place you marked yourself stands before the game's, and the game's before the one learned.
 
 ## End
 

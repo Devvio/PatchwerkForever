@@ -300,6 +300,8 @@ local function Panel()
 	return panel
 end
 
+local Box                             -- (what it takes of the picture's corner, for a dungeon's map beside it: below)
+
 -- The panel laid with its lines from the `from`th on: as many as there is room for.
 local function Draw(from)
 	local what, lines = shown.what, shown.lines
@@ -381,7 +383,7 @@ local function Draw(from)
 		y = y + ceil(ns.TextHigh(p.count)) + 2
 	end
 	p:SetSize(wide + 2 * PAD + (more and 12 or 0), y + PAD - GAP)
-	if dungeon then G.Changed() end
+	Box()
 	ns.GlobePanelsPlace()
 end
 
@@ -477,7 +479,7 @@ end
 -- fitted beside it (Inside.lua).
 local box = { 0, 0 }
 function ns.HereBox() return box[1], box[2] end
-local function Box()
+function Box()
 	local w, h = 0, 0
 	if panel and panel:IsShown() and Dungeon() then w, h = 10 + ns.FloorsWide() + panel:GetWidth(), ns.CornerHigh() + 12 + panel:GetHeight() end
 	if math.abs(w - box[1]) + math.abs(h - box[2]) < 1 then return end

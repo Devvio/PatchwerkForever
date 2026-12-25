@@ -20,12 +20,7 @@ local KINDS = {
 }
 local ORDER = { 'boss', 'chest', 'note', 'meet' }
 
-local function List(id, make)
-	local kept = ns.Kept()
-	if type(kept.marks) ~= 'table' then kept.marks = {} end
-	if type(kept.marks[id]) ~= 'table' and make then kept.marks[id] = {} end
-	return type(kept.marks[id]) == 'table' and kept.marks[id] or {}
-end
+local function List(id, make) return ns.KeptFor('marks', id, make) end
 
 -- The bosses among them.
 function ns.OwnBosses(id)
@@ -48,16 +43,10 @@ end
 local function Change(id, was, one, words, undo)
 	local list = List(id, true)
 	local function Swap(from, to)
-		for i, m in ipairs(list) do
-			if m == from then
-				if to then list[i] = to else table.remove(list, i) end
-				Marks.Changed('own')
-				return
-			end
-		end
-		if to then list[#list + 1] = to end
-		Marks.Changed('own')
-		ns.HereStale()
+		local at = #list + 1
+		for i, m in ipairs(list) do if m == from then at = i end end
+		if to then list[at] = to else table.remove(list, at) end
+		ns.DungeonChanged()
 	end
 	Swap(was, one)
 	ns.Did(words, undo, function() Swap(one, was) end)
@@ -67,7 +56,7 @@ end
 local function Target()
 	if not (UnitExists and UnitExists('target')) then return nil end
 	local ok, name = pcall(function() return not (UnitIsPlayer and UnitIsPlayer('target')) and UnitName('target') or nil end)
-	if ok and type(name) == 'string' and not (issecretvalue and issecretvalue(name)) and name ~= '' then return name end
+	if ok and ns.Plain(name) and type(name) == 'string' and name ~= '' then return name end
 	return nil
 end
 
@@ -78,7 +67,7 @@ local function AskName(kind, first, Done)
 	ns.FindAPlace({ hint = KINDS[kind].hint, names = { first or KINDS[kind].name }, about = first and 'as it is' or 'with no name', Done = Done })
 end
 
--- A boss whose place nobody has told: the next press on the map is where it stands.
+-- A boss whose place nobody has told, or that stands elsewhere: the next press on the map is where it stands.
 function ns.OwnBossAt(id, name)
 	ns.Say(('Press the place on the map where %s stands.'):format(name))
 	ns.DungeonNextPress(id, 'It stands here', 'There is no room there.', function(north, west) Put(id, 'boss', name, north, west) end)
@@ -86,10 +75,10 @@ end
 
 -- A press on the map of the dungeon, at x, y of the picture: what to put there. False off its rooms.
 local function Offer(x, y)
-	local id, d = Up()
-	if not id or d.parts and not d.part then return false end
-	local north, west = ns.InsidePlace(x, y)
-	if not (north and (d.inside.open or ns.InsideRoomAt(d.inside, north, west, 6))) then return false end
+	local id, d, whole = Up()
+	if not id or whole then return false end
+	local north, west = ns.InsideSpot(x, y)
+	if not north then return false end
 	local _, view = ns.G.Frames()
 	return ns.G.Menu(view, function(root)
 		root:CreateTitle('Put Here')
@@ -136,18 +125,16 @@ end
 Marks.Source('own', {
 	order = 82, plain = true,
 	Shown = function() return Up() ~= nil end,
-	Key = function()
-		local id, d = Up()
-		return id and id .. (d.parts and not d.part and ' whole' or '')
-	end,
+	Key = function() return (Up()) end,
 	Fill = function(mark)
 		local id, d = Up()
+		local down = id and ns.FallenNames(id)
 		for _, one in ipairs(id and List(id) or {}) do
 			local kind = KINDS[one.kind]
 			if kind then
-				local fallen = one.kind == 'boss' and ns.HasFallen(id, one.name)
+				local fallen = one.kind == 'boss' and down[ns.BareName(one.name)]
 				mark({ on = d.ui, u = one.north, v = one.west, icon = Marks.Icon(fallen and 'fallen' or kind.icon), size = kind.size, rank = kind.rank, keep = true, name = one.name, what = fallen and 'A boss, fallen' or kind.what,
-					words = (one.kind ~= 'chest' or one.name ~= kind.name) and not (d.parts and not d.part) and one.name or nil,
+					words = (one.kind ~= 'chest' or one.name ~= kind.name) and one.name or nil,
 					does = { 'another name, another place, or off with it' }, click = function() Click(id, one) end })
 			end
 		end

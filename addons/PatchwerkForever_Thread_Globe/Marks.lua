@@ -293,10 +293,8 @@ local function Refresh(s)
 	-- (what is new since the source's first list is inked in)
 	local now = s.plain and 0 or (s.filled and not ns.Still()) and GetTime() or 0
 	for _, m in ipairs(marks) do
-		if not m.on then
-			m.key = MarkKey(s.name, m)
-			if not born[m.key] then born[m.key] = now end
-		end
+		m.key = MarkKey(s.name, m)
+		if not m.on and not born[m.key] then born[m.key] = now end
 	end
 	for _, l in ipairs(lines) do
 		local first = l.ps[1]

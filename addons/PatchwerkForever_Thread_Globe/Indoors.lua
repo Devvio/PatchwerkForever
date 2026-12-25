@@ -13,30 +13,32 @@ local _, ns = ...
 if not (ns.linked and ns.Marks and ns.InsideOpen) then return end
 local Marks = ns.Marks
 local DOT = Marks.Icon('dot')
-local Up
 
--- The dungeon whose map is up: its number and what is known of its map; nil with none.
-function Up()
+-- The dungeon whose map is up: its number, what is known of its map, and whether it is the whole of a dungeon in parts; nil
+-- with none.
+local function Up()
 	local d = ns.FlatNow()
-	if d and d.inside and not d.map then return d.inside.id, d end
+	if d and d.inside and not d.map then return d.inside.id, d, d.parts ~= nil and not d.part end
 	return nil
 end
-
 ns.DungeonUp = Up
+-- (what marks of such a map are laid for: Marks.Source's Key)
+local function Which() return (Up()) end
+-- Something of a dungeon changed (a mark, a room's name, a boss): its marks and its list are made anew.
+function ns.DungeonChanged()
+	for _, source in ipairs({ 'own', 'bosses', 'rooms', 'youin' }) do Marks.Changed(source) end
+	ns.HereStale()
+end
 
 Marks.Source('waysin', {
 	order = 32, plain = true,
 	Shown = function() return ns.Get('globePlaces') and Up() ~= nil end,
-	Key = function()
-		local id, d = Up()
-		return id and id .. (d.parts and not d.part and ' whole' or '')
-	end,
+	Key = Which,
 	Fill = function(mark)
 		local id, d = Up()
 		for _, way in ipairs(id and ns.DUNGEON_WAYS[id] or {}) do
-			-- (on the whole of a dungeon in parts, the parts' names have the room)
 			mark({ on = d.ui, u = way[1], v = way[2], icon = Marks.Icon('door'), size = 22, rank = 60, keep = true, dy = 0,
-				name = way[3] or 'Way in', what = 'Where you come into ' .. d.name, words = not (d.parts and not d.part) and (way[3] or 'Way in') or nil })
+				name = way[3] or 'Way in', what = 'Where you come into ' .. d.name, words = way[3] or 'Way in' })
 		end
 	end,
 })
@@ -48,8 +50,8 @@ Marks.Source('waysin', {
 -- give your place. So a room shown to the map once is known by that name from then on, for all your characters. Where the
 -- game does give your place, the rooms' places are learned as you walk. Kept with the saved data: rooms[map][name] =
 -- { north, west, how often it was measured (0: you showed it) }.
-local function Bare(words) return (words:lower():gsub('^the ', ''):gsub('[^%w]', '')) end
-local function Plain(v) return v ~= nil and not (issecretvalue and issecretvalue(v)) end
+local Bare = ns.BareName
+local Plain = ns.Plain
 local function InIt(id)
 	local ok, _, _, _, map = pcall(UnitPosition, 'player')
 	if ok and Plain(map) and map == id then return true end
@@ -58,25 +60,35 @@ local function InIt(id)
 end
 ns.InDungeon = InIt
 -- The game's word for the room you are in, of the dungeon mp; nil where it only says the dungeon's name, or nothing.
+-- (asked several times a drawing: worked out again only when the game's words are others)
+local heard = {}
+local function Words(ask)
+	local ok, words = pcall(rawget(_G, ask) or error)
+	return ok and Plain(words) and type(words) == 'string' and words or ''
+end
 function ns.RoomName(mp)
 	if not InIt(mp.id) then return nil end
-	for _, ask in ipairs({ 'GetSubZoneText', 'GetMinimapZoneText' }) do
-		local ok, words = pcall(rawget(_G, ask) or error)
-		if ok and Plain(words) and type(words) == 'string' and words ~= '' and Bare(words) ~= Bare(mp.name) then return words end
+	local sub, map = Words('GetSubZoneText'), Words('GetMinimapZoneText')
+	if heard.mp ~= mp or heard.sub ~= sub or heard.map ~= map then
+		local own = Bare(mp.name)
+		heard.mp, heard.sub, heard.map = mp, sub, map
+		heard.name = sub ~= '' and Bare(sub) ~= own and sub or map ~= '' and Bare(map) ~= own and map or nil
 	end
-	return nil
+	return heard.name
 end
-local function Rooms(id, make)
-	local kept = ns.Kept()
-	if type(kept.rooms) ~= 'table' then kept.rooms = {} end
-	if type(kept.rooms[id]) ~= 'table' and make then kept.rooms[id] = {} end
-	return kept.rooms[id] or {}
-end
+local function Rooms(id, make) return ns.KeptFor('rooms', id, make) end
 -- Where the room you are in is, if the map knows it: north, west, its name.
 function ns.RoomNow(mp)
 	local name = ns.RoomName(mp)
 	local at = name and Rooms(mp.id)[name]
 	if at then return at[1], at[2], name end
+	return nil
+end
+
+-- Where a room of that name is, if the map knows it: north, west.
+function ns.RoomPlace(id, name)
+	local at = name and Rooms(id)[name]
+	if at then return at[1], at[2] end
 	return nil
 end
 
@@ -86,8 +98,7 @@ local function KeepRoom(id, name, at, words, what)
 	local was = rooms[name]
 	local function Set(to)
 		rooms[name] = to
-		Marks.Changed('youin')
-		Marks.Changed('rooms')
+		ns.DungeonChanged()
 	end
 	Set(at)
 	ns.Did(words, what, function() Set(was) end)
@@ -104,8 +115,8 @@ function ns.DungeonNextPress(id, says, no, Put)
 		if button ~= 'LeftButton' then return true end
 		local now = ns.FlatNow()
 		if not (now and now.inside and now.inside.id == id) then return false end
-		local north, west = ns.InsidePlace(x, y)
-		if north and (now.inside.open or ns.InsideRoomAt(now.inside, north, west, 6)) then
+		local north, west = ns.InsideSpot(x, y)
+		if north then
 			Put(north, west)
 		else
 			ns.Say(no)
@@ -135,15 +146,15 @@ Marks.Source('rooms', {
 	Shown = function() return ns.Get('globePlaces') and Up() ~= nil end,
 	Key = function()
 		local id, d = Up()
-		return id and ('%d %s %s'):format(id, d.parts and not d.part and 'whole' or '', d.unplaced and ns.RoomName(d.inside) or '')
+		return id and ('%d %s'):format(id, d.unplaced and ns.RoomName(d.inside) or '')
 	end,
 	Fill = function(mark)
 		local id, d = Up()
 		local you = id and d.unplaced and ns.RoomName(d.inside)
 		for name, at in pairs(id and Rooms(id) or {}) do
-			-- (the one you are in says so itself; on the whole of a dungeon in parts, the parts' names have the room)
+			-- (the one you are in says so itself)
 			if name ~= you then
-				mark({ on = d.ui, u = at[1], v = at[2], icon = DOT, size = 9, rank = 25, minor = true, name = name, words = not (d.parts and not d.part) and name or nil,
+				mark({ on = d.ui, u = at[1], v = at[2], icon = DOT, size = 9, rank = 25, minor = true, name = name, words = name,
 					what = at[3] == 0 and 'A room you showed the map' or 'A room you have been in', does = { 'put it right, or take it off' },
 					click = function()
 						local _, view = ns.G.Frames()
@@ -201,15 +212,18 @@ for _, event in ipairs({ 'ZONE_CHANGED', 'ZONE_CHANGED_INDOORS', 'ZONE_CHANGED_N
 
 -- (learned as you walk, where the game gives your place (Been.lua): the middle of where you have been in it)
 local MOST = 60
+function ns.PlaceNearer(at, north, west, most)
+	local n = math.min(at[3] + 1, most)
+	at[1], at[2], at[3] = at[1] + (north - at[1]) / n, at[2] + (west - at[2]) / n, n
+end
 function ns.RoomLearn(id, name, north, west)
 	local rooms = Rooms(id, true)
 	local at = rooms[name]
 	if not at or at[3] == 0 then
 		rooms[name] = { north, west, 1 }
-		Marks.Changed('rooms')
+		ns.DungeonChanged()
 	else
-		local n = math.min(at[3] + 1, MOST)
-		at[1], at[2], at[3] = at[1] + (north - at[1]) / n, at[2] + (west - at[2]) / n, n
+		ns.PlaceNearer(at, north, west, MOST)
 	end
 end
 

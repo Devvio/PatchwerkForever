@@ -32,7 +32,9 @@ local function Add(been, mp, north, west)
 	return new
 end
 local function Begin(mp)
-	local been = { id = mp.id, at = time(), rooms = {}, n = 0 }
+	-- (what has fallen on this visit stays fallen when only the rooms start over)
+	local was = Kept()
+	local been = { id = mp.id, at = time(), rooms = {}, n = 0, fallen = was and was.id == mp.id and time() - was.at < AWAY and was.fallen or nil }
 	ns.Mine().been = been
 	return been
 end
@@ -60,15 +62,16 @@ end
 
 ns.OnSetting(function(key) if key == 'globeExplore' then ns.InsideAgain() end end)
 
--- One has fallen, where you are now: kept with this visit. The dungeon's number, or nil outside one.
+-- One has fallen, where you are now: kept with this visit. The dungeon's map, and whether that is news; nil outside one.
 function ns.FallenAdd(name)
 	local mp = Mine()
 	if not mp then return nil end
 	Look(mp)
 	local been = Kept()
 	been.fallen = been.fallen or {}
+	local new = not been.fallen[name]
 	been.fallen[name] = been.at
-	return mp.id
+	return mp, new
 end
 -- Those that fell in a dungeon on this visit: { [name] = when }. Looked at from outside too, while it is still this visit.
 function ns.FallenNow(id)
@@ -94,8 +97,7 @@ end
 for _, event in ipairs({ 'PLAYER_ENTERING_WORLD', 'ZONE_CHANGED_NEW_AREA', 'ZONE_CHANGED', 'ZONE_CHANGED_INDOORS' }) do ns.Marks.On(event, function() ns.Try('the globe', Set) end) end
 
 ns.GlobeOn('tools', function(root)
-	local d = ns.FlatNow()
-	local id = d and d.inside and not d.map and d.inside.id
+	local id, d = ns.DungeonUp()
 	if not (id and ns.Been(id)) then return end
 	root:CreateButton('Start Over: Rooms Been In', function()
 		local was = Kept()

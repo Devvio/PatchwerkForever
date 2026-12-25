@@ -101,7 +101,9 @@ function ns.FloorsPaint(many, picked)
 		column.list = {}
 		ns.GlobeKeepClear(column)
 	end
-	column.many, column.picked = many, picked
+	local scale = ns.TextScale()
+	if column:IsShown() and column.many == many and column.picked == picked and column.scale == scale then return end
+	column.many, column.picked, column.scale = many, picked, scale
 	for i = 1, many + 1 do
 		local b = Button(i)
 		b.floor = i > 1 and many + 2 - i or nil
@@ -123,9 +125,8 @@ function ns.FloorsPlace(x, y)
 	local _, view = G.Frames()
 	local n = column.many + 1
 	local rows = max(2, min(n, floor((view:GetHeight() - y - 30) / (HIGH + GAP))))
-	local key = x .. ' ' .. y .. ' ' .. rows .. ' ' .. n
-	if column.at == key then return end
-	column.at = key
+	if column.x == x and column.y == y and column.rows == rows and column.n == n then return end
+	column.x, column.y, column.rows, column.n = x, y, rows, n
 	column:ClearAllPoints()
 	column:SetPoint('TOPLEFT', view, 'TOPLEFT', x, -y)
 	column:SetSize(math.ceil(n / rows) * (WIDE + GAP) - GAP, rows * (HIGH + GAP) - GAP)

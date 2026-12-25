@@ -21,14 +21,15 @@ local OLD = {
 local CITY = { [1453] = 'Alliance', [1454] = 'Horde', [1455] = 'Alliance', [1456] = 'Horde', [1457] = 'Alliance', [1458] = 'Horde' }
 local FIELD = { [1459] = 40, [1460] = 10, [1461] = 15 }
 
-local function Plain(v) return v ~= nil and not (issecretvalue and issecretvalue(v)) end
+local Plain = ns.Plain
 local function Number(v) return Plain(v) and type(v) == 'number' and v > 0 and v or nil end
 
 -- What the game's group finder says, by map: { least, most, how many }. Asked once a session, once it has
 -- something to say.
-local finder
+local finder, foundAt
+local AGAIN = 20                      -- seconds until it is asked again where it had nothing to say
 local function Finder()
-	if finder then return finder end
+	if finder and (not foundAt or GetTime() - foundAt < AGAIN) then return finder end
 	local lfg = rawget(_G, 'C_LFGList')
 	local found, any = {}, false
 	if type(lfg) == 'table' and lfg.GetAvailableActivities and lfg.GetActivityInfoTable then
@@ -45,7 +46,7 @@ local function Finder()
 			end
 		end
 	end
-	if any then finder = found end
+	finder, foundAt = found, not any and GetTime() or nil
 	return found
 end
 
@@ -101,4 +102,4 @@ function ns.FlatPage(d)
 end
 
 -- For the checks outside the game: the group finder is asked again.
-function ns.DungeonsForget() finder = nil end
+function ns.DungeonsForget() finder, foundAt = nil, nil end

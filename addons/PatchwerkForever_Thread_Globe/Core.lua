@@ -253,6 +253,25 @@ function ns.Kept()
 	end
 	return db
 end
+-- What is kept of one kind for one map (kind: 'rooms', 'marks', 'fell'; id: the game's number for the map): a table. With
+-- make, one put in it stays.
+function ns.KeptFor(kind, id, make)
+	local kept = ns.Kept()
+	if type(kept[kind]) ~= 'table' then kept[kind] = {} end
+	local one = kept[kind][id]
+	if type(one) ~= 'table' then
+		one = {}
+		if make then kept[kind][id] = one end
+	end
+	return one
+end
+
+-- Whether the game told something that an addon may look at (some of what it says in a fight is for the eyes only).
+function ns.Plain(v) return v ~= nil and not (issecretvalue and issecretvalue(v)) end
+-- A name as it is compared with another: small letters, without 'the', spaces and signs. (By what it leaves out: letters
+-- that are not English ones are no letters to Lua.)
+function ns.BareName(name) return (name:lower():gsub('^the ', ''):gsub('[%s%p]', '')) end
+
 function ns.Mine()
 	local db = ns.Kept()
 	if type(db.characters) ~= 'table' then db.characters = {} end
