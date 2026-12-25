@@ -2504,6 +2504,13 @@ def main():
     n = len(asks())
     frames(1000)
     assert len(asks()) == n, "the roster asked for though guild members are not shown"
+    # both off: nobody is named in What Is Here either
+    zone = named(marks("social"), "The Barrens").mark.zone
+    assert len(list(ns.PeopleIn(zone).values())) > 0
+    ns.Set("globeFriends", False)
+    marks("social")
+    assert len(list(ns.PeopleIn(zone).values())) == 0, "people are still named with both settings off"
+    ns.Set("globeFriends", True)
     ns.Set("globeGuild", True)
 
     # pointing at one lists them; a click turns and fits the globe to its zone

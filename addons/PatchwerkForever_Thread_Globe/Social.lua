@@ -395,7 +395,13 @@ end)
 -- (what the lists said while the globe was closed was not followed)
 ns.GlobeOn('show', function() Marks.Changed('social') end)
 ns.OnSetting(function(key)
-	if key == 'globeGuild' or key == 'globeFriends' then Marks.Changed('social') end
+	if key ~= 'globeGuild' and key ~= 'globeFriends' then return end
+	Marks.Changed('social')
+	-- (with both off the marks are not made again, and nobody is to be named in What Is Here either)
+	if not (ns.Get('globeGuild') or ns.Get('globeFriends')) then
+		gathered = {}
+		if ns.HereStale then ns.HereStale() end
+	end
 end)
 
 -- For the checks outside the game.
