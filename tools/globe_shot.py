@@ -1432,6 +1432,17 @@ RequestRaidInfo = function() STUB.askedRaid = (STUB.askedRaid or 0) + 1 end
 """
 
 
+def itsdoor(g):
+    """a dungeon's door in the world, with its card"""
+    g.lua.execute(CAVERNS)
+    zone(g)
+    g.frames(60)
+    g.ns.InsideOpen(43)
+    g.frames(10)
+    g.ns.ToDungeonDoor(43)
+    g.frames(200)
+
+
 def whichdungeon(g):
     """the dungeons as a list, those for you first"""
     g.lua.execute(CAVERNS)
@@ -1476,7 +1487,7 @@ def showing(g):
     g.frames(5)
 
 
-SHOTS = {"whichdungeon": (whichdungeon, "which dungeon now"), "fallen": (fallen, "a dungeon's bosses"), "dungeonhere": (dungeonhere, "what is here, in a dungeon"), "dungeonherewindow": (dungeonherewindow, "the same in the window"), "ownmarks": (ownmarks, "your own marks"), "been": (been, "rooms been in"), "beenmini": (beenmini, "the same in the minimap's colours"), "roomnames": (roomnames, "the rooms by name"), "guzzler": (guzzler, "a dungeon opened round the room you showed it"), "showing": (showing, "showing the map the room you are in"),
+SHOTS = {"itsdoor": (itsdoor, "a dungeon's door"), "whichdungeon": (whichdungeon, "which dungeon now"), "fallen": (fallen, "a dungeon's bosses"), "dungeonhere": (dungeonhere, "what is here, in a dungeon"), "dungeonherewindow": (dungeonherewindow, "the same in the window"), "ownmarks": (ownmarks, "your own marks"), "been": (been, "rooms been in"), "beenmini": (beenmini, "the same in the minimap's colours"), "roomnames": (roomnames, "the rooms by name"), "guzzler": (guzzler, "a dungeon opened round the room you showed it"), "showing": (showing, "showing the map the room you are in"),
          "city": (city, "a city's own map"), "field": (field, "a battleground"), "dungeon": (dungeon, "a small dungeon, on parchment, your place not known"),
          "wing": (wing, "one part of a dungeon in parts"), "maul": (maul, "another in parts, in the window"), "lair": (lair, "a raid whose map has other halls too"),
          "floors": (floors, "one floor of it picked"), "floorsmini": (floorsmini, "one floor of a large one, in the minimap's colours, in the window"),

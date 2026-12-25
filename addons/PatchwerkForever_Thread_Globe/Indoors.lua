@@ -36,9 +36,11 @@ Marks.Source('waysin', {
 	Key = Which,
 	Fill = function(mark)
 		local id, d = Up()
+		local door = id and ns.DungeonDoor(id)
 		for _, way in ipairs(id and ns.DUNGEON_WAYS[id] or {}) do
 			mark({ on = d.ui, u = way[1], v = way[2], icon = Marks.Icon('door'), size = 22, rank = 60, keep = true, dy = 0,
-				name = way[3] or 'Way in', what = 'Where you come into ' .. d.name, words = way[3] or 'Way in' })
+				name = way[3] or 'Way in', what = 'Where you come into ' .. d.name, words = way[3] or 'Way in',
+				does = door and { 'show its door on the globe' } or nil, click = door and function() ns.ToDungeonDoor(id) end or nil })
 		end
 	end,
 })
@@ -256,6 +258,7 @@ function ns.IAmHereButton()
 end
 ns.GlobeOn('tools', function(root)
 	local id, d = Up()
+	if id then root:CreateButton('Its Door On The Globe', function() ns.ToDungeonDoor(id) end) end
 	if id and d.unplaced and ns.RoomName(d.inside) then root:CreateButton('I Am Here', function() ns.Try('the globe', ns.IAmHere) end) end
 end)
 

@@ -83,11 +83,12 @@ local BUTTONS = {
 	{ id = 'lead', words = function() return select(2, Pinned()) and 'Stop Leading Me' or 'Take Me There' end, click = Lead,
 		tip = 'Sets your map pin there and leads you to it.' },
 	{ id = 'route', words = 'Add To Route', click = Route, tip = 'Puts it at the end of My Route.', on = function() return type(MyRoute) == 'table' and MyRoute.Add end },
+	{ id = 'map', words = 'Its Map', click = function() ns.InsideOpen(at.inside) end, tip = "Opens the map of the dungeon that is behind this door.", on = function() return at.inside ~= nil end },
 	{ id = 'share', words = 'Share', click = Share, tip = 'Ping it on the globes of your group, or link it in chat.' },
 	{ id = 'clear', words = 'Remove Pin', click = function() ns.PinClear() if at and at.pin then Close() else Lay() end end, on = function() return (Pinned()) end },
 }
 
-local function There(i) return not BUTTONS[i].on or BUTTONS[i].on() end
+local function There(i) return not BUTTONS[i].on or at and BUTTONS[i].on() or false end
 local function Words(i)
 	local words = BUTTONS[i].words
 	return type(words) == 'function' and words() or words
@@ -154,6 +155,7 @@ end
 -- How far it is, and how long that takes.
 local function Way()
 	local out = {}
+	if at.inside and ns.InDungeon(at.inside) then return 'You are in it' end
 	local far, yards = ns.Away(at.map, at.x, at.y)
 	if not yards then return 'On another continent' end
 	if yards < 20 then return 'You are here' end
@@ -254,7 +256,7 @@ end
 ns.GlobeOn('paint', Place)
 
 -- Open it at a place: { name, what, p, map, x, y (either p or the other three), lines (a list), ring (one is
--- drawn round the place: there is no mark there), pin (it is the pin's own) }.
+-- drawn round the place: there is no mark there), pin (it is the pin's own), inside (the dungeon behind it) }.
 function ns.Card(place)
 	local map, x, y = place.map, place.x, place.y
 	if not map and place.p then map, x, y = Marks.Place(place.p) end
@@ -263,7 +265,7 @@ function ns.Card(place)
 	G.PrepareArt()
 	local _, zone = G.ZoneAt(p)
 	at = { name = place.name, what = place.what, p = p, map = map, x = x, y = y, lines = type(place.lines) == 'table' and place.lines or {},
-		ring = place.ring, pin = place.pin, flat = ns.FlatNow and ns.FlatNow(), zone = zone and G.ZoneName(zone) or nil }
+		ring = place.ring, pin = place.pin, inside = place.inside, flat = ns.FlatNow and ns.FlatNow(), zone = zone and G.ZoneName(zone) or nil }
 	Marks.Changed('card')
 	Lay()
 	Place()

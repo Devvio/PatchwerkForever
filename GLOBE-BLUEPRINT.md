@@ -747,6 +747,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-3.md`; here is how e
 
 **64.** WhichDungeon.lua, a list in the stone panel as Ways From Here is one. `ns.QuestsByDungeon()` reads the quest log once for all of them; `ns.SavedTo(id)` and `ns.DungeonDoor(id)` answer for one.
 
+**65.** `ns.DungeonDoor(id)` and `ns.ToDungeonDoor(id)` in Find.lua. The list of doors is the journal's, and of the dungeons it leaves out QuestieDB's (`ns.DungeonSpots`, in QuestLights.lua), so Find A Place, the zone's What Is Here and the marks have those too. A place gone to may carry `dungeon`, which gives its card the button.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

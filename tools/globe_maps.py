@@ -1112,6 +1112,56 @@ def c64():
     assert g.ns.FlatNow().name == "Wailing Caverns"
 
 
+def c65():
+    """a dungeon's door in the world: from its map (What Is Here, the way in, Tools) to the door with its card, and by the card's button back to the map; from QuestieDB where the game has no journal; said where nobody knows"""
+    g = Maps(43)
+    g.lua.execute(globe_shot.CAVERNS)
+    g.event("QUEST_ACCEPTED")
+    g.enter()                                              # (looked at from outside)
+    g.stub.time += 60
+    g.ns.InsideOpen(43)
+    g.ns.Marks.AllChanged()
+    g.ns.HereToggle()
+    g.frames(10)
+    door = g.ns.DungeonDoor(43)
+    assert door is not None and door.name == "Wailing Caverns" and door.old, "the door is not known"
+    lines = here(g)
+    assert lines[0][0] == "Its Door" and "yards" in lines[0][1], lines[0]
+    row = g.ns.HereState().lines[1].row
+    row.scripts["OnClick"](row, "LeftButton")
+    g.frames(120)
+    card = g.ns.CardState()
+    assert not g.flat and card.name == "Wailing Caverns" and card.shown and "map" in dict(card.buttons.items()), card and card.name
+    b = card.buttons.map
+    assert b.GetText(b) == "Its Map"
+    b.scripts["OnClick"](b)
+    g.frames(5)
+    assert g.ns.FlatNow().name == "Wailing Caverns" and g.ns.CardState() is None
+    # the way in goes to it too, and Tools; by a gamepad the card's button is one of those stepped along
+    w = names(g, "waysin")["Way in"]
+    g.click(w.sx, w.sy, n=120)
+    assert not g.flat and g.ns.CardState().name == "Wailing Caverns"
+    g.ns.InsideOpen(43)
+    g.frames(3)
+    g.menu("tools")["Its Door On The Globe"].click()
+    g.frames(120)
+    assert not g.flat and g.ns.CardState().name == "Wailing Caverns"
+    g.pad("PADDRIGHT")
+    # its mark is on the globe where the game's journal has none, and a press on it opens the map
+    marks = names(g, "places")
+    assert "Wailing Caverns" in marks and marks["Wailing Caverns"].click, list(marks)
+    # a place that is no door has no such button
+    g.ns.GoToPlace(g.lua.eval("function(p) return { name = 'Somewhere', kind = 'Place', p = p } end")(door.p), True)
+    g.frames(60)
+    assert "map" not in dict(g.ns.CardState().buttons.items())
+    # nobody knows this one
+    g.ns.InsideOpen(429)
+    g.frames(3)
+    g.menu("tools")["Its Door On The Globe"].click()
+    g.frames(3)
+    assert g.flat and "Nobody has told" in g.ns.SayState().words, "nothing is said"
+
+
 def main(only=()):
     globe_hands.main(only, "globe_maps", "its maps")
 

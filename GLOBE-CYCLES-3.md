@@ -194,8 +194,9 @@ Used where a cycle turns out not to be worth doing, or as the review says.
 | 61 | done | What Is Here works in a dungeon: its levels, your quests for it and who has what they ask for, those to pick up, and what is on its map | `5b12053` |
 | 62 | done | A dungeon's bosses are listed and marked, the fallen ones crossed out; what you are saved to says how many have fallen and when it is new again | `2a2a57a` |
 | 63 | done | A boss's place is learned as it falls and marked the next time; and four readers went over cycles 51 to 63: seven mistakes put right, and much less done over again while a dungeon's map is dragged | `f9bea52` |
-| 64 | done | Dungeons For Your Level: every dungeon and raid in one list, those for you first, with your quests for each and what you are saved to | (cycle 64) |
-| 65 to 100 | to do | | |
+| 64 | done | Dungeons For Your Level: every dungeon and raid in one list, those for you first, with your quests for each and what you are saved to | `4ad9444` |
+| 65 | done | From a dungeon's map to its door on the globe, with the way there, and back by the button Its Map on the door's card | (cycle 65) |
+| 66 to 100 | to do | | |
 
 ### Reviews
 
@@ -203,6 +204,8 @@ Written every fifth cycle.
 
 - **After 55.** A dungeon's map now says what it is, how large, for whom, and shows one floor or one wing at a time; it was a dark sheet with a name. Looking at what each dungeon opened on found two faults older than this run: Blackwing Lair opened on another hall, and the Deadmines without its cove. Both came from "the rooms nearest each other", which no one had looked at; the ways in are now a check on every dungeon (56). A map opened in the window kept its small size in the full screen; put right in 55. Seen and left for its cycle: the scroll says what a part is, but the parts are not in Go To (96). The queue stays as it is.
 - **After 60.** You can now be somewhere in a dungeon although the game does not say so: the way in, a room shown once, and the rooms been in all hang on it. Read as one player meets them, they are one thing: a press on a room offers "I Am Here" and the four marks in the same list, so the button under the scroll is only the hint that it can be done. Faults found on the way and put right: Tab and Enter did nothing until an arrow was pressed, which is meant (they are your keys until then) and is said in the keys' page; a rooms' look that changed without the map moving was not drawn again. Seen and left for their cycles: none of this is in How To Use yet (97), and the marks are not in What Is Here (61, which is next). The queue stays as it is.
+
+- **After 65.** A dungeon can now be planned from the globe: which one, what for, what is left in it, and the way to its door and back. Read as one player meets it, the list is the way in and What Is Here the page; the menus Dungeon Maps and Raid Maps still list the same dungeons by letter, and go into the one list of 96. The four readers' largest finding is about what comes next: a place on a flat map is told in three ways (a direction on the globe, shares of a battleground's map, yards in a dungeon), and names, pings, a ruler and a way to walk would each have to know all three. So 66 begins with one kind of place for every flat map, and 67 to 70, 86 and the battlegrounds stand on it. The queue stays as it is.
 
 ## Choices taken
 
@@ -219,6 +222,7 @@ Each is one that could have gone another way. The cycle's commit can be turned b
 - **62.** A boss nobody has told of is not listed, and no list of bosses is written into the addon.
 - **63.** A place you marked yourself stands before the game's, and the game's before the one learned.
 - **64.** A dungeon you have a quest for stands under For You Now whatever its levels are.
+- **65.** Of several doors the one nearest to you is meant.
 
 ## End
 

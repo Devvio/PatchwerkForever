@@ -114,9 +114,18 @@ Marks.Source('places', {
 				local raid = info.atlasName == 'Raid'
 				-- (a click on it opens the dungeon's own map, where the game has the pictures for one: Inside.lua)
 				local inside = ns.InsideNamed and ns.InsideNamed(info.name)
+				seen[inside or info.name] = true
 				mark(Picture(At({ size = 20, rank = 28, from = ZONE_FROM, name = info.name,
 					what = raid and Word('RAID', 'Raid') or Word('DUNGEON', 'Dungeon'), does = inside and { 'open its map' } or nil,
 					click = inside and function() ns.InsideOpen(inside) end or nil }, zone, x, y), info, 'place'))
+			end
+		end
+		-- (those the journal leaves out: Find.lua)
+		for _, one in ipairs(ns.DungeonDoors()) do
+			local _, at = nil, nil
+			if one.old and not seen[one.dungeon] then _, at = ns.G.ZoneAt(one.p) end
+			if at and ns.MapOfZone(at) == zone then
+				mark({ p = one.p, icon = Marks.Icon('door'), size = 20, rank = 28, from = ZONE_FROM, name = one.name, what = one.kind, does = { 'open its map' }, click = function() ns.InsideOpen(one.dungeon) end })
 			end
 		end
 	end,

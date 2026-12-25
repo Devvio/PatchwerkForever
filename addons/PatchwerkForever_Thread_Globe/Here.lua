@@ -102,7 +102,7 @@ local function Lines(zone, ui)
 			kind = 'Flight Point', p = one.p })
 	end)
 	Near(ns.DungeonDoors and ns.DungeonDoors() or {}, function(one)
-		add({ icon = 'place', text = one.name .. GREY:format(', ' .. one.kind:lower()), name = one.name, kind = one.kind, p = one.p })
+		add({ icon = 'place', text = one.name .. GREY:format(', ' .. one.kind:lower()), name = one.name, kind = one.kind, p = one.p, dungeon = one.dungeon })
 	end)
 	local found, total
 	if ui and ns.ExploreCount then found, total = ns.ExploreCount(ui) end

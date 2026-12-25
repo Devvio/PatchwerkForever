@@ -29,8 +29,8 @@ local function Tip(one)
 	end
 	if #parts > 0 then tip[#tip + 1] = 'For your level: ' .. table.concat(parts, ', ') end
 	if one.saved then tip[#tip + 1] = one.saved.all > 0 and ('Saved to it, %d of %d fallen'):format(one.saved.done, one.saved.all) or 'Saved to it' end
-	local p = ns.DungeonDoor(one.id)
-	local far = p and ns.AwayFrom(p)
+	local door = ns.DungeonDoor(one.id)
+	local far = door and ns.AwayFrom(door.p)
 	if far and far ~= '' then tip[#tip + 1] = 'Its door: ' .. far end
 	return tip
 end

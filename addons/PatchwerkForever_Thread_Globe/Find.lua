@@ -35,12 +35,15 @@ local function Ask(fn, ...)
 	return ok and a or nil
 end
 
-local dungeons                        -- (asked for once a session)
+-- The doors of the dungeons and raids, by the game's own journal; and of those it leaves out, by QuestieDB (old). Asked for
+-- once a session, and again now and then while QuestieDB is not there to ask.
+local dungeons, again
 local function Dungeons()
-	if dungeons then return dungeons end
+	if dungeons and not (again and GetTime() > again) then return dungeons end
 	dungeons = {}
 	local journal = rawget(_G, 'C_EncounterJournal') or {}
 	if not (Guides and Guides.WorldOf) then return dungeons end
+	local known = {}
 	for map in pairs(G.continents) do
 		local uiMap = G.UiMap(map)
 		for _, zone in ipairs(uiMap and Ask(C_Map.GetMapChildrenInfo, uiMap) or {}) do
@@ -48,24 +51,44 @@ local function Dungeons()
 				local x, y = XY(type(info) == 'table' and info.position)
 				local on, wx, wy
 				if x then on, wx, wy = Guides.WorldOf(zone.mapID, x, y) end
-				if on then dungeons[#dungeons + 1] = { name = info.name, p = Marks.Where(on, wx, wy), kind = info.atlasName == 'Raid' and 'Raid' or 'Dungeon' } end
+				if on then
+					local id = ns.InsideNamed and ns.InsideNamed(info.name)
+					if id then known[id] = true end
+					dungeons[#dungeons + 1] = { name = info.name, dungeon = id, p = Marks.Where(on, wx, wy), kind = info.atlasName == 'Raid' and 'Raid' or 'Dungeon' }
+				end
 			end
 		end
+	end
+	local spots = ns.DungeonSpots and ns.DungeonSpots()
+	again = not spots and GetTime() + 5 or nil
+	for _, one in ipairs(spots or {}) do
+		local id = ns.InsideNamed and ns.InsideNamed(one.name)
+		local p = id and not known[id] and Marks.Where(one.map, one.x, one.y)
+		if p then dungeons[#dungeons + 1] = { name = ns.ROOMS.maps[id].name, dungeon = id, p = p, kind = ns.ROOMS.maps[id].kind == 2 and 'Raid' or 'Dungeon', old = true } end
 	end
 	return dungeons
 end
 ns.DungeonDoors = Dungeons
--- The door of a dungeon with a map of its own, by its number: a place on the globe, or nil where nobody says.
-local doors
+-- The door of a dungeon with a map of its own, by its number: { name, dungeon, p, kind }, the nearest to you of several; or nil
+-- where nobody says.
 function ns.DungeonDoor(id)
-	if not doors then
-		doors = {}
-		for _, one in ipairs(Dungeons()) do
-			local map = ns.InsideNamed and ns.InsideNamed(one.name)
-			if map and not doors[map] then doors[map] = one.p end
+	local best, least
+	local _, me = G.MyPlace()
+	for _, one in ipairs(Dungeons()) do
+		if one.dungeon == id and one.p then
+			local far = me and -G.Dot(me, one.p) or 0
+			if not best or far < least then best, least = one, far end
 		end
 	end
-	return doors[id]
+	return best
+end
+-- The globe turned to it, with its card.
+function ns.ToDungeonDoor(id)
+	local door = ns.DungeonDoor(id)
+	if not door then return ns.Say('Nobody has told the globe where its door is.') end
+	ns.FlatClose()
+	ns.HereShow(nil)
+	ns.GoToPlace(door, true)
 end
 
 -- A zone as a place to go to.
@@ -222,8 +245,8 @@ local function Go(one, plain)
 	for i = #last, 1, -1 do
 		if i >= LAST or (last[i].name == one.name and last[i].kind == one.kind) then table.remove(last, i) end
 	end
-	table.insert(last, 1, { name = one.name, kind = one.kind, p = { one.p[1], one.p[2], one.p[3] }, reach = one.reach })
-	if one.kind ~= 'Zone' and ns.Card then ns.Card({ name = one.name, what = one.kind, p = one.p, ring = plain }) end
+	table.insert(last, 1, { name = one.name, kind = one.kind, p = { one.p[1], one.p[2], one.p[3] }, reach = one.reach, dungeon = one.dungeon })
+	if one.kind ~= 'Zone' and ns.Card then ns.Card({ name = one.name, what = one.kind, p = one.p, ring = plain, inside = one.dungeon }) end
 end
 ns.GoToPlace, ns.LastPlaces = Go, Last
 

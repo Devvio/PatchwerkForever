@@ -274,3 +274,4 @@ Cycles 51 to 100 (`GLOBE-CYCLES-3.md`), built and checked outside the game and *
 | 62 | Open the map of a raid you are saved to | The list says Saved, how many of its bosses have fallen, and how long is left |
 | 63 | Kill a boss, and come back to that dungeon another day | It is marked where it fell, not crossed out |
 | 64 | Go To, Dungeons For Your Level | The ones you have quests for are on top, then those for your level. Pressed, the dungeon's map opens |
+| 65 | On a dungeon's map press Its Door in What Is Here, then Its Map on the card | The globe turns to the entrance, with a mark there; the button brings the dungeon's map back |

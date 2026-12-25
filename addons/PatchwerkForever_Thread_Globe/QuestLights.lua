@@ -137,6 +137,7 @@ end
 local dungeons                        -- by area: which dungeon of ours it is (Inside.lua's number for it), or true where it is none
 local triedAt
 local NONE = {}
+local entries = {}                    -- (the list itself: { [area] = { name, other areas, its zone, { { area, across, down }, ... } } })
 local function Dungeons()
 	if dungeons then return dungeons end
 	if triedAt and GetTime() - triedAt < 5 then return NONE end
@@ -156,6 +157,7 @@ local function Dungeons()
 		dungeons, triedAt = nil, GetTime()
 		return NONE
 	end
+	entries = list
 	return dungeons
 end
 
@@ -163,6 +165,23 @@ end
 function ns.DungeonOfArea(area)
 	local id = Dungeons()[area or 0]
 	return id ~= true and id or nil
+end
+
+-- Where the dungeons' doors are by that list: { { name, map, x, y (yards) }, ... }; nil while it is not there to ask.
+function ns.DungeonSpots()
+	Dungeons()
+	if not (dungeons and db and db.MapOfArea and Ready()) then return nil end
+	local out = {}
+	for _, entry in pairs(entries) do
+		for _, at in ipairs(type(entry) == 'table' and type(entry[4]) == 'table' and entry[4] or {}) do
+			local x, y = at[2], at[3]
+			if type(entry[1]) == 'string' and type(x) == 'number' and type(y) == 'number' and x >= 0 and y >= 0 then
+				local map, wx, wy = Guides.WorldOf(db.MapOfArea(at[1]), x / 100, y / 100)
+				if map then out[#out + 1] = { name = entry[1], map = map, x = wx, y = wy } end
+			end
+		end
+	end
+	return out
 end
 
 -- The kind of a quest: by the game's own tag for it where it has one, else by what QuestieDB says.
@@ -305,6 +324,7 @@ local function Start()
 		lights = {}
 		return
 	end
+	triedAt = nil                         -- (the dungeons are asked for anew, should they be there by now)
 	scan = { ids = ids, at = 0, me = Me(), cells = {}, zones = {}, into = {} }
 end
 
@@ -325,6 +345,7 @@ ns.GlobeOn('frame', function()
 		scan = nil
 		lights = Finish(cells)
 		Marks.Changed('lamps')
+		Marks.Changed('places')           -- (the doors only QuestieDB has: Places.lua)
 	end
 end)
 

@@ -172,12 +172,16 @@ function ns.DungeonLines(id)
 			does = 'open it in the quest log', click = function() ns.QuestDetails(one.id) end }
 	end
 	if #quests > MOST then out[#out + 1] = { inset = true, text = GREY:format(('and %d more'):format(#quests - MOST)) } end
+	local door = not ns.InDungeon(id) and ns.DungeonDoor(id)
+	if door then
+		table.insert(out, 1, { icon = 'place', text = 'Its Door', far = (ns.AwayFrom(door.p)), does = 'show it on the globe, and the way there', click = function() ns.ToDungeonDoor(id) end })
+	end
 	local left, now = ns.QuestsInto(id)
 	if left and #left > 0 then
 		out[#out + 1] = { icon = 'bang', text = ns.Count(now, '1 quest to pick up', '%d quests to pick up') .. (#left > now and GREY:format((', %d later'):format(#left - now)) or ''),
 			does = 'list them', click = function() PickUp(id, name) end }
 	end
-	if #out == 0 then out[1] = { text = GREY:format('None of your quests is in here.') } end
+	if #quests == 0 and not (left and #left > 0) then out[#out + 1] = { text = GREY:format('None of your quests is in here.') } end
 	ns.BossLines(id, function(line) out[#out + 1] = line end)
 	for i, one in ipairs(ns.DungeonMarks(id)) do
 		if i > MOST then break end
