@@ -695,6 +695,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-2.md`; here is how e
 
 **40.** **Easy To Read.** `Easy.lua`. No setting of its own: it is on while the twelve it sets are at least so, as a look in Show is. What they were is kept in the saved variables (`easy`), and each is put back only where it is still as Easy To Read left it. Night is off in it, and with it the quest lights: white names on a dark half and dark lines on a pale one cannot both be read well.
 
+**41.** **Contrast.** `tools/globe_contrast.py` (`python lua_globe.py contrast`) draws eighteen scenes and measures each word and line as it is drawn, against what lies there already: 4.5 to 1 for a word, 3 to 1 for a line, by the web's rule (WCAG 2). An outline counts as a word's ground; what three quarters of the ground gives is what counts. Not measured: a word more than half faded, which is how a button or letter that cannot be used now looks, and pictures. It measures our own pictures in the stand-in, not the game's screen. Quest levels are darkened by how light the eye finds them (`LevelInk`), not by their brightest part.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

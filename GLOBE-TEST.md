@@ -203,3 +203,5 @@ Cycles 26 to 50 (`GLOBE-CYCLES-2.md`), built and checked outside the game and **
 | 39 | Go To a far zone, then Ctrl-Z; the same with a gamepad: D-pad down, first line | The globe goes back to the view before |
 | 40 | Show, Easy To Read; look at a zone and at the whole globe; Show, Easy To Read again | Larger, plainer and still; then everything as it was |
 | 40 | With it on, change one of its settings by hand, then turn it off | The one you changed stays, the rest go back |
+| 41 | Look at the whole globe at noon and at night, and at a zone full of quests | Outlines and courses are plain without being heavy; the seas' names are readable on the dark side |
+| 41 | Open the quest log on quests of several colors | Each level is readable on the paper, and its color still says how hard it is |

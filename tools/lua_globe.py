@@ -941,15 +941,14 @@ def main():
     assert not [d for d in drawn if d["layer"] == "ground"], "the ground showed before zooming in"
     assert labels["Kalimdor"].shown and labels["Eastern Kingdoms"].shown and not labels["The Barrens"].shown
     assert labels["The Great Sea"].shown, "the sea between the continents is not named"
-    # (a name has an outline or a shadow, never both: both together are too heavy to read. Ink on the paper has neither)
+    # (a name has an outline or a shadow, never both: both together are too heavy to read. The seas' names as the lands')
     assert ns.Get("globeNameEdge") == "outline"
-    for name in ("Kalimdor", "The Barrens"):
+    for name in ("Kalimdor", "The Barrens", "The Great Sea"):
         assert labels[name].flags == "OUTLINE" and labels[name].shadow == 0, (name, labels[name].flags, labels[name].shadow)
-    assert labels["The Great Sea"].flags == "" and labels["The Great Sea"].shadow == 0
     ns.Set("globeNameEdge", "shadow")
     again = state()[2]
     assert again["The Barrens"].flags == "" and again["The Barrens"].shadow == 1, "Name Outline: Shadow is not followed"
-    assert again["The Great Sea"].flags == "" and again["The Great Sea"].shadow == 0
+    assert again["The Great Sea"].flags == "" and again["The Great Sea"].shadow == 1
     ns.Set("globeNameEdge", "outline")
     assert state()[2]["The Barrens"].flags == "OUTLINE" and state()[2]["The Barrens"].shadow == 0
     within_globe(look, drawn)
@@ -4931,7 +4930,7 @@ def main():
         assert t.shown and t.own is None and (t.layer, t.sub) == ("ARTWORK", 7), ("an area's picture is not laid as it should be", t.own, t.layer, t.sub)
         assert tuple(round(c, 2) for c in t.vertex.values()) == (0.3, 0.64, 1.0), "an area is not in the game's quest blue"
     assert {t.valpha for t in area_pictures()} == {FILL}, sorted({t.valpha for t in area_pictures()})
-    assert {t.valpha for t in pics if not str(t.icon).endswith("WHITE8x8")} == {51 / 64}, "the line round an area is not stronger than its inside"
+    assert {t.valpha for t in pics if not str(t.icon).endswith("WHITE8x8")} == {1}, "the line round an area is not stronger than its inside"
     for one in (True, False):                     # (where a picture has one alpha, the same: nothing else is set)
         stub.oneAlpha = one
         go(*spot(50.5, 50), 540)                  # (out and in again: each picture is coloured anew)
@@ -7012,12 +7011,16 @@ def newer():
 
 if __name__ == "__main__":
     import sys
-    # (all three parts; or "new", "hands" or "old" alone, to run them side by side)
+    # (all four parts; or "new", "hands", "contrast" or "old" alone, to run them side by side)
     part = sys.argv[1] if len(sys.argv) > 1 else None
     if part in (None, "new"):
         newer()
     if part in (None, "hands"):
         import globe_hands
         globe_hands.main(sys.argv[2:])
+    if part in (None, "contrast"):
+        import globe_contrast
+        if globe_contrast.main(sys.argv[2:]):
+            sys.exit(1)
     if part in (None, "old"):
         main()

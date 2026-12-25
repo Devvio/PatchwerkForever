@@ -36,7 +36,7 @@ local LOW = 22                        -- a line is no lower than this (points, a
 local MOST, HANDED = 14, 3            -- lines at most; quests to hand in named
 local EVERY, AGAIN = 2, 30            -- seconds: how far things are told again; and all of it worked out again
 local BEST = 6                        -- zones listed for your level
-local GREY = '|cffb0a896%s|r'
+local GREY = ns.SOFT
 
 local function On() return ns.Kept().here == true end
 
@@ -229,7 +229,7 @@ local function Row(i)
 	ns.PanelWords(row.far, 'small', 'stone')
 	row.light = row:CreateTexture(nil, 'BACKGROUND', nil, 2)
 	row.light:SetAllPoints(row)
-	row.light:SetColorTexture(1, 0.82, 0.3, 0.36)          -- (fainter under the pointer: Lit)
+	row.light:SetColorTexture(1, 0.82, 0.3, 0.18)          -- (fainter under the pointer: Lit)
 	row.light:Hide()
 	row:SetScript('OnClick', function(self)
 		local line = self.line

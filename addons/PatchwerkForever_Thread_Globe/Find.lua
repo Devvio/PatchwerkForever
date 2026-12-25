@@ -263,7 +263,7 @@ local function Box()
 		lit:SetColorTexture(1, 0.82, 0.3, 0.2)
 		row.on = row:CreateTexture(nil, 'BACKGROUND', nil, 2)
 		row.on:SetAllPoints(row)
-		row.on:SetColorTexture(1, 0.82, 0.3, 0.36)
+		row.on:SetColorTexture(1, 0.82, 0.3, 0.18)
 		row:SetScript('OnClick', function(self)
 			if self.one then
 				box:Hide()
@@ -318,7 +318,7 @@ local function Box()
 			row:ClearAllPoints()
 			row:SetPoint('TOPLEFT', box, 'TOPLEFT', 2, -down - (i - 1) * step)
 			if one then
-				row.text:SetText(('%s  |cffc8bca4%s|r'):format(one.name, About(one)))
+				row.text:SetText(('%s  ' .. ns.SOFT):format(one.name, About(one)))
 				row:Show()
 			else
 				row:Hide()

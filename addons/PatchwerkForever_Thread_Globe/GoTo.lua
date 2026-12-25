@@ -9,7 +9,7 @@ local ADDON, ns = ...
 if not (ns.linked and ns.G and ns.Marks) then return end
 local G = ns.G
 
-local GREY = '%s  |cffa0a0a0%s|r'
+local GREY = '%s  ' .. ns.SOFT
 
 local function With(name, words) return words and words ~= '' and GREY:format(name, words) or name end
 ns.With = With                        -- a name, and more of it in grey

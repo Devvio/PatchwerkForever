@@ -119,8 +119,9 @@ As in `GLOBE-CYCLES.md`, and:
 | 37 | done | Escape closes what you opened last, one thing a press, and the globe only when nothing is open; the mouse's back button does the same over the globe | `59dcb4a` |
 | 38 | done | What the globe answers is on the globe, for as long as it takes to read, over the quest log and in full screen too; the last twelve are kept under Tools; what is open and what Back does now kept in one list, after four readers | `03fa3dc` |
 | 39 | done | Undo: the pin, My Route's stops, a saved view replaced and a jump taken back with one press, by the button beside the message, Ctrl-Z, Tools, or the first line of a gamepad's menu | `395a99d` |
-| 40 | done | Easy To Read: larger words and marks, plates behind names, a plain ground and nothing moving, set with one click and put back with another; offered at the first opening | (cycle 40) |
-| 41 to 50 | to do | | |
+| 40 | done | Easy To Read: larger words and marks, plates behind names, a plain ground and nothing moving, set with one click and put back with another; offered at the first opening | `14d87c8` |
+| 41 | done | Every word on the globe and its panels stands out from its ground by 4.5 to 1 and every line that tells something by 3 to 1, by day and by night: seas' names, quest areas, boats and zeppelins, flights, quest levels and lit list lines were too faint; measured from now on by a check | (cycle 41) |
+| 42 to 50 | to do | | |
 
 (One row a cycle as each is done: done, swapped for something else, or taken back out.)
 
@@ -156,5 +157,7 @@ As in `GLOBE-CYCLES.md`, and:
 - **39.** Turning, zooming and stepping out are not remembered by Undo: Back does those. Only jumps are.
 - **40.** Easy To Read turns the night side off, and so the quest lights at night. The other way, keeping them, leaves half the globe dark. One click in Show brings the night back.
 - **40.** The palette for color blindness is not part of it: that is another need, and it is one setting.
+- **41.** The seas' names are pale with a dark edge, as the lands' are, and no longer ink on the paper: ink was pretty by day and could not be read at night or at the rim.
+- **41.** Quest areas' outlines are 4.8 points wide and boats' courses 7.75, nearly twice what they were: their dark edges are what is seen on pale land, and thinner than this they blur away.
 
 ## End

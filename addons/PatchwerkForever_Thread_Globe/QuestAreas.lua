@@ -56,8 +56,8 @@ local GOLD = { 1.00, 0.76, 0.20 }     -- and the quest picked out: gold, as its 
 local FEW = 12                        -- with more areas than this they are not all shaded
 local NUMBERS, NUMBER_ROOM = 40, 11   -- numbers written in areas at most; and how far one must reach on the screen (points)
 local FILL, FILL_PICKED, FILL_HOT = 0.20, 0.34, 0.42
-local EDGE, EDGE_PICKED, EDGE_QUIET = 0.80, 1.00, 0.85
-local WIDTH, WIDTH_PICKED = 2.5, 3.5
+local EDGE, EDGE_PICKED, EDGE_QUIET = 1.00, 1.00, 0.95
+local WIDTH, WIDTH_PICKED = 4.8, 5.6    -- (its dark edges wide enough to be seen: tools/globe_contrast.py)
 
 local log = rawget(_G, 'C_QuestLog') or {}
 

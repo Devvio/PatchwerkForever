@@ -68,7 +68,7 @@ local BODY = 1.12                     -- the right page's words, this much large
 
 -- Ink on parchment
 local INK = { 0.20, 0.12, 0.05 }
-local INK_SOFT = { 0.30, 0.20, 0.11 }
+local INK_SOFT = { 0.27, 0.18, 0.09 }
 local INK_FADED = { 0.42, 0.33, 0.23 }
 local INK_RED = { 0.55, 0.08, 0.06 }
 local INK_GREEN = { 0.08, 0.32, 0.05 }
@@ -425,13 +425,15 @@ local function Word(name, fallback)
 end
 
 -- The color the game writes a quest of this level in, for your level, darkened to read as ink on the page
--- (its brightest part no lighter than DARKEST: the game's yellow and green are bright on dark, not on paper).
--- Only the level is written in it: the quest's name is in ink.
-local DARKEST = 0.46
+-- (no lighter to the eye than DARKEST: the game's yellow and green are bright on dark, not on paper; so it has
+-- 4.5 to 1 on the page, tools/globe_contrast.py). Only the level is written in it: the quest's name is in ink.
+local DARKEST = 0.062
 local function LevelInk(level)
 	local c = level and Ask(rawget(_G, 'GetQuestDifficultyColor'), level)
 	if type(c) == 'table' and c.r then
-		local k = min(0.6, DARKEST / max(c.r, c.g, c.b, 0.01))
+		-- (how light the eye finds it: green the most, blue the least)
+		local light = 0.2126 * c.r ^ 2.2 + 0.7152 * c.g ^ 2.2 + 0.0722 * c.b ^ 2.2
+		local k = min(0.6, (DARKEST / max(light, 0.001)) ^ (1 / 2.2))
 		return { c.r * k, c.g * k, c.b * k }
 	end
 	return INK_SOFT
@@ -1936,10 +1938,9 @@ local function Inks()
 	Ink(portrait.turnin, INK_SOFT)
 	Ink(askText, INK_RED)
 	overview.turnin:SetTextColor(TURNIN[1], TURNIN[2], TURNIN[3])
-	if overview.turnin.SetShadowColor then
-		overview.turnin:SetShadowColor(INK[1], INK[2], INK[3], 1)
-		overview.turnin:SetShadowOffset(1.5, -1.5)
-	end
+	-- (yellow on paper: read by the dark line round it)
+	local file, size = overview.turnin:GetFont()
+	if file then overview.turnin:SetFont(file, size, 'OUTLINE') end
 end
 
 -- The button of the open book that keys or a gamepad have lit, or none.

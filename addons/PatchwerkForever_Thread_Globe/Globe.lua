@@ -129,7 +129,7 @@ local NAMES = {
 	zone = { from = VIEW * 1.4, full = VIEW * 2.6, fade = VIEW * 28, gone = VIEW * 45,
 		font = 'Fonts\\FRIZQT__.TTF', size = 13, colour = { 1, 0.95, 0.85 } },
 	sea = { from = 0, full = 0, fade = VIEW * 2.2, gone = VIEW * 4,
-		font = 'Fonts\\MORPHEUS.TTF', size = 15, colour = { 0.24, 0.17, 0.10 }, plain = true },
+		font = 'Fonts\\MORPHEUS.TTF', size = 15, colour = { 0.80, 0.93, 0.96 }, low = true },
 }
 -- the seas' names, where they lie on the globe's own layout (latitude, longitude)
 -- (the Maelstrom is drawn at the middle of the Great Sea, tools/globe_art.py: its name is under it, and
@@ -466,14 +466,14 @@ local hooks = { paint = {}, frame = {}, press = {}, rest = {}, leave = {}, key =
 -- with a drop shadow, and an outline over that is twice as heavy down and to the right: it clogs small
 -- letters, and a number looks pushed off the middle of its mark. So a text has an outline and no
 -- shadow, or (Name Style: Shadow) a shadow and no outline, never both.
---   how    nil: a name (as Name Style says); 'paper': ink on the map's paper, neither; 'plain': ink on a
+--   how    nil: a name (as Name Style says); 'plain': ink on a
 --          panel, neither, but heavier with Bolder Text; 'always': an outline
 --          whatever the setting (a number on a mark)
 --   back   the size in the game's plain font, where this client lacks the font asked for
 do
 	local texts = {}
 	local function Set(fs, t)
-		local plain = t.how == 'plain' or t.how == 'paper'
+		local plain = t.how == 'plain'
 		local outline = t.how == 'always' or (not plain and ns.Get('globeNameEdge') ~= 'shadow')
 		local flags = outline and 'OUTLINE' or ''
 		-- (Text Size: every text on the globe larger or smaller)
@@ -484,8 +484,8 @@ do
 			if outline then
 				fs:SetShadowOffset(0, 0)
 			elseif plain then
-				-- (ink on a panel: heavier with Bolder Text, by its own shadow; ink on the map's paper is not)
-				if not (t.how == 'plain' and ns.TextBold(fs)) then fs:SetShadowOffset(0, 0) end
+				-- (ink on a panel: heavier with Bolder Text, by its own shadow)
+				if not ns.TextBold(fs) then fs:SetShadowOffset(0, 0) end
 			else
 				fs:SetShadowColor(0, 0, 0, 1)
 				fs:SetShadowOffset(1, -1)
@@ -554,6 +554,8 @@ do
 	ns.WORDS = { title = 15, line = 12, small = 11,
 		stone = { title = { 1, 0.86, 0.48 }, line = { 0.97, 0.93, 0.85 }, small = { 0.86, 0.81, 0.71 } },
 		paper = { title = { 0.36, 0.13, 0.04 }, line = { 0.17, 0.10, 0.04 }, small = { 0.26, 0.17, 0.08 } } }
+	-- (small words after others on one line of a list: the same colour, written into the text)
+	ns.SOFT = '|cffdbcfb5%s|r'
 	function ns.PanelWords(fs, kind, ground)
 		local c = ns.WORDS[ground][kind]
 		ns.GlobeText(fs, 'Fonts\\FRIZQT__.TTF', ns.WORDS[kind], 'plain')
@@ -1389,7 +1391,7 @@ local function MakeLabels()
 	for _, label in ipairs(labels) do
 		local style = NAMES[label.kind]
 		local fs = canvas:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
-		ns.GlobeText(fs, style.font, style.size, style.plain and 'paper' or nil)
+		ns.GlobeText(fs, style.font, style.size)
 		fs:SetTextColor(style.colour[1], style.colour[2], style.colour[3])
 		fs:SetText(label.text)
 		fs:Hide()
@@ -1409,7 +1411,7 @@ function Curved.Letters(label, style)
 	for ch in label.text:gmatch('[%z\1-\127\194-\244][\128-\191]*') do
 		n = n + 1
 		local fs = canvas:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
-		ns.GlobeText(fs, style.font, style.size, style.plain and 'paper' or nil)
+		ns.GlobeText(fs, style.font, style.size)
 		fs:SetTextColor(style.colour[1], style.colour[2], style.colour[3])
 		fs:SetText(ch)
 		fs:Hide()
@@ -1441,16 +1443,23 @@ function Curved.Paint(label, style, a, r)
 		total = total + l.w
 	end
 	total = total + gap * (#letters - 1)
+	-- (near the globe's edge the letters crowd and slip under the ring. A sea's name fades out whole as its further
+	-- end comes there: part of a name is not a name. A continent, which must be named where any of it is seen,
+	-- loses its letters one by one)
+	for i = 1, style.low and #letters or 0, max(1, #letters - 1) do
+		local lon = lon0 + (i == 1 and letters[1].w - total or total - letters[i].w) / 2 / k
+		local _, _, z = Seen({ cos(lat0) * cos(lon), cos(lat0) * sin(lon), sin(lat0) }, r)
+		a = min(a, Smooth(SEEN + 0.08, SEEN + 0.16, z))
+	end
 	local along, any = -total / 2, false
 	for _, l in ipairs(letters) do
 		local mid = along + l.w / 2
 		along = along + l.w + gap
 		local lon = lon0 + mid / k
 		local p = { cos(lat0) * cos(lon), cos(lat0) * sin(lon), sin(lat0) }
-		local float = not style.plain and Land.NAMES or nil
+		local float = not style.low and Land.NAMES or nil
 		local x, y, z = Seen(p, r, float)
-		-- (near the globe's edge the letters crowd and slip under the ring: they fade out sooner than a name)
-		local shows = a * Smooth(SEEN + 0.10, SEEN + 0.34, z)
+		local shows = style.low and a or a * Smooth(SEEN + 0.10, SEEN + 0.34, z)
 		if l.ch ~= ' ' and shows > 0.02 and abs(x) < xMost and y > yLow and y < yHigh then
 			local q = { cos(lat0) * cos(lon + 0.002), cos(lat0) * sin(lon + 0.002), sin(lat0) }
 			local qx, qy = Seen(q, r, float)
@@ -1492,7 +1501,7 @@ local function PaintLabels(r)
 	for _, label in ipairs(labels) do
 		local style = NAMES[label.kind]
 		local a = on and Smooth(style.from, style.full, r) * (1 - Smooth(style.fade, style.gone, r)) or 0
-		local x, y, z = Seen(label.at, r, not style.plain and Land.NAMES or nil)
+		local x, y, z = Seen(label.at, r, not style.low and Land.NAMES or nil)
 		local bent = curved and label.kind ~= 'zone' and label.fs.SetRotation ~= nil
 		if bent and a > 0.02 then
 			label.fs:Hide()
@@ -1511,7 +1520,7 @@ local function PaintLabels(r)
 				label.fs:Show()
 				label.shown, label.x, label.y, label.alpha = true, x, y, a
 				-- (Name Style, Dark Plate: a plate of paper behind a name that is not ink on the paper)
-				if backed and not style.plain then
+				if backed then
 					label.back = label.back or ns.NameBack()
 					local w = (label.fs.GetStringWidth and label.fs:GetStringWidth() or 60) + 12
 					local h = (select(2, label.fs:GetFont()) or style.size) + 6

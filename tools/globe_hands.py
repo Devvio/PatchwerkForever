@@ -6,6 +6,7 @@
 A session here is a player at the Crossroads with twelve quests, as globe_shot.py draws it, with real presses: a
 key goes to the globe's own frame and is passed on, or not, as the game would; a gamepad button likewise.
 """
+import math
 import multiprocessing
 import os
 import sys
@@ -1310,6 +1311,26 @@ def c40():
     ns.GlobeShowMenu()
     assert any(str(k.text) == "Easy To Read" for k in g.stub.menu.kids.values())
     g.said()
+
+
+def c41():
+    """A sea's name is there whole or not at all, whichever way the globe is turned"""
+    g = Hands(full=True)
+    ns = g.ns
+    # a sea's name as the globe turns under it: every letter of it as strong as the others
+    seen = 0
+    for step in range(24):
+        ns.G.look.lon = step * math.pi / 12
+        ns.G.look.r = 253
+        g.frames(3)
+        for label in ns.G.Labels().values():
+            if label.kind == "sea" and label.lettersShown:
+                each = {round(l.fs.alpha, 3) for l in label.letters.values() if l.ch != " " and l.fs.shown}
+                assert len(each) == 1, ("part of a sea's name is fainter than the rest", label.text, each)
+                assert {l.fs.shown for l in label.letters.values() if l.ch != " "} == {True}, (label.text, "is cut off")
+                seen += 1
+    assert seen, "no sea was named"
+    # (what is read against what: tools/globe_contrast.py, `python lua_globe.py contrast`)
 
 
 def run(name):

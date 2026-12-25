@@ -16,7 +16,7 @@ if not (ns.linked and ns.G and ns.Marks and ns.HereShow) then return end
 local G, Marks = ns.G, ns.Marks
 
 local PLACES, DOCKS, UNKNOWN = 6, 4, 3        -- lines of each at most
-local GREY = '|cffb0a896%s|r'
+local GREY = ns.SOFT
 local all                             -- every place the flight point flies to is listed
 local ready                           -- when the hearthstone is ready, as the list says it
 

@@ -27,8 +27,8 @@ local NEAR = 14                       -- with keys, the pin this near the middle
 local STOP_TINT = { 0.56, 0.80, 1.0 }
 -- how each kind of crossing looks and reads (one this file does not know looks like a boat)
 local KINDS = {
-	boat = { icon = 'boat', colour = { 0.42, 0.68, 0.90, 0.9 }, words = 'Boat to %s', what = 'Dock' },
-	zeppelin = { icon = 'zeppelin', colour = { 0.84, 0.64, 0.36, 0.9 }, words = 'Zeppelin to %s', what = 'Zeppelin Tower' },
+	boat = { icon = 'boat', colour = { 0.62, 0.86, 1.00, 1 }, words = 'Boat to %s', what = 'Dock' },
+	zeppelin = { icon = 'zeppelin', colour = { 1.00, 0.74, 0.38, 1 }, words = 'Zeppelin to %s', what = 'Zeppelin Tower' },
 	tram = { icon = 'tram', colour = { 0.82, 0.52, 0.40, 0.9 }, words = 'Tram to %s', what = 'Tram Station' },
 }
 local SIDES = { Alliance = 'A', Horde = 'H' }
@@ -106,7 +106,7 @@ Marks.Source('crossings', {
 						if w then at[#at + 1] = w end
 					end
 				end
-				line({ at = at, colour = (KINDS[c.kind] or KINDS.boat).colour, width = 3, dashed = true })
+				line({ at = at, colour = (KINDS[c.kind] or KINDS.boat).colour, width = 7.75, dashed = true })
 			end
 		end
 		for _, lift in ipairs(Trails.Lifts and Trails:Lifts() or {}) do

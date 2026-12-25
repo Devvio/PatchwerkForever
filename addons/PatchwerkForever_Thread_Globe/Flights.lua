@@ -1,7 +1,7 @@
 -- Globe (Thread): flights.
 --
---   the network     at continent zoom, a faint ink arc joins each two flight points of your side that have a
---                   flight between them: solid where you know both, fainter where you do not. Point at a
+--   the network     at continent zoom, an ink arc joins each two flight points of your side that have a
+--                   flight between them: dashed where you know both, dotted where you do not. Point at a
 --                   flight point and its flights are picked out (Show The Flight Network; the flights come
 --                   from Routes (Thread)'s map data, through the base, for the continents it has loaded)
 --   under way       on a flight, a boat or a zeppelin, the journey is drawn as on an adventurer's map: a bold red
@@ -179,9 +179,9 @@ Marks.Source('network', {
 				if a < b and pa and pb then
 					local on = lit == a or lit == b
 					local known = pa.known and pb.known
-					-- (smooth, dashed and faded; picked out while its flight point is pointed at)
-					line({ at = { pa.p, pb.p }, arc = true, step = 2, width = on and 4 or 3, dashed = true, dash = 10, gap = 7,
-						colour = on and LIT or { INK[1], INK[2], INK[3], known and 0.42 or 0.18 } })
+					-- (smooth, and in ink: picked out while its flight point is pointed at)
+					line({ at = { pa.p, pb.p }, arc = true, step = 2, width = on and 5 or 4, dashed = true, dash = known and 10 or 3, gap = 7,
+						colour = on and LIT or { INK[1], INK[2], INK[3], known and 0.9 or 0.75 } })
 				end
 			end
 		end
