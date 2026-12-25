@@ -4,8 +4,8 @@
 -- is drawn, what it means, and how many there are. A press rings them all on the map; pressed again, no longer. It goes
 -- with the map: turn the globe, zoom, or open another, and it has that one's.
 local _, ns = ...
-if not (ns.linked and ns.Marks and ns.HereShow and ns.NextState and ns.TownsState) then return end
-local G, Marks = ns.G, ns.Marks
+if not (ns.linked and ns.Marks and ns.HereShow and ns.NextState and ns.NameMissed) then return end
+local Marks = ns.Marks
 
 local EVERY = 0.7                     -- seconds between two looks at what is in the picture
 local OURS = '\\Media\\mark_'
@@ -107,12 +107,10 @@ function LIST.Lines()
 		out[#out + 1] = { head = true, text = 'Arrows At The Edge' }
 		for _, line in ipairs(more) do out[#out + 1] = line end
 	end
-	for _, name in ipairs(ns.TownsState()) do
-		if name.missed then
-			out[#out + 1] = { head = true, text = 'Names' }
-			out[#out + 1] = { text = name.name .. ' ?', tip = { 'A name with a question mark:', 'you have not been there yet.' }, far = 'not discovered' }
-			break
-		end
+	local missed = ns.NameMissed()
+	if missed then
+		out[#out + 1] = { head = true, text = 'Names' }
+		out[#out + 1] = { text = missed .. ' ?', tip = { 'A name with a question mark:', 'you have not been there yet.' }, far = 'not discovered' }
 	end
 	if #out == 0 then out[1] = { text = ns.SOFT:format('No marks are in the picture.') } end
 	return out
@@ -121,7 +119,7 @@ function ns.MarksMean() ns.HereShow(LIST, ns.Using() ~= 'mouse' or nil) end
 
 -- The rings.
 Marks.Source('signs', {
-	order = 4, plain = true,
+	order = 4, plain = true, every = 1,          -- (some of them move)
 	Shown = function() return lit ~= nil end,
 	Fill = function(mark)
 		for _, m in ipairs(by[lit] and by[lit].all or {}) do

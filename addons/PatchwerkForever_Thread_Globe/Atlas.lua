@@ -10,12 +10,12 @@
 --
 -- atlas = { { kind, id, index, name }, ... }, the last looked at first (kind: 'dungeon', 'map' of the game's, 'house')
 local _, ns = ...
-if not (ns.linked and ns.FIELDS and ns.InsideOpen and ns.HereShow and ns.CITY_SIDES) then return end
+if not (ns.linked and ns.FIELDS and ns.InsideOpen and ns.HereShow and ns.CITY_SIDES and ns.MySide) then return end
 local G = ns.G
 
 local KEPT, SHOWN = 8, 5              -- maps remembered, and shown (the one that is up is left out)
 local NEAR, HOUSES = 300, 5           -- houses this near (yards), so many of them
-local SIDE = { Alliance = 'ally', Horde = 'horde' }
+local SIDE = ns.SIDE_SIGN
 
 -- What map d (Flat.lua) is, for the list of the last; nil for the land from close up, which is none.
 local function What(d)
@@ -33,8 +33,10 @@ end
 local up                              -- the map that is up, as it was noted
 ns.GlobeOn('frame', function()
 	local d = ns.FlatNow()
-	if d == up then return end
-	up = d
+	-- (from house to house it is the same map with another number)
+	local ui = d and d.ui
+	if ui == up then return end
+	up = ui
 	local one = d and What(d)
 	if not one or type(one.name) ~= 'string' or one.name == '' then return end
 	local list = List()
@@ -64,12 +66,8 @@ local function DungeonLine(id, name)
 	local raid = ns.ROOMS.maps[id].kind == 2
 	return Line({ kind = 'dungeon', id = id, name = name }, ns.SavedTo and ns.SavedTo(id) and 'fallen' or raid and 'boss' or 'door', Levelled(name, least, most), raid and kind or '', kind and { kind } or nil)
 end
-local function MapName(ui)
-	local ok, info = pcall(C_Map.GetMapInfo, ui)
-	return ok and type(info) == 'table' and type(info.name) == 'string' and info.name ~= '' and info.name or nil
-end
 local function MapLine(ui)
-	local name, side, size = MapName(ui), ns.CITY_SIDES[ui], ns.FIELDS[ui]
+	local name, side, size = ns.MapName(ui), ns.CITY_SIDES[ui], ns.FIELDS[ui]
 	if not (name and ns.FlatDescribe(ui)) then return nil end
 	return Line({ kind = 'map', id = ui, name = name }, SIDE[side] or 'flag', name, size and ('%d a side'):format(size) or '')
 end

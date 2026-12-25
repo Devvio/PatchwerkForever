@@ -268,6 +268,16 @@ end
 
 -- Whether the game told something that an addon may look at (some of what it says in a fight is for the eyes only).
 function ns.Plain(v) return v ~= nil and not (issecretvalue and issecretvalue(v)) end
+-- What a function of the game's gives, nil where there is none, it fails, or it is not for an addon to look at; and
+-- something it gave as words (none: nil) or as a number, nil for anything else.
+function ns.Ask(fn, ...)
+	if type(fn) ~= 'function' then return nil end
+	local ok, a, b, c = pcall(fn, ...)
+	if ok and ns.Plain(a) then return a, b, c end
+	return nil
+end
+function ns.TextOf(v) return ns.Plain(v) and type(v) == 'string' and v ~= '' and v or nil end
+function ns.NumberOf(v) return ns.Plain(v) and type(v) == 'number' and v or nil end
 -- A name as it is compared with another: small letters, without 'the', spaces and signs. (By what it leaves out: letters
 -- that are not English ones are no letters to Lua.)
 function ns.BareName(name) return (name:lower():gsub('^the ', ''):gsub('[%s%p]', '')) end

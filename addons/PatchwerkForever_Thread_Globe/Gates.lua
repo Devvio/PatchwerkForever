@@ -8,7 +8,7 @@
 -- gates[the city's map] = { { to, x, y, portal }, ... }: yards north and west.
 local _, ns = ...
 if not (ns.linked and ns.Marks and ns.UnitGround and ns.FlatCity) then return end
-local G, Marks = ns.G, ns.Marks
+local Marks = ns.Marks
 local Plain = ns.Plain
 
 local LATE = 4                        -- seconds since you were last seen in it: longer, and it is not known where you left
@@ -19,16 +19,11 @@ local CAST = 3                        -- seconds after a spell of yours that a j
 local cast = 0
 Marks.On('UNIT_SPELLCAST_SUCCEEDED', function(unit) if Plain(unit) and unit == 'player' then cast = GetTime() end end)
 
-local function Name(ui)
-	local ok, info = pcall(C_Map.GetMapInfo, ui)
-	return ok and type(info) == 'table' and Plain(info.name) and type(info.name) == 'string' and info.name ~= '' and info.name or nil
-end
-
 -- You are out of the city you were in: at = { ui, land, x, y, when } where you were last in it (Quarters.lua).
 function ns.CityLeft(at)
 	if GetTime() - at.when > LATE or UnitOnTaxi and UnitOnTaxi('player') or UnitIsDeadOrGhost and UnitIsDeadOrGhost('player') then return end
 	local ok, ui = pcall(C_Map.GetBestMapForUnit, 'player')
-	local to = ok and Plain(ui) and ui and Name(ui)
+	local to = ok and Plain(ui) and ns.MapName(ui)
 	local land, x, y = ns.UnitGround('player')
 	if not to or land ~= at.land then return end
 	local far = math.sqrt((x - at.x) ^ 2 + (y - at.y) ^ 2)
@@ -54,12 +49,9 @@ function ns.WaysOut(d)
 	end
 	local ok, links = pcall(C_Map.GetMapLinksForMap or error, d.ui)
 	for _, link in ipairs(ok and type(links) == 'table' and links or {}) do
-		local at, to = link.position, link.linkedUiMapID and Name(link.linkedUiMapID)
-		local u, v = nil, nil
-		if type(at) == 'table' then
-			if at.GetXY then u, v = at:GetXY() else u, v = at.x, at.y end
-		end
-		if to and to ~= d.name and type(u) == 'number' and type(v) == 'number' then
+		local at, to = link.position, ns.MapName(link.linkedUiMapID)
+		local u, v = ns.XY(at)
+		if u and to and to ~= d.name then
 			local _, x, y = ns.FlatGround(u, v)
 			Add('To ' .. to, 'door', x, y)
 		end

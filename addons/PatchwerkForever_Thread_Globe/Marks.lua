@@ -422,15 +422,6 @@ end
 -- A line on a flat map: its points laid by the map (Flat.lua), a stretch broken off where one of them
 -- is not on the map's continent.
 local function OnFlat(at) return ns.FlatPoints(at[1], at[2], true) end          -- (one of a dungeon's or a battleground's own)
--- Where a line's points, or a mark, lie on the land of the flat map that is up, in yards: worked out once for each.
-local function Laid(one, ps, p)
-	local land, laid = ns.FlatNow().map, one.laid
-	if not laid or laid.map ~= land or laid.p ~= p then
-		laid = ns.FlatLine(ps or { p }, land)
-		laid.p, one.laid = p, laid
-	end
-	return laid
-end
 local function PaintFlat(l, own)
 	l.phase = 0
 	local px, py
@@ -440,7 +431,11 @@ local function PaintFlat(l, own)
 	-- not gone along at all. Over a city that is nearly every ship's and flight's way there is)
 	local laid
 	if not own then
-		laid = Laid(l, ps)
+		laid = l.laid
+		if not laid or laid.map ~= ns.FlatNow().map then
+			laid = ns.FlatLine(ps, ns.FlatNow().map)
+			l.laid = laid
+		end
 		if laid.north < laid.south then return end
 		local x0, y0 = ns.FlatYards(laid.north, laid.west)
 		local x1, y1 = ns.FlatYards(laid.south, laid.east)
@@ -760,8 +755,12 @@ local function Paint(r)
 							if m.on == ns.FlatKey() then x, y = ns.FlatPoints(m.u, m.v) end
 							on = x ~= nil
 						else
-							local laid = Laid(m, nil, p)
-							if laid.xs[1] then x, y, on = ns.FlatYards(laid.xs[1], laid.ys[1]) end
+							-- (the place in yards too is worked out once)
+							if m.of ~= p then
+								m.of = p
+								m.land, m.wx, m.wy = Marks.Place(p)
+							end
+							if m.land and m.land == ns.FlatNow().map then x, y, on = ns.FlatYards(m.wx, m.wy) end
 						end
 						if on then
 							m.sx, m.sy, m.sz = x, y + (m.dy or 0), 1

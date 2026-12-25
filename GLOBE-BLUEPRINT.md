@@ -817,6 +817,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-3.md`; here is how e
 
 **99.** tools/globe_maps.py c99 has the limits, in thousands of Lua's steps a frame. A house's own map moves its edges with the picture, so what is kept is yards, not a place across and down.
 
+**100.** A place of a battleground is known by its name, not its number: the game may have another number for each state it is in. A list's lines may have a `key`, by which the lit one is found again (Here.lua). `ns.Ask`, `ns.TextOf`, `ns.NumberOf` (Core.lua), `ns.XY`, `ns.MapName` (Flat.lua) are for all.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

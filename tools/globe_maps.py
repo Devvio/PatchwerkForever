@@ -2750,7 +2750,9 @@ def basin(g, **now):
         name = name.replace("_", " ")
         number, x, y = at[name]
         picture = first[name] + how if name in first else 199
-        g.lua.execute("STUB.PoiAt(1460, %d, '%s', %d, %d, %s, nil, '%s')" % (number, name, x, y, picture, say[how or None]))
+        # (each state of a place has a number of its own)
+        g.lua.execute("for id, one in pairs(STUB.pois[1460] or {}) do if one.name == '%s' then STUB.pois[1460][id] = nil end end" % name)
+        g.lua.execute("STUB.PoiAt(1460, %d, '%s', %d, %d, %s, nil, '%s')" % (number * 10 + how, name, x, y, picture, say[how or None]))
     g.stub.Fire("AREA_POIS_UPDATED")
     g.frames(70)
 
@@ -2863,7 +2865,7 @@ def c93():
     said = [m.what for m in ns.Marks.Shown().values() if m.name == "Stables"][0]
     assert re.match(r"The Alliance holds it in 0:\d\d$", said), said
     # as the game says it, where it does
-    g.lua.execute("C_AreaPoiInfo.GetAreaPOISecondsLeft = function(id) return id == 71 and 125 or 0 end")
+    g.lua.execute("C_AreaPoiInfo.GetAreaPOISecondsLeft = function(id) return id == 711 and 125 or 0 end")
     g.frames(80)
     assert first("Stables") == "Stables 2:05", here(g)
     g.lua.execute("C_AreaPoiInfo.GetAreaPOISecondsLeft = nil")
@@ -2909,7 +2911,7 @@ def c94():
     assert ns.Walking().name == "Tessa" and ns.Walking().unit == "party1"
     ns.WalkStop()
     # dropped
-    g.event("CHAT_MSG_BG_SYSTEM_ALLIANCE", "The Horde Flag was dropped by Brann!", "Brann")
+    g.event("CHAT_MSG_BG_SYSTEM_HORDE", "The Horde Flag was dropped by Brann!", "Brann")       # (on the other side's channel)
     g.lua.execute("STUB.carrier = nil; STUB.flags = {}")
     assert not rows() and not flags(), (rows(), flags())
     # in another language: by the flag beside that side's score
@@ -3216,6 +3218,76 @@ def c99():
                 x, y, on = g.ns.FlatProject(m.p)
                 assert on and abs(x - m.sx) < 1e-6 and abs(y + (m.dy or 0) - m.sy) < 1e-6, (words, m.name)
         g.said()
+
+
+def c100():
+    """the run as one: what was asked at its start, asked of every kind of map as it opens: what it is and for whom, how large, which way is north, what is here, what the marks mean, closer and moved about, back to the globe; a city says what it is on the globe too"""
+    for words, how, ui, line in (("a dungeon", dict(dungeon=36), None, "levels"), ("a building", dict(inside=(0, -9462.0, 16.0, "Lion's Pride Inn")), None, "In "),
+                                 ("a city", dict(city=1454), 1454, "City of the Horde"), ("a battleground", dict(field=1460), None, "")):
+        g = Maps(**how)
+        ns = g.ns
+        if ui:
+            ns.FlatOpen(ui)
+        if words == "a building":
+            ns.InsideShow(0, None)
+        g.frames(60)
+        assert ns.FlatOn(), words
+        name, more, here_ = g.scroll()
+        assert name and more and line in more and here_, (words, name, more, here_)
+        c = ns.ChartState()
+        assert c.bar and c.bar.yards > 0 and "on foot" in c.bar.text, (words, "no scale")
+        if not ns.HereUp():
+            ns.HereToggle()
+        g.frames(5)
+        assert ns.HereState().shown and ns.HereState().count > 0, (words, "nothing is here")
+        ns.MarksMean()
+        g.frames(5)
+        assert ns.HereState().title == "What The Marks Mean" and ns.HereState().count > 0, words
+        ns.HereShow(None)
+        at = lambda: g.lua.eval("function(ns) local a, b = ns.FlatGround(0.5, 0.5) return { a or 0, b or 0 } end")(ns)
+        k = ns.FlatYard()
+        for _ in range(3):
+            ns.GlobeKey("in")
+            g.frames(8)
+            ns.GlobeKey("in", False)
+        g.frames(60)
+        assert ns.FlatYard() > k * 1.2, (words, "no closer", k, ns.FlatYard())
+        ns.FlatClose()
+        g.frames(60)
+        assert not ns.FlatOn(), words
+        g.said()
+    # what is stepped to stays lit as the list goes round it, and the panel gets no narrower
+    g = Maps(field=1460)
+    ns = g.ns
+    basin(g, Stables=2, Blacksmith=3, Farm=4)
+    ns.HereToggle(True)
+    g.frames(20)
+    while not ns.HereLine().text.startswith("Farm"):
+        ns.HereStep(1)
+    wide = ns.HereState().panel.GetWidth(ns.HereState().panel)
+    basin(g, Blacksmith=2, Stables=4, Farm=0)
+    g.walk(1350.0, 1450.0, 200)
+    assert ns.HereLine().text.startswith("Farm"), ns.HereLine().text
+    assert ns.HereState().panel.GetWidth(ns.HereState().panel) >= wide - 0.5
+    # from house to house, each is among the maps looked at last
+    g = Maps(inside=(0, -9462.0, 16.0, "Lion's Pride Inn"))
+    ns = g.ns
+    ns.InsideShow(0, None)
+    g.frames(30)
+    first = len(list(ns.Kept().atlas.values()))
+    houses = g.lua.eval("""function(ns)
+        local mp, out, d = ns.InsideMapOf(0), {}, ns.FlatNow()
+        for i, one in ipairs(mp.list) do if i ~= d.index and one.reach < 60 and (one.mn + 9462) ^ 2 + (one.mw - 16) ^ 2 < 400 ^ 2 then out[#out + 1] = i end end
+        return out end""")(ns)
+    assert ns.InsideHouse(houses[1]), 'not next door'
+    g.frames(30)
+    assert len(list(ns.Kept().atlas.values())) == first + 1, [(o.kind, o.name, o.index) for o in ns.Kept().atlas.values()]
+    # (a city from the globe: whose it is, where a zone has its levels)
+    g = Maps()
+    g.go(1677.6, -4315.7, 600 * 40, 1)
+    g.frames(90)
+    assert g.scroll()[0] == "Orgrimmar" and g.scroll()[1].startswith("City of the Horde"), g.scroll()
+    g.said()
 
 
 def main(only=()):

@@ -21,6 +21,10 @@ local OLD = {
 local CITY = { [1453] = 'Alliance', [1454] = 'Horde', [1455] = 'Alliance', [1456] = 'Horde', [1457] = 'Alliance', [1458] = 'Horde' }
 local FIELD = { [1459] = 40, [1460] = 10, [1461] = 15 }
 ns.FIELDS, ns.CITY_SIDES = FIELD, CITY
+-- Whose the city of that name is, in words; nil for what is no city.
+function ns.CityWords(name)
+	for ui, side in pairs(CITY) do if ns.FlatCity(ui) == name then return 'City of the ' .. side end end
+end
 
 local Plain = ns.Plain
 local function Number(v) return Plain(v) and type(v) == 'number' and v > 0 and v or nil end

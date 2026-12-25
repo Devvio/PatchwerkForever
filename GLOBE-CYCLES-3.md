@@ -54,6 +54,22 @@ What each kind of map tells or does, as it opens, with nothing set up. Yes, no, 
 | 10. Can I put something on it, or show it to my group? | no | ½ | ½ | no | yes |
 | **Yes, of 10** | **1** | **3** | **2** | **1** | **6** |
 
+**Now**, at 1.16.0 (checked outside the game: `c100` in `tools/globe_maps.py` asks most of it of every kind of map):
+
+| Question | Dungeon | Building, cave | City | Battleground | Zone |
+|---|---|---|---|---|---|
+| 1. What is this, and for whom? | yes | yes | yes | yes | yes |
+| 2. How large is it, and which way is north? | yes | yes | yes | yes | yes |
+| 3. Where am I in it? | if the game says; else by the room's name | yes | yes | yes | yes |
+| 4. Where is the way in, or out? | yes, on 26 | ½ (caves; a house's door is not known) | ½ (known once gone through) | ½ (no gates) | yes |
+| 5. What are its parts called? | ½ (once you have been in them) | yes | ½ (once you have been in them) | yes | yes |
+| 6. Which floor is which? | yes | yes | no floors | no floors | no floors |
+| 7. What is in it for me? | yes | yes | yes | yes | yes |
+| 8. Where is my group? | if the game says; else within 40 yards or not | yes | yes | yes | yes |
+| 9. Can I look closer, and move about? | yes | yes | yes | yes | yes |
+| 10. Can I put something on it, or show it to my group? | yes | yes | yes | yes | yes |
+| **Yes, of 10** (floors count where there are none) | **7** | **9** | **8** | **9** | **10** |
+
 ## The rules
 
 As in the two runs before, and:
@@ -229,8 +245,8 @@ Used where a cycle turns out not to be worth doing, or as the review says.
 | 96 | done | All Maps, in Go To: every dungeon with its parts, raid, city and battleground and the houses near you in one list, the last five looked at first | `92f6af0` |
 | 97 | done | What The Marks Mean, in Tools: the signs in the picture now with what each means and how many there are; pressed, they are ringed on the map | `1dd02c7` |
 | 98 | done | Every new map and list reached by gamepad, keys and one mouse button, with the presses counted; down on the D-pad is the menu always, as the foot's line says, and right goes into a list left at the side | `9cc6f41` |
-| 99 | done | The map of a city moves with a quarter of the work it took (from above two fifths): the world's ways and marks are not worked out anew at every drawing; each kind of map has a limit it is checked against | (cycle 99) |
-| 100 to 100 | to do | | |
+| 99 | done | The map of a city moves with a quarter of the work it took (from above two fifths): the world's ways and marks are not worked out anew at every drawing; each kind of map has a limit it is checked against | `e84fdd1` |
+| 100 | done | The run read as one and by two readers: the countdown on a battleground no longer hangs on the game's numbering, its list keeps its width and its lit line, a dropped flag is over whoever's channel tells it, and a city says whose it is on the globe too | (cycle 100) |
 
 ### Reviews
 
@@ -248,6 +264,22 @@ Written every fifth cycle.
 - **After 85.** The world between the zone and the house was empty; now it has names, neighbours, the places missed and a page for each place. What was looked at over again: a zone's middle (a strip of coast beyond another zone pulled Westfall and Darkshore out of their own pictures), the scroll's words ("Discovered 7 of 13" did not fit), the read of what is discovered (it waited for the fog's own drawing, so with minimap pictures it was never read). Next, 86 to 88 are the same for a city; first the one camera for all flat maps is looked at, since a city's map cannot be moved yet.
 - **After 90.** 86 to 90 made a city's map one you work with, as a dungeon's is: closer, its quarters, what is in it, how to get out of it, and what it looks like from above. Two readers went over cycles 77 to 88 with the four questions of the skill (reuse, simplicity, waste, depth). Done of what they found: who works where is read in one place for all that show it (`ns.WorkersFor`); a followed city map is drawn some twenty times a second and not at every frame; names with no room are no longer written and measured at every drawing; the neighbouring zones, whose ground a trader stands on and the list of all places are worked out once; a mailbox met again throws nothing away; the smaller place at a spot (`ns.AreaAt`), the points a yard and the kept tables have one helper each; the zones' keys are all in Beyond.lua. Left for later: one table of trades for houses and cities; names on the land that carry what they do, so that nobody asks whether they are towns or quarters; one camera for all flat maps (large: a cycle of its own, not before 100). Order of the rest: as it was. The marks a battleground needs (91 to 94) come from the game's own calls, so each starts with looking them up.
 - **After 95.** 91 to 95 gave a battleground what one looks at a map for in one: whose each place is, the score, when a place turns, who has the flag, and before all that what it is about and who signs you up. All of it is read from the game's own calls, and none of it can be seen outside the game but against made-up answers: of the whole run this stretch most needs a look in the game. What is most likely to be off: the numbers of the game's pictures for held and taken places (from the old game), the order of the two lines of the score, and the seconds a place takes, which correct themselves. Where the game tells less than expected, the map has the names and says no more. Order of the rest: 96 to 100 as they were; the list of what to test first (100) begins with a battleground.
+
+- **After 100.** 96 to 100 made one thing of it all: one list of every map, what the marks mean on the one that is up, the same presses for every hand, a limit on what each map costs. Two readers went over cycles 89 to 99, one for faults, one for waste. Of the faults all six are put right, and one was a serious one: the countdown until a place turns went by the game's number for the place, and the game most likely has another number for each state it is in, so it would never have begun; our own made-up answers had one number, which is why no check saw it (they have several now). Of the waste: battlemasters are looked for once and only their distances worked out again, a mark's place on a flat map is worked out once, and seven small helpers that had been copied from file to file are one each. Read as one player would meet it: every map answers the same questions in the same places. What still hangs on the game: whether it gives places inside a dungeon, how it tells of a battleground, and how its own pictures look under our ink.
+
+## What it costs
+
+Drawn along the same path outside the game (60 steps in full screen; milliseconds there, only to be compared with each other; the best of three).
+
+| Picture | Pieces, 1.15.0 | Pieces, 1.16.0 | A drawing, 1.15.0 | A drawing, 1.16.0 | Left still, 1.15.0 | Left still, 1.16.0 |
+|---|---|---|---|---|---|---|
+| Whole globe | 636 | 636 | 6.7 | 7.1 | 0.28 | 0.31 |
+| Whole globe, night | 636 | 636 | 7.5 | 7.4 | 0.30 | 0.33 |
+| Continent | 558 | 558 | 7.9 | 9.6 | 0.31 | 0.39 |
+| Zone | 222 | 222 | 6.5 | 6.9 | 0.25 | 0.28 |
+| Close | 112 | 112 | 4.2 | 5.5 | 0.20 | 0.26 |
+
+The globe's pieces are the same; the time that came on top is the names of towns and landmarks and the arrows to the next zones. The flat maps cost far less than the globe: dragged, a dungeon takes about a twentieth of what the globe takes over a zone, a city a twelfth, a city from above a sixth. The addon is 0.18 MB larger, zipped.
 
 ## Choices taken
 
@@ -299,7 +331,8 @@ Each is one that could have gone another way. The cycle's commit can be turned b
 - **97.** Not one long legend of forty signs but a short one of those in the picture. The foot's line for gamepad and keys already says what a press does on what the cross is on.
 - **98.** The menu on the D-pad's down goes before stepping into What Is Here that is left open: that has its own button.
 - **99.** Whose house is whose stands in one table (City.lua's `ns.HOUSE_OF`), and the game's words for where you are are asked in one way (`ns.GameWords`). One camera for both kinds of map stays undone: they turn and zoom by different rules, and nothing the player sees would come of it.
+- **100.** What the readers found that only makes the older files shorter (ten more of the small `Ask`) stays as it is: working files are not touched for looks at the end of a run.
 
 ## End
 
-Filled in at cycle 100.
+All 50 cycles are done: 50 changes, one commit each, nothing swapped or taken back out. No setting was added, and saved choices are kept. Every check passes outside the game. **Nothing of it has been seen in the game yet**: `GLOBE-TEST.md` says what to look at, in what order, beginning with a battleground. What is left for another run is under Reserve, after The queue.

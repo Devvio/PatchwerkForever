@@ -12,19 +12,12 @@ local GREY = ns.SOFT
 local MOST = 8
 local TOGETHER = 40                   -- yards between a flag on the map and one who carries it: nearer, it is theirs
 local BUFF = { Alliance = 23333, Horde = 23335 }      -- by who carries it: the Horde's flag, the Alliance's
-local OTHER = { Alliance = 'Horde', Horde = 'Alliance' }
+local OTHER = ns.OTHER_SIDE
 
 local pvp = rawget(_G, 'C_PvP') or {}
 local auras = rawget(_G, 'C_UnitAuras') or {}
 
-local function Ask(fn, ...)
-	if type(fn) ~= 'function' then return nil end
-	local ok, a, b, c = pcall(fn, ...)
-	if ok then return a, b, c end
-	return nil
-end
-local function Number(v) return Plain(v) and type(v) == 'number' and v or nil end
-local function Text(v) return Plain(v) and type(v) == 'string' and v ~= '' and v or nil end
+local Ask, Number, Text = ns.Ask, ns.NumberOf, ns.TextOf
 
 -- As the chat told it: by side, who took a flag up last, and whether it said that they have it still.
 local told = {}                       -- { Alliance = { name, has }, Horde = the same }
@@ -33,9 +26,12 @@ local function Heard(side)
 		words, name = Text(words), Text(name)
 		if not (words and ns.FieldMine()) then return end
 		local low = words:lower()
-		name = name or words:match('picked up by ([^%s!]+)')
+		name = name or words:match('picked up by ([^%s!]+)') or words:match('dropped by ([^%s!]+)')
 		if low:find('dropped', 1, true) or low:find('captured', 1, true) then
-			told[side] = nil
+			-- (it may be told on the other side's channel: whoever has that name has it no more)
+			local whose = side
+			for of, one in pairs(told) do if one.name == name then whose = of end end
+			told[whose] = nil
 		elseif low:find('picked up', 1, true) then
 			told[side] = name and { name = name, has = true } or nil
 		elseif name and not low:find('returned', 1, true) then
@@ -143,10 +139,10 @@ function ns.FlagLines(ui, add)
 		if one then
 			local at = one.x and one or one.flag
 			local far = one.unit == 'player' and '' or at and ns.Away(at.land, at.x, at.y) or 'out of sight'
-			Add({ icon = side == 'Horde' and 'horde' or 'ally', text = one.name, far = far, tip = { Carries(one) }, does = at and one.unit ~= 'player' and 'show the way there' or nil,
+			Add({ icon = ns.SIDE_SIGN[side], text = one.name, far = far, tip = { Carries(one) }, does = at and one.unit ~= 'player' and 'show the way there' or nil,
 				click = at and one.unit ~= 'player' and function() ns.WalkTo({ map = at.land, x = at.x, y = at.y, name = one.name, unit = one.x and one.unit or nil }) end or nil })
 		elseif score and score[side].flag then
-			Add({ icon = side == 'Horde' and 'horde' or 'ally', text = GREY:format(('Somebody of the %s'):format(ns.SideName(side))), tip = { ("Carries the %s's flag"):format(ns.SideName(OTHER[side])) } })
+			Add({ icon = ns.SIDE_SIGN[side], text = GREY:format(('Somebody of the %s'):format(ns.SideName(side))), tip = { ("Carries the %s's flag"):format(ns.SideName(OTHER[side])) } })
 		end
 	end
 end

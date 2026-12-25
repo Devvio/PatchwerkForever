@@ -18,14 +18,7 @@ local ABOUT = {
 	[1461] = { 'Hold the most places', { 'There are five. Each gives points to the side that', 'holds it, and the side with enough of them wins.' }, 20, 'arathi basin' },
 }
 
-local function Ask(fn, ...)
-	if type(fn) ~= 'function' then return nil end
-	local ok, a, b = pcall(fn, ...)
-	if ok and Plain(a) then return a, b end
-	return nil
-end
-local function Text(v) return Plain(v) and type(v) == 'string' and v ~= '' and v or nil end
-local function Number(v) return Plain(v) and type(v) == 'number' and v or nil end
+local Ask, Text, Number = ns.Ask, ns.TextOf, ns.NumberOf
 
 -- What the game's own list of battlegrounds says of one (by its land): its words about it, whether you may go in.
 local pvp = rawget(_G, 'C_PvP') or {}
@@ -51,9 +44,9 @@ local function Queued(name)
 	end
 end
 
--- Who signs you up for it, the nearest first: { { name, p, area, yards, far }, ... }; and whether all are known.
-local function Masters(trade)
-	local out, by, sure = {}, {}, true
+-- Who signs you up for it: { { name, p, area }, ... }; and whether all are known.
+local function Known(trade)
+	local out, sure = {}, true
 	local function Add(land, one, name)
 		local low = (one.trade or ''):lower()
 		if not low:find('battlemaster', 1, true) or low ~= 'battlemaster' and not low:find(trade, 1, true) then return end
@@ -61,10 +54,7 @@ local function Masters(trade)
 		local area, _, zone = nil, nil, nil
 		if p then area, _, zone = ns.AreaAt(p) end
 		local at = zone and G.ZoneName(zone) or area
-		if not at or by[at] then return end
-		by[at] = true
-		local far, yards = ns.AwayFrom(p)
-		out[#out + 1] = { name = name or 'Battlemaster', p = p, area = at, far = yards and far or 'another continent', yards = yards or math.huge }
+		if at then out[#out + 1] = { name = name or 'Battlemaster', p = p, area = at } end
 	end
 	for land in pairs(G.continents) do
 		local list, whole = ns.Workers(land)
@@ -72,15 +62,28 @@ local function Masters(trade)
 		for _, one in ipairs(list) do Add(land, one, ns.WorkerName and ns.WorkerName(one.id)) end
 		for _, one in ipairs(ns.Met and ns.Met(land) or {}) do Add(land, one, one.name) end
 	end
-	table.sort(out, function(a, b)
-		if a.yards ~= b.yards then return a.yards < b.yards end
-		return a.area < b.area
-	end)
 	return out, sure
+end
+-- The nearest of them in each place, the nearest first.
+local function Nearest(all)
+	for _, one in ipairs(all) do
+		local far, yards = ns.AwayFrom(one.p)
+		one.far, one.yards = yards and far or 'another continent', yards or math.huge
+	end
+	table.sort(all, function(a, b)
+		if a.yards ~= b.yards then return a.yards < b.yards end
+		if a.area ~= b.area then return a.area < b.area end
+		return a.name < b.name
+	end)
+	local out, by = {}, {}
+	for _, one in ipairs(all) do
+		if not by[one.area] then by[one.area], out[#out + 1] = true, one end
+	end
+	return out
 end
 
 -- For What Is Here (Battle.lua), over the map of one you are not in.
-local made = {}                       -- by map: { list, at }: asked again after a while (you walk), or when more is known
+local made = {}                       -- by map: { all, sure }: who they are, looked for again when more is known; { list, at }: the nearest, again after a while (you walk)
 function ns.BeforeLines(d, add)
 	local about = ABOUT[d.ui]
 	if not about or d.ui == ns.FieldMine() then return end
@@ -94,11 +97,12 @@ function ns.BeforeLines(d, add)
 	local queued, long, tip = Queued(d.name)
 	if queued then add({ icon = 'flag', text = queued, far = long, tip = tip }) end
 	local was = made[d.ui]
-	if not was or GetTime() - was.at > 5 then
-		local list, sure = Masters(about[4])
-		was = { list = list, sure = sure, at = GetTime() }
+	if not was then
+		was = { at = -1e9 }
+		was.all, was.sure = Known(about[4])
 		made[d.ui] = was
 	end
+	if GetTime() - was.at > 5 then was.list, was.at = Nearest(was.all), GetTime() end
 	for i, one in ipairs(was.list) do
 		if i > LISTED then break end
 		add({ icon = 'flag', text = one.area, far = one.far, tip = { one.name, 'Battlemaster' }, does = 'show them on the globe', click = function() ns.GoToPlace({ name = one.name, kind = 'Battlemaster', p = one.p }, true) end })

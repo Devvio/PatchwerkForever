@@ -263,10 +263,11 @@ local function Left()
 	return max(0, flying.secs - (GetTime() - flying.start))
 end
 
-local function Clock(secs)
+function ns.Clock(secs)
 	secs = floor(secs + 0.5)
 	return ('%d:%02d'):format(floor(secs / 60), secs % 60)
 end
+local Clock = ns.Clock
 
 -- The journey you are on: a flight, or a boat or zeppelin (Sky.lua). { kind, name, ahead = { directions }, arc,
 -- left (seconds), learned }; nil on none.

@@ -254,6 +254,25 @@ What hangs on how the game itself behaves, which cannot be seen outside it. Deta
 
 Cycles 51 to 100 (`GLOBE-CYCLES-3.md`), built and checked outside the game and **not seen in it yet**.
 
+## First: the things most likely to be wrong
+
+What hangs on how the game itself answers, which had to be made up outside it. A battleground first: nothing else rests on so many guesses. Details are in the table after this one.
+
+| Cycle | Do this | It should |
+|---|---|---|
+| 91 | On Arathi Basin's map, compare the signs with who holds each place | Blue shield the Alliance's, red diamond the Horde's, grey round nobody's, an empty middle while it is being taken. If one is wrong, say which place and state |
+| 92 | Look at the scroll while the score counts | Your side first, and the points right; if the two are the wrong way round, say so |
+| 93 | See a place assaulted, and wait until it turns | A clock beside its name that runs out as it turns; the first time it may be off, the second not |
+| 94 | In Warsong Gulch, see a flag taken and dropped | What Is Here names who has it, and no longer once it is dropped |
+| 56 | Go into any dungeon, open the globe and press Where I Am | The door stands in the room you came into |
+| 57 | In a dungeon, press I Am Here and then your room | It has the room's name from then on. If the button is never there, the game has no room names there: say in which dungeon |
+| 53 | Open the maps of the Deadmines and Zul'Farrak from Go To, All Maps, on parchment | Rooms easy to tell from the ground, in the game's own pictures (the preview had only squares) |
+| 54 | Press through the floors of Gnomeregan | Each number shows rooms that belong together |
+| 77 | On parchment, zoom in on Goldshire or any town | Its houses fade in where the painted map has them |
+| 90 | With Minimap Pictures, open your city's map | The city from above, in its place |
+
+## Cycle by cycle
+
 | Cycle | Do this | It should |
 |---|---|---|
 | 51 | Open the globe in a dungeon, a city, an inn | The scroll has its name and a line on what it is; Globe and All Floors stand under it, over the map's pictures; nothing is written over the rooms |
@@ -327,3 +346,5 @@ Cycles 51 to 100 (`GLOBE-CYCLES-3.md`), built and checked outside the game and *
 | 98 | With a gamepad and What Is Here open, D-pad down | The menu opens, not a line of the list |
 | 98 | Open a list from Tools, leave it with the second button, D-pad right | It is stepped through again |
 | 99 | Drag a city's map, in both looks | It moves smoothly; boats' and flights' ways that cross it are still there |
+| 100 | On a battleground, step to a place in What Is Here with a gamepad or keys, and walk about | The same place stays lit however the list is sorted; the map beside it does not change size |
+| 100 | Look at Orgrimmar or Stormwind from the globe | The scroll says City of the Horde, or of the Alliance |

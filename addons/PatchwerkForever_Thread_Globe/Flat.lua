@@ -44,16 +44,13 @@ local isCity = {}
 ns.FLAT_CITIES = CITIES
 for _, ui in ipairs(CITIES) do isCity[ui] = true end
 
--- The name of the city whose map this is; nil for any other map.
-local cityName = {}
-function ns.FlatCity(ui)
-	if not isCity[ui] then return nil end
-	if not cityName[ui] then
-		local ok, info = pcall(C_Map.GetMapInfo, ui)
-		cityName[ui] = ok and type(info) == 'table' and type(info.name) == 'string' and info.name or nil
-	end
-	return cityName[ui]
+-- What the game calls one of its maps; nil for none. And the name of the city whose map this is; nil for any other map.
+local names = {}
+function ns.MapName(ui)
+	if ui and not names[ui] then names[ui] = ns.TextOf((ns.Ask(C_Map.GetMapInfo, ui) or {}).name) end
+	return ui and names[ui] or nil
 end
+function ns.FlatCity(ui) return isCity[ui] and ns.MapName(ui) or nil end
 
 local function Ask(fn, ...)
 	if type(fn) ~= 'function' then return nil end
@@ -64,13 +61,15 @@ end
 
 local Plain = ns.Plain
 
-local function XY(pos)
+-- A position as the game gives one: x, y; nil where it gives none.
+function ns.XY(pos)
 	if not Plain(pos) or type(pos) ~= 'table' then return nil end
 	local x, y = pos.x, pos.y
 	if pos.GetXY then x, y = pos:GetXY() end
 	if Plain(x) and Plain(y) and type(x) == 'number' and type(y) == 'number' then return x, y end
 	return nil
 end
+local XY = ns.XY
 
 -- One of the game's maps as something to lay flat: its name, its pictures (in rows, tw by th each, of
 -- a whole lw by lh), and where it lies in the world (land: the game's number for that, as a battleground is

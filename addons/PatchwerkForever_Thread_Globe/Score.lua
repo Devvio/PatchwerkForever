@@ -15,13 +15,8 @@ local pvp = rawget(_G, 'C_PvP') or {}
 local kinds = (rawget(_G, 'Enum') or {}).UIWidgetVisualizationType or {}
 local ICON, BARS, BOTH = kinds.IconAndText or 0, kinds.DoubleStatusBar or 3, kinds.DoubleIconAndText or 5
 
-local function Ask(fn, ...)
-	if type(fn) ~= 'function' then return nil end
-	local ok, a = pcall(fn, ...)
-	return ok and Plain(a) and a or nil
-end
-local function Text(v) return Plain(v) and type(v) == 'string' and v or '' end
-local function Number(v) return Plain(v) and type(v) == 'number' and v or nil end
+local Ask, Number = ns.Ask, ns.NumberOf
+local function Text(v) return ns.TextOf(v) or '' end
 
 -- The map of the battleground you are in; nil in none.
 function ns.FieldMine()
@@ -133,10 +128,10 @@ local function Ahead(score)
 	return who, when
 end
 
-local SIGN = { Alliance = 'ally', Horde = 'horde' }
+local SIGN = ns.SIDE_SIGN
 local function Order()
 	local mine = ns.MySide()
-	return { mine, mine == 'Horde' and 'Alliance' or 'Horde' }
+	return { mine, ns.OTHER_SIDE[mine] }
 end
 -- The line of the scroll: each side's sign and its points, yours first, then the time (the scroll is narrow: What Is Here
 -- has the sides by name); nil with no score.

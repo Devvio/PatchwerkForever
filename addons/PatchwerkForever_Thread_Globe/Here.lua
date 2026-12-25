@@ -420,7 +420,20 @@ end
 local function Lay(what)
 	local lines = list and list.Lines() or what and what.Lines and what.Lines() or what and Lines(what, ns.MapOfZone(what)) or Next()
 	local from = 1
-	if shown and shown.what == what then from = shown.from else sel = nil end
+	local wide = nil
+	if shown and shown.what == what then
+		from = shown.from
+		-- (it gets no narrower while it is there, or the map beside it would move each time its words are others)
+		if shown.scale == ns.TextScale() then wide = shown.wide end
+		-- (the line stepped to may stand elsewhere now: the nearest that is the same)
+		local was, at = sel and shown.lines[sel], nil
+		for i, line in ipairs(was and lines or {}) do
+			if line.click and (line.key or line.text) == (was.key or was.text) and (not at or math.abs(i - sel) < math.abs(at - sel)) then at = i end
+		end
+		if at then from, sel = from + at - sel, at end
+	else
+		sel = nil
+	end
 	-- (how many headings there are, and which lines stand under one)
 	local heads, headed = 0, false
 	for _, line in ipairs(lines) do
@@ -428,7 +441,7 @@ local function Lay(what)
 		line.under = headed and not line.head
 		if line.head or line.apart then heads = heads + 1 end
 	end
-	shown = { what = what, lines = lines, heads = heads, made = GetTime() }
+	shown = { what = what, lines = lines, heads = heads, made = GetTime(), wide = wide, scale = ns.TextScale() }
 	if wish then
 		sel = wish == true and 1 or wish
 		while wish == true and lines[sel] and not lines[sel].click do sel = sel + 1 end

@@ -183,6 +183,10 @@ function ns.TownLight(name)
 	end
 end
 
+-- One of the names in the picture where you have not been yet; nil with none.
+function ns.NameMissed()
+	for i = 1, used do if texts[i].missed then return texts[i].of.name end end
+end
 -- For the checks outside the game.
 function ns.TownsState()
 	local out = {}

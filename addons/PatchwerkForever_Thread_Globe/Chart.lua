@@ -525,7 +525,8 @@ local function PaintCartouche(r)
 		name = G.ZoneName(what.zone)
 		ui = ns.MapOfZone(what.zone) or Marks.ZoneMap(what.p)
 		local range = ui and ns.MapLevels and ns.MapLevels(ui)
-		if type(range) == 'table' then
+		more[1] = ns.CityWords and ns.CityWords(name)
+		if not more[1] and type(range) == 'table' then
 			more[#more + 1] = range[1] == range[2] and ('Level %d'):format(range[1]) or ('Levels %d-%d'):format(range[1], range[2])
 		end
 		local found, total = nil, nil

@@ -8,9 +8,8 @@
 -- has, and the words under it.
 local _, ns = ...
 if not (ns.linked and ns.FIELDS and ns.HereFlat and ns.WalkTo and ns.FlatGround) then return end
-local G, Marks = ns.G, ns.Marks
+local Marks = ns.Marks
 local Plain = ns.Plain
-local GREY = ns.SOFT
 
 local SHOWN = 1.6                     -- how close a line pressed goes
 local ASKED = 1                       -- seconds what the game said is taken for true
@@ -28,13 +27,7 @@ for first = 16, 36, 5 do
 end
 local SIGN, TAKES = { Alliance = 'ally', Horde = 'horde' }, { Alliance = 'allytake', Horde = 'hordetake' }
 
-local function Ask(fn, ...)
-	if type(fn) ~= 'function' then return nil end
-	local ok, a, b = pcall(fn, ...)
-	if ok and Plain(a) then return a, b end
-	return nil
-end
-local function Text(v) return Plain(v) and type(v) == 'string' and v ~= '' and v or nil end
+local Ask, Text = ns.Ask, ns.TextOf
 
 -- The battleground whose map is up (Flat.lua).
 local function Field()
@@ -49,6 +42,7 @@ function ns.MySide()
 	local side = Ask(UnitFactionGroup, 'player')
 	return side == 'Horde' and 'Horde' or 'Alliance'
 end
+ns.OTHER_SIDE, ns.SIDE_SIGN = { Alliance = 'Horde', Horde = 'Alliance' }, SIGN
 
 -- Whose a place is, by its picture and its words: 'Alliance', 'Horde' or nil; whether that side is only taking it; and
 -- whether it is one that is held at all (a flag's room is not).
@@ -75,13 +69,10 @@ function ns.FieldRead(ui)
 	local ids = Ask(poi.GetAreaPOIForMap, ui)
 	for _, id in ipairs(type(ids) == 'table' and ids or {}) do
 		local info = Ask(poi.GetAreaPOIInfo, ui, id)
-		local at = type(info) == 'table' and info.position
-		local name = at and Text(info.name)
-		local u, v
-		if type(at) == 'table' then
-			if at.GetXY then u, v = at:GetXY() else u, v = at.x, at.y end
-		end
-		if name and Plain(u) and Plain(v) and type(u) == 'number' and type(v) == 'number' then
+		local name = type(info) == 'table' and Text(info.name)
+		local u, v = nil, nil
+		if name then u, v = ns.XY(info.position) end
+		if u then
 			local side, taking, held = Whose(info)
 			list[#list + 1] = { id = id, name = name, side = side, taking = taking, held = held, info = info, words = Text(info.description), u = u, v = v }
 		end
@@ -120,7 +111,6 @@ local function Sign(one) return (one.taking and TAKES or SIGN)[one.side] or 'nob
 ---------------------------------------------------------------------------
 Marks.Source('held', {
 	order = 26, plain = true,
-	every = 1,
 	Shown = function() return ns.Get('globePlaces') and Field() ~= nil end,
 	Key = function() return Field() and Field().ui or nil end,
 	Fill = function(mark)
@@ -156,7 +146,7 @@ local function Lines(d)
 	local groups = { taking = {}, Alliance = {}, Horde = {}, none = {}, other = {} }
 	for _, one in ipairs(ns.FieldPlaces(d)) do table.insert(groups[one.taking and 'taking' or one.side or one.held and 'none' or 'other'], one) end
 	local mine = ns.MySide()
-	for _, key in ipairs({ 'taking', mine, mine == 'Horde' and 'Alliance' or 'Horde', 'none', 'other' }) do
+	for _, key in ipairs({ 'taking', mine, ns.OTHER_SIDE[mine], 'none', 'other' }) do
 		local list = groups[key]
 		for _, one in ipairs(list) do
 			local far, yards = ns.Away(one.land, one.x, one.y)
@@ -169,10 +159,11 @@ local function Lines(d)
 		if #list > 0 then
 			add({ head = true, text = ('%s (%d)'):format(HEADS[key] or ns.SideName(key), #list) })
 			for _, one in ipairs(list) do
-				add({ icon = one.held and Sign(one) or 'place', text = Named(one), far = one.far, tip = { ns.HeldWords(one) }, does = 'show the way there', click = function() Go(one) end })
+				add({ key = one.name, icon = one.held and Sign(one) or 'place', text = Named(one), far = one.far, tip = { ns.HeldWords(one) }, does = 'show the way there', click = function() Go(one) end })
 			end
 		end
 	end
+	if #out == 0 then add({ text = ns.SOFT:format('The game tells nothing of it yet.') }) end
 	return out
 end
 local lists = {}
