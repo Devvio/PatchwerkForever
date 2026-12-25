@@ -1426,7 +1426,7 @@ def main():
 
     step("the window sized by its corner: the picture follows, wider than tall, and is filled to its edges")
     window, _view = ns.GlobeWindow()
-    grip = [f for f in stub.frames.values() if f.scripts["OnMouseUp"] and not f.scripts["OnMouseWheel"] and f.north is None]
+    grip = [f for f in stub.frames.values() if f.scripts["OnMouseUp"] and not f.scripts["OnMouseWheel"] and f.north is None and f.one is None]
     assert len(grip) == 1, "no corner to size the window by"
 
     def size(w, h):

@@ -56,7 +56,9 @@ local function Pressed()
 end
 
 -- What goes back, and to what.
-local function Backs(pad)
+function ns.BackSays(pad)
+	if ns.GlobeCovered and ns.GlobeCovered() then return 'Close the book' end
+	if ns.HereLine() or ns.HereShowing() then return ns.ListBack() end
 	if ns.CardShown() then return 'Close' end
 	if ns.SlipBack and ns.SlipBack() then return 'Back to its page' end
 	if ns.FlatOn and ns.FlatOn() then return 'Back to the globe' end
@@ -104,7 +106,7 @@ local function Now(pad)
 		if ns.HerePages() then out[#out + 1] = { pad and ns.PadName('PADLSHOULDER') .. ', ' .. ns.PadName('PADRSHOULDER') or ns.KeyText('PAGEUP') .. ', ' .. ns.KeyText('PAGEDOWN'), 'A page' } end
 	else
 		Add('PAD1', 'FIT', Pressed())
-		Add('PAD2', 'BACK', Backs(pad))
+		Add('PAD2', 'BACK', ns.BackSays(pad))
 		if ns.CardPress() then out[#out + 1] = { pad and 'D-pad' or ns.KeyText('LEFT') .. ', ' .. ns.KeyText('RIGHT'), 'Its other buttons' } end
 		Add('PAD3', 'NEXT', 'Next mark')
 		if pad then
@@ -245,6 +247,7 @@ ns.GlobeOn('frame', function(elapsed)
 	laid = key
 	Lay(list)
 end)
+function ns.HintsOn() return Wanted() end
 ns.GlobeOn('hide', function()
 	laid, shown = nil, {}
 	if line then line:Hide() end

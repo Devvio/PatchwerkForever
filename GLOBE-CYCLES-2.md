@@ -113,14 +113,16 @@ As in `GLOBE-CYCLES.md`, and:
 | 31 | done | A place's card opens with its first button lit; left and right go along its buttons; every menu a key opens is a list that can be stepped through | `4a1ea57` |
 | 32 | done | Where I Am, the whole globe, the quest log and What Is Here are one press each, by gamepad and by keys, and the first two go back again | `47a6da1` |
 | 33 | done | Find A Place works without a keyboard: a grid of letters, only those that lead somewhere, by gamepad or by mouse | `9ece0ae` |
-| 34 | done | Sticks are slow near the middle and quick at the rim, a worn stick no longer turns the globe, a tapped arrow is a nudge and a held one quickens; moving the mouse takes over from a gamepad | (cycle 34) |
-| 35 to 50 | to do | | |
+| 34 | done | Sticks are slow near the middle and quick at the rim, a worn stick no longer turns the globe, a tapped arrow is a nudge and a held one quickens; moving the mouse takes over from a gamepad | `fe27538` |
+| 35 | done | Back, − and + and four arrows in the window's foot: the whole globe by the left button alone, a click a step, held it goes on | (cycle 35) |
+| 36 to 50 | to do | | |
 
 (One row a cycle as each is done: done, swapped for something else, or taken back out.)
 
 ### Reviews
 
 - **After 30.** Looked at as three players: with a gamepad, with keys, with one hand on the mouse. Found and put right: a key used once kept Tab, Enter and Space for the globe even after the pointer had gone back to the world (now any move of the pointer or press of its buttons, anywhere, gives them back). Seen and left for its cycle: the welcome still says "the third button" where the foot's line says "X" (47); the grey fan of an opened stack hides the cross's arms a little (36). The queue stays as it is.
+- **After 35.** The three pairs of hands again. Gamepad: every part is reached; what it says is still said in the chat, which a gamepad's player hardly sees (38). Keys: the same. One button: all of the map is reached now; what is left is the right-click on a quest's line (its page has the same buttons) and dragging a panel (never needed). Seen in passing: the coordinates' plate and small scale text stay hard to read on pale ground (41). The queue stays as it is.
 
 ## Choices taken
 
@@ -138,5 +140,7 @@ As in `GLOBE-CYCLES.md`, and:
 - **32.** Ctrl-L and Ctrl-H are the globe's over it and in full screen, unless they cast something or you bound them to the globe. The other way, no keys for these, would leave them to the menu, three presses away.
 - **33.** For the mouse the letters are behind a small ABC button. The other way, always there, would push the list down for everyone who types.
 - **34.** No setting for a stick's speed or dead middle. The other way, two sliders, is what most games have; first to see whether this suits. (The game's own options have a dead middle too.)
+- **35.** The knobs are in the window's foot, not at the map's edge. The other way takes room from the map and hides under panels.
+- **35.** They are always there with the mouse, with no setting. They cost no map; who never looks at them loses nothing.
 
 ## End

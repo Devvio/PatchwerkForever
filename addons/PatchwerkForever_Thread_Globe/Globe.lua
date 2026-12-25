@@ -2110,7 +2110,7 @@ local function Update(_, elapsed)
 		Changed()
 	elseif MOVES.steered then
 		MOVES.steered = nil
-		if not (glide or flat) then ns.Marks.Settle() end      -- (let go of: onto the mark it is all but on)
+		if byKeys and not (glide or flat) then ns.Marks.Settle() end      -- (let go of: onto the mark it is all but on)
 	end
 	if tz ~= 0 then
 		glide = nil
@@ -2275,6 +2275,20 @@ end
 -- (zooming). Pressed: 'fit' (the zone at the middle of the picture, or closer in where there is none),
 -- 'back' (step out), 'me', 'full', 'goto'. down: the key went down (nil for one that is only pressed).
 local HELD = { left = { 'x', -1 }, right = { 'x', 1 }, up = { 'y', 1 }, down = { 'y', -1 }, ['in'] = { 'z', 1 }, out = { 'z', -1 } }
+function ns.GlobeSteer(what, on)
+	local axis = HELD[what]
+	-- (letting go of one of a pair stops it only if it is the one that is turning)
+	if on then held[axis[1]] = axis[2] elseif held[axis[1]] == axis[2] then held[axis[1]] = 0 end
+	Touched()
+	Changed()
+end
+-- So much closer (over 1) or further away, about the middle of the picture.
+function ns.GlobeZoom(by)
+	glide, coast = nil, nil
+	aim.r, aim.p = max(RMIN, min(RMAX, aim.r * by)), nil
+	Touched()
+	Changed()
+end
 function ns.GlobeKey(what, down)
 	if window and window:IsShown() then Touched() end
 	local axis = HELD[what]
@@ -2291,14 +2305,8 @@ function ns.GlobeKey(what, down)
 			end
 			ns.ListHold(nil)
 		end
-		-- (letting go of one of a pair stops it only if it is the one that is turning)
-		if down ~= false then
-			held[axis[1]] = axis[2]
-		elseif held[axis[1]] == axis[2] then
-			held[axis[1]] = 0
-		end
+		ns.GlobeSteer(what, down ~= false)
 		byKeys = true
-		Changed()
 		return
 	end
 	if down == false then return end
@@ -2330,10 +2338,7 @@ function ns.GlobeKey(what, down)
 		if p then _, zone = ZoneAt(p) end
 		local r0 = aim.r
 		if zone then Click(0, -lift) end
-		if not glide and aim.r == r0 then          -- (no zone there, or it is fitted already: closer in)
-			coast = nil
-			aim.r, aim.p = min(RMAX, aim.r * 1.6), nil
-		end
+		if not glide and aim.r == r0 then ns.GlobeZoom(1.6) end          -- (no zone there, or it is fitted already: closer in)
 	elseif what == 'back' then
 		local out = ns.GlobeBack(true)
 		Changed()

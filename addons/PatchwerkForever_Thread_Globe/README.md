@@ -211,6 +211,10 @@ Each has a setting, on the options page **Light And Table** and in the Show menu
 - **Turn When Left Alone** (off as it comes): zoomed right out and left alone for 20 seconds, the globe slowly turns by itself.
 - **Shade The Globe**: the ball darkens a little toward its edge.
 
+## One mouse button
+
+Everything can be reached with the left button alone, with no wheel, no right button and no dragging. In the middle of the window's foot: **Back** (as a right-click), **−** and **+** (as the wheel) and four arrows (as a drag). A click goes a step; held, they go on. A click on the ground of a zone opens its card, with the map pin on Take Me There; Find A Place has letters to click. While you use keys or a gamepad, the same place says what their buttons do. In a narrow window the arrows go first.
+
 ## Keys and gamepad
 
 **Keys work with nothing bound**, while the globe is open in full screen, or the pointer is over its window:

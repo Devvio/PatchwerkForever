@@ -69,6 +69,7 @@ Together.lua
 Group.lua
 Lists.lua
 Hints.lua
+Knobs.lua
 Photo.lua
 Table.lua
 Things.lua

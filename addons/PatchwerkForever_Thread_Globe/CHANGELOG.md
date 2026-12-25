@@ -21,6 +21,7 @@ Worked by any hands, read by any eyes.
 
 - **Letters to click** in Find A Place, at its ABC button, for finding a place with the mouse alone. They stay once turned on.
 - **The mouse takes over at once.** Move it after using a gamepad or keys, and the globe goes by the pointer again, with no click needed.
+- **One button is enough.** In the middle of the window's foot are Back, − and +, and four arrows: what the right button, the wheel and dragging do. A click goes a step; held, they go on. They lie off the map and are always in the same place; while you use keys or a gamepad, that place says what their buttons do.
 
 ### Easier to read
 

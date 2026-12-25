@@ -683,6 +683,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-2.md`; here is how e
 
 **34.** **Sticks.** The dead middle is a round now, not a cross: by each axis alone, a stick pushed nearly straight lost its slant. Speed goes with the way out to the power 1.8 up to 1.9 times a held key's 420 points a second. Drift: a stick held within 0.02 for four seconds, less than a third of the way out, is at its rest; a thumb is never that still (the check holds one with a hundredth's tremble). It is forgotten when the stick is seen at its true middle. A key's speed goes from 0.45 to 1.8 in under a second. `MOVES` holds the numbers.
 
+**35.** **One button.** `Knobs.lua`. In the foot and not at the picture's edges, as the queue had it: there they would lie on the map or come and go with the pointer, and something that comes and goes is no help to who aims slowly. The foot's middle was empty with the mouse, since Hints.lua's line is for other hands. A press shorter than a quarter second is a step (a glide), a longer one steers through `ns.GlobeSteer`, the same way as a held key, but without making keys the hand in use. What Back goes back from is `ns.BackSays`, which the hint line uses too.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

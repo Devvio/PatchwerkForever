@@ -186,3 +186,6 @@ Cycles 26 to 50 (`GLOBE-CYCLES-2.md`), built and checked outside the game and **
 | 34 | Turn with the left stick: a little way out, half way, to the rim; zoomed out and close in; zoom with the right stick at the same time | Slow enough to aim, then quick; the same speed on the screen at every zoom; both at once |
 | 34 | With a stick that drifts, if one is at hand: leave the globe open | It turns slowly for four seconds, then stands still; the stick still works |
 | 34 | After using the gamepad, move the mouse over the globe | The cross goes, and what is under the pointer is told |
+| 35 | With the left button only, no wheel and no dragging: from the whole globe to a flight master, set the pin, and back out | Everything can be done with clicks |
+| 35 | Hold + and an arrow; let go outside the button | It goes on evenly and stops when you let go |
+| 35 | Make the window as narrow as it goes | The arrows go first, then − and +; nothing overlaps |

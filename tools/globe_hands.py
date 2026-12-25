@@ -778,6 +778,94 @@ def c34():
     g.said()
 
 
+def c35():
+    """one button of the mouse is enough: back, closer, further and four arrows at the foot; a click a step, held it goes on"""
+    g = Hands(full=False)
+    ns, look = g.ns, g.look
+    g.set("globeQuests", False)
+    g.set("globeQuestAreas", False)
+    knob = lambda k: ns.KnobsState()[k]
+
+    def click(k, n=80):
+        b = knob(k)
+        assert b.shown, (k, "is not there")
+        b.scripts["OnMouseDown"](b, "LeftButton")
+        g.frames(4)
+        b.scripts["OnMouseUp"](b, "LeftButton")
+        g.frames(n)
+    globe_shot.Game.open(g)
+    ns.GlobeFull(False)
+    g.mouse(100, 100)
+    g.frames(30)
+    assert ns.G.Whole() and knob("back").enabled is False and knob("out").enabled is False, "there is nothing to go back from"
+    # closer, twice, and all the way out again by back
+    r = look.r
+    click("in")
+    assert 1.5 < look.r / r < 1.7, look.r / r
+    click("in")
+    click("back")
+    click("back")
+    g.frames(60)
+    assert ns.G.Whole(), look.r
+    # every arrow turns its way, a step; and the other brings it back
+    g.go(-1500, -2600, 2000)
+    for a, b, axis, sign in (("right", "left", "lon", 1), ("up", "down", "lat", 1)):
+        was = look[axis]
+        click(a)
+        step = (look[axis] - was) * sign * look.r
+        assert step > 60, (a, step)
+        click(b)
+        assert abs(look[axis] - was) * look.r < 0.15 * step, (b, step, abs(look[axis] - was) * look.r)
+        assert ns.Using() == "mouse" and not ns.G.Frames()[3].shown
+    # held, it goes on until it is let go of, wherever that is
+    b = knob("right")
+    was = look.lon
+    b.scripts["OnMouseDown"](b, "LeftButton")
+    g.frames(60)
+    far = look.lon - was
+    g.frames(30)
+    assert look.lon - was > 1.3 * far > 0
+    b.scripts["OnMouseUp"](b, "LeftButton")
+    was = look.lon
+    g.frames(30)
+    assert abs(look.lon - was) < 1e-9
+    # what else there is to go back from: a list, a card, the quest log
+    ns.Set("globeQuestLog", True)
+    g.frames(30)
+    assert knob("back").enabled is not False
+    click("back")
+    assert not ns.QuestLogState().open
+    ns.Card(g.lua.table(name="Here", p=ns.G.Under(0, -ns.G.Lift())))
+    g.frames(3)
+    r = look.r
+    click("back")
+    assert not ns.CardState() and look.r == r, (ns.CardState() and ns.CardState().shown, look.r, r)
+    # with keys the foot says what they do; the pointer moved, the knobs are there again
+    g.key("LEFT", 20)
+    assert not knob("in").shown and ns.HintsState().frame.shown
+    g.mouse(-200, 0)
+    g.frames(20)
+    assert knob("in").shown and not ns.HintsState().frame.shown
+    # in the foot, on nothing, at any width
+    rect = lambda f: [float(v) for v in g.lua.globals().SHOT.Rect(f)]
+    window = ns.GlobeWindow()[0]
+    for w in (420, 520, 640, 840, 1200):
+        for size in (100, 160):
+            window.SetSize(window, w, 664)
+            g.set("globeTextSize", size)
+            g.frames(5)
+            there = [k for k in ns.KnobsState().values() if k.shown]
+            others = [b.frame for b in ns.BarState().buttons.values() if b.frame.shown]
+            for i, k in enumerate(there):
+                L, B, R, T = rect(k)
+                assert B >= rect(window)[1] and T <= rect(g.view)[1] and R - L >= 24 and T - B >= 24, (w, size, L, B, R, T)
+                for o in there[i + 1:] + others:
+                    l, b, r, t = rect(o)
+                    assert l >= R or r <= L or b >= T or t <= B, (w, size, k.one.id)
+            assert w < 640 or len(there) == 7, (w, size, len(there))
+    g.said()
+
+
 def run(name):
     began = time.time()
     try:
