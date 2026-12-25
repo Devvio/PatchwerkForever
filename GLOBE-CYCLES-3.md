@@ -1,0 +1,198 @@
+# Globe (Thread): cycles 51 to 100, the maps themselves
+
+Written 2026-12-25, at Globe 1.15.0, for the third run, of 50. What the player asked for: **the indoor maps, the outdoor maps, the dungeon maps and their like.** The rules and steps of a cycle are in `GLOBE-CYCLES.md` and `GLOBE-CYCLES-2.md` and hold here too, with the changes under "The rules". The status table is the run's memory: go on from the first row that is not done.
+
+## What is hard today
+
+Found in the code and in pictures of every kind of map at 1.15.0 (`tools/globe_shot.py`: `dungeon`, `monastery`, `depths`, `farrak`, `core`, `inn`, `cave`, `city`, `field`, `zone`, `zoneclose`), before anything was planned. The game's own pictures are not here, so rooms and ground in them are stand-ins of the right size and place.
+
+**Dungeons and raids**
+
+1. **The map does not say what it is a map of.** A name, half on a room; no levels, no north, no scale. The zone's scroll and What Is Here stop at the dungeon's door.
+2. **The floors are a heap.** All of them are drawn, the higher over the lower. The one button takes the top one off; a floor in the middle cannot be looked at, and nothing says which is which.
+3. **It does not show where you come in.** Where the game gives no place, and it may give none in any dungeon, the map opens on the middle of the rooms and says in small brown words that it cannot help.
+4. **A dungeon in parts is shown in part.** Scarlet Monastery opens on two of its four, with nothing to say that there are more.
+5. **There is nothing on it.** No boss, no way in, no name of a room, nothing you have found, nothing you can put there yourself.
+6. **On parchment, the ground is a dark square** with a hard edge, and the rooms are the same brown as the ground.
+7. **It is found by a long menu of names**, without levels, or by clicking its door on the globe.
+
+**Buildings and caves**
+
+8. **The building does not stand out** from the ground and the houses round it.
+9. **It opens only close to a building.** Anywhere else, the wheel stops as close as the globe goes, and a town on parchment has no houses at all.
+
+**Cities**
+
+10. **A city's map cannot be zoomed or dragged.** It is the one kind of map here that can be neither.
+11. **It names nothing**: not the quarters, not what a mark is until it is pointed at, and there is no list of what is there.
+
+**Battlegrounds**
+
+12. **You, your group and the game's icons.** No names, no sides, no score, no time; and nothing at all until you are in one.
+
+**Out in the world**
+
+13. **A zone names itself and nothing in it.** The towns, camps and lakes are known by name and shape (`Zones.lua`) and are told only for the one the pointer is over.
+14. **What lies past the picture's edge is not said**: which zone, for which levels.
+15. **The route, the pings, the measure and the group's names stop** where a flat map begins.
+
+## The measure
+
+What each kind of map tells or does, as it opens, with nothing set up. Yes, no, or in part (½).
+
+| Question | Dungeon | Building, cave | City | Battleground | Zone |
+|---|---|---|---|---|---|
+| 1. What is this, and for whom? | ½ | ½ | ½ | ½ | yes |
+| 2. How large is it, and which way is north? | no | no | no | no | yes |
+| 3. Where am I in it? | if the game says; else no | yes | yes | yes | yes |
+| 4. Where is the way in, or out? | no | no | no | no | ½ |
+| 5. What are its parts called? | no | no | no | no | ½ |
+| 6. Which floor is which? | no | no | no floors | no floors | no floors |
+| 7. What is in it for me? | no | no | ½ | ½ | yes |
+| 8. Where is my group? | ½ | yes | yes | ½ | yes |
+| 9. Can I look closer, and move about? | yes | yes | no | no | ½ |
+| 10. Can I put something on it, or show it to my group? | no | ½ | ½ | no | yes |
+| **Yes, of 10** | **1** | **3** | **2** | **1** | **6** |
+
+## The rules
+
+As in the two runs before, and:
+
+- **One version.** The run is Globe 1.16.0: one changelog entry, begun in cycle 51.
+- **A map says only what is known.** What comes from this game's own files or its answers is said plainly. What is remembered from the old world (a dungeon's levels, where its door lets you in) is checked against the rooms' own places here, and says so. What nobody can know from here (where a boss stands) is learned as you play, or put there by you, and never guessed.
+- **It works with no place given.** Nothing in a dungeon may need the game to say where you are. Where it does say, everything gets better by itself.
+- **All kinds alike.** The scroll, the scale, floors, names, marks, zoom and drag are one thing for every flat map, not one for each.
+- **The globe stays level.** What a flat map draws is not drawn while the globe is, and turning the globe draws no more pieces than at 1.15.0.
+- Every fifth cycle: the last five read together as one player would meet them, and the queue put in order again. The four readers (`/simplify`) go over the run at cycles 63, 76, 88 and 100.
+- **Not used:** the spawn database of a private server. Where creatures stand in a dungeon could be read out of one; it is not this game's, and it is not ours to take.
+
+## The queue
+
+### A. A dungeon's map says what it is
+
+| # | Name | What it is for |
+|---|---|---|
+| 51 | **The scroll on every map** | Name, levels and north on the scroll of every flat map, in place of loose words over the rooms |
+| 52 | **How far is that** | The scale bar on flat maps, in yards and in time on foot; coordinates only where they are true |
+| 53 | **Ink and paper** | On parchment: ground faint and soft at its edges, rooms clear on it |
+| 54 | **Floor by floor** | Every floor on a rail, one press each; the one picked in full, the others faint under and over it |
+| 55 | **All its parts** | A dungeon in parts opens whole, with its parts named; a press goes to each |
+
+### B. Knowing where you are in it
+
+| # | Name | What it is for |
+|---|---|---|
+| 56 | **Where you come in** | The way in marked, and the map opened on it when nothing better is known |
+| 57 | **I am here** | Press the room you stand in: the map learns it by the name the game has for it, and opens there from then on |
+| 58 | **Rooms with names** | The names learned are written on the rooms |
+| 59 | **Where you have been** | Rooms you have been in are in full ink, the others lighter |
+| 60 | **Your own marks** | A boss, a chest, a note, a place to meet: put on a dungeon's map, kept, named |
+
+### C. What is in it for you
+
+| # | Name | What it is for |
+|---|---|---|
+| 61 | **What is here, in a dungeon** | The list, for a dungeon: levels, your quests for it, what you still need to fetch and from whom |
+| 62 | **What has fallen** | The bosses fallen this time, and what you are saved to |
+| 63 | **Where it fell** | A boss's place learned as it falls, and marked the next time |
+| 64 | **Which dungeon now** | The dungeons as a list with levels, those for you first, with your quests and how far |
+| 65 | **Its door in the world** | From a dungeon's map to its door on the globe and the way there, and back |
+
+### D. Together in it
+
+| # | Name | What it is for |
+|---|---|---|
+| 66 | **Your group, by name** | Names, classes and who is down, on every flat map; and who the game does not place |
+| 67 | **Look here** | A ping on a flat map, seen by your group on theirs |
+| 68 | **My marks are yours** | A mark of yours sent to your group |
+| 69 | **Measure indoors** | The dividers on every flat map |
+| 70 | **That way** | A mark picked on a flat map to walk to: how far, which way, on the map and beside it |
+
+### E. Buildings and caves
+
+| # | Name | What it is for |
+|---|---|---|
+| 71 | **The house you are in** | The building clear, and the ground and other houses quieter round it |
+| 72 | **The floor you are on** | Opened on the floor you came in at, or the one Routes knows you are on |
+| 73 | **What the house is** | Named by the game's word for it, or by who works in it |
+| 74 | **Next door** | From one building to the next without going back to the globe |
+| 75 | **In and out without a jump** | The globe and a building's map meet at the same size and place |
+
+### F. Close to the ground
+
+| # | Name | What it is for |
+|---|---|---|
+| 76 | **Closer still, anywhere** | Past the globe's closest, the ground itself, anywhere in the world |
+| 77 | **Towns have houses** | On parchment too, the houses are drawn on it |
+| 78 | **It walks with you** | The close map keeps you in its middle until you drag it |
+| 79 | **Who works where** | Innkeeper, smith, trainer, bank: on the house they are in |
+| 80 | **Ways in** | Caves, mines and towers marked by their mouths |
+
+### G. Out in the world
+
+| # | Name | What it is for |
+|---|---|---|
+| 81 | **Towns by name** | The places of a zone named on it as you come close, the larger first |
+| 82 | **What is over there** | At the picture's edge: the zone beyond, and its levels |
+| 83 | **The places you miss** | Those not yet discovered told apart from those you have, by name |
+| 84 | **Zone to zone** | A press to the zone next to this one, fitted |
+| 85 | **A place's own page** | A town pressed: what is there, who, and how to get there |
+
+### H. Cities
+
+| # | Name | What it is for |
+|---|---|---|
+| 86 | **Closer in a city** | Zoom and drag, as in a dungeon |
+| 87 | **Its quarters** | Their names, on the map |
+| 88 | **What is here, in a city** | Bank, auction house, trainers, by kind, the nearest first |
+| 89 | **Every door** | Gates, lifts, flight master, ships and portals, and where each leads |
+| 90 | **Two looks** | With Minimap Pictures, a city from above, with its houses |
+
+### I. Battlegrounds
+
+| # | Name | What it is for |
+|---|---|---|
+| 91 | **Whose is it** | Each place named, and in its holder's color and shape |
+| 92 | **The score** | Score and time on the scroll |
+| 93 | **When it turns** | How long until a place that was taken is held |
+| 94 | **Who has the flag** | The flag's carrier by name, and which way |
+| 95 | **Before you go in** | A battleground looked at from outside: what it is about, how many a side, where to sign up |
+
+### J. One atlas
+
+| # | Name | What it is for |
+|---|---|---|
+| 96 | **Every map in one list** | Dungeons, raids, cities, battlegrounds, buildings near you; the ones last looked at first |
+| 97 | **What the marks mean, here** | The legend and the foot's line, for the map that is up |
+| 98 | **By any hands** | Every new thing by gamepad, keys and one mouse button, counted |
+| 99 | **Quick** | What the maps cost, and what can go |
+| 100 | **Finish** | The run read as one, the measure again, what to test first |
+
+### Reserve
+
+Used where a cycle turns out not to be worth doing, or as the review says.
+
+- **Rooms named from the game's own table.** The game has a name for every room (WMOAreaTable), but the table is not in this folder, nor on a host this session may reach. With it, cycle 57 starts knowing every room.
+- **Roads on the globe**, if Routes has them in a form that can be drawn.
+- **A way through a dungeon** along its rooms.
+- **A dungeon's map on the minimap's place** while the globe is shut.
+
+## Status
+
+| Cycle | State | What the player got | Commit |
+|---|---|---|---|
+| 51 to 100 | to do | | |
+
+### Reviews
+
+Written every fifth cycle.
+
+## Choices taken
+
+Each is one that could have gone another way. The cycle's commit can be turned back on its own.
+
+- **The queue.** Dungeons first and most: they had the least. Cities and battlegrounds after the shared parts are built, as they get most of what a dungeon gets by being the same kind of map.
+
+## End
+
+Filled in at cycle 100.

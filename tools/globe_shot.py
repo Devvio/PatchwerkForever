@@ -486,6 +486,39 @@ def picture(file):
     return out
 
 
+# The game's own pictures that a city's, a dungeon's or a building's map is made of are not here. So that such
+# a map can be looked at, each has a stand-in: a room is a patch of floor with a dark edge, see-through round
+# it, as the game's pictures of rooms are; a piece of ground or of a city's map is a plain mottled square.
+_stood = {}
+
+
+def stood(file, kind):
+    if (file, kind) in _stood:
+        return _stood[(file, kind)]
+    n = 64
+    rng = np.random.default_rng(int(file))
+    y, x = np.mgrid[0:n, 0:n] / (n - 1.0) * 2 - 1
+    grain = rng.normal(0, 0.05, (n // 8, n // 8)).repeat(8, 0).repeat(8, 1) + rng.normal(0, 0.02, (n, n))
+    a = np.ones((n, n, 4), np.float32)
+    if kind == "room":
+        base = np.array([[0.46, 0.41, 0.35], [0.40, 0.40, 0.42], [0.50, 0.40, 0.29], [0.38, 0.42, 0.36]][int(rng.integers(4))])
+        power = float(rng.uniform(4, 9))                   # (from a rounded room to a square one)
+        edge = (np.abs(x) ** power + np.abs(y) ** power) ** (1 / power)
+        a[..., :3] = base + grain[..., None]
+        a[..., :3][edge > 0.80] *= 0.45
+        a[..., 3] = np.clip((0.94 - edge) * n / 4, 0, 1)
+    else:
+        base = np.array([0.30, 0.33, 0.20]) if kind == "ground" else np.array([0.72, 0.63, 0.46])
+        a[..., :3] = base + grain[..., None]
+    a = np.clip(a, 0, 1)
+    out = [a]
+    while a.shape[0] > 1:
+        a = (a[0::2, 0::2] + a[1::2, 0::2] + a[0::2, 1::2] + a[1::2, 1::2]) / 4
+        out.append(a)
+    _stood[(file, kind)] = out
+    return out
+
+
 def sample(mips, u, v, texels, wrap):
     level = min(len(mips) - 1, max(0, int(round(math.log2(max(1.0, texels))))))
     a = mips[level]
@@ -509,6 +542,7 @@ class Canvas:
         y = np.linspace(0, 1, h)[:, None, None]
         self.a[:] = np.array([0.30, 0.36, 0.30]) * (1 - y) + np.array([0.16, 0.20, 0.14]) * y      # (a dim out-of-doors behind it)
         self.missing = {}
+        self.flat = {}                     # (while a flat map is up: the game's pictures it is made of, and of what kind)
 
     def lay(self, x0, y0, rgb, alpha, add):
         h, w = alpha.shape
@@ -687,7 +721,10 @@ class Canvas:
                     self.stand_in("atlas " + str(r.atlas), rect, clip, alpha)
                 elif r.file is not None:
                     self.missing["the game's picture by number"] = self.missing.get("the game's picture by number", 0) + 1
-                continue
+                    if r.file in self.flat:
+                        mips = stood(r.file, self.flat[r.file])
+                if mips is None:
+                    continue
             else:
                 mips = picture(r.file)
                 if mips is None:
@@ -899,8 +936,19 @@ class Game:
     def problems(self):
         return [m for m in self.stub.messages.values() if "a problem" in m.lower() or "error" in m.lower()]
 
+    def flat_pictures(self):
+        """{the game's number for a picture a flat map may be made of: its kind} (stood)"""
+        out = {n: "paper" for n in range(9200, 9400)}
+        for m in self.ns.ROOMS.models.values():
+            out.update({m[i]: "room" for i in range(1, len(m) + 1, 7)})
+        for tiles in [c.tiles for c in self.ns.TILES.values()] + [m.tiles for m in self.ns.ROOMS.maps.values() if m.tiles]:
+            out.update({f: "ground" for f in tiles.values()})
+        return out
+
     def shot(self, path):
         c = Canvas(self.w, self.h, self.k)
+        if self.ns.FlatOn and self.ns.FlatOn():
+            c.flat = self.flat_pictures()
         c.draw(self.lua.globals().SHOT.Scene())
         im = Image.fromarray((np.clip(c.a, 0, 1) * 255 + 0.5).astype(np.uint8))
         im.save(path)
@@ -1133,6 +1181,106 @@ def settings(g):
     g.frames(20)
 
 
+def city(g):
+    """Orgrimmar's own map, with you in it."""
+    g.open()
+    g.ns.GlobeFull(True)
+    p = g.stub.player
+    p.map, p.x, p.y = 1, 1677.6, -4315.7
+    for i, (name, wx, wy) in enumerate((("Bank", 1627.0, -4376.0), ("Auction House", 1687.0, -4464.0), ("Orgrimmar, Flight Master", 1677.6, -4315.7), ("Zeppelin Tower", 1840.0, -4390.0))):
+        x, y = g.stub.ToMap(1454, wx, wy)
+        g.stub.PoiAt(1454, 90 + i, name, wx, wy, 6, None, None)
+    g.ns.FlatOpen(1454)
+    g.frames(20)
+
+
+def field(g):
+    """Warsong Gulch, with your group on it."""
+    g.lua.execute("STUB.bestMap = 1460; STUB.player.map, STUB.player.x, STUB.player.y = 489, 1500, 1700")
+    g.open()
+    g.ns.GlobeFull(True)
+    g.ns.FlatOpen(1460)
+    g.frames(20)
+
+
+def _in(g, dungeon, north=None, west=None, style="parchment", full=True):
+    """In a dungeon, by the game's number for it; with a place, the game says where you are in it."""
+    g.set("globeStyle", style)
+    g.lua.execute("STUB.instance, STUB.instanceId, STUB.noPlace, STUB.bestMap = true, %d, %s, nil" % (dungeon, "false" if north else "true"))
+    if north:
+        p = g.stub.player
+        p.map, p.x, p.y = dungeon, north, west
+    g.open()
+    if full:
+        g.ns.GlobeFull(True)
+    g.frames(20)
+
+
+def dungeon(g):
+    """The Deadmines on parchment, the game not saying where you are."""
+    _in(g, 36)
+
+
+def dungeonwindow(g):
+    _in(g, 36, full=False)
+
+
+def dungeonmini(g):
+    """The Deadmines in the minimap's colours, with you in them."""
+    _in(g, 36, -100, -480, "minimap")
+
+
+def monastery(g):
+    """A dungeon of four wings."""
+    _in(g, 189)
+
+
+def depths(g):
+    """The largest of the old dungeons, with you in it."""
+    _in(g, 230, 830, -349)
+
+
+def farrak(g):
+    """A dungeon under the open sky."""
+    _in(g, 209)
+
+
+def core(g):
+    _in(g, 409)
+
+
+def _inside(g, land, wx, wy, name):
+    g.lua.execute("STUB.indoors, STUB.minimapZone = true, %r" % name)
+    p = g.stub.player
+    p.map, p.x, p.y = land, wx, wy
+    g.open()
+    g.ns.GlobeFull(True)
+    g.frames(20)
+
+
+def inn(g):
+    """An inn out in the world."""
+    _inside(g, 0, -9465.0, 24.0, "Lion's Pride Inn")
+
+
+def cave(g):
+    """A mine under a hill."""
+    _inside(g, 0, -9796.0, 158.0, "Fargodeep Mine")
+
+
+def zonemini(g):
+    """A zone in the minimap's pictures."""
+    g.set("globeStyle", "minimap")
+    zone(g)
+
+
+def zoneclose(g):
+    """As close as the globe goes, full screen."""
+    g.open()
+    g.ns.GlobeFull(True)
+    g.go(*STANDS[1:], 4200)
+
+
 def tip(g):
     """What is said of a mark, beside it, with Text Size at 135."""
     g.set("globeTextSize", 135)
@@ -1166,7 +1314,12 @@ def firstwindow(g):
     g.frames(5)
 
 
-SHOTS = {"first": (first, "the first opening, full screen"), "firstwindow": (firstwindow, "the first opening, in its window"),
+SHOTS = {"city": (city, "a city's own map"), "field": (field, "a battleground"), "dungeon": (dungeon, "a small dungeon, on parchment, your place not known"),
+         "dungeonwindow": (dungeonwindow, "the same in the window"), "dungeonmini": (dungeonmini, "the same in the minimap's colours, with you in it"),
+         "monastery": (monastery, "a dungeon in four parts"), "depths": (depths, "a large dungeon, opened round you"), "farrak": (farrak, "a dungeon under the open sky"),
+         "core": (core, "a raid"), "inn": (inn, "inside a building"), "cave": (cave, "inside a mine"), "zonemini": (zonemini, "a zone in the minimap's pictures"),
+         "zoneclose": (zoneclose, "as close as the globe goes"),
+         "first": (first, "the first opening, full screen"), "firstwindow": (firstwindow, "the first opening, in its window"),
          "whole": (whole, "the whole globe, full screen, by day"), "night": (night, "the same by night"),
          "window": (window, "as it first opens, in its window"), "continent": (continent, "a continent, full screen"),
          "zone": (zone, "a zone with a full quest log, full screen"), "close": (close, "close in on where you stand, in the window"),
