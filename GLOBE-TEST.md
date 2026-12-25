@@ -316,3 +316,5 @@ Cycles 51 to 100 (`GLOBE-CYCLES-3.md`), built and checked outside the game and *
 | 92 | Stay in Arathi Basin with it open for half a minute | What Is Here says who wins and in about how long; hold more places and it changes |
 | 93 | Watch a place being taken in Arathi Basin | The time beside its name comes to nothing as the place turns; if it is off the first time, the next one is right |
 | 93 | The same in Alterac Valley | Five minutes, or what the one before took |
+| 94 | In Warsong Gulch, when one of your side takes the flag | Their name is on the map beside the flag and in What Is Here, and goes within a second or two of the flag being dropped or brought home |
+| 94 | When one of the other side takes yours | Their name is in What Is Here, 'out of sight' |

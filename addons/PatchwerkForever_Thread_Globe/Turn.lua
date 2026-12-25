@@ -68,8 +68,7 @@ ns.GlobeOn('frame', function(elapsed)
 	Watch()
 	for _, is in pairs(seen) do
 		if is.taking then
-			Marks.Changed('held')
-			return ns.HereStale()
+			return Marks.Changed('held')
 		end
 	end
 end)

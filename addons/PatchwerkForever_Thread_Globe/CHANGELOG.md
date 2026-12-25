@@ -50,6 +50,7 @@ Better maps, indoors and out.
 - Whose is it: on a battleground's map every place has its name, and a sign that tells whose it is by shape as well as color, with an empty middle while it is being taken. What Is Here has them by side; press one and the way there is shown.
 - The score: the scroll of the battleground you are in has both sides' points, yours first, and the time. What Is Here has them by name, and in Arathi Basin who wins at this rate, and about when.
 - When it turns: beside a place that is being taken is the time until it is held, counted from when it was assaulted, whether the globe was open or not.
+- Who has the flag: by name on the map, and in What Is Here with how far and which way. Press one of your own side and the way follows them. Where the other side's runner is, is only shown if the game shows it.
 
 ### Out in the world
 

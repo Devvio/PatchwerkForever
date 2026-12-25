@@ -172,18 +172,17 @@ function ns.ScoreLines(ui, add)
 	if secs then add({ text = 'It has gone on for', far = ns.Took(secs) }) end
 end
 
--- It counts on by itself: looked at once a second while that map is up, and drawn when it has changed.
+-- It all counts on by itself: once a second while the map of the battleground you are in is up, its list is made again
+-- (the score, the flags, the places, how far each is), and its scroll drawn when the score has changed.
 local since, said = 0, nil
 ns.GlobeOn('frame', function(elapsed)
 	since = since + (elapsed or 0)
 	if since < 1 then return end
 	since = 0
 	local d = ns.FieldUp()
+	if d and d.ui == ns.FieldMine() then ns.HereStale() end
 	local words = d and ns.ScoreWords(d.ui) or nil
 	if words == said then return end
 	said = words
-	if d then
-		ns.HereStale()
-		G.Changed()
-	end
+	if d then G.Changed() end
 end)

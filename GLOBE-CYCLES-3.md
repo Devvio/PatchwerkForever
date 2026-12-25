@@ -223,8 +223,9 @@ Used where a cycle turns out not to be worth doing, or as the review says.
 | 90 | done | With Minimap Pictures a city is seen from above, its ground and its houses where they stand, twice as close as the painted map goes; and what the second reader measured is put right | `d8c58df` |
 | 91 | done | Each place of a battleground has its name and a sign of its holder's shape and color, hollow while it is being taken; What Is Here has them by side | `6a41a53` |
 | 92 | done | The score of the battleground you are in on its scroll, with how long it has gone on; at the top of What Is Here, with who wins at this rate and about when | `61c19be` |
-| 93 | done | A place that is being taken has the time beside its name until it is held, counting down on the map and in What Is Here | (cycle 93) |
-| 94 to 100 | to do | | |
+| 93 | done | A place that is being taken has the time beside its name until it is held, counting down on the map and in What Is Here | `3c13ff6` |
+| 94 | done | Who carries a flag, by name, on the map and in What Is Here, with how far and which way; one of yours is walked to as they run | (cycle 94) |
+| 95 to 100 | to do | | |
 
 ### Reviews
 
@@ -286,6 +287,7 @@ Each is one that could have gone another way. The cycle's commit can be turned b
 - **91.** The three signs take the place of the game's little pictures on a battleground: those tell towers from graveyards, but whose it is only by a tint of color. What kind of place it is, is in its name.
 - **92.** On the scroll the sides are signs, as their names do not fit; What Is Here has the names. A game to three flags is not reckoned ahead.
 - **93.** How long a place takes in this game is not known to me for certain, so it starts from what it was in the old game and corrects itself after the first one it sees through.
+- **94.** Whoever carries your flag is named but not placed: to find them out from other signs would be to know more than the game means you to.
 
 ## End
 

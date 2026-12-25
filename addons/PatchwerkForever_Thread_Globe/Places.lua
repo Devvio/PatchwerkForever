@@ -176,7 +176,6 @@ Marks.On('DYNAMIC_GOSSIP_POI_UPDATED', function() Marks.Changed('directions') en
 -- like are places, above.) Asked once a second while a flat map is up; out of a battleground the game
 -- has none to give.
 local pvp = rawget(_G, 'C_PvP') or {}
-local MOST_FLAGS = 8
 
 Marks.Source('field', {
 	order = 78,
@@ -185,14 +184,7 @@ Marks.Source('field', {
 	Fill = function(mark)
 		local ui = ns.FlatMap()
 		if not ui then return end
-		local count = Ask(rawget(_G, 'GetNumBattlefieldFlagPositions'))
-		for i = 1, Plain(count) and type(count) == 'number' and math.min(count, MOST_FLAGS) or 0 do
-			local x, y, picture = Ask(pvp.GetBattlefieldFlagPosition, i, ui)
-			if Plain(x) and Plain(y) and type(x) == 'number' and type(y) == 'number' and (x ~= 0 or y ~= 0) then
-				local own = Plain(picture) and (type(picture) == 'number' or type(picture) == 'string') and picture ~= 0 and picture ~= ''
-				mark(At({ size = 24, rank = 82, keep = true, name = 'Flag', icon = own and picture or Marks.Icon('place') }, ui, x, y))
-			end
-		end
+		if ns.FlagMarks then ns.FlagMarks(ui, mark) end
 		for _, v in ipairs(Ask(pvp.GetBattlefieldVehicles, ui) or {}) do
 			if type(v) == 'table' and Plain(v.x) and Plain(v.y) and type(v.x) == 'number' and type(v.y) == 'number' then
 				mark(At({ size = 22, rank = 76, keep = true, icon = Marks.Icon('place'),

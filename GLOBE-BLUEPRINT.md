@@ -805,6 +805,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-3.md`; here is how e
 
 **93.** Turn.lua: `ns.TurnsIn(one)`; it learns how long a place takes from one seen through (`turns` in the saved data).
 
+**94.** Flags.lua: `ns.FlagMarks(ui, mark)` for the map (called by Places.lua), `ns.FlagLines` for What Is Here. Nothing is shown of the other side that the game does not show itself.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

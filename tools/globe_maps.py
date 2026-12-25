@@ -2873,6 +2873,60 @@ def c93():
     g.said()
 
 
+def c94():
+    """who has the flag, by name, on the map and at the top of What Is Here with which way: by the game's unit for it, by the buff on one of your group, by the chat's word; one of yours is walked to as they go; the other side's is out of sight unless the game shows it; dropped, taken home or left, it is over"""
+    before = SCORE % "[7] = { text = '1/3', order = 2, state = 1 }, [8] = { text = '0/3', order = 1 }" + """
+        C_UnitAuras = { GetUnitAuraBySpellID = function(unit, id) if unit == STUB.carrier and id == 23335 then return { spellId = id } end end }
+        local side = UnitFactionGroup
+        function UnitFactionGroup(unit) if unit == 'arena1' then return STUB.arena and STUB.arena[2] end return side(unit) end
+        local name = UnitName
+        function UnitName(unit) if unit == 'arena1' then return STUB.arena and STUB.arena[1] end return name(unit) end"""
+    g = Maps(field=1460, before=before)
+    ns = g.ns
+    ns.HereToggle()
+    flags = lambda: {m.name: m.what for m in ns.Marks.Shown().values() if m.source == "field"}
+
+    def rows():
+        g.frames(140)
+        got = here(g)
+        names = [l[0] for l in got]
+        return [tuple(l) for l in got[names.index("Flags") + 1:]] if "Flags" in names else []
+    assert not rows() and not flags()
+    # the chat tells of the other side's
+    g.event("CHAT_MSG_BG_SYSTEM_ALLIANCE", "The Horde Flag was picked up by Brann!", "Brann")
+    assert rows() == [("Brann", "out of sight", "ally")], rows()
+    # one of your own, by the buff: where they are, on the map and in words
+    g.lua.execute("""STUB.group = { party1 = { name = 'Tessa', class = 'MAGE', className = 'Mage', x = 1600, y = 1450, map = 489 } }
+        STUB.carrier = 'party1'
+        local u, v = STUB.ToMap(1460, 1605, 1455)
+        STUB.flags = { { 1460, u, v, 4411 } }""")
+    g.event("GROUP_ROSTER_UPDATE")
+    got = rows()
+    assert [r[0] for r in got] == ["Brann", "Tessa"] and "yards" in got[1][1] and got[1][2] == "horde", got
+    assert flags() == {"Tessa": "Carries the Alliance's flag"}, flags()
+    [l for l in ns.HereState().lines.values() if l.text == "Tessa"][0].row.line.click()
+    g.frames(5)
+    assert ns.Walking().name == "Tessa" and ns.Walking().unit == "party1"
+    ns.WalkStop()
+    # dropped
+    g.event("CHAT_MSG_BG_SYSTEM_ALLIANCE", "The Horde Flag was dropped by Brann!", "Brann")
+    g.lua.execute("STUB.carrier = nil; STUB.flags = {}")
+    assert not rows() and not flags(), (rows(), flags())
+    # in another language: by the flag beside that side's score
+    g.event("CHAT_MSG_BG_SYSTEM_ALLIANCE", "Brann hat die Flagge aufgenommen!", "Brann")
+    assert not rows()
+    g.lua.execute("STUB.board[8].state = 3")
+    assert rows() == [("Brann", "out of sight", "ally")], rows()
+    # by the game's own unit, and a flag it shows
+    g.lua.execute("STUB.arena = { 'Varok', 'Alliance' }; local u, v = STUB.ToMap(1460, 1700, 1300); STUB.flags = { { 1460, u, v, 4411 } }")
+    got = rows()
+    assert got[0][0] == "Varok" and "yards" in got[0][1] and flags() == {"Varok": "Carries the Horde's flag"}, (got, flags())
+    g.lua.execute("STUB.arena = nil; STUB.flags = {}")
+    g.event("CHAT_MSG_BG_SYSTEM_ALLIANCE", "Brann captured the Horde flag!", "Brann")
+    assert [r[0] for r in rows()] == ["|cffb8ad98Somebody of the Alliance|r"] or "Somebody of the Alliance" in rows()[0][0], rows()
+    g.said()
+
+
 def main(only=()):
     globe_hands.main(only, "globe_maps", "its maps")
 
