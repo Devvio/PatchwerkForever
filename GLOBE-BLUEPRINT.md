@@ -797,6 +797,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-3.md`; here is how e
 
 **89.** Gates.lua: `ns.WaysOut(d)` for the city's map; Quarters.lua tells it (`ns.CityLeft`) where you were last in the city you left.
 
+**90.** Inside.lua: the drawing of ground and rooms is `ns.RoomsLay(d, view, canvas, vw, vh)`, shared by a dungeon, a house and a city's map (Flat.lua gives it `flat.above`).
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

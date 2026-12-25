@@ -104,7 +104,7 @@ function ns.ServicesRead()
 end
 
 ns.GlobeOn('frame', function()
-	if left and #left == 0 then return end
+	if left and #left == 0 or not ns.WorkersKnown() then return end
 	for _, view in ipairs(views) do
 		if view[1]() then
 			if ns.ServicesRead() then ns.WorkersNew() end

@@ -36,10 +36,14 @@ local function More(a, b)
 	if a.times ~= b.times then return a.times > b.times end
 	return a.zone.id < b.zone.id
 end
--- The zones across the picture's edges, those with the most of them there first.
+-- The zones across the picture's edges, those with the most of them there first. (Kept while the globe is not turned.)
+local seen = {}
 local function Around()
-	count = 0
 	local right, low, high = G.Edges()
+	local look = G.look
+	if seen.lat == look.lat and seen.lon == look.lon and seen.r == look.r and seen.right == right and seen.low == low and seen.high == high then return around end
+	seen.lat, seen.lon, seen.r, seen.right, seen.low, seen.high = look.lat, look.lon, look.r, right, low, high
+	count = 0
 	for i = 0, ACROSS - 1 do
 		local x = right * (2 * i / (ACROSS - 1) - 1) * 0.98
 		Look(x, high * 0.98)
@@ -77,11 +81,17 @@ ns.PointTo(5, function(add)
 	for _, one in ipairs(Around()) do
 		if one.zone ~= here and n < MOST then
 			local zone = one.zone
-			local at = ns.ZonePlace(one.c, zone)
+			zone.at = zone.at or ns.ZonePlace(one.c, zone)
+			local at = zone.at
 			zone.named = zone.named or G.NameAt(at.name) or at.p
-			local least, most = ns.ZoneLevels(zone)
+			-- (its levels, in the colour they have for one of your level)
+			local mine = ns.MyLevel()
+			if not zone.says or zone.saysFor ~= mine then
+				local least, most = ns.ZoneLevels(zone)
+				zone.says, zone.saysFor = least and ns.LevelsText(least, most, 'Levels ') or nil, mine
+			end
 			zone.goes = zone.goes or function() ns.GoToPlace(at, true) end
-			if add('zone' .. zone.id, zone.named, at.name, least and ns.LevelsText(least, most, 'Levels ') or '', INK, zone.goes) then n = n + 1 end
+			if add('zone' .. zone.id, zone.named, at.name, zone.says or '', INK, zone.goes) then n = n + 1 end
 		end
 	end
 end)

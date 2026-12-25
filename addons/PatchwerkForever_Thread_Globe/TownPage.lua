@@ -31,10 +31,15 @@ local function Workers(town)
 	local all, whole = ns.Workers(town.map)
 	if not whole then return {}, false end
 	local list, seen, named = {}, {}, {}
-	for _, one in ipairs(In(town.name, all, function(one) return Marks.Where(town.map, one.x, one.y) end)) do
-		if not seen[one.id] then
+	for _, one in ipairs(all) do
+		-- (whose ground they stand on is looked up once: there are many of them)
+		if one.area == nil then
+			one.p = Marks.Where(town.map, one.x, one.y)
+			one.area = NameAt(one.p) or false
+		end
+		if one.area == town.name and not seen[one.id] then
 			seen[one.id] = true
-			list[#list + 1] = { name = ns.WorkerName(one.id) or one.trade, trade = one.trade, p = Marks.Where(town.map, one.x, one.y) }
+			list[#list + 1] = { name = ns.WorkerName(one.id) or one.trade, trade = one.trade, p = one.p }
 			named[list[#list].name] = true
 		end
 	end

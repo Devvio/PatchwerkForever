@@ -315,7 +315,8 @@ end
 local function In(f, column, row) return column >= f[5] and row >= f[6] and column <= f[5] + f[7] and row <= f[6] + f[8] end
 local function NamePieces()
 	named, pieceOf = {}, {}
-	local list = ns.NamedPlaces and ns.NamedPlaces() or {}
+	local list = {}
+	for i, place in ipairs(ns.NamedPlaces and ns.NamedPlaces() or {}) do list[i] = place end
 	table.sort(list, function(a, b) if a.n ~= b.n then return a.n > b.n end return a.name < b.name end)
 	for _, place in ipairs(list) do
 		local c = G.continents[place.map]

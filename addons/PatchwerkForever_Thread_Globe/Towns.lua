@@ -63,6 +63,7 @@ end
 ns.TOWN_GONE = G.VIEW * 24            -- the zoom from which a town's houses stand for it (House.lua)
 
 local texts, used = {}, 0
+local letters = 0                     -- goes up when names are written another size: how wide they are is asked again
 local function Text(i, canvas)
 	local t = texts[i]
 	if not t then
@@ -72,7 +73,10 @@ local function Text(i, canvas)
 	return t
 end
 ns.OnSetting(function(key)
-	if key == 'globeTextSize' or key == 'globeNameEdge' or key == 'globeBold' then for _, t in ipairs(texts) do t.of = nil end end
+	if key == 'globeTextSize' or key == 'globeNameEdge' or key == 'globeBold' then 
+		for _, t in ipairs(texts) do t.of = nil end
+		letters = letters + 1
+	end
 end)
 
 -- Where a place is seen, how many points a yard is there, and the places: all of the zones', or a city's quarters
@@ -80,8 +84,10 @@ end)
 local function Seeing(r)
 	if not (ns.FlatOn and ns.FlatOn()) then
 		local basis, k = G.Basis(), Marks.PointsAYard(r)
+		local right, low, high = G.Edges()
+		local cos = max(0.5, 1 - ((right + high - low) / r) ^ 2)
 		return basis and k, function(p)
-			if G.Dot(p, basis) < 0.5 then return nil end
+			if G.Dot(p, basis) < cos then return nil end
 			return G.Seen(p, r)
 		end
 	end
@@ -92,6 +98,21 @@ local function Seeing(r)
 	return nil
 end
 
+-- A name written; and how much room it has, kept with its place so that room is looked for before it is written.
+local function Write(t, one, missed)
+	t.of, t.missed = one, missed
+	if t.town ~= one.town then
+		t.town = one.town
+		ns.GlobeText(t, 'Fonts\\FRIZQT__.TTF', one.town and LARGER or SIZE)
+	end
+	local colour = missed and MISSED or one.town and TOWN or COLOUR
+	t:SetTextColor(colour[1], colour[2], colour[3])
+	t.colour, t.lit = colour, false
+	local words = missed and one.name .. ' ?' or one.name
+	t:SetText(words)
+	t.w, t.h = ns.TextWide(t, words) / 2 + 2, (select(2, t:GetFont()) or 12) / 2 + 2
+	one.w, one.h, one.missed, one.letters = t.w, t.h, missed, letters
+end
 ns.GlobeOn('paint', function(r)
 	local before = used
 	used = 0
@@ -114,20 +135,8 @@ ns.GlobeOn('paint', function(r)
 			if x and abs(x) < right and y > low and y < high then
 				local t = Text(used + 1, canvas)
 				local missed = not quarters and ns.PlaceMissed and ns.PlaceMissed(one.name) or false
-				if t.of ~= one or t.missed ~= missed then
-					t.of, t.missed = one, missed
-					if t.town ~= one.town then
-						t.town = one.town
-						ns.GlobeText(t, 'Fonts\\FRIZQT__.TTF', one.town and LARGER or SIZE)
-					end
-					local colour = missed and MISSED or one.town and TOWN or COLOUR
-					t:SetTextColor(colour[1], colour[2], colour[3])
-					t.colour, t.lit = colour, false
-					local words = missed and one.name .. ' ?' or one.name
-					t:SetText(words)
-					t.w, t.h = ns.TextWide(t, words) / 2 + 2, (select(2, t:GetFont()) or 12) / 2 + 2
-				end
-				local w, h = t.w, t.h
+				if one.letters ~= letters or one.missed ~= missed then Write(t, one, missed) end
+				local w, h = one.w, one.h
 				-- (where it was last comes first, so it stays there while there is room)
 				local at
 				for i = 0, #TRIES do
@@ -139,6 +148,7 @@ ns.GlobeOn('paint', function(r)
 					end
 				end
 				if at and x - w > -right and x + w < right and at - h > low and at + h < high then
+					if t.of ~= one or t.missed ~= missed then Write(t, one, missed) end
 					used = used + 1
 					Room.Take(x - w, x + w, at - h, at + h)
 					t:ClearAllPoints()

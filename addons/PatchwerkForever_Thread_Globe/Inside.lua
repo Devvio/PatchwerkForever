@@ -556,7 +556,15 @@ function ns.InsideLay(d, view, canvas, vw, vh)
 		local p = Marks.Where(d.map, d.cn, d.cw)
 		if p then ns.LookToward(p) end
 	end
+	ns.RoomsLay(d, view, canvas, vw, vh)
+end
 
+-- The ground and the houses of a land in the picture. d: inside (the land's map), cn, cw (what is at the picture's middle),
+-- k (points a yard), wx0, wy0, wx1, wy1 (what is at its edges); of a dungeon or a house also floor, index and over. A
+-- city's own map is laid so as well, seen from above (Flat.lua).
+function ns.RoomsLay(d, view, canvas, vw, vh)
+	local mp, k = d.inside, d.k
+	local hn, hw = vh / 2 / k, vw / 2 / k
 	local ink = ns.Get('globeStyle') ~= 'minimap'
 	d.ink = ink
 	local under = ns.FlatFloor()
@@ -1117,7 +1125,10 @@ function ns.InsideAgain()
 end
 -- Map Style changed while a dungeon's map is up: it is drawn again in the other look.
 ns.OnSetting(function(key)
-	if key == 'globeStyle' then ns.InsideAgain() end
+	if key == 'globeStyle' then
+		ns.InsideAgain()
+		ns.FlatAgain()
+	end
 end)
 
 -- For the checks outside the game.

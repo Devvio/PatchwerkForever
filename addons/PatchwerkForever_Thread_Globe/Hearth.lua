@@ -81,8 +81,10 @@ function ns.AreaAt(p)
 	return area and AreaName(area), area, zone
 end
 
--- Every place by name: { { name, p, map, n }, ... }, the largest of a name kept.
+-- Every place by name: { { name, p, map, n }, ... }, the largest of a name kept. The same table for all who ask.
+local byNames
 function ns.NamedPlaces()
+	if byNames then return byNames end
 	local byName, out = {}, {}
 	for id, place in pairs(Places()) do
 		local name = AreaName(id)
@@ -95,6 +97,7 @@ function ns.NamedPlaces()
 	end
 	for _, one in pairs(byName) do out[#out + 1] = one end
 	table.sort(out, function(a, b) return a.name < b.name end)
+	if #out > 0 then byNames = out end
 	return out
 end
 

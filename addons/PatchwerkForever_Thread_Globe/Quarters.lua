@@ -67,7 +67,7 @@ local function Fixed(city)
 	return fixed[city] or {}
 end
 
--- A city's quarters, the largest first: { name, p, map, wide (yards), x, y }.
+-- A city's quarters, the largest first: { name, p, wide (yards), x, y }.
 function ns.Quarters(ui)
 	if made[ui] then return made[ui] end
 	local city, out, has = ns.FlatCity(ui), {}, {}
@@ -92,8 +92,7 @@ function ns.Quarters(ui)
 	local function Add(name, p, x, y, wide)
 		if p and not has[name] then
 			has[name] = true
-			-- (from: Towns.lua's zoom for it to come in; here it is by how large the map is)
-			out[#out + 1] = { name = name, p = p, map = land, x = x, y = y, wide = wide, town = true, from = 0 }
+			out[#out + 1] = { name = name, p = p, x = x, y = y, wide = wide, town = true }
 		end
 	end
 	for i, s in pairs(sums) do
@@ -122,7 +121,8 @@ end
 -- The names to write on the map that is up; nil where there are none to write (Towns.lua).
 function ns.QuartersUp()
 	local d = ns.FlatNow()
-	if d and d.z and d.z >= CLOSER and d.map and ns.FlatCity(d.ui) then return ns.Quarters(d.ui) end
+	-- (seen from above there are no names in the picture: ours are there from the first)
+	if d and d.z and (d.z >= CLOSER or d.above) and d.map and ns.FlatCity(d.ui) then return ns.Quarters(d.ui) end
 	return nil
 end
 

@@ -48,6 +48,8 @@ local function Meet(kind)
 	local list = ns.KeptFor('met', land, true)
 	for i, one in ipairs(list) do
 		if one.name == name and one.trade == trade and (name or (one.x - x) ^ 2 + (one.y - y) ^ 2 < SAME * SAME) then
+			-- (known, and still there: nothing is new)
+			if (one.x - x) ^ 2 + (one.y - y) ^ 2 < SAME * SAME then return end
 			table.remove(list, i)
 			break
 		end

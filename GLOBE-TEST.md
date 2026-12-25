@@ -308,3 +308,5 @@ Cycles 51 to 100 (`GLOBE-CYCLES-3.md`), built and checked outside the game and *
 | 88 | Turn QuestieDB off, open a mailbox and a bank, then the globe | Both are in the list, at the right place |
 | 89 | Walk out of a city by a gate, come back and open What Is Here | Ways Out has the gate, at the place you left by, with the zone it leads to |
 | 89 | Use a hearthstone or take a flight out of a city | No gate is made of it |
+| 90 | Open a city's map, then Map Style > Minimap pictures | The city from above, houses in their places, every mark where it was |
+| 90 | Walk through a city with its map zoomed in and following you | It goes with you smoothly |

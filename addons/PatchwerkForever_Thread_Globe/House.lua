@@ -155,7 +155,7 @@ local function Up()
 end
 local GREY = ns.SOFT
 local SIGN = 26                       -- the picture for what is done in a house, points
-local CLOSE = G.VIEW * 24             -- the globe's zoom from which the houses have them
+local CLOSE = ns.TOWN_GONE or G.VIEW * 24      -- the globe's zoom from which the houses have them (and the town's dot goes)
 -- Who works in a house, as the lines of its tooltip.
 local function Who(list)
 	local out = {}

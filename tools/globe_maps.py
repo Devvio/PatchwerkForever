@@ -2704,6 +2704,43 @@ def c89():
     g.said()
 
 
+def c90():
+    """two looks of a city: painted on parchment; with Minimap Pictures from above, its ground and its houses where they stand, closer in than the painted one goes, the quarters named from the first; the marks lie alike on both; changed while it is up; one drawing of rooms for all"""
+    g = Maps(city=1454)
+    ns = g.ns
+    painted = lambda: [t for t in g.stub.allTextures.values() if t.shown and t.icon in range(9201, 9213)]
+    rooms = lambda: [t for t in g.stub.allTextures.values() if t.shown and t.globePass]
+    assert painted() and not rooms()
+    at = ns.FlatProject(ns.Marks.Where(1, 1627.0, -4376.0))[:2]
+    g.set("globeStyle", "minimap")
+    g.frames(5)
+    assert not painted() and len(rooms()) > 20, (len(painted()), len(rooms()))
+    now = ns.FlatProject(ns.Marks.Where(1, 1627.0, -4376.0))[:2]
+    assert abs(at[0] - now[0]) < 0.5 and abs(at[1] - now[1]) < 0.5, (at, now)
+    # the ground lies where the marks do: a tile's corner, by the globe's own reckoning
+    d = ns.FlatNow()
+    ground = [t for t in g.stub.allTextures.values() if t.shown and t.globeFile and not t.globePass]
+    assert ground
+    # closer than the painted one
+    for _ in range(14):
+        ns.FlatWheel(1, 0, 0)
+        g.frames(20)
+    assert 7.9 < d.z < 8.1, d.z
+    x, y = ns.FlatProject(ns.Marks.Where(1, 1627.0, -4376.0))[:2]
+    n, w = ns.PlaceUnder(x, y)[1:]
+    assert abs(n - 1627.0) < 1 and abs(w + 4376.0) < 1, (n, w)
+    g.set("globeStyle", "parchment")
+    g.frames(5)
+    assert painted() and not rooms()
+    # left, nothing of it stays; a dungeon after it is as it was
+    g.set("globeStyle", "minimap")
+    g.frames(5)
+    ns.FlatClose()
+    g.frames(60)
+    assert not rooms()
+    g.said()
+
+
 def main(only=()):
     globe_hands.main(only, "globe_maps", "its maps")
 

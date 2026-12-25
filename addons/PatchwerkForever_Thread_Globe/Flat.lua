@@ -279,6 +279,14 @@ local function Within(c, size, across, left)
 	return math.max((across / 2 - left - ROOM) / size, math.min(1 - (across / 2 - ROOM) / size, c))
 end
 local function Beside() return ns.HereBox and (ns.HereBox()) or 0 end
+-- A city as the minimap has it, seen from above, where that is the style chosen: what Inside.lua's RoomsLay is given; nil
+-- for the painted map.
+local function Above(d)
+	if ns.Get('globeStyle') ~= 'minimap' or not (d.map and d.across and isCity[d.ui] and ns.RoomsLay) then return nil end
+	if d.above then return d.above end
+	local mp = ns.InsideMapOf(d.map)
+	return mp and { inside = mp, map = d.map } or nil
+end
 -- The map's pictures, laid as large as they fit, or so many times that (flat.z), about the place at the picture's middle.
 local function Layout()
 	local _, view, canvas = G.Frames()
@@ -303,9 +311,22 @@ local function Layout()
 	flat.w, flat.h = flat.lw * scale, flat.lh * scale
 	flat.cu, flat.cv = Within(flat.cu or 0.5, flat.w, vw, left), Within(flat.cv or 0.5, flat.h, vh)
 	flat.r = flat.map and (flat.w / math.abs(flat.wy0 - flat.wy1)) * RW / FRONT or AS_ZOOM * flat.z
-	local columns, rows = math.ceil(flat.lw / flat.tw), math.ceil(flat.lh / flat.th)
 	local before = used
 	used = 0
+	-- (with Minimap Pictures a city is seen from above, with its houses: Inside.lua lays them)
+	local above = Above(flat)
+	if flat.above and not above then ns.InsideClear() end
+	flat.above = above
+	if above then
+		above.k = flat.w / flat.across
+		above.cn, above.cw = flat.wx0 + (flat.wx1 - flat.wx0) * flat.cv, flat.wy0 + (flat.wy1 - flat.wy0) * flat.cu
+		local hn, hw = vh / 2 / above.k, vw / 2 / above.k
+		above.wx0, above.wy0, above.wx1, above.wy1 = above.cn + hn, above.cw + hw, above.cn - hn, above.cw - hw
+		ns.RoomsLay(above, view, canvas, vw, vh)
+		for i = 1, before do tiles[i]:Hide() end
+		return
+	end
+	local columns, rows = math.ceil(flat.lw / flat.tw), math.ceil(flat.lh / flat.th)
 	for j = 1, rows do
 		for i = 1, columns do
 			local file = flat.files[(j - 1) * columns + i]
@@ -394,7 +415,8 @@ end
 -- A city's or a battleground's map is zoomed and dragged as a dungeon's is (Inside.lua, which does its own): the wheel
 -- goes closer about the pointer, a drag moves it, keys and sticks do both. Turned back from the whole of it, it is left.
 -- Closer in, where you are in it, it goes with you until you move it yourself; Where I Am has it with you again.
-local NOTCH, MOST = 1.25, 4           -- one notch of the wheel; so many times as large as it fits, at the most
+local NOTCH = 1.25                    -- one notch of the wheel
+local function Most(d) return d.above and 8 or 4 end           -- so many times as large as it fits, at the most: the painted map is a blur sooner
 local PAN, KEYED = 420, 1.6           -- points a second by keys, and how fast they zoom
 local EASE = 12
 
@@ -439,7 +461,7 @@ function ns.FlatWheel(delta, x, y)
 	if not d then return ns.InsideWheel and ns.InsideWheel(delta, x, y) end
 	local z = (d.aim and d.aim.z or d.z) * (delta > 0 and NOTCH or 1 / NOTCH)
 	if z < 1 / NOTCH * 1.001 then return false end         -- (out from the whole of it: Globe.lua leaves the map)
-	z = math.max(1, math.min(MOST, z))
+	z = math.max(1, math.min(Most(d), z))
 	local u, v
 	if d.follow then
 		u, v = MyPlaceOn(d)
@@ -464,7 +486,7 @@ function ns.FlatKeys(tx, ty, tz, elapsed)
 	if tx == 0 and ty == 0 and tz == 0 then return true end
 	if tz ~= 0 then
 		if d.z <= 1 and tz < 0 then return false end
-		d.aim, d.z = nil, math.max(1, math.min(MOST, d.z * math.exp(tz * KEYED * elapsed)))
+		d.aim, d.z = nil, math.max(1, math.min(Most(d), d.z * math.exp(tz * KEYED * elapsed)))
 	end
 	if tx ~= 0 or ty ~= 0 then
 		d.aim, d.follow = nil, nil
@@ -473,30 +495,28 @@ function ns.FlatKeys(tx, ty, tz, elapsed)
 	Shift(d)
 	return true
 end
--- To one of its places (0 to 1 across and down), so close at least.
-function ns.FlatGo(u, v, z)
-	local d = Field()
-	if not d then return false end
-	d.follow = nil
-	To(d, u, v, math.max(d.z, z or 2))
-	return true
-end
 -- Whether it goes with you now.
 function ns.FlatFollows()
 	local d = Field()
 	return d ~= nil and d.follow == true and d.z > 1 and MyPlaceOn(d) ~= nil
 end
--- The same to a place by yards, north and west.
+-- To one of its places, by yards north and west, so close at least.
 function ns.FlatGoTo(n, w, z)
 	local d = Field()
 	if not (d and d.land) then return false end
-	return ns.FlatGo((d.wy0 - w) / (d.wy0 - d.wy1), (d.wx0 - n) / (d.wx0 - d.wx1), z)
+	d.follow = nil
+	To(d, (d.wy0 - w) / (d.wy0 - d.wy1), (d.wx0 - n) / (d.wx0 - d.wx1), math.max(d.z, z or 2))
+	return true
 end
+local followed = 0
 ns.GlobeOn('frame', function(elapsed)
 	local d = Field()
 	if not d then return end
 	if d.aim then return Zoom(d, math.min(1, (elapsed or 0) * EASE)) end
-	if not d.follow or d.z <= 1 then return end
+	-- (some twenty times a second is as smooth as you walk)
+	followed = followed + (elapsed or 0)
+	if not d.follow or d.z <= 1 or followed < 0.05 then return end
+	followed = 0
 	local u, v = MyPlaceOn(d)
 	if not u then return end
 	local x, y = Points(u, v)

@@ -46,6 +46,7 @@ Better maps, indoors and out.
 - Quarters: a city's quarters are named on its map once you are closer in; a press on a name goes closer. The scroll says the one you are in, Find A Place has them. The globe learns them as you walk through a city, for all your characters.
 - What Is Here, in a city: bank, auction house, mailbox, inn, stables, the trainers with your own class's first, and the shops by what they sell, the nearest first. A line goes to it on the map, pressed again to the next. All of them with QuestieDB; without it, those you have dealt with.
 - Ways Out, in What Is Here of a city: its gates and which zone each leads to, a portal of its own, the boats, zeppelins, the tram and the lifts. A gate the game does not tell of is known once you have gone out by it.
+- A city's map has two looks: the painted one on parchment, and with Minimap Pictures the city from above, with its houses where they stand. That one goes twice as close.
 
 ### Out in the world
 
@@ -69,6 +70,7 @@ Better maps, indoors and out.
 - Measure works on every map: Alt-drag in a dungeon, a building, a city or on a battleground. By keys or a gamepad, pick Measure in Tools, press at the first place, go to the second and press again.
 - Show Me The Way in a dungeon: press a mark or a room and the map shows a line to it, how far it is and which way, and an arrow at the edge while it is out of the picture. Press one of your group to follow them, or a mark on a battleground.
 - The mouse wheel zooms a dungeon's or a building's map smoothly, as it does the globe.
+- Less work while you look: a city map that follows you, the names on the land and the neighbouring zones are drawn with a good deal less asking.
 
 ## 1.15.0
 
