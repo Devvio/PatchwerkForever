@@ -1614,6 +1614,9 @@ def main():
 
     def at(m, wx, wy, dy=0, map_id=1):
         x, y, _z = ns.GlobeWhere(map_id, wx, wy)
+        me = ns.GlobeWhere(stub.player.map, stub.player.x, stub.player.y)
+        if math.dist((x, y + dy), me[:2]) < 26 and math.dist((m.x, m.y), me[:2]) > 25.9:
+            return                                 # (it would lie under your own arrow: it stands beside it)
         assert abs(m.x - x) < 0.01 and abs(m.y - y - dy) < 0.01, ("a mark out of place", m.name, m.x - x, m.y - y)
 
     step("boats and zeppelins: where your side's put in, what they go to, and the way they sail")
@@ -1899,6 +1902,9 @@ def main():
     ''')
     stub.Fire("QUESTLINE_UPDATE")
     go(-600, -3000, 900)
+    under = [u.name for m in ns.Marks.Placed().values() if m.more for u in m.more.values()]
+    assert marks("offers") or "Sergra's Task" in under, "a quest on offer is gone without a word"
+    go(-100, -3000, 3000)                        # (close in, nothing lies on it)
     offers = marks("offers")
     assert stub.offersAsked == 1413 and [m.name for m in offers] == ["Sergra's Task"], [m.name for m in offers]
     at(offers[0], -100, -3000)
@@ -1941,10 +1947,11 @@ def main():
     for _ in range(2):
         ns.GlobeKey("next")
         frames(90)
-        middle = [m for m in marks() if m.name and math.hypot(m.x, m.y) < 1.5]
-        assert len(middle) == 1 and middle[0].name not in seen, ("Next Mark went back to one it had been to", [m.name for m in middle], seen)
-        seen.add(middle[0].name)
-    while not [m for m in marks("quests") if m.name == "The Forgotten Pools" and math.hypot(m.x, m.y) < 1.5]:
+        # (the one meant: at the middle, or a little aside where it stands beside your arrow or out of a stack)
+        meant = ns.Marks.State().hot
+        assert meant and meant not in seen and stub.tip.title == meant, ("Next Mark went back to one it had been to", meant, seen)
+        seen.add(meant)
+    while ns.Marks.State().hot != "The Forgotten Pools":
         ns.GlobeKey("next")
         frames(90)
         assert len(seen) < 30
@@ -2354,7 +2361,8 @@ def main():
     assert tessa.icon.endswith("mark_person") and [round(v, 2) for v in tessa.mark.tint.values()] == [0.25, 0.78, 0.92], "not in her class's colour"
     assert list(tessa.mark.lines.values()) == ["Mage"]
     assert [round(v, 2) for v in ilse.mark.tint.values()] == [0.6, 0.6, 0.6] and list(ilse.mark.lines.values()) == ["Warrior", "Dead"]
-    assert not [m for m in marks("places") if m.name == "The Crossroads"], "a town kept over the friend standing in it"
+    town = [m for m in marks("places") if m.name == "The Crossroads"]
+    assert not town or min(math.dist((town[0].x, town[0].y), (m.x, m.y)) for m in marks() if m.source != "places") >= 18, "a town kept over the friend standing in it"
     lua.execute("STUB.group.party1.x = -650")
     # (they are looked for again once a second has passed, which is seen within the half second after)
     frames(100)
@@ -5907,6 +5915,32 @@ def newer():
     g.frames()
     assert not ns.NextState().at and not ns.NextState().pointer, "with the route off, the next place is still pointed to"
     ns.Set("globeRoute", True)
+    assert not list(g.problems()), list(g.problems())
+
+    step("cycle 3, marks on each other: a count of what lies under one, and pointed at it opens; your arrow hides nothing")
+    g.go(-900, -2400, 900)
+    before = shown()
+    stacks = [m for m in before if m.more]
+    assert stacks and all(len(m.more) == int(m.widget.more.text[1:]) and m.widget.more.shown for m in stacks), "no count on what lies under a mark"
+    named = [m for m in before if m.source == "quests" and m.name]
+    assert len(named) + sum(len([u for u in m.more.values() if u.source == "quests"]) for m in stacks) == 12, "a quest is gone without a word"
+    top = g.stack()
+    n = len(top.more)
+    st = ns.Marks.State()
+    assert st.fan == n and len(shown()) == len(before) + n, ("pointed at, the stack did not open", st.fan, len(shown()), len(before))
+    apart = [(m.sx, m.sy) for m in [top] + list(top.more.values())]
+    assert min(math.dist(a, b) for i, a in enumerate(apart) for b in apart[:i]) > 18, "opened, they still lie on each other"
+    stub.cursor[1] = stub.cursor[1] + top.more[1].sx - top.sx
+    stub.cursor[2] = stub.cursor[2] + top.more[1].sy - top.sy
+    g.frames(10)
+    assert ns.Marks.State().hot == top.more[1].name and ns.Marks.State().fan == n, "one of them cannot be pointed at"
+    stub.cursor[1] = stub.cursor[1] + 200
+    g.frames(10)
+    assert ns.Marks.State().fan is None and len(shown()) == len(before), "with the pointer away, the stack stayed open"
+    g.go(-442, -2598, 3200)
+    me = ns.GlobeWhere(1, -442.0, -2598.0)
+    near = [m for m in shown() if not m.under and not m.picked and math.dist((m.sx, m.sy), me[:2]) < 20]
+    assert not near, ("a mark is hidden under your arrow", [m.name for m in near])
     assert not list(g.problems()), list(g.problems())
     print("Globe (Thread), what is new: all passed.")
 

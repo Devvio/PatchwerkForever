@@ -10,6 +10,8 @@ Easier to see, easier to find, quicker to use.
 - **Your next stop, at a glance.** One gold ring lies round the place you are going to, with its name and how far it is under it. Out of view, a gold arrowhead at the edge of the picture points the way; click it and the globe turns there. It is what Routes (Thread) follows, or else the pin you track, the quest you chose, the first stop of My Route, your guide's step, or the quest the game's arrow is on. **Show My Route** turns it off with the route.
 - **You are easy to find**: your arrow is white on a blue glow, not the same gold as the marks around it.
 - **Gold is for what matters now**: the numbers of your other quests are plain and a little smaller.
+- **Nothing vanishes in a crowd.** Where marks lie on each other, the most important one is shown with a small +2 beside it for what lies under it. Point at it and they open round it, each to be read and clicked; move away and they close. The tooltip lists them as well. With keys or a gamepad, **Next Mark** steps through them.
+- **Your own arrow no longer covers a mark**: a quest giver or a flight point you are standing at is drawn beside you.
 
 ## 1.13.1
 

@@ -613,6 +613,8 @@ The queue, the scores and the choices are in `GLOBE-CYCLES.md`; here is how each
 
 **2.** **You, and what is next.** `Next.lua` is new: `ns.Next()` gives the one place you are going to, in a fixed order (what the planner says in `Following`, whose key ends in the place; the tracked pin; the chosen quest; My Route's first stop; the guide's step; the quest the game's arrow is on), looked up at most twice a second. The ring is a mark of its own source under the others; the label and `ns.WayPointer` are laid at each drawing after the marks. `ns.WayPointer(id, p, name, words, colour)` and `ns.Away(map, x, y)` are shared: later cycles use them. Three small pictures of ours (`mark_you`, `mark_next`, `mark_point`, `tools/globe_marks.py`), which can now write only the ones named.
 
+**3.** **Marks that lie on each other.** `Marks.lua`: what a drawing keeps is settled first, then drawn. Two marks crowd by their own sizes (`TOUCH`, never nearer than 18 points), and a named one crowded out by another is kept in the winner's `more` when both are of rank 24 or higher (gathering spots, other addons' pins and lifts are thinned without a count, as before). `Fan` draws the open stack round the one pointed at, after 0.12 seconds. A mark within 26 points of your place is drawn beside it. With keys, the mark Next Mark last turned to is the one meant even when it stands a little aside (`aimed`). No more pictures are drawn at rest than before: only the counts.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

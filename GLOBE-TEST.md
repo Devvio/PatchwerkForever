@@ -10,3 +10,6 @@ Written as the 25 cycles go (`GLOBE-CYCLES.md`). All of it is built and checked 
 | 2 | Follow a route, track a quest, set and track a map pin, in turn | The ring moves to each, with the right name; the distance falls as you run toward it |
 | 2 | Turn the globe until the next stop is out of view, zoomed in and with the whole globe showing | The arrowhead stands at the edge on the right side, its words inside the picture; a click turns the globe there |
 | 2 | Look for yourself in a city, on snow and on sand | The white arrow with its blue glow is seen at once, and turns the way you face |
+| 3 | Zoom out over a zone with many quests; point at a mark with +2 or more | It opens after a moment on a dark ground; each mark in it can be pointed at and clicked; it closes when the pointer leaves |
+| 3 | The same with keys and with a gamepad: Next Mark over a stack, then Fit | The stack opens under the cross, Next Mark goes to each in turn, Fit presses the one named |
+| 3 | Stand on a flight master or a quest giver and open the globe zoomed in | Its mark stands beside your arrow, not under it |

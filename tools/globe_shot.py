@@ -872,6 +872,15 @@ class Game:
         self.stub.over = True
         self.frames(20)
 
+    def stack(self):
+        """The pointer put on the mark with the most others under it; that mark."""
+        most = max(self.ns.Marks.Placed().values(), key=lambda m: len(m.more) if m.more else 0)
+        L, B, R, T = self.lua.globals().SHOT.Rect(self.view)
+        self.stub.cursor[1], self.stub.cursor[2] = (L + R) / 2 + most.sx, (B + T) / 2 + most.sy + self.ns.GlobeState().lift
+        self.stub.over = True
+        self.frames(20)
+        return most
+
     def problems(self):
         return [m for m in self.stub.messages.values() if "a problem" in m.lower() or "error" in m.lower()]
 
@@ -916,6 +925,13 @@ def close(g):
     g.go(*STANDS[1:], 2600)
 
 
+def crowd(g):
+    """Marks on each other, the largest stack pointed at."""
+    whole(g)
+    g.go(-900, -2400, 900)
+    g.stack()
+
+
 def book(g):
     g.open()
     g.ns.GlobeFull(True)
@@ -929,7 +945,7 @@ def book(g):
 SHOTS = {"whole": (whole, "the whole globe, full screen, by day"), "night": (night, "the same by night"),
          "window": (window, "as it first opens, in its window"), "continent": (continent, "a continent, full screen"),
          "zone": (zone, "a zone with a full quest log, full screen"), "close": (close, "close in on where you stand, in the window"),
-         "book": (book, "the quest log's book, full screen")}
+         "crowd": (crowd, "marks on each other, one stack open"), "book": (book, "the quest log's book, full screen")}
 
 
 def take(job):
