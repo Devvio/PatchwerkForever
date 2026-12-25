@@ -8,6 +8,16 @@ local ADDON, ns = ...
 if not (ns.linked and ns.G and ns.Marks) then return end
 local G, Marks = ns.G, ns.Marks
 local db = ns.Base and ns.Base.QuestDB
+-- (without it nobody is known, and that is all there is to know)
+function ns.WorkersKnown() return false end
+function ns.Workers() return {}, true end
+function ns.ServicesRead() return false end
+-- What shows them says so: wanted() while it does, changed() once more is known of them (WorkersNew). They are read a
+-- little each frame while anybody wants them, once a session.
+local views = {}
+function ns.WorkersFor(wanted, changed) views[#views + 1] = { wanted, changed } end
+function ns.WorkersNew() for _, view in ipairs(views) do view[2]() end end
+ns.MENDS = { 'armorer', 'weaponsmith', 'blacksmith', 'armor merchant', 'weapon merchant', 'weapons merchant', 'armor vendor', 'weapon vendor' }      -- (who mends what you wear, by trade)
 if type(db) ~= 'table' or type(db.Get) ~= 'function' or type(db.NpcSpots) ~= 'function' then return end
 
 local sqrt, min = math.sqrt, math.min
@@ -15,7 +25,7 @@ local EACH = 400                      -- creatures asked about in one frame
 local CLOSE = 0.004                   -- how close to go to one of them (as a zone's reach)
 local MOST_TRADES, MOST_EACH = 4, 3   -- trades listed at once; and of a trade typed out, this many of the nearest
 -- what a player calls a thing, against what is written under those who offer it
-local CALLED = { repair = { 'armorer', 'weaponsmith', 'blacksmith', 'armor merchant', 'weapon merchant', 'weapons merchant', 'armor vendor', 'weapon vendor' },
+local CALLED = { repair = ns.MENDS,
 	inn = { 'innkeeper' }, bank = { 'banker' }, auction = { 'auctioneer' }, ['auction house'] = { 'auctioneer' }, ah = { 'auctioneer' },
 	stable = { 'stable master' }, food = { 'food & drink', 'food and drink', 'butcher', 'baker' }, ammo = { 'gunsmith', 'bowyer', 'ammunition' } }
 
@@ -66,11 +76,12 @@ local function Place()
 	end
 	return #left == 0
 end
--- Those of a land; and whether they are all there yet.
-function ns.Workers(land) return on[land] or {}, left ~= nil and #left == 0 end
+-- Whether QuestieDB is there to ask; those of a land; and whether they are all there yet.
+function ns.WorkersKnown() return db:Ready() and true or false end
+function ns.Workers(land) return on[land] or {}, left ~= nil and #left == 0 or not ns.WorkersKnown() end
 function ns.WorkerName(id) return db.Get('Npc', id, 'name') end
 
--- Some more of them read, and then placed; true when either is done. (Called each frame by what needs them, while it is up.)
+-- Some more of them read, and then placed; true when either is done.
 function ns.ServicesRead()
 	Begin()
 	if ready then return not (left and #left == 0) and Place() end
@@ -91,6 +102,16 @@ function ns.ServicesRead()
 	ready = at >= #ids
 	return ready
 end
+
+ns.GlobeOn('frame', function()
+	if left and #left == 0 then return end
+	for _, view in ipairs(views) do
+		if view[1]() then
+			if ns.ServicesRead() then ns.WorkersNew() end
+			return
+		end
+	end
+end)
 
 -- The nearest of a trade, of your side and on your continent: { { name, kind, p, reach, yards }, ... }.
 local function Nearest(trade, most)

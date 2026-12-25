@@ -88,7 +88,7 @@ function ns.WorkerPlaced(land, one)
 end
 local NOBODY = {}
 function ns.HouseFolk(id, index)
-	local list, whole = folk[Key(id, index)] or NOBODY, not ns.Workers or select(2, ns.Workers(id))
+	local list, whole = folk[Key(id, index)] or NOBODY, select(2, ns.Workers(id))
 	if whole and not list.sorted and list[1] then
 		list.sorted = true
 		for _, one in ipairs(list) do one.name = ns.WorkerName(one.id) or one.trade end
@@ -181,7 +181,7 @@ local function Lines(id, index)
 		if i == 1 then out[#out + 1] = { head = true, text = 'Who Works Here' } end
 		out[#out + 1] = { icon = ns.TradeIcon(one.trade), text = one.name, tip = { one.trade }, far = one.trade, does = 'show it on the map', click = function() ns.InsideGo(one.n, one.w, 40) end }
 	end
-	if #out == 0 then out[1] = { text = GREY:format(not ns.Workers and 'With QuestieDB: who works in here.' or whole and 'Nothing here is known.' or 'Looking who works here ...') } end
+	if #out == 0 then out[1] = { text = GREY:format(not ns.WorkersKnown() and 'With QuestieDB: who works in here.' or whole and 'Nothing here is known.' or 'Looking who works here ...') } end
 	return out
 end
 local lists = {}                      -- one table for each house, so that the same is the same
@@ -200,14 +200,11 @@ local function Close()
 	if G.look.r < CLOSE or not ns.Get('globePlaces') or ns.FlatNow() then return nil end
 	return Marks.Place(G.Under(0, 0))
 end
--- (who works where is read a little each frame while you are near enough to see it, once a session)
-ns.GlobeOn('frame', function()
-	if ns.Workers and (Land() or Close()) and ns.ServicesRead() then
-		Marks.Changed('folk')
-		Marks.Changed('houses')
-		ns.HereStale()
-		G.Changed()
-	end
+ns.WorkersFor(function() return Land() ~= nil or Close() ~= nil end, function()
+	Marks.Changed('folk')
+	Marks.Changed('houses')
+	ns.HereStale()
+	G.Changed()
 end)
 
 Marks.Source('folk', {

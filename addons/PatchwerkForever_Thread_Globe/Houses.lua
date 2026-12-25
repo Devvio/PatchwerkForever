@@ -106,7 +106,7 @@ ns.GlobeOn('paint', function(r)
 	if alphaNow > 0 then
 		if not lands then Make() end
 		local right, low, high = G.Edges()
-		local basis, k = G.Basis(), r * G.EYE / (G.EYE - 1) / G.RW
+		local basis, k = G.Basis(), ns.Marks.PointsAYard(r)
 		local cos = 1 - ((right + high - low) / r) ^ 2             -- (further round the globe than this is out of the picture)
 		local count = 0
 		for _, list in ipairs(lands) do

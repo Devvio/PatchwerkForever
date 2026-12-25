@@ -270,12 +270,15 @@ function ns.FlatFloor()
 	end
 	return ground
 end
+-- (left: so much of the picture's left side a list has, What Is Here's.)
 -- Kept over the picture: no further aside than leaves its edge this far inside the picture's (points, for what lies over the corners).
 local ROOM = 90
-local function Within(c, size, across)
-	local free = size <= across and 0 or 0.5 - (across / 2 - ROOM) / size
-	return math.max(0.5 - free, math.min(0.5 + free, c))
+local function Within(c, size, across, left)
+	left = left or 0
+	if size <= across - left then return 0.5 - left / 2 / size end
+	return math.max((across / 2 - left - ROOM) / size, math.min(1 - (across / 2 - ROOM) / size, c))
 end
+local function Beside() return ns.HereBox and (ns.HereBox()) or 0 end
 -- The map's pictures, laid as large as they fit, or so many times that (flat.z), about the place at the picture's middle.
 local function Layout()
 	local _, view, canvas = G.Frames()
@@ -294,9 +297,11 @@ local function Layout()
 	end
 	flat.moved = nil
 	flat.z = flat.z or 1
-	local scale = math.min(vw * FILLS / flat.lw, vh * FILLS / flat.lh) * flat.z
+	-- (beside What Is Here, where that is open)
+	local left = Beside()
+	local scale = math.min((vw - left) * FILLS / flat.lw, vh * FILLS / flat.lh) * flat.z
 	flat.w, flat.h = flat.lw * scale, flat.lh * scale
-	flat.cu, flat.cv = Within(flat.cu or 0.5, flat.w, vw), Within(flat.cv or 0.5, flat.h, vh)
+	flat.cu, flat.cv = Within(flat.cu or 0.5, flat.w, vw, left), Within(flat.cv or 0.5, flat.h, vh)
 	flat.r = flat.map and (flat.w / math.abs(flat.wy0 - flat.wy1)) * RW / FRONT or AS_ZOOM * flat.z
 	local columns, rows = math.ceil(flat.lw / flat.tw), math.ceil(flat.lh / flat.th)
 	local before = used
@@ -398,6 +403,11 @@ local function Shift(d)
 	d.moved = true
 	G.Changed()
 end
+-- What it is fitted beside is another.
+function ns.FlatAgain()
+	local d = Field()
+	if d then Shift(d) end
+end
 -- Some of the way to what is asked for (d.aim: z, and the place u, v that stays at x, y of the picture).
 local function Zoom(d, share)
 	local aim = d.aim
@@ -408,7 +418,7 @@ local function Zoom(d, share)
 	-- (the place to be there may be another than is there now: it comes over as the map grows)
 	u, v = (u or aim.u) + (aim.u - (u or aim.u)) * share, (v or aim.v) + (aim.v - (v or aim.v)) * share
 	local vw, vh = G.Size()
-	local cu, cv = Within(u - aim.x / d.w, d.w, vw), Within(v + aim.y / d.h, d.h, vh)
+	local cu, cv = Within(u - aim.x / d.w, d.w, vw, Beside()), Within(v + aim.y / d.h, d.h, vh)
 	-- (there, or as near as the map's edge lets it come)
 	if math.abs(left * (1 - share)) < 0.002 and math.abs(cu - d.cu) * d.w + math.abs(cv - d.cv) * d.h < 0.5 then d.z, d.aim = aim.z, nil end
 	d.cu, d.cv = cu, cv
@@ -492,7 +502,7 @@ ns.GlobeOn('frame', function(elapsed)
 	local x, y = Points(u, v)
 	if math.abs(x) + math.abs(y) < 0.5 then return end
 	local cu, cv = d.cu, d.cv
-	d.cu, d.cv = Within(u, d.w, (G.Size())), Within(v, d.h, select(2, G.Size()))
+	d.cu, d.cv = Within(u, d.w, (G.Size()), Beside()), Within(v, d.h, select(2, G.Size()))
 	-- (at the map's edge it stays, and you go on)
 	if math.abs(d.cu - cu) * d.w + math.abs(d.cv - cv) * d.h > 0.5 then Shift(d) end
 end)

@@ -2560,6 +2560,87 @@ def c87():
     g.said()
 
 
+def c88():
+    """what is here, in a city: bank, auction house, mailbox, inn, the trainers with your class's first, the shops by what they sell, the nearest first; a line goes to it, pressed again to the next; marked on the map, more of them closer in; the map lies beside the list; without QuestieDB from those you have dealt with, kept, and on a town's page as well"""
+    folk = [("Karus", "Banker", "H", 1, 1627.0, -4376.0), ("Koma", "Banker", "H", 1, 1631.0, -4380.0), ("Other", "Banker", "H", 1, 1631.0, -4580.0), ("Wabang", "Auctioneer", "H", 1, 1687.0, -4464.0),
+            ("Innkeeper Gryshka", "Innkeeper", "H", 1, 1640.0, -4440.0), ("Grezz", "Warrior Trainer", "H", 1, 1970.0, -4800.0), ("Pephredo", "Mage Trainer", "H", 1, 1470.0, -4220.0),
+            ("Saru", "Blacksmithing Trainer", "H", 1, 2050.0, -4740.0), ("Horthus", "Reagent Vendor", "H", 1, 1660.0, -4360.0), ("Doras", "Wind Rider Master", "H", 1, 1677.6, -4315.7),
+            ("Sumi", "Blacksmith", "H", 1, 2060.0, -4830.0), ("Guard", None, "H", 1, 1500.0, -4400.0), ("Far Away", "Banker", "H", 1, 1250.0, -4400.0), ("Olvia", "Banker", "A", 1, 1600.0, -4400.0)]
+    rows = ", ".join("{ '%s', %s, '%s', %d, %.1f, %.1f }" % (n, "nil" if t is None else "'%s'" % t, f, m, x, y) for n, t, f, m, x, y in folk)
+    g = Maps()
+    g.lua.execute(WORKS % rows)
+    g.ns.Toggle(False)
+    g.enter(city=1454)
+    g.ns.Toggle(True)
+    g.frames(20)
+    ns = g.ns
+    wide = ns.FlatNow().w
+    ns.HereToggle(True)
+    g.frames(40)
+    lines = here(g)
+    words = [l[0] for l in lines]
+    assert words[:4] == ["Flight Master", "Bank (2)", "Inn", "Auction House"] or words[:3] == ["Bank (2)", "Inn", "Auction House"], words
+    assert words.index("Trainers") < words.index("Warrior Trainer") < words.index("Blacksmithing Trainer") < words.index("Mage Trainer") < words.index("Shops"), words
+    assert "Reagents" in words and "Repairs" in words and "Wind Rider Master" not in words, words
+    # the map lies beside the list
+    left = ns.FlatPoints(0, 0)[0]
+    vw = ns.G.Size()[0]
+    assert ns.FlatNow().w < wide and left > -vw / 2 + ns.HereBox()[0], (left, ns.HereBox()[0])
+    # only the first of them are marked on the whole of it; closer in the others
+    marked = lambda: names(g, "city").keys()
+    assert "Karus" in marked() and "Wabang" in marked() and "Grezz" not in marked(), marked()
+    [l.row.line.click() for l in ns.HereState().lines.values() if l.text == "Bank (2)"]
+    g.frames(80)
+    m = names(g, "city")["Karus"]
+    assert abs(m.sx) < 40 and abs(m.sy) < 40 and ns.CardState().shown, (m.sx, m.sy)
+    assert "Grezz" in names(g, "city") and "Horthus" in names(g, "city")
+    [l.row.line.click() for l in ns.HereState().lines.values() if l.text == "Bank (2)"]
+    g.frames(80)
+    m = names(g, "city")["Other"]
+    assert "Koma" not in names(g, "city")
+    assert abs(m.sx) < 40 and abs(m.sy) < 40, "the second press did not go on to the next"
+    # by keys, too
+    g.said()
+
+    # without QuestieDB: nothing but how it comes; then those you deal with
+    g = Maps(city=1454)
+    g.lua.execute("PatchwerkForever.QuestDB:SetEnabled(false)")
+    ns = g.ns
+    ns.HereToggle(True)
+    g.frames(10)
+    assert any("Those you deal with" in l[0] for l in here(g)), here(g)
+    g.lua.execute("""C_TooltipInfo = { GetUnit = function(unit) return { lines = { { leftText = STUB.npc }, { leftText = STUB.under } } } end }
+        local was = UnitName function UnitName(unit) if unit == 'npc' then return STUB.npc end return was(unit) end""")
+    def meet(kind, npc, under, n, w):
+        g.stub.npc, g.stub.under = npc, under
+        g.stub.player.x, g.stub.player.y = n, w
+        g.event("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", kind)
+        g.frames(3)
+    meet(8, "Karus", "Banker", 1627.0, -4376.0)
+    meet(17, None, None, 1640.0, -4390.0)
+    meet(17, None, None, 1645.0, -4392.0)
+    meet(7, "Grezz", "Warrior Trainer", 1970.0, -4800.0)
+    meet(5, "Nobody", "Level 30", 1900.0, -4700.0)
+    meet(3, "Gossip", "Guard", 1900.0, -4700.0)
+    ns.Toggle(False)
+    ns.Toggle(True)
+    g.frames(30)
+    words = [l[0] for l in here(g)]
+    for one in ("Bank", "Mailbox", "Warrior Trainer", "Shop"):
+        assert one in words, (one, words)
+    assert "Gossip" not in str(words)
+    # a town's page has them as well
+    g.stub.bestMap = None
+    ns.FlatClose()
+    town = ns.TownNamed("The Crossroads")
+    _, x, y = ns.Marks.Place(town.p)
+    meet(20, "Boorand Plainswind", "Innkeeper", x, y)
+    ns.TownPage("The Crossroads")
+    g.frames(10)
+    assert any("Boorand" in l[0] for l in here(g)), here(g)
+    g.said()
+
+
 def main(only=()):
     globe_hands.main(only, "globe_maps", "its maps")
 

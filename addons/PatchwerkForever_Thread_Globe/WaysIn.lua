@@ -17,17 +17,12 @@ local MOST = 4                        -- ways in kept for one building
 -- a place's own name is the cave's where it says so (looked for in English, whatever the game speaks)
 local SAYS = { 'Mine', 'Cave', 'Den', 'Barrow', 'Crypt', 'Tomb', 'Tower', 'Burrow', 'Lair', 'Chasm', 'Hive', 'Path', 'Pass', 'Hollow', 'Scar', 'Rock', 'Naze', 'Mazthoril' }
 
-local function Kept()
-	local kept = ns.Kept()
-	if type(kept.ways) ~= 'table' then kept.ways = {} end
-	return kept.ways
-end
 local function Key(land, index) return land .. ':' .. index end
 
 -- The mouth of one of a land's buildings: north, west, and whether you have been through it.
 local function Mouth(land, index, place)
-	local known = Kept()[Key(land, index)]
-	if known and known[1] then return known[1][1], known[1][2], true end
+	local known = ns.KeptFor('ways', Key(land, index))
+	if known[1] then return known[1][1], known[1][2], true end
 	local words = ns.KIND_WORDS[place.kind]
 	if words and words[3] then return place.n, place.w, false end
 	return place.mn, place.mw, false
@@ -37,9 +32,7 @@ end
 -- the zone, it is in.
 local function Named(land, place)
 	for i = 1, 2 do
-		local p = Marks.Where(land, i == 1 and place.mn or place.n, i == 1 and place.mw or place.w)
-		local _, _, area = nil, nil, nil
-		if p then _, _, area = G.ZoneAt(p) end
+		local _, area = ns.AreaAt(Marks.Where(land, i == 1 and place.mn or place.n, i == 1 and place.mw or place.w))
 		local english = area and ns.AREAS and ns.AREAS[area]
 		for _, word in ipairs(english and SAYS or {}) do
 			if english:find(word, 1, true) then return ns.AreaName(area) end
@@ -77,7 +70,7 @@ local function Looked()
 	local r = G.look.r
 	if r < FROM then return nil end
 	local land, n, w = Marks.Place(G.Under(0, 0))
-	return land, n, w, AROUND / (r * G.EYE / (G.EYE - 1) / G.RW)
+	return land, n, w, AROUND / Marks.PointsAYard(r)
 end
 Marks.Source('ways', {
 	order = 27, plain = true,
@@ -108,7 +101,7 @@ Marks.Source('ways', {
 		-- (on a building's own map: the ways into it)
 		local place = d and d.index and list[d.index]
 		if not place then return end
-		local known = Kept()[Key(land, d.index)] or {}
+		local known = ns.KeptFor('ways', Key(land, d.index))
 		for _, at in ipairs(known) do
 			mark({ map = land, x = at[1], y = at[2], icon = Marks.Icon('door'), size = 22, rank = 40, keep = true, name = 'The Way In', words = 'Way in' })
 		end
@@ -131,15 +124,13 @@ function ns.WentThrough(from, to)
 	local index = from or to
 	local place = ns.InsideMapOf(land).list[index]
 	if not place or place.town then return end
-	local key = Key(land, index)
-	local list = Kept()[key] or {}
+	local list = ns.KeptFor('ways', Key(land, index), true)
 	local x, y = (n + was[2]) / 2, (w + was[3]) / 2
 	for _, at in ipairs(list) do
 		if (at[1] - x) ^ 2 + (at[2] - y) ^ 2 < NEXT ^ 2 then return end
 	end
 	if #list >= MOST then return end
 	list[#list + 1] = { floor(x * 10 + 0.5) / 10, floor(y * 10 + 0.5) / 10 }
-	Kept()[key] = list
 	Marks.Changed('ways')
 	if ns.GlobeShown() then G.Changed() end
 end

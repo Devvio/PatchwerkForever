@@ -141,11 +141,8 @@ function ns.QuarterAt(n, w)
 		end
 	end
 	if best then return best end
-	local p = d.map and Marks.Where(d.map, n, w)
-	local _, zone, area = nil, nil, nil
-	if p then _, zone, area = G.ZoneAt(p) end
-	local name = zone and G.ZoneName(zone) == city and area and ns.AreaName(area)
-	return name and name ~= city and name or nil
+	local name, _, zone = ns.AreaAt(d.map and Marks.Where(d.map, n, w))
+	return name and zone and G.ZoneName(zone) == city and name ~= city and name or nil
 end
 -- The one you are in, where the city whose map this is is the one you are in.
 function ns.QuarterNow(ui)

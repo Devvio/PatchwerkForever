@@ -31,9 +31,7 @@ local function Places()
 	for map, list in pairs(ns.LIGHTS or {}) do
 		for _, light in ipairs(list) do
 			local p = (light[4] == 'town' or light[4] == 'city') and Marks.Where(map, light[1], light[2])
-			local _, _, area = nil, nil, nil
-			if p then _, _, area = G.ZoneAt(p) end
-			local name = area and ns.AreaName(area)
+			local name = ns.AreaAt(p)
 			if name then towns[name] = true end
 		end
 	end
@@ -42,7 +40,7 @@ local function Places()
 		if not (seas[one.name] or zone and G.ZoneName(zone) == one.name) then
 			local town = towns[one.name] or false
 			local wide = CHUNK * sqrt(one.n) * (town and BEFORE or 1)
-			places[#places + 1] = { id = one.id, name = one.name, p = one.p, map = one.map, town = town, wide = wide, from = max(CLOSE, FROM / wide * G.RW * (G.EYE - 1) / G.EYE) }
+			places[#places + 1] = { id = one.id, name = one.name, p = one.p, map = one.map, town = town, wide = wide, from = max(CLOSE, FROM / wide / Marks.PointsAYard(1)) }
 		end
 	end
 	table.sort(places, function(a, b)
@@ -81,7 +79,7 @@ end)
 -- (Quarters.lua); nothing on a map that has none.
 local function Seeing(r)
 	if not (ns.FlatOn and ns.FlatOn()) then
-		local basis, k = G.Basis(), r * G.EYE / (G.EYE - 1) / G.RW
+		local basis, k = G.Basis(), Marks.PointsAYard(r)
 		return basis and k, function(p)
 			if G.Dot(p, basis) < 0.5 then return nil end
 			return G.Seen(p, r)

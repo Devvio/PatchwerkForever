@@ -415,10 +415,9 @@ function ns.FindAPlace(ask)
 end
 
 ns.GlobeOn('hide', function() if box then box:Hide() end end)
--- (who offers what is read a little each frame while the box is open, and the list made again when it is known)
-ns.GlobeOn('frame', function()
-	if box and box:IsShown() and ns.ServicesRead and ns.ServicesRead() then box.List() end
-end)
+-- (the list is made again when it is known who offers what)
+local function Asked() return box ~= nil and box:IsShown() end
+if ns.WorkersFor then ns.WorkersFor(Asked, function() if Asked() then box.List() end end) end
 
 ---------------------------------------------------------------------------
 -- Saved views

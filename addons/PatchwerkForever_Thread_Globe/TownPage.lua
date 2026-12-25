@@ -2,8 +2,8 @@
 -- that place: how far it is and how to get there, its flight point, your quests to hand in there and those to pick up, and
 -- who works there. Each line goes to what it names. The card of a place gone to by name has it behind What Is There.
 --
--- What lies in a place is what stands on ground the globe's map data gives to it. Who works there and what there is to pick
--- up need QuestieDB.
+-- What lies in a place is what stands on ground the globe's map data gives to it. What there is to pick up needs QuestieDB;
+-- who works there is told by it too, and by whom you have dealt with (Met.lua).
 local _, ns = ...
 if not (ns.linked and ns.TownPlaces and ns.HereShow and ns.QuestLine) then return end
 local G, Marks = ns.G, ns.Marks
@@ -11,12 +11,7 @@ local GREY = ns.SOFT
 local MOST = 8                        -- quests to pick up named
 local CLOSER = G.VIEW * 30            -- the zoom See It Close By goes to: the houses have their signs there
 
--- The place that is the ground at p, by name.
-local function NameAt(p)
-	local _, _, area = nil, nil, nil
-	if p then _, _, area = G.ZoneAt(p) end
-	return area and ns.AreaName(area)
-end
+local NameAt = ns.AreaAt
 
 -- What of a list stands there; `Of` gives where one is.
 local function In(name, list, Of)
@@ -33,21 +28,25 @@ local function Go(name, kind, p) return function() ns.GoToPlace({ name = name, k
 local work = {}                       -- by place: who works there, once all of them are known
 local function Workers(town)
 	if work[town.name] then return work[town.name], true end
-	if not ns.Workers then return {}, true end
 	local all, whole = ns.Workers(town.map)
 	if not whole then return {}, false end
-	local list, seen = {}, {}
+	local list, seen, named = {}, {}, {}
 	for _, one in ipairs(In(town.name, all, function(one) return Marks.Where(town.map, one.x, one.y) end)) do
 		if not seen[one.id] then
 			seen[one.id] = true
 			list[#list + 1] = { name = ns.WorkerName(one.id) or one.trade, trade = one.trade, p = Marks.Where(town.map, one.x, one.y) }
+			named[list[#list].name] = true
 		end
+	end
+	-- (and those you have dealt with yourself: Met.lua)
+	for _, one in ipairs(In(town.name, ns.Met and ns.Met(town.map), function(one) return Marks.Where(town.map, one.x, one.y) end)) do
+		if not named[one.name or ''] then list[#list + 1] = { name = one.name or one.trade, trade = one.trade, p = Marks.Where(town.map, one.x, one.y) } end
 	end
 	table.sort(list, function(a, b)
 		if a.trade ~= b.trade then return a.trade < b.trade end
 		return a.name < b.name
 	end)
-	work[town.name] = list
+	if ns.WorkersKnown() then work[town.name] = list end
 	return list, true
 end
 
@@ -111,10 +110,10 @@ function ns.TownPage(name, light)
 	ns.HereShow(up, light)
 	return true
 end
-ns.GlobeOn('frame', function()
-	if up and ns.HereShowing() ~= up then up = nil end
-	-- (who works where is read a little each frame, while a page waits for it)
-	if up and ns.Workers and not work[up.town.name] and (ns.ServicesRead() or select(2, ns.Workers(up.town.map))) then ns.HereStale() end
+ns.GlobeOn('frame', function() if up and ns.HereShowing() ~= up then up = nil end end)
+ns.WorkersFor(function() return up ~= nil end, function()
+	work = {}
+	ns.HereStale()
 end)
 
 ---------------------------------------------------------------------------

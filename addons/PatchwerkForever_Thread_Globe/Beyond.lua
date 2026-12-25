@@ -55,13 +55,6 @@ local function Around()
 	return around
 end
 
--- Where a zone's name is written on the globe: with that in the picture, it needs no pointing to.
-local function Named(name)
-	for _, label in ipairs(G.Labels()) do
-		if label.kind == 'zone' and label.text == name then return label.at end
-	end
-end
-
 -- The zone at the middle of the picture: its continent, and it; or the one the globe is on its way to.
 local bound                           -- { c, zone, r }: gone to from zone to zone, until the globe is turned from it
 local function Here()
@@ -85,7 +78,7 @@ ns.PointTo(5, function(add)
 		if one.zone ~= here and n < MOST then
 			local zone = one.zone
 			local at = ns.ZonePlace(one.c, zone)
-			zone.named = zone.named or Named(at.name) or at.p
+			zone.named = zone.named or G.NameAt(at.name) or at.p
 			local least, most = ns.ZoneLevels(zone)
 			zone.goes = zone.goes or function() ns.GoToPlace(at, true) end
 			if add('zone' .. zone.id, zone.named, at.name, least and ns.LevelsText(least, most, 'Levels ') or '', INK, zone.goes) then n = n + 1 end
@@ -185,7 +178,7 @@ end
 function ns.AroundHere() return select(2, Here()) ~= nil end
 
 -- To the zone that borders this one on that side ('floorup' north, 'floordown' south: on the map of a dungeon the same keys are its floors').
-function ns.NextZone(what)
+local function NextZone(what)
 	local way = WAY[what]
 	local c, zone = Here()
 	if not zone then
@@ -210,7 +203,8 @@ function ns.NextZone(what)
 end
 ns.GlobeOn('key', function(what)
 	if what == 'around' then return ns.ZonesAround() end
-	if what ~= 'zoneleft' and what ~= 'zoneright' then return false end
-	ns.NextZone(what)
+	-- (up and down are the floors' keys on a flat map: Floors.lua)
+	if not WAY[what] or ns.FlatOn() then return false end
+	NextZone(what)
 	return true
 end)

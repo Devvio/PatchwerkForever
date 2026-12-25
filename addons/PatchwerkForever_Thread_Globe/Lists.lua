@@ -162,14 +162,15 @@ local function Nearest(root)
 	end
 	if #all == 0 then root:CreateButton('None is known here'):SetEnabled(false) end
 end
-ns.GlobeOn('frame', function()
-	-- (who offers what is read a little each frame while it is asked: Services.lua)
-	local level = stack[#stack]
-	if level and level.build == Nearest and ns.ServicesRead() then
-		Build(level)
+-- (made again when it is known who offers what: Services.lua)
+local function Asked() return stack[#stack] and stack[#stack].build == Nearest end
+if ns.WorkersFor then
+	ns.WorkersFor(Asked, function()
+		if not Asked() then return end
+		Build(stack[#stack])
 		ns.HereFresh()
-	end
-end)
+	end)
+end
 
 local function First(root)
 	root:CreateTitle('Globe')

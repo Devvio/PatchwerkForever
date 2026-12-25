@@ -525,6 +525,7 @@ function Box()
 	if math.abs(w - box[1]) + math.abs(h - box[2]) < 1 then return end
 	box[1], box[2] = w, h
 	ns.InsideAgain()
+	ns.FlatAgain()
 end
 
 ns.GlobeOn('paint', function(r)

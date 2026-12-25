@@ -74,6 +74,12 @@ local function AreaName(id)
 	return ns.AREAS and ns.AREAS[id] or nil
 end
 ns.AreaName = AreaName
+-- The smaller place that is the ground at p (nil: none): its name, its number, and the zone it is in.
+function ns.AreaAt(p)
+	if not p then return nil end
+	local _, zone, area = G.ZoneAt(p)
+	return area and AreaName(area), area, zone
+end
 
 -- Every place by name: { { name, p, map, n }, ... }, the largest of a name kept.
 function ns.NamedPlaces()

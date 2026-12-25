@@ -44,6 +44,7 @@ Better maps, indoors and out.
 - On a battleground's map the line at the foot has the pointer's coordinates too, not only yours.
 - Closer: the wheel zooms a city's or a battleground's map in about the pointer, up to four times, and a drag moves it; keys, sticks and the + and - buttons too. Closer in, it goes with you as you walk, until you move it; Where I Am has it go with you again.
 - Quarters: a city's quarters are named on its map once you are closer in; a press on a name goes closer. The scroll says the one you are in, Find A Place has them. The globe learns them as you walk through a city, for all your characters.
+- What Is Here, in a city: bank, auction house, mailbox, inn, stables, the trainers with your own class's first, and the shops by what they sell, the nearest first. A line goes to it on the map, pressed again to the next. All of them with QuestieDB; without it, those you have dealt with.
 
 ### Out in the world
 
@@ -56,6 +57,7 @@ Better maps, indoors and out.
 - Zone to zone: Ctrl with an arrow key goes to the zone that borders this one on that side. The Zones Around lists them with their levels and which way each lies: the last line of What Is Here, or up on a gamepad's D-pad.
 - A zone with a strip of coast beyond another zone (Westfall, Darkshore) is now in the middle of its own picture when the globe goes to it, and larger.
 - A place's own page: press a town's dot, or the name of any place on the land, for what is there: the way there, a look from close by, its flight point, your quests there and those to pick up, and who works there (with QuestieDB). Each line goes to what it names. By keys or gamepad: with the cross on it. The card of a place found by name has it as What Is There.
+- A town's page lists those you have dealt with there, without QuestieDB too.
 
 ### All maps
 
