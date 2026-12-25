@@ -1260,6 +1260,9 @@ def battle(g):
     g.frames(10)
 
 
+battle.before = "BOARD"
+
+
 def _in(g, dungeon, north=None, west=None, style="parchment", full=True):
     """In a dungeon, by the game's number for it; with a place, the game says where you are in it."""
     g.set("globeStyle", style)
@@ -1796,10 +1799,18 @@ SHOTS = {"thatway": (thatway, "the way to a boss"), "thatwayout": (thatwayout, "
          "crowd": (crowd, "marks on each other, one stack open"), "find": (find, "Find A Place, nothing typed yet"), "card": (card, "the card of a place"), "here": (here, "what is here, in a zone"), "slip": (slip, "a quest shown from the book"), "ways": (ways, "every way to get about from here"), "group": (group, "your group, in the picture and out of it"), "lists": (lists, "Go To as a gamepad has it"), "board": (board, "the board telling of quests to hand in and the hearthstone"), "easy": (easy, "Easy To Read"), "said": (said, "what the globe answers, on it"), "letters": (letters, "Find A Place by gamepad"), "cardkeys": (cardkeys, "a card by gamepad, its first button lit"), "hints": (hints, "what each button does, on a mark"), "wherenext": (wherenext, "the zones for your level"), "long": (long, "a long list by gamepad"), "controls": (controls, "all controls, for a gamepad"), "fight": (fight, "a fight, with a gamepad in hand"), "settings": (settings, "the settings by gamepad"), "tip": (tip, "what is said of a mark, with larger words"), "book": (book, "the quest log's book, full screen")}
 
 
+def _before(scene):
+    """What a scene has in the game before the addon is read."""
+    if getattr(scene, "before", "") != "BOARD":
+        return getattr(scene, "before", "")
+    from globe_maps import SCORE
+    return SCORE % "[7] = { text = 'Bases: 3  Resources: 1,340/2000', order = 2 }, [8] = { text = 'Bases: 2  Resources: 600/2000', order = 1 }" + "STUB.runs = 750000"
+
+
 def take(job):
     name, folder, (w, h) = job
     began = time.time()
-    g = Game(w, h)
+    g = Game(w, h, _before(SHOTS[name][0]))
     SHOTS[name][0](g)
     _, missing = g.shot(os.path.join(folder, name + ".png"))
     return name, time.time() - began, missing, g.problems()

@@ -133,6 +133,7 @@ local HEADS = { taking = 'Being Taken', none = 'Nobody', other = 'Places' }
 local function Lines(d)
 	local out = {}
 	local function add(line) out[#out + 1] = line end
+	if ns.ScoreLines then ns.ScoreLines(d.ui, add) end
 	local groups = { taking = {}, Alliance = {}, Horde = {}, none = {}, other = {} }
 	for _, one in ipairs(ns.FieldPlaces(d)) do table.insert(groups[one.taking and 'taking' or one.side or one.held and 'none' or 'other'], one) end
 	local mine = ns.MySide()

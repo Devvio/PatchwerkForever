@@ -93,6 +93,7 @@ Together.lua
 GroupMarks.lua
 ThatWay.lua
 Battle.lua
+Score.lua
 Group.lua
 Lists.lua
 Hints.lua

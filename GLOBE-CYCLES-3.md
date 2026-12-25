@@ -221,8 +221,9 @@ Used where a cycle turns out not to be worth doing, or as the review says.
 | 88 | done | What Is Here in a city: bank, auction house, mailbox, inn, trainers (yours first) and shops, the nearest first, marked on the map; those you have dealt with are remembered without QuestieDB | `a89c0f0` |
 | 89 | done | A city's ways out, each with where it leads: gates (the game's own, and those you have gone out by), its portal, boats, zeppelins, the tram and lifts | `6ef0ba9` |
 | 90 | done | With Minimap Pictures a city is seen from above, its ground and its houses where they stand, twice as close as the painted map goes; and what the second reader measured is put right | `d8c58df` |
-| 91 | done | Each place of a battleground has its name and a sign of its holder's shape and color, hollow while it is being taken; What Is Here has them by side | (cycle 91) |
-| 92 to 100 | to do | | |
+| 91 | done | Each place of a battleground has its name and a sign of its holder's shape and color, hollow while it is being taken; What Is Here has them by side | `6a41a53` |
+| 92 | done | The score of the battleground you are in on its scroll, with how long it has gone on; at the top of What Is Here, with who wins at this rate and about when | (cycle 92) |
+| 93 to 100 | to do | | |
 
 ### Reviews
 
@@ -282,6 +283,7 @@ Each is one that could have gone another way. The cycle's commit can be turned b
 - **89.** Gates are learned by going out of them rather than typed in, as the quarters are. A jump of more than 60 yards out of the city with nothing cast is a portal of the city's own; over 1,500 it is somebody else's magic.
 - **90.** The style you have chosen for the globe picks a city's look too, so there is no new setting. A followed city map moves some twenty times a second, not at every frame: walking is no smoother with more.
 - **91.** The three signs take the place of the game's little pictures on a battleground: those tell towers from graveyards, but whose it is only by a tint of color. What kind of place it is, is in its name.
+- **92.** On the scroll the sides are signs, as their names do not fit; What Is Here has the names. A game to three flags is not reckoned ahead.
 
 ## End
 

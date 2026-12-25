@@ -94,7 +94,7 @@ function ns.FlatPage(d)
 		return ns.HousePage(d)
 	end
 	if CITY[d.ui] then return d.name, ns.QuarterNow and ns.QuarterNow(d.ui) or 'City of the ' .. CITY[d.ui] end
-	if FIELD[d.ui] then return d.name, ('Battleground, %d a side'):format(FIELD[d.ui]) end
+	if FIELD[d.ui] then return d.name, ns.ScoreWords and ns.ScoreWords(d.ui) or ('Battleground, %d a side'):format(FIELD[d.ui]) end
 	return d.name, ''
 end
 

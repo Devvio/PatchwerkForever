@@ -312,3 +312,5 @@ Cycles 51 to 100 (`GLOBE-CYCLES-3.md`), built and checked outside the game and *
 | 90 | Walk through a city with its map zoomed in and following you | It goes with you smoothly |
 | 91 | In Arathi Basin or Alterac Valley, open the globe | Every place is named; a blue shield is the Alliance's, a red diamond the Horde's, a grey round nobody's |
 | 91 | Let somebody assault one | Its sign gets an empty middle within a second, and it is first in What Is Here |
+| 92 | Open the globe in a battleground that has a score | The scroll has the same points as the top of the screen, each beside its side's sign, and it counts on by itself |
+| 92 | Stay in Arathi Basin with it open for half a minute | What Is Here says who wins and in about how long; hold more places and it changes |

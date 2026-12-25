@@ -801,6 +801,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-3.md`; here is how e
 
 **91.** Battle.lua: `ns.FieldPlaces(d)` reads the game's own places of a battleground; whose one is comes from the number of its picture.
 
+**92.** Score.lua reads the score from the game's own lines at the top of the screen (C_UIWidgetManager), so it is what the game shows and nothing else.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

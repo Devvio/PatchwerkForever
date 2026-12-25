@@ -2783,6 +2783,52 @@ def c91():
     g.said()
 
 
+SCORE = """
+    STUB.board = { %s }
+    C_UIWidgetManager = { GetTopCenterWidgetSetID = function() return 1 end,
+        GetAllWidgetsBySetID = function() local out = {} for id, w in pairs(STUB.board) do out[#out + 1] = { widgetID = id, widgetType = w.type or 0 } end return out end,
+        GetIconAndTextWidgetVisualizationInfo = function(id) local w = STUB.board[id] return { state = w.state or 1, text = w.text, textureKit = w.kit or '', orderIndex = w.order or 0 } end,
+        GetDoubleStatusBarWidgetVisualizationInfo = function(id) return STUB.board[id] end }
+    GetBattlefieldInstanceRunTime = function() return STUB.runs end
+    GetBattlefieldWinner = function() return STUB.won end
+"""
+
+
+def c92():
+    """the score on the scroll of the battleground you are in, your side first, with how long it has gone on; both sides at the top of What Is Here, as the game says it; who wins at this rate, and about when; it counts on by itself; who has won; a picture's name or the order tells whose line it is; no score on a map of one you are not in, nor out of it"""
+    g = Maps(field=1460, before=SCORE % "[7] = { text = 'Bases: 3  Resources: 1,340/2000', order = 2, kit = 'ffx-Horde' }, [8] = { text = 'Bases: 2  Resources: 600/2000', order = 1 }" + "STUB.runs = 750000")
+    ns = g.ns
+    g.frames(70)
+    sides = lambda: re.sub(r"\|T\S*mark_(\w+):0\|t", r"\1", g.scroll()[1])
+    assert sides() == "horde 1,340  ally 600  12 min", g.scroll()
+    ns.HereToggle()
+    g.frames(5)
+    assert here(g)[:4] == [("The Score", "", None), ("Horde", "1,340 of 2,000", "horde"), ("Alliance", "600 of 2,000", "ally"), ("It has gone on for", here(g)[3][1], None)], here(g)
+    # 10 points a second against 5
+    h, a, t = 1340, 600, g.lua.eval("GetTime()")
+    while g.lua.eval("GetTime()") - t < 40:
+        g.lua.execute("STUB.board[7].text = 'Resources: %d/2000'; STUB.board[8].text = 'Resources: %d/2000'" % (1340 + 10 * int(g.lua.eval("GetTime()") - t), 600 + 5 * int(g.lua.eval("GetTime()") - t)))
+        g.frames(10)
+    g.frames(70)
+    line = [l for l in here(g) if "wins" in l[0]]
+    assert line and line[0][0] == "The Horde wins" and "in about" in line[0][1], here(g)
+    assert "horde 1,7" in sides(), g.scroll()
+    g.lua.execute("STUB.won = 0")
+    g.frames(140)
+    assert g.scroll()[1] == "The Horde has won", g.scroll()
+    # flags: fewer points are not reckoned; bars; none of it out of there
+    g.lua.execute("STUB.won = nil; STUB.board = { [3] = { type = 3, leftBarValue = 2, leftBarMax = 3, rightBarValue = 1, rightBarMax = 3 } }")
+    g.frames(140)
+    assert sides() == "horde 1  ally 2  12 min" and not [l for l in here(g) if "wins" in l[0]], (g.scroll(), here(g))
+    g.enter()
+    g.event("PLAYER_ENTERING_WORLD", False, False)
+    g.frames(70)
+    ns.FlatOpen(1460)
+    g.frames(70)
+    assert g.scroll()[1] == "Battleground, 10 a side", g.scroll()
+    g.said()
+
+
 def main(only=()):
     globe_hands.main(only, "globe_maps", "its maps")
 

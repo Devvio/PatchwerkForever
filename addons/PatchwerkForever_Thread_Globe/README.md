@@ -99,6 +99,7 @@ A city has a map of its own, and so has a battleground. The globe shows it flat 
 - A right-click, Step Out, zooming out from the whole of it or the **Globe** button goes back to the globe, turned to that place.
 - A battleground's map shows you and your group, its places and its flags.
 - **Whose is it**: each place of a battleground has its name, and a sign that says whose it is by its shape as well as its color: a blue shield for the Alliance, a red diamond for the Horde, a grey round for nobody. While a side is taking it, that side's sign has an empty middle. What Is Here has them all by side, those being taken first, then your own; press one and the way there is shown.
+- **The score**: the scroll of the battleground you are in has both sides' points, yours first, and how long it has gone on. What Is Here has them at the top, by name, and while points are counted up to a number, who wins and in about how long, as fast as the points came in the last minute.
 
 ## Dungeons and the insides of buildings
 

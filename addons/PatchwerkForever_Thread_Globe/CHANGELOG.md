@@ -48,6 +48,7 @@ Better maps, indoors and out.
 - Ways Out, in What Is Here of a city: its gates and which zone each leads to, a portal of its own, the boats, zeppelins, the tram and the lifts. A gate the game does not tell of is known once you have gone out by it.
 - A city's map has two looks: the painted one on parchment, and with Minimap Pictures the city from above, with its houses where they stand. That one goes twice as close.
 - Whose is it: on a battleground's map every place has its name, and a sign that tells whose it is by shape as well as color, with an empty middle while it is being taken. What Is Here has them by side; press one and the way there is shown.
+- The score: the scroll of the battleground you are in has both sides' points, yours first, and the time. What Is Here has them by name, and in Arathi Basin who wins at this rate, and about when.
 
 ### Out in the world
 
