@@ -23,3 +23,7 @@ Written as the 25 cycles go (`GLOBE-CYCLES.md`). All of it is built and checked 
 | 6 | Night Lights and Level Colors on the board, with both on | At home between the scenes, not over them (the field lets a panel nearer its ends now) |
 | 7 | Size the window from its smallest to full screen | The buttons never lie on each other; Show and Tools go to the top row once there is room; World Map goes first where there is none |
 | 7 | Point at each button, with and without a key bound for it | A line on what it does, and the key where there is one |
+| 8 | Show, then each of the four looks, over a zone with quests | The marks change at once, the look is ticked, the menu stays open |
+| 8 | Turn one box off by hand, try a look, then My Own Choice | Your boxes are as you had them |
+| 8 | Point at a look in the menu | A line says what it shows |
+| 8 | All Settings, with the globe in full screen and in a window | The options page is seen: in full screen the globe closes for it |

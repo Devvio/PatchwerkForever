@@ -625,6 +625,8 @@ The queue, the scores and the choices are in `GLOBE-CYCLES.md`; here is how each
 
 **7.** **The buttons.** `Bar.lua` lays all eight: `ns.GlobeButton(window, id, words, click, tip, key)` makes one, and `ORDER` says which group it is in and where in it. Until now four files each set their own at fixed points. A button is as wide as its word. The scenes on the board repeat eight of them on purpose: the pictures are the shortcut for who knows them and are gone once zoomed in, the buttons are always there and have words. That is settled; nothing was taken away.
 
+**8.** **The Show menu.** `Show.lua`: looks first (`LOOKS`, which set only what is in `LOOKED`: marks, fog and the level wash, never light, table or lettering), then ten groups of at most seven boxes. A look is no setting: the one the settings match is ticked, and a box changed by hand makes it your own choice. What was there before a look is kept in `Kept().own`.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

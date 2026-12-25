@@ -793,7 +793,7 @@ class Game:
         lua = self.lua = LuaRuntime(unpack_returned_tuples=True)
         lua.globals().SHOT_measure = measure
         lua.execute(open(os.path.join(HERE, "wowstub.lua"), encoding="utf-8").read())
-        for part in (rig.MORE, rig.KNOWN, rig.NEWER, RECORD):
+        for part in (rig.MORE, rig.MENUS, rig.KNOWN, rig.NEWER, RECORD):
             lua.execute(part)
         self.k = h / 768
         self.w, self.h = w, h

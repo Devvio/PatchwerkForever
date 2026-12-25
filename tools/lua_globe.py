@@ -46,6 +46,34 @@ EYE = 4
 LIMB = EYE / math.sqrt(EYE * EYE - 1)
 
 # what the stand-in lacks for the globe: pictures whose corners move, masks, the mouse, world maps and names
+MENUS = """
+-- the game's menus: what was last opened is kept as a tree (STUB.menu), each entry { text, click, kids }
+local function MenuNode(text, click)
+    local node = { text = text, click = click, kids = {} }
+    function node:CreateTitle(title) assert(type(title) == 'string') self.title = title end
+    function node:CreateButton(label, fn)
+        assert(type(label) == 'string' and (fn == nil or type(fn) == 'function'))
+        local kid = MenuNode(label, fn)
+        self.kids[#self.kids + 1] = kid
+        return kid
+    end
+    function node:SetScrollMode(extent) assert(extent > 0) end
+    function node:CreateRadio(label, isSelected, setSelected)
+        assert(type(isSelected) == 'function' and type(setSelected) == 'function')
+        local kid = self:CreateButton(label, setSelected)
+        kid.selected = isSelected
+        return kid
+    end
+    node.CreateCheckbox = node.CreateRadio
+    return node
+end
+MenuUtil = { CreateContextMenu = function(owner, build)
+    assert(owner and type(build) == 'function')
+    STUB.menu = MenuNode('root')
+    build(owner, STUB.menu)
+end }
+"""
+
 MORE = r"""
 STUB.cursor = { 0, 0 }
 STUB.facing = 0
@@ -213,31 +241,6 @@ function CreateFrame(kind, name, parent, template)
 end
 local uiCreate = UIParent.CreateTexture
 function UIParent:CreateTexture(...) return Bendable(uiCreate(self, ...)) end
--- the game's menus: what was last opened is kept as a tree (STUB.menu), each entry { text, click, kids }
-local function MenuNode(text, click)
-    local node = { text = text, click = click, kids = {} }
-    function node:CreateTitle(title) assert(type(title) == 'string') self.title = title end
-    function node:CreateButton(label, fn)
-        assert(type(label) == 'string' and (fn == nil or type(fn) == 'function'))
-        local kid = MenuNode(label, fn)
-        self.kids[#self.kids + 1] = kid
-        return kid
-    end
-    function node:SetScrollMode(extent) assert(extent > 0) end
-    function node:CreateRadio(label, isSelected, setSelected)
-        assert(type(isSelected) == 'function' and type(setSelected) == 'function')
-        local kid = self:CreateButton(label, setSelected)
-        kid.selected = isSelected
-        return kid
-    end
-    node.CreateCheckbox = node.CreateRadio
-    return node
-end
-MenuUtil = { CreateContextMenu = function(owner, build)
-    assert(owner and type(build) == 'function')
-    STUB.menu = MenuNode('root')
-    build(owner, STUB.menu)
-end }
 Enum = Enum or {}
 Enum.UIMapType = Enum.UIMapType or { Continent = 2, Zone = 3 }
 -- the two continents' world maps, as 12 pictures each (4 x 3, 256 square, 1002 x 668 used)
@@ -723,6 +726,7 @@ def main():
     lua = LuaRuntime(unpack_returned_tuples=True)
     lua.execute(open(os.path.join(HERE, "wowstub.lua"), encoding="utf-8").read())
     lua.execute(MORE)
+    lua.execute(MENUS)
     lua.execute(KNOWN)
     lua.execute(NEWER)
     meta = {}
@@ -2664,7 +2668,7 @@ def main():
     step("the Show menu, by its button or its key: every kind of mark, and the light and movement, ticked on and off")
     ns.GlobeKey("show")
     assert stub.menu.title == "Show"
-    boxes = {k.text: k for k in stub.menu.kids.values()}
+    boxes = {k.text: k for m in [stub.menu, *stub.menu.kids.values()] for k in m.kids.values()}
     for text in ("Your Route", "Quests", "Quest Areas", "Places", "Your Group", "Guild Members", "Friends", "Flight Points", "Boats And Zeppelins",
                  "Herb And Ore Nodes", "Rares And Treasures", "Other Addons' Pins", "Names", "Coordinates",
                  "Fog Of War", "Zones Colored By Level"):
@@ -2674,12 +2678,11 @@ def main():
     assert ns.Get("globeRares") is False and boxes["Rares And Treasures"].selected() is False, "a tick did not turn the setting off"
     boxes["Rares And Treasures"].click()
     assert ns.Get("globeRares") is True
-    light = [k.text for k in boxes["Light And Movement"].kids.values()]
-    assert light == ["Candlelight", "Moving Sea And Sky", "Animate Opening And Closing", "Pulse Where You Are", "Map Sounds",
-                     "Shade The Globe", "Raised Land", "Floating Clouds And Marks", "Night Side", "Quest Lights At Night", "Night Lights Legend",
-                     "Seasons And Holidays",
-                     "Hour Circle", "Table", "Things On The Table", "Moving Things", "Brass Buttons",
-                     "Turn When Left Alone", "Reduce Motion"], light
+    for text in ("Candlelight", "Moving Sea And Sky", "Animate Opening And Closing", "Pulse Where You Are", "Map Sounds",
+                 "Shade The Globe", "Raised Land", "Floating Clouds And Marks", "Night Side", "Quest Lights At Night", "Night Lights Legend",
+                 "Seasons And Holidays", "Hour Circle", "Table", "Things On The Table", "Moving Things", "Brass Buttons",
+                 "Turn When Left Alone", "Reduce Motion", "Dock Board"):
+        assert text in boxes and boxes[text].selected, (text, "is not in the menu as a tick box")
     for text in ("The Flight Network", "Ships Under Way", "Your Hearthstone", "Places To Discover", "Deaths And Levels",
                  "Where You Have Walked", "Pings From Your Group", "Curved Names", "Chart Lines", "Cartouche", "Scale Bar"):
         assert text in boxes and boxes[text].selected, (text, "is not in the menu as a tick box")
@@ -3013,7 +3016,7 @@ def main():
     slash("levels")
     assert ns.Get("globeLevels") is False and "Zones are no longer colored by level." in chat()
     ns.GlobeKey("show")
-    box = [k for k in stub.menu.kids.values() if k.text == "Zones Colored By Level"][0]
+    box = [k for m in stub.menu.kids.values() for k in m.kids.values() if k.text == "Zones Colored By Level"][0]
     box.click()
     view.scripts["OnMouseWheel"](view, 1)
     frames(60)
@@ -6055,6 +6058,32 @@ def newer():
     b.lua.execute("GetBindingKey = function(name) return name == 'PATCHWERKFOREVER_GLOBE_ME' and 'N' or nil end")
     me.scripts["OnEnter"](me)
     assert b.stub.tip.title == "Where I Am" and "Key: N" in list(b.stub.tip.lines.values()), list(b.stub.tip.lines.values())
+    assert not list(b.problems()), list(b.problems())
+    step("cycle 8, the Show menu: four looks, what you chose yourself kept, and every box in a group of at most seven")
+    b = globe_shot.Game()
+    b.open()
+    def show():
+        b.ns.GlobeKey("show")
+        return {k.text: k for k in b.stub.menu.kids.values()}
+    looked = ["globeQuests", "globeDiscover", "globeNetwork", "globeLevels", "globeStory", "globePlaces", "globeNames", "globeNight"]
+    b.ns.Set("globeStory", True)
+    before = [b.ns.Get(k) for k in looked]
+    m = show()
+    assert m["My Own Choice"].selected() and not m["Questing"].selected()
+    assert len(m) <= 18 and max(len(k.kids) for k in m.values()) <= 7, "the menu is long again"
+    want = {"Questing": [True, False, False, False, False, True], "Exploring": [False, True, False, False, False, True],
+            "Traveling": [False, False, True, False, False, True], "Clean Map": [False] * 6}
+    for look, on in want.items():
+        m[look].click()
+        assert [b.ns.Get(k) for k in looked[:6]] == on, (look, [b.ns.Get(k) for k in looked[:6]])
+        assert [k for k in [*want, "My Own Choice"] if m[k].selected()] == [look], look
+        assert [b.ns.Get(k) for k in looked[6:]] == before[6:], "a look changed what is not a mark"
+        b.frames(3)
+    m["My Own Choice"].click()
+    assert [b.ns.Get(k) for k in looked] == before, "what the player chose was not given back"
+    m["Questing"].click()
+    b.ns.Set("globeGuild", True)
+    assert m["My Own Choice"].selected(), "a box changed by hand left the look ticked"
     assert not list(b.problems()), list(b.problems())
     print("Globe (Thread), what is new: all passed.")
 

@@ -30,6 +30,7 @@ The game's continents are separate maps with no sea between them, so where each 
 - **Measure**: Alt-drag from one place to another (or pick Measure in Tools and drag) and a pair of brass dividers is stretched between them, with how far it is in yards and how long that takes on foot and riding. The way is straight: roads, hills and water are not counted. Click the dividers to take them away.
 - **Show** turns each kind of mark off and on (guild members and friends among them), and the names, the coordinates, the fog of war, the zones' colours by level, the aged paper, and the light and movement.
 - Zoomed right out, the whole globe is in view inside its brass ring. Zooming in, the ball grows to fill the window and the ring slides out of it.
+- **Show** says what is on the globe. Four looks set it with one click: **Questing**, **Exploring**, **Traveling** and **Clean Map**. What you had chosen yourself is kept as **My Own Choice**. Under the looks is every single thing, in short groups.
 - **Where I Am** glides it to your place, an arrow turned the way you face.
 - The continents' names show when the whole globe is in view, and the zones' names as you zoom in (**Show Names**). **Name Outline** sets them off with a thin outline or with a shadow only.
 - Point at a zone and it is outlined, its name and levels at the top; zoomed in, the smaller place under the pointer is named under it. Click a zone and the globe turns and zooms to fit it. A right-click steps back out: to the whole continent, then the whole globe.
@@ -171,11 +172,11 @@ The map is not flat on the ball.
 - **Raised Land**: the map is raised by how high the land is, from the game's own terrain: mountains stand up from the plains and shift against them as you turn the globe. Marks, routes, names and the pointer follow the land. The land is also painted in relief: shaded by its hills, with a soft shadow on the sea along its coasts.
 - **Floating Clouds And Marks**: pale clouds drift a little above the globe over their own shadows; marks and names stand a little above the map, each mark with a soft shadow where it truly is.
 
-Each has a setting, under **Depth** on the options page and in **Show → Light And Movement**.
+Each has a setting, under **Depth** on the options page and in **Show → Ink And Paper**.
 
 ## Light and movement
 
-Each has a setting, under **Show → Light And Movement** and on the options page. **Reduce Motion** keeps the globe still: a steady candle, nothing turning or drifting, no rings, no inking in, short glides.
+Each has a setting, under **Show** (Light, The Table, Movement And Sound) and on the options page. **Reduce Motion** keeps the globe still: a steady candle, nothing turning or drifting, no rings, no inking in, short glides.
 
 - **Candlelight**: the corners of the picture darken as by a candle, flickering a little, and more at night by the game clock. A soft shine lies on the ball while the whole globe is in view, a glint slides along the brass ring as the candle flickers, and the brass warms at night.
 - **Moving Sea And Sky**: the Maelstrom turns in its place, and clouds drift round the globe while it is zoomed out: heaped clouds, flat banks, small puffs and storms, with thin high wisps above them that go round faster.

@@ -16,6 +16,7 @@ Easier to see, easier to find, quicker to use.
 - **Easier to read.** The panels' small titles are in the game's plain font, their words are larger, and no color is faint on its ground. The numbers on pale marks are dark ink. **Text Size** now also reaches the quest log, the key to the level colors, the list under Find A Place and the coordinates.
 - **A welcome.** The first time you open the globe, a small panel says the five things that work it: turn, zoom, go to a zone, step back out, ask what a mark is. Each is ticked as you do it, and the panel goes by itself. It speaks of the mouse, your own keys or the gamepad, whichever you are using. At the end it offers to open the globe with your map key. **Tools > How To Use The Globe** brings it back.
 - **The buttons in order.** Where you are and where you go at the upper left: Where I Am, Go To, Route, Quest Log. What is on the globe, Show and Tools, and the window itself, World Map and Full Screen, at the upper right (Show and Tools at the lower right in a small window). Point at a button for what it does and the key it is bound to.
+- **Show, by purpose.** The Show menu was fifty tick boxes in two lists. It now begins with four looks: **Questing**, **Exploring**, **Traveling** and **Clean Map**. One click sets what is on the globe for that. What you had turned on and off yourself is kept as **My Own Choice**. Every single box is still there under the looks, in ten short groups, and All Settings opens the options page.
 
 ## 1.13.1
 

@@ -119,8 +119,9 @@ What is known already is given as a start, not as the answer. P numbers are from
 | 4 | done | Names lie where there is room: a zone's name moves off the marks, a continent's slides north or south, no two names cross; zone names a little larger | `f15c2cb` |
 | 5 | done | Every panel's words in one readable set of sizes and colors; Text Size reaches the quest log, the level key, the search list and the coordinates; numbers on marks are dark ink on pale | `8114594` |
 | 6 | done | A new player is told the five things that work the globe, each ticked as it is done, by mouse, keys or gamepad; then the offer to open it with the map key. Shown once, and again under Tools | `ab02a53` |
-| 7 | done | The buttons are in three groups by purpose, in one row where there is room; each says what it does and which key does the same | (cycle 7) |
-| 8 to 25 | to do | | |
+| 7 | done | The buttons are in three groups by purpose, in one row where there is room; each says what it does and which key does the same | `a2e468b` |
+| 8 | done | Show sets a whole look with one click: Questing, Exploring, Traveling or Clean Map; your own choice is kept and one click away; every box is in a short group | (cycle 8) |
+| 9 to 25 | to do | | |
 
 (One row a cycle as each is done: done, swapped for something else, or taken back out.)
 
@@ -160,6 +161,8 @@ Scored from the globe shut, on a character standing at the Crossroads with twelv
 - **6.** The welcome is five things to do, not pages to read; the other way, a tour of pages with Next, is clicked away unread.
 - **6.** Players who had the globe before see the welcome once too: nothing kept tells for certain who has used it, and one click closes it.
 - **7.** All eight buttons stay beside the scenes that repeat them. The other way was to hide them while the scenes are there: then every button moves or vanishes as you zoom.
+- **8.** The looks set the ordinary settings. The other way, a look as a layer over the settings, would leave boxes that say one thing while the globe shows another.
+- **8.** After a look, a box changed by hand is the new My Own Choice once another look is tried; the one before that is not kept.
 
 ## The goal
 

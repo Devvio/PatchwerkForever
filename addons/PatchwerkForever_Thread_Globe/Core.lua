@@ -226,6 +226,17 @@ local function Help()
 	ns.Print('  /globe config: open the options')
 end
 
+-- The globe's options page. (Over the whole screen, the globe would hide it: it closes first.)
+function ns.GlobeOptions()
+	if ns.OpenSettings() then
+		local window = ns.GlobeWindow()
+		if window and window:IsShown() and (ns.Kept().window or {}).full then ns.Toggle(false) end
+	else
+		ns.Print(InCombatLockdown() and 'Options cannot be opened in combat.'
+			or 'Options are under Options > AddOns > Patchwerk Forever > Globe (Thread).')
+	end
+end
+
 SLASH_PATCHWERKFOREVER_GLOBE1 = '/globe'
 SLASH_PATCHWERKFOREVER_GLOBE2 = '/pfg'
 SlashCmdList.PATCHWERKFOREVER_GLOBE = function(text)
@@ -260,10 +271,7 @@ SlashCmdList.PATCHWERKFOREVER_GLOBE = function(text)
 	elseif word == 'probe' then
 		ns.Try('the globe', ns.Probe, (text or ''):lower():match('^%s*%S+%s+(%S+)'))
 	elseif word == 'config' or word == 'settings' or word == 'options' then
-		if not ns.OpenSettings() then
-			ns.Print(InCombatLockdown() and 'Options cannot be opened in combat.'
-				or 'Options are under Options > AddOns > Patchwerk Forever > Globe (Thread).')
-		end
+		ns.GlobeOptions()
 	else
 		Help()
 	end
