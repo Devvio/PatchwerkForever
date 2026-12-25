@@ -14,8 +14,8 @@ local ADDON, ns = ...
 if not ns.linked then return end
 
 local max, floor = math.max, math.floor
-local HIGH, GAP, APART = 22, 4, 16    -- a button's height, between two, and between two groups (points)
-local LEFT, RIGHT, TOP = 8, 30, 4     -- from the window's edges (the close button is at the right)
+local HIGH, GAP, APART = 24, 4, 16    -- a button's height, between two, and between two groups (points)
+local LEFT, RIGHT, TOP = 8, 30, 3     -- from the window's edges (the close button is at the right)
 local FOOT_RIGHT = 24                 -- (the corner the window is sized by)
 local ORDER = { go = { 'me', 'goto', 'route', 'questlog', 'group' }, set = { 'show', 'tools' }, window = { 'world', 'full' } }
 
@@ -106,10 +106,10 @@ local function Lay()
 		return x
 	end
 	Row('go', 'TOPLEFT', LEFT, -TOP, 1, 1, first)
-	laid.left = Row('go', 'BOTTOMLEFT', LEFT, 7, 1, first + 1)
+	laid.left = Row('go', 'BOTTOMLEFT', LEFT, 5, 1, first + 1)
 	local x = Row('window', 'TOPRIGHT', -RIGHT, -TOP, -1)
 	laid.right = FOOT_RIGHT
-	if top then Row('set', 'TOPRIGHT', x - APART, -TOP, -1) else laid.right = -Row('set', 'BOTTOMRIGHT', -FOOT_RIGHT, 7, -1) end
+	if top then Row('set', 'TOPRIGHT', x - APART, -TOP, -1) else laid.right = -Row('set', 'BOTTOMRIGHT', -FOOT_RIGHT, 5, -1) end
 end
 
 -- (the words are in another font now: Fittings.lua)

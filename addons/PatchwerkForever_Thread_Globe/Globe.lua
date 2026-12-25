@@ -144,7 +144,7 @@ local LINE = 'Interface\\AddOns\\' .. ADDON .. '\\Art\\line'     -- (across it: 
 local LINE_WIDTH = 5                  -- an outline's width (points)
 local LINE_STEP = 3                   -- an outline's points nearer than this on the screen (points) are passed over
 local FIT = 0.82                      -- a zone fitted takes up this much of the picture
-local CLICK = 5                       -- a press that moves less than this (points) is a click, not a drag
+local CLICK = 8                       -- a press that goes no further than this (points) from where it was made is a click, not a drag, however long it is held
 local EDGES_W, EDGES_H = 20, 64       -- the window round the picture: across, and up and down (title and foot)
 local VIEW_LEAST = 320                -- the smallest picture the window can be sized to
 local side = 0                        -- room kept at the window's right for a panel beside the picture (ns.GlobeSide)
@@ -1966,7 +1966,7 @@ local function MouseDown(_, button)
 	local second = false
 	if ns.FlatOn and ns.FlatOn() then
 		-- (a flat map does not turn: a press on it is only ever a click)
-		drag = { x = x, y = y, vlat = 0, vlon = 0, moved = 0, t = now, second = false, flat = true }
+		drag = { x = x, y = y, vlat = 0, vlon = 0, moved = 0, t = now, second = false, flat = true, fromX = x, fromY = y }
 		return
 	end
 	-- (with Alt held, a press that moves is another file's: Measure; one that does not is still a click)
@@ -1975,7 +1975,7 @@ local function MouseDown(_, button)
 		glide, coast = nil, nil
 		return
 	end
-	if lastDown and now - lastDown.t < 0.35 and abs(x - lastDown.x) + abs(y - lastDown.y) < 6 then
+	if lastDown and now - lastDown.t < 0.35 and abs(x - lastDown.x) + abs(y - lastDown.y) < 2 * CLICK then
 		local p = Under(x, y)
 		if p then aim.r, aim.p, aim.x, aim.y = min(RMAX, look.r * 2), p, x, y + lift end
 		lastDown, second = nil, true
@@ -2016,9 +2016,9 @@ local function MouseUp(_, button)
 		end
 		return
 	end
-	if abs(drag.vlat) + abs(drag.vlon) > 0.02 then
+	if drag.going and abs(drag.vlat) + abs(drag.vlon) > 0.02 then
 		coast = not ns.Still() and { lat = drag.vlat, lon = drag.vlon } or nil
-	elseif not drag.second and drag.moved < CLICK and GetTime() - drag.t < 0.4 then
+	elseif not drag.second and (drag.flat and drag.moved < CLICK or not drag.flat and not drag.going) then
 		-- (a press let go where it was made)
 		if not Fire('press', 'LeftButton', drag.x, drag.y) and not Fire('rest', drag.x, drag.y) then Click(drag.x, drag.y) end
 	end
@@ -2061,14 +2061,16 @@ local function Update(_, elapsed)
 	elseif drag and drag.flat then
 		local x, y = Pointer()
 		if ns.FlatDrag then ns.FlatDrag(x - drag.x, y - drag.y) end       -- (a dungeon's or a building's map goes with the pointer)
-		drag.moved = drag.moved + abs(x - drag.x) + abs(y - drag.y)
+		drag.moved = max(drag.moved, abs(x - drag.fromX) + abs(y - drag.fromY))
 		drag.x, drag.y = x, y
 	elseif drag then
 		local x, y = Pointer()
 		local dx, dy = x - drag.x, y - drag.y
 		local lat0, lon0 = look.lat, look.lon
-		if dx ~= 0 or dy ~= 0 then
-			drag.x, drag.y, drag.moved = x, y, drag.moved + abs(dx) + abs(dy)
+		-- (a hand that trembles does not turn it: only once it is clearly a drag, and then all of the way it went)
+		if not drag.going and max(abs(dx), abs(dy)) >= CLICK then drag.going = true end
+		if drag.going and (dx ~= 0 or dy ~= 0) then
+			drag.x, drag.y = x, y
 			Turn(dx, dy)
 			Changed()
 		end
@@ -2445,6 +2447,7 @@ local function Build()
 	ns.GlobeButton('goto', 'Go To', function(self) ns.GoToMenu(self) end, 'Your next stop, the places you went to last, your saved views, and every zone. Find A Place is there too.', 'GOTO')
 	grip = CreateFrame('Button', nil, window)
 	grip:SetSize(16, 16)
+	ns.Reach(grip, 10)
 	grip:SetPoint('BOTTOMRIGHT', window, 'BOTTOMRIGHT', -2, 2)
 	grip:SetNormalTexture('Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up')
 	grip:SetHighlightTexture('Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight')

@@ -685,6 +685,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-2.md`; here is how e
 
 **35.** **One button.** `Knobs.lua`. In the foot and not at the picture's edges, as the queue had it: there they would lie on the map or come and go with the pointer, and something that comes and goes is no help to who aims slowly. The foot's middle was empty with the mouse, since Hints.lua's line is for other hands. A press shorter than a quarter second is a step (a glide), a longer one steers through `ns.GlobeSteer`, the same way as a held key, but without making keys the hand in use. What Back goes back from is `ns.BackSays`, which the hint line uses too.
 
+**36.** **Easier to hit.** `ns.Reach` widens what the pointer hits without making the thing larger to look at; lines of lists are truly higher, since neighbours cannot reach over each other. A press was a click only under 0.4 seconds and while the whole way the pointer went stayed under 5 points: a tremble adds up. Now it is how far from where it was made, 8 points, with no clock; and nothing turns before that. `hands` 36 walks every frame that can be clicked in seven scenes and measures it, so a later small button fails there.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

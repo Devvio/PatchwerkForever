@@ -28,7 +28,7 @@ local HINT = 'Wider: more quests left there.\nBrighter: more you can take now.'
 local WIDE, ROW, PAD, DOT = 204, 15, 9, 18     -- (as wide and a row as high at least; the dot of a row, at Text Size 100)
 local max, min, floor, ceil = math.max, math.min, math.floor, math.ceil
 
-local CLOSE = 18                      -- its close button's size
+local CLOSE = 22                      -- its close button's size
 
 local panel
 local shownKey                        -- what the panel lists now
@@ -47,6 +47,7 @@ local function Panel()
 		corner = function(w, h, vw, vh) return vw - 10 - w / 2, vh - 10 - h / 2 end })
 	local close = CreateFrame('Button', nil, panel, 'UIPanelCloseButton')
 	close:SetSize(CLOSE, CLOSE)
+	ns.Reach(close, 3)
 	close:SetPoint('TOPRIGHT', panel, 'TOPRIGHT', 1, 1)
 	close:SetScript('OnClick', function()
 		ns.Set('globeLegend', false)

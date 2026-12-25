@@ -237,6 +237,7 @@ function CreateFrame(kind, name, parent, template)
         if not was and self.scripts.OnShow then self.scripts.OnShow(self) end
     end
     f.SetShown = function(self, on) if on then self:Show() else self:Hide() end end
+    function f:SetHitRectInsets(l, r, t, b) assert(l and r and t and b) self.insets = { l, r, t, b } end
     function f:SetPropagateKeyboardInput(on) assert(type(on) == 'boolean') self.passes = on end
     function f:GetName() return name end
     function f:IsMouseOver() return STUB.over end

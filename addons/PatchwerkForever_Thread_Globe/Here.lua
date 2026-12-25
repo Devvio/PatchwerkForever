@@ -32,6 +32,7 @@ local G, Marks = ns.G, ns.Marks
 
 local floor, ceil, max, min = math.floor, math.ceil, math.max, math.min
 local PAD, ICON, GAP, LEAST = 9, 14, 3, 190
+local LOW = 22                        -- a line is no lower than this (points, at Text Size 100): it is something to press
 local MOST, HANDED = 14, 3            -- lines at most; quests to hand in named
 local EVERY, AGAIN = 2, 30            -- seconds: how far things are told again; and all of it worked out again
 local BEST = 6                        -- zones listed for your level
@@ -315,7 +316,7 @@ local function Draw(from)
 	local wide = max(LEAST * s, ns.TextWide(p.title) + 18, ns.TextWide(p.levels), shown.wide or 0)
 	local icon = floor(ICON * s + 0.5)
 	local _, vh = G.Size()
-	local rows = min(#lines, MOST_ROWS, max(5, floor((vh * 0.86 - y - (ns.CartoucheHigh() or 0)) / (max(icon, 13 * s) + GAP))))
+	local rows = min(#lines, MOST_ROWS, max(5, floor((vh * 0.86 - y - (ns.CartoucheHigh() or 0)) / max(LOW * s, icon + GAP))))
 	from = max(1, min(from, #lines - rows + 1))
 	shown.from, shown.rows, shown.at = from, rows, GetTime()
 	for i = 1, rows do
@@ -336,7 +337,7 @@ local function Draw(from)
 		local far = line.far or line.p and ns.AwayFrom(line.p) or ''
 		row.far:SetText(far)
 		wide = max(wide, icon + (line.inset and 14 or 6) + ns.TextWide(row.text) + (far ~= '' and ns.TextWide(row.far) + 14 or 0))
-		local high = max(icon, ceil(ns.TextHigh(row.text))) + GAP
+		local high = max(floor(LOW * s), icon + GAP, ceil(ns.TextHigh(row.text)) + GAP)
 		row.y, row.high = y, high
 		y = y + high
 		row:Show()

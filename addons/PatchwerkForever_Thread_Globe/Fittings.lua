@@ -383,6 +383,9 @@ local function FrameLaid()
 	right:SetTexCoord(0.5 + e, 1 - e, 0, down / F.run)
 end
 
+-- A small thing to press, pressed from `by` points round it too.
+function ns.Reach(b, by) if b.SetHitRectInsets then b:SetHitRectInsets(-by, -by, -by, -by) end end
+
 -- The button that a gamepad or keys have stepped to: a white frame round it, dark at its outer edge, so it is told
 -- by its shape and not by a shine alone.
 local FRAME, RIM = 3, 2               -- points: the white, and the dark round it

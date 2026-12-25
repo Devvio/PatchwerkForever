@@ -114,8 +114,9 @@ As in `GLOBE-CYCLES.md`, and:
 | 32 | done | Where I Am, the whole globe, the quest log and What Is Here are one press each, by gamepad and by keys, and the first two go back again | `47a6da1` |
 | 33 | done | Find A Place works without a keyboard: a grid of letters, only those that lead somewhere, by gamepad or by mouse | `9ece0ae` |
 | 34 | done | Sticks are slow near the middle and quick at the rim, a worn stick no longer turns the globe, a tapped arrow is a nudge and a held one quickens; moving the mouse takes over from a gamepad | `fe27538` |
-| 35 | done | Back, − and + and four arrows in the window's foot: the whole globe by the left button alone, a click a step, held it goes on | (cycle 35) |
-| 36 to 50 | to do | | |
+| 35 | done | Back, − and + and four arrows in the window's foot: the whole globe by the left button alone, a click a step, held it goes on | `5fdf197` |
+| 36 | done | Nothing to click is small any more, a mark is taken from a little further off, and a slow or trembling press is a click | (cycle 36) |
+| 37 to 50 | to do | | |
 
 (One row a cycle as each is done: done, swapped for something else, or taken back out.)
 
@@ -142,5 +143,6 @@ As in `GLOBE-CYCLES.md`, and:
 - **34.** No setting for a stick's speed or dead middle. The other way, two sliders, is what most games have; first to see whether this suits. (The game's own options have a dead middle too.)
 - **35.** The knobs are in the window's foot, not at the map's edge. The other way takes room from the map and hides under panels.
 - **35.** They are always there with the mouse, with no setting. They cost no map; who never looks at them loses nothing.
+- **36.** Lists show a few lines less at once, since each is higher. The other way, lines as low as before, is hard for a hand that is not steady and for a finger on a touch screen.
 
 ## End

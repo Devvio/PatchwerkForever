@@ -48,7 +48,7 @@ local RIM = 0.024                     -- the boards round the pages (parts of th
 local PULL = 420                      -- points a second the page is scrolled with a stick or key held
 local OPEN, CLOSE, TURN = 0.6, 0.3, 0.3   -- seconds: the book opening, shutting, and a page turning
 local DIM = 0.5                       -- how dark the globe is behind the open book
-local ROW, LINE = 20, 16              -- a quest's or stop's row, and an objective's line
+local ROW, LINE = 22, 16              -- a quest's or stop's row, and an objective's line
 local HEAD, GAP = 28, 8               -- a zone's heading, and the room left above it after the zone before
 local LEVEL_W = 30                    -- the room for a quest's level, before its name
 local INDENT = 10                     -- a quest under its heading; its objectives further in
@@ -1637,6 +1637,7 @@ local function BuildLines()
 	end)
 	b:SetScript('OnLeave', ns.TipOff)
 	left.order = b
+	ns.Reach(b, 4)
 	right.now = right:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
 	right.now:SetJustifyH('LEFT')
 	right.now:SetWordWrap(false)

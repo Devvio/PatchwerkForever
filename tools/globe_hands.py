@@ -866,6 +866,104 @@ def c35():
     g.said()
 
 
+def pressable(g):
+    """everything on the window that can be clicked: (its words, how wide and high it is to the pointer)"""
+    rect = lambda f: [float(v) for v in g.lua.globals().SHOT.Rect(f)]
+    for f in g.stub.frames.values():
+        s = f.scripts
+        if s is None or not (s["OnClick"] or s["OnMouseUp"]) or same_frame(f, g.view):
+            continue
+        up, there = f, True
+        while up is not None and there:
+            there = up.shown is not False and not (up.rec is not None and not up.rec.vis)
+            up = up.parent
+        if not there:
+            continue
+        try:
+            L, B, R, T = rect(f)
+        except TypeError:
+            continue
+        i = list(f.insets.values()) if f.insets is not None else [0, 0, 0, 0]
+        words = f.text if isinstance(f.text, str) else f.text.text if f.text is not None else f.words
+        if R - L > 0:
+            yield str(words), R - L - i[0] - i[1], T - B - i[2] - i[3]
+
+
+def same_frame(a, b):
+    return a is not None and b is not None and a.rec is not None and b.rec is not None and a.rec.order == b.rec.order
+
+
+def c36():
+    """easier to hit: nothing to click is under 24 points (a line of a list 22), a mark is taken from 13 away, and a slow or trembling press is a click"""
+    g = Hands(full=False)
+    ns, look = g.ns, g.look
+    seen = 0
+
+    def small(scene):
+        g.frames(10)
+        n = 0
+        for words, w, h in pressable(g):
+            if words.startswith("- "):       # (an objective, under its quest: the same press as the quest's line)
+                continue
+            n += 1
+            assert w >= 21.9 and h >= 21.9, (scene, words, round(w, 1), round(h, 1))
+            row = w > 150
+            assert row or w >= 23.9 and h >= 23.9, (scene, words, round(w, 1), round(h, 1))
+        return n
+    g.mouse(0, 0)
+    seen += small("the window")
+    g.go(-450, -2590, 2600)
+    ns.Kept().here = True
+    seen += small("a zone")
+    ns.Card(g.lua.table(name="Here", p=ns.G.Under(0, 0)))
+    seen += small("a card")
+    ns.Kept().letters = True
+    ns.FindAPlace()
+    seen += small("Find A Place")
+    ns.FindBox().Hide(ns.FindBox())
+    ns.Set("globeQuestLog", True)
+    g.frames(30)
+    seen += small("the quest log")
+    ns.Set("globeQuestLog", False)
+    ns.Set("globeLegend", True)
+    g.stub.hour = 23
+    ns.Welcome()
+    g.frames(30)
+    seen += small("the welcome and the legend")
+    assert seen > 60, seen
+    # a small mark, from a little off; the nearest of two
+    for off in ("globeQuests", "globeQuestAreas"):
+        g.set(off, False)
+    ns.CardClose()
+    g.go(-2384.1, -1880.9, 2600)
+    m = min((m for m in ns.Marks.Shown().values() if m.sx is not None and not m.under and m.name), key=lambda m: m.shown)
+    for d, there in ((12, True), (30, False)):
+        at = ns.Marks.At(m.sx - d, m.sy)
+        assert (at is not None and at.name == m.name) == there or at is not None and abs(at.sx - m.sx + d) < d, (d, at and at.name)
+    # a slow press, and one that trembles, are clicks; the globe does not stir under them
+    def press(moves, secs):
+        g.mouse(120, 60)
+        g.go(-1500, -2600, 700)
+        lon = look.lon
+        g.view.scripts["OnMouseDown"](g.view, "LeftButton")
+        x, y = g.stub.cursor[1], g.stub.cursor[2]
+        n = max(1, int(secs / 0.016))
+        for i in range(n):
+            g.stub.cursor[1], g.stub.cursor[2] = x + moves[i % len(moves)], y - moves[(i + 1) % len(moves)]
+            g.frames(1, step=0.016)
+        turned = abs(look.lon - lon) * look.r
+        g.view.scripts["OnMouseUp"](g.view, "LeftButton")
+        r = look.r
+        g.frames(90)
+        return turned, look.r > r * 1.1
+    assert press([0], 0.1) == (0, True)
+    assert press([0], 1.5) == (0, True), "a slow press is no click"
+    assert press([3, -3, 5, -4, 0], 0.6) == (0, True), "a press that trembles is no click"
+    turned, clicked = press([20, 40, 60, 80], 0.07)
+    assert turned > 20 and not clicked, ("a drag is no drag", turned, clicked)
+    g.said()
+
+
 def run(name):
     began = time.time()
     try:

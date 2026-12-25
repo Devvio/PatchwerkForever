@@ -24,6 +24,7 @@ local MyRoute = ns.Base and ns.Base.MyRoute
 local floor, ceil, max, min, abs = math.floor, math.ceil, math.max, math.min, math.abs
 local PAD, GAP, ASIDE = 9, 6, 32      -- points: round it, between its buttons, and from its place
 local WIDE = 252                      -- its least width, at Text Size 100
+local HIGH = 24                       -- its buttons (points)
 local AGAIN = 1                       -- seconds between two looks at how far it is
 
 local card
@@ -197,8 +198,8 @@ function Lay()
 		if There(i) then
 			b:SetText(Words(i))
 			local w = ns.ButtonWide(b, 54, 20)
-			if x > 0 and x + w > wide then x, y = 0, y + 22 + GAP end
-			b:SetSize(w, 22)
+			if x > 0 and x + w > wide then x, y = 0, y + HIGH + GAP end
+			b:SetSize(w, HIGH)
 			b:ClearAllPoints()
 			b:SetPoint('TOPLEFT', c, 'TOPLEFT', PAD + x, -y)
 			b:Show()
@@ -208,7 +209,7 @@ function Lay()
 		end
 	end
 	if lit and not There(lit) then ns.CardLight(1) end
-	c:SetSize(wide + 2 * PAD, y + 22 + PAD)
+	c:SetSize(wide + 2 * PAD, y + HIGH + PAD)
 end
 
 -- The same in a menu (Lists.lua): what its buttons do.

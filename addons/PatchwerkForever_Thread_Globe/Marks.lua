@@ -66,6 +66,7 @@ local BOW, BOW_MOST = 0.18, 0.05      -- an arc bows out this much of its length
 local DASH, GAP = 9, 6                -- a dashed line's dashes and gaps (points)
 local MOST_LINES, MOST_MARKS, MOST_GLOWS = 2500, 400, 400
 local LIMB = EYE / sqrt(EYE * EYE - 1)                            -- how far out the globe's edge is seen (of its radius)
+local LEAST_HIT = 13                  -- with the mouse, a mark is pointed at from this near at least, however small it is drawn (the nearest of several)
 local NEAR = 14                       -- with keys, the mark this near the middle of the picture is the one meant
 local INK, INK_LINE = 0.35, 0.5       -- seconds a new mark takes to be inked in, and a new line to be drawn along its length
 local SHADE = 0.32                    -- how dark a floating mark's shadow on the land is
@@ -824,7 +825,7 @@ function Marks.At(x, y, reach)
 	local best, least
 	for _, m in ipairs(placed) do
 		local d = sqrt((m.sx - x) ^ 2 + (m.sy - y) ^ 2)
-		if not m.under and d <= (reach or ((m.shown or 16) / 2 + 3)) and (not least or d < least) then
+		if not m.under and d <= (reach or max(LEAST_HIT, (m.shown or 16) / 2 + 3)) and (not least or d < least) then
 			best, least = m, d
 		end
 	end

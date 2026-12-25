@@ -189,3 +189,6 @@ Cycles 26 to 50 (`GLOBE-CYCLES-2.md`), built and checked outside the game and **
 | 35 | With the left button only, no wheel and no dragging: from the whole globe to a flight master, set the pin, and back out | Everything can be done with clicks |
 | 35 | Hold + and an arrow; let go outside the button | It goes on evenly and stops when you let go |
 | 35 | Make the window as narrow as it goes | The arrows go first, then − and +; nothing overlaps |
+| 36 | Press on a zone, hold for two seconds without moving, let go; press with a small wobble | The globe goes to the zone both times, and does not stir meanwhile |
+| 36 | Drag the globe slowly | It takes hold after a few points and then follows the pointer as before |
+| 36 | The close buttons, the window's corner, lines of the lists | Taken at the first try; the lists do not look loose |
