@@ -30,6 +30,7 @@ Easier to see, easier to find, quicker to use.
 - No panel is in a photo any more, and an open list or card is lighter on your computer.
 - **Quest areas you can tell apart.** The areas of the quest you have selected are shaded in gold. The others are a line round the land with the quest's number in it, not a layer of blue. Point at one and all of that quest's areas light up; where several lie over each other each is named, and a click asks which one you mean.
 - **From the quest book to the globe and back.** Show On Globe now comes in until all of the quest's areas fit the picture. A button at the foot of the globe, Back To Its Page, brings you back to the page you were reading, with the globe where it was before; a right-click or Step Out does the same. Click a quest's mark on the globe and the button opens its page.
+- **Ways From Here.** One list of every way to get about from where you stand, in Go To and at the foot of What Is Here: your hearthstone and when it is ready; the nearest flight point you know, where it flies and how long that takes; the boats, zeppelins and trams, and where each goes; and the nearest flight points you have not found yet. A click on a line shows the place on the globe.
 
 ## 1.13.1
 

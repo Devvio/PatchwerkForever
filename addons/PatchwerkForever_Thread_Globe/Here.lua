@@ -110,6 +110,11 @@ local function Lines(zone, ui)
 		add({ icon = 'dot', tint = { 0.45, 0.85, 0.45 }, text = Count(#people, people[1] .. ' is here', '%d friends and guild members'), tip = people })
 	end
 	if #out == 0 then add({ text = GREY:format('Nothing here for you just now.') }) end
+	-- (you are in it: how to get on from here)
+	local _, me = G.MyPlace()
+	if ns.WaysFromHere and me and select(2, G.ZoneAt(me)) == zone then
+		out[#out + 1] = { icon = 'flight', text = 'Ways From Here', click = ns.WaysFromHere, does = 'list the flights, ships and your hearthstone' }
+	end
 	return out
 end
 
@@ -235,12 +240,26 @@ local function Row(i)
 	return row
 end
 
+local list                            -- another list laid in the panel in place of What Is Here (Ways.lua): { title, Lines }
 local function Set(on)
-	ns.Kept().here = on and true or nil
+	if not list then ns.Kept().here = on and true or nil end
+	list, shown = nil, nil
+	G.Changed()
+end
+-- Another list in the panel (nil: What Is Here again, if it was open); the one there; and all of it laid anew.
+function ns.HereShow(one)
+	list, shown = one, nil
+	G.Changed()
+end
+function ns.HereShowing() return list end
+function ns.HereAgain()
 	shown = nil
 	G.Changed()
 end
-function ns.HereToggle() Set(not On()) end
+function ns.HereToggle()
+	if list then return ns.HereShow(nil) end
+	Set(not On())
+end
 function ns.HereOn() return On() end
 
 local function Panel()
@@ -259,14 +278,16 @@ local function Lay(zone)
 	local p = Panel()
 	local s = ns.TextScale()
 	local ui = zone and ns.MapOfZone(zone)
-	local lines = zone and Lines(zone, ui) or Next()
+	local lines = list and list.Lines() or zone and Lines(zone, ui) or Next()
 	shown = { zone = zone, lines = lines, at = GetTime(), made = GetTime() }
-	if not zone then
+	if list then
+		p.title:SetText(list.title)
+	elseif not zone then
 		p.title:SetText(('Zones For Level %d'):format(ns.MyLevel() or 0))
 	else                                               -- (the zone's scroll, where there is one, has its name)
 		p.title:SetText(ns.CartoucheHigh() and 'What Is Here' or G.ZoneName(zone))
 	end
-	p.levels:SetText(zone and Levels(ui) or '')
+	p.levels:SetText(not list and zone and Levels(ui) or '')
 	local y = PAD
 	p.title:ClearAllPoints()
 	p.title:SetPoint('TOPLEFT', p, 'TOPLEFT', PAD, -y)
@@ -284,15 +305,15 @@ local function Lay(zone)
 		row.icon:SetShown(line.icon and true or false)
 		if line.icon then
 			local tint = line.tint or { 1, 1, 1 }
-			row.icon:SetTexture(Marks.Icon(line.icon))
+			row.icon:SetTexture(line.file or Marks.Icon(line.icon))
 			row.icon:SetVertexColor(tint[1], tint[2], tint[3])
 		end
 		row.text:ClearAllPoints()
-		row.text:SetPoint('LEFT', row, 'LEFT', line.icon and icon + 6 or 1, 0)
+		row.text:SetPoint('LEFT', row, 'LEFT', line.icon and icon + 6 or line.inset and icon + 14 or 1, 0)
 		row.text:SetText(line.text)
-		local far = line.p and ns.AwayFrom(line.p) or line.far or ''
+		local far = line.far or line.p and ns.AwayFrom(line.p) or ''
 		row.far:SetText(far)
-		wide = max(wide, icon + 6 + ns.TextWide(row.text) + (far ~= '' and ns.TextWide(row.far) + 14 or 0))
+		wide = max(wide, icon + (line.inset and 14 or 6) + ns.TextWide(row.text) + (far ~= '' and ns.TextWide(row.far) + 14 or 0))
 		local high = max(icon, ceil(ns.TextHigh(row.text))) + GAP
 		row.y, row.high = y, high
 		y = y + high
@@ -314,7 +335,7 @@ end
 
 ns.GlobeOn('paint', function(r)
 	local zone
-	local on = On() and not (ns.FlatOn and ns.FlatOn()) and not (ns.GlobeCovered and ns.GlobeCovered())
+	local on = (On() or list) and not (ns.FlatOn and ns.FlatOn()) and not (ns.GlobeCovered and ns.GlobeCovered())
 	if on then zone = ns.ZoneInView(r) or false else
 		if panel then panel:Hide() end
 		return
@@ -335,7 +356,7 @@ ns.GlobeOn('frame', function()
 	if shown.stale or GetTime() - shown.made > AGAIN then return Lay(shown.zone) end
 	shown.at = GetTime()
 	for i, line in ipairs(shown.lines) do
-		if line.p then panel.rows[i].far:SetText((ns.AwayFrom(line.p))) end
+		if line.p and not line.far then panel.rows[i].far:SetText((ns.AwayFrom(line.p))) end
 	end
 end)
 ns.GlobeOn('hide', function() shown = nil end)

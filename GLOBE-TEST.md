@@ -68,3 +68,8 @@ Written as the 25 cycles go (`GLOBE-CYCLES.md`). All of it is built and checked 
 | 18 | Press it; then do the same with a right-click, with the Step Out key and with a gamepad | The book opens at the same page each time, and the globe is where it was before |
 | 18 | Show On Globe, then drag the globe far away | The button goes, and a right-click steps out as usual |
 | 18 | Click a quest's mark on the globe | The button reads Open Its Page |
+| 19 | Go To > Ways From Here | The hearthstone (ready, or how many minutes), flights with times, docks with where they go, flight points not yours yet |
+| 19 | Use your hearthstone, then look again | Its line counts down in minutes |
+| 19 | Click a line | The globe shows that place; the list stays |
+| 19 | Close it with its cross, once with What Is Here open before and once without | What Is Here comes back only if it was open |
+| 19 | Routes (Thread) turned off | The hearthstone and the flight points are still listed |

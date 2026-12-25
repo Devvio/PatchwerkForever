@@ -104,12 +104,42 @@ local function Times()
 	return db.flightTimes
 end
 
+-- The quickest way from one flight point to each other on its continent, over the points you know: { [id] = seconds };
+-- only as far as `to`, where given.
+local function Quickest(from, to)
+	local flights, points, times = Flights(), Points(), Times()
+	local map = points[from] and points[from].map
+	local best, done = { [from] = 0 }, {}
+	while true do
+		local at
+		for id, secs in pairs(best) do
+			if not done[id] and (not at or secs < best[at]) then at = id end
+		end
+		if not at or at == to then return best end
+		done[at] = true
+		for id, secs in pairs(flights[at] or {}) do
+			local b = points[id]
+			if b and b.known and b.map == map then
+				local took = times[at .. '>' .. id] or secs
+				if not best[id] or best[at] + took < best[id] then best[id] = best[at] + took end
+			end
+		end
+	end
+end
+
+-- The places it flies to, by their number, and how long each takes (seconds).
+function ns.FlightsFrom(id)
+	local out = Quickest(id)
+	out[id] = nil
+	return out
+end
+
 -- How long it is from you to a place by flight (seconds, the ways to and from the flight points on foot in
 -- it), and the name of the flight point to go to; nil where there is none, or Routes (Thread) has no flights.
 function ns.FlightTo(map, x, y)
 	local c, _, mx, my = G.MyPlace()
 	if not (c and c == G.continents[map]) then return nil end
-	local flights, points, times = Flights(), Points(), Times()
+	local flights, points = Flights(), Points()
 	local function Off(point, px, py) return sqrt((point.x - px) ^ 2 + (point.y - py) ^ 2) end
 	local from, to, near, far
 	for id, point in pairs(points) do
@@ -120,25 +150,8 @@ function ns.FlightTo(map, x, y)
 		end
 	end
 	if not from or from == to then return nil end
-	-- (the quickest way from one to the other, over the points you know)
-	local best, done = { [from] = 0 }, {}
-	while true do
-		local at
-		for id, secs in pairs(best) do
-			if not done[id] and (not at or secs < best[at]) then at = id end
-		end
-		if not at then return nil end
-		if at == to then break end
-		done[at] = true
-		for id, secs in pairs(flights[at] or {}) do
-			local b = points[id]
-			if b and b.known and b.map == map then
-				local took = times[at .. '>' .. id] or secs
-				if not best[id] or best[at] + took < best[id] then best[id] = best[at] + took end
-			end
-		end
-	end
-	return best[to] + select(4, ns.Walk(near + far)), points[from].name
+	local best = Quickest(from, to)[to]
+	return best and best + select(4, ns.Walk(near + far)) or nil, points[from].name
 end
 
 ---------------------------------------------------------------------------

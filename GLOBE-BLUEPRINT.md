@@ -647,6 +647,8 @@ The queue, the scores and the choices are in `GLOBE-CYCLES.md`; here is how each
 
 **18.** **The slip (`Slip.lua`).** `ns.QuestSlip(id, name, p, view)` puts the button there; `view` (from `ns.ViewNow()`) is given only when the book brought you, and only then does Step Out go back to it. It goes once the quest has been in view and is no longer. A `key` hook that returns true for `back` now stops Step Out.
 
+**19.** **Ways From Here (`Ways.lua`).** What Is Here's panel can hold another list: `ns.HereShow({ title, Lines })`, not saved. The data are shared with the marks: `ns.Docks()` (Travel.lua), `ns.FlightPoints()` and `ns.FlightsFrom(id)` (Flights.lua, the search `ns.FlightTo` uses), `ns.Sails(c, index)` (Sky.lua, the Dock Board's own times), `ns.HearthLeft()`.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

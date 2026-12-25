@@ -6205,7 +6205,7 @@ def newer():
         return [(re.sub(r"[|]c\w{8}|[|]r", "", k.text), k) for k in b.stub.menu.kids.values()]
     top = [t for t, _ in menu()]
     assert top[0] == "Where I Am" and top[1].startswith("Next Stop: Raptor Thieves  ") and top[1].endswith(" yards"), top
-    assert top[2].startswith("Hearthstone: Ratchet  ") and top[3] == "Find A Place" and top[4] == "Save This View" and top[6] == "Kalimdor", top
+    assert top[2].startswith("Hearthstone: Ratchet  ") and top[3:6] == ["Ways From Here", "Find A Place", "Save This View"] and top[7] == "Kalimdor", top
     zones = [k for t, k in menu() if t == "Kalimdor"][0]
     levels = {re.sub(r"[|]c\w{8}|[|]r", "", k.text): k for k in zones.kids.values()}
     assert "Mulgore  1-10" in levels and "Tanaris  40-50" in levels, list(levels)
@@ -6446,6 +6446,46 @@ def newer():
     b.go(-9000, 100, 1900)
     b.frames(60)
     assert b.ns.SlipState() is None, "the slip stayed after the quest was out of view"
+    assert not list(b.problems()), list(b.problems())
+    step("cycle 19, travel: every way to get about from here in one list; what is not yours yet; the panel goes back to What Is Here")
+    b = globe_shot.Game()
+    b.open()
+    globe_shot.ways(b)
+    here = b.ns.HereState()
+    lines = [(bare(l.text), bare(l.far or "")) for l in here.lines.values()]
+    assert here.title == "Ways From Here" and lines[0] == ("Hearthstone: Orgrimmar", "50 min"), lines[:2]
+    assert lines[1][0] == "Fly from The Crossroads" and [l[0] for l in lines[2:5]] == ["Camp Taurajo", "Thunder Bluff", "Orgrimmar"], lines
+    assert lines[4][1] == "2 min" and ("Ratchet, boat to Booty Bay", "1,400 yards") in lines, lines
+    assert not [l for l in lines if "Theramore" in l[0] or "Auberdine" in l[0]], ("the other side's boats are listed", lines)
+    assert [l[0] for l in lines if "not yours yet" in l[0]] == ["Ratchet, not yours yet", "Sun Rock Retreat, not yours yet"], lines
+    # (a click shows it on the globe; the list stays, and tells of a flight point found)
+    row = [l.row for l in here.lines.values() if bare(l.text) == "Thunder Bluff"][0]
+    row.scripts["OnClick"](row)
+    b.frames(150)
+    x, y, _ = b.ns.GlobeWhere(1, -1196.8, 26.1)
+    assert abs(x) < 2 and abs(y) < 2 and b.ns.HereState().title == "Ways From Here", (x, y)
+    # (closed, it is gone, and What Is Here was not switched on by it; from What Is Here, its last line opens it)
+    b.ns.HereToggle()
+    b.frames(5)
+    assert not b.ns.HereState().shown and not b.ns.HereOn()
+    b.go(-1100, -2600, 1900)
+    b.frames(60)
+    b.ns.HereToggle()
+    b.frames(60)
+    last = list(b.ns.HereState().lines.values())[-1]
+    assert bare(last.text) == "Ways From Here", last.text
+    last.row.scripts["OnClick"](last.row)
+    b.frames(5)
+    assert b.ns.HereState().title == "Ways From Here"
+    b.ns.HereToggle()
+    b.frames(5)
+    assert b.ns.HereState().title == "What Is Here", "closing the ways did not go back to What Is Here"
+    # (without Routes there are still the hearthstone and the game's own flight points)
+    b.lua.execute("PatchwerkForever.Trails.Has = function() return false end PatchwerkForever.Trails:Changed()")
+    b.ns.WaysFromHere()
+    b.frames(5)
+    lines = [bare(l.text) for l in b.ns.HereState().lines.values()]
+    assert lines[:2] == ["Hearthstone: Orgrimmar", "Flight point: The Crossroads"] and not [l for l in lines if "boat" in l], lines
     assert not list(b.problems()), list(b.problems())
     print("Globe (Thread), what is new: all passed.")
 

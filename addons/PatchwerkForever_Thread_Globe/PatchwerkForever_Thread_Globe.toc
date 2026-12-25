@@ -60,6 +60,7 @@ Find.lua
 GoTo.lua
 Card.lua
 Here.lua
+Ways.lua
 Story.lua
 Together.lua
 Photo.lua

@@ -986,6 +986,19 @@ def slip(g):
     g.frames(200)
 
 
+def ways(g):
+    """Ways From Here: flights, docks, the hearthstone."""
+    g.lua.execute("""
+        STUB.flightLinks = { [1] = { { 25, 23, 110 }, { 25, 22, 95 }, { 25, 77, 62 }, { 77, 22, 80 } } }
+        GetBindLocation = function() return 'Orgrimmar' end
+        C_Container = C_Container or {}
+        C_Container.GetItemCooldown = function() return GetTime() - 1, 3001 end
+    """)
+    zone(g)
+    g.ns.WaysFromHere()
+    g.frames(120)
+
+
 def wherenext(g):
     """The zones for your level, a continent in view."""
     continent(g)
@@ -1022,7 +1035,7 @@ SHOTS = {"first": (first, "the first opening, full screen"), "firstwindow": (fir
          "whole": (whole, "the whole globe, full screen, by day"), "night": (night, "the same by night"),
          "window": (window, "as it first opens, in its window"), "continent": (continent, "a continent, full screen"),
          "zone": (zone, "a zone with a full quest log, full screen"), "close": (close, "close in on where you stand, in the window"),
-         "crowd": (crowd, "marks on each other, one stack open"), "find": (find, "Find A Place, nothing typed yet"), "card": (card, "the card of a place"), "here": (here, "what is here, in a zone"), "slip": (slip, "a quest shown from the book"), "wherenext": (wherenext, "the zones for your level"), "book": (book, "the quest log's book, full screen")}
+         "crowd": (crowd, "marks on each other, one stack open"), "find": (find, "Find A Place, nothing typed yet"), "card": (card, "the card of a place"), "here": (here, "what is here, in a zone"), "slip": (slip, "a quest shown from the book"), "ways": (ways, "every way to get about from here"), "wherenext": (wherenext, "the zones for your level"), "book": (book, "the quest log's book, full screen")}
 
 
 def take(job):

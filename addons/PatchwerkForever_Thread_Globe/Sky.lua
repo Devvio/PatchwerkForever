@@ -465,6 +465,16 @@ local function LayBoard(b, title, lines)
 	return wide, high
 end
 
+-- When the next boat or zeppelin of a crossing leaves its stop of that number: seconds, and whether that is known
+-- (one was seen to leave) and not a guess.
+function ns.Sails(c, index)
+	if not (On('globeDock') and c.kind ~= 'tram') then return nil end
+	local t, cycle, there, _, wait, learned = Round(c)
+	local ride = c.rides and c.rides[1]
+	if not (t and ride) then return nil end
+	return ((index == ride.from and 0 or there + wait) - t) % cycle, learned
+end
+
 -- The stop of your side's crossings you are standing at: { c, index, stop, p }.
 local function AtDock(me)
 	local side = SIDES[UnitFactionGroup and UnitFactionGroup('player') or '']
@@ -543,8 +553,7 @@ ns.GlobeOn('frame', function(elapsed)
 	local to = c.stops[i == ride.from and ride.to or ride.from]
 	local kind = c.kind == 'zeppelin' and 'Zeppelin to %s' or 'Boat to %s'
 	local lines = { ('Ride: %s'):format(Minutes(i == ride.from and there or home)) }
-	local leaves = i == ride.from and 0 or there + wait
-	local after = (leaves - t) % cycle
+	local after = ns.Sails(c, i)
 	lines[2] = learned and ('Next leaves in %s'):format(Minutes(after)) or ('Next leaves within %s (guessed)'):format(Minutes(cycle))
 	local b = Board()
 	local wide, high = LayBoard(b, kind:format(to and to.name or '?'), table.concat(lines, '\n'))

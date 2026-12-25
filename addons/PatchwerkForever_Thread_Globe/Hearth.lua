@@ -130,6 +130,9 @@ function ns.HearthPlace()
 	if inn and innOf.place then return inn, innOf.place.p end
 end
 
+ns.HearthName = Bound
+ns.HearthLeft = Cooldown               -- (seconds until your hearthstone is ready; 0 when it is, nil where that is not known)
+
 Marks.Source('hearth', {
 	order = 55,
 	every = 30,

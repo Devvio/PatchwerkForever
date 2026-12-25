@@ -1,6 +1,6 @@
 -- Globe (Thread): the Go To menu. What is wanted most often comes first and is one click:
 --
---     where you are, your next stop, the inn of your hearthstone, and Find A Place
+--     where you are, your next stop, the inn of your hearthstone, Ways From Here, and Find A Place
 --     the places you went to last (from here or by Find A Place)
 --     your saved views, by what each is of
 --     the zones, with their levels, by continent, yours first
@@ -52,6 +52,7 @@ local function Build(root)
 	if inn then
 		root:CreateButton(With('Hearthstone: ' .. inn, (ns.AwayFrom(innAt))), function() ns.GoToPlace({ name = inn, kind = 'Place', p = innAt }, true) end)
 	end
+	if ns.WaysFromHere then root:CreateButton('Ways From Here', function() ns.WaysFromHere() end) end      -- (Ways.lua)
 	root:CreateButton('Find A Place', function() ns.FindAPlace() end)
 
 	local titled
