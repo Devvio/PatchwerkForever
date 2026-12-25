@@ -228,7 +228,7 @@ def c27():
     assert ns.Marks.Hot() and said["ENTER"] == "How to get there", (said, ns.Marks.State().hot)
     g.key("ENTER")
     said = line()
-    assert said["ENTER"] == "Take me there" and said["BACKSPACE"] == "Close", said
+    assert said["ENTER"] == "Take Me There" and said["BACKSPACE"] == "Close", said
     g.key("BACKSPACE")
     # the gamepad: its own buttons, by what is printed on them
     g.pad("PADDDOWN")
@@ -500,6 +500,69 @@ def c30():
     assert look.lon > lon + 0.02, "it does not turn on"
     said = {o[1]: o[2] for o in ns.HintsState().all.values()}
     assert said["SHIFT-LEFT, SHIFT-RIGHT"] == "Mark left, right"
+    g.said()
+
+
+def c31():
+    """a card you can press: its first button lit as it opens, left and right along them, and the press the globe's again once it is steered away from"""
+    g = Hands()
+    ns, look = g.ns, g.look
+    card = ns.CardState
+
+    def open():
+        g.go(-2384.1, -1880.9, 3200)
+        ns.CardClose()
+        ns.GlobeKey("next")
+        g.frames(60)
+    for hands in ("pad", "keys"):
+        press = (lambda: g.pad("PAD1", 20)) if hands == "pad" else (lambda: g.key("ENTER", 20))
+        way = (lambda w: g.pad("PADD" + w)) if hands == "pad" else g.key
+        ns.PinClear()
+        open()
+        (g.pad("PADLTRIGGER", 3), g.go(-2384.1, -1880.9, 3200)) if hands == "pad" else None
+        press()
+        c = card()
+        assert c and c.lit == "lead" and c.buttons.lead.isLit and c.buttons.lead.framed[1].shown is not False, (hands, c and c.lit)
+        # along the buttons, round, and the globe does not turn meanwhile
+        was = g.at()
+        seen = []
+        for _ in range(3):
+            way("RIGHT")
+            seen.append(card().lit)
+        assert seen == ["route", "share", "lead"] and g.at() == was, (hands, seen)
+        way("LEFT")
+        assert card().lit == "share" and not c.buttons.lead.isLit
+        said = {o[1]: o[2] for o in ns.HintsState().all.values()}
+        assert said["Button 1" if hands == "pad" else "ENTER"] == "Share", said
+        # Share opens as a list that can be stepped through, with no mouse; back, and the card is as it was
+        press()
+        assert ns.ListState().open and ns.ListState().title == "Share", (hands, ns.ListState().title)
+        g.pad("PAD2") if hands == "pad" else g.key("BACKSPACE")
+        assert not ns.ListState().open and card().lit == "share"
+        # Take Me There: the pin; another button comes and can be reached
+        way("RIGHT")
+        press()
+        assert g.stub.pin and card().lit == "lead" and card().buttons.lead.text == "Stop Leading Me"
+        way("LEFT")
+        assert card().lit == "clear"
+        press()
+        assert not g.stub.pin and card().lit == "lead", "lit on a button that is gone"
+        # steered away from: the light goes out, and the press is the globe's
+        if hands == "pad":
+            g.stick("Left", 0.0, 1.0, 20)
+            g.stick("Left", 0, 0, 5)
+        else:
+            g.down("UP")
+            g.frames(20)
+            g.up("UP")
+            g.frames(5)
+        assert ns.CardPress() is None and (card() is None or not card().buttons.lead.isLit), hands
+        ns.CardClose()
+    # by the mouse, nothing is lit
+    g.mouse(300, 200)
+    ns.Card(g.lua.table(name="Here", map=1413, x=0, y=0, p=ns.Marks.Where(1, -2384.1, -1880.9)))
+    g.frames(3)
+    assert card() and card().lit is None
     g.said()
 
 

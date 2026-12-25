@@ -1473,7 +1473,7 @@ def main():
     assert (st.w, st.h) == (800, 500) and not G.PatchwerkForever_Thread_GlobeDB.window.full, ("not as it was left", st.w, st.h)
 
     step("Go To lists the continents and their zones: picking one turns the globe to it")
-    ns.GlobeKey("goto")
+    menu_key(ns, "goto")
     kalimdor_menu = [k for k in stub.menu.kids.values() if k.text == "Kalimdor"]
     assert kalimdor_menu and [k.text for k in stub.menu.kids.values()][0] == "Where I Am", "the list is not there"
     entries = [k.text for k in kalimdor_menu[0].kids.values()]
@@ -2006,7 +2006,7 @@ def main():
         STUB.PinAt(1, -1500, -3000)
         function PatchwerkForever_Thread_Tracker_OpenMyRoute(anchor) STUB.editorBeside = anchor return true end
     ''')
-    ns.GlobeKey("route")                         # (the Route Menu key opens the same list)
+    menu_key(ns, "route")                         # (the Route Menu key opens the same list)
     names = [k.text for k in stub.menu.kids.values()]
     assert names == ["Follow", "Add Map Pin To My Route", "Edit My Route"], names
     stub.menu.kids[2].click()
@@ -2034,7 +2034,7 @@ def main():
     frames(3)
     assert stub.docks == 0, "the tracker was moved beside the globe"
     assert window.strata == "HIGH", ("the globe's window is not drawn over the tracker (which is LOW)", window.strata)
-    ns.GlobeKey("route")
+    menu_key(ns, "route")
     names = [k.text for k in stub.menu.kids.values()]
     assert "Tracker Beside The Globe" not in names, names
     assert ns.Get("globeTracker") is None, "the setting Tracker Beside The Globe is still there"
@@ -2259,7 +2259,7 @@ def main():
     ns.GlobeKey("nextquest")
     chat()
     assert ns.QuestLogState().picked == 871 and ns.QuestLogState().detail == 871, "Next Quest did not go on down the list"
-    ns.GlobeKey("show")
+    menu_key(ns, "show")
     boxes = [k for k in stub.menu.kids.values() if k.text == "Quest Log"]
     assert boxes and boxes[0].selected() is True, "the Show menu has no Quest Log"
     ns.GlobeFull(True)
@@ -2683,7 +2683,7 @@ def main():
     assert not marks("rares"), "a rare that is gone stayed"
 
     step("the Show menu, by its button or its key: every kind of mark, and the light and movement, ticked on and off")
-    ns.GlobeKey("show")
+    menu_key(ns, "show")
     assert stub.menu.title == "Show"
     boxes = {k.text: k for m in [stub.menu, *stub.menu.kids.values()] for k in m.kids.values()}
     for text in ("Your Route", "Quests", "Quest Areas", "Places", "Your Group", "Guild Members", "Friends", "Flight Points", "Boats And Zeppelins",
@@ -3032,7 +3032,7 @@ def main():
     assert ns.Get("globeLevels") is True and "Zones are colored by level." in chat()
     slash("levels")
     assert ns.Get("globeLevels") is False and "Zones are no longer colored by level." in chat()
-    ns.GlobeKey("show")
+    menu_key(ns, "show")
     box = [k for m in stub.menu.kids.values() for k in m.kids.values() if k.text == "Zones Colored By Level"][0]
     box.click()
     view.scripts["OnMouseWheel"](view, 1)
@@ -3284,7 +3284,7 @@ def main():
     frames(3)
     assert flat() is None, "out of the city, its map stayed"
     # (Go To lists it; Step Out, by key, leaves it)
-    ns.GlobeKey("goto")
+    menu_key(ns, "goto")
     maps = [k for k in stub.menu.kids.values() if k.text == "Maps Of Cities And Dungeons"][0].kids
     cities = [k for k in maps.values() if k.text == "City Maps"]
     assert cities and [k.text for k in cities[0].kids.values()] == ["Orgrimmar"], "the city is not in Go To"
@@ -3418,7 +3418,7 @@ def main():
     assert window.shown and not world_map.shown, "the map's button did not swap it for the globe"
     x, y, z = ns.GlobeWhere(1, -1500, -3000)
     assert z > 0.95 and abs(x) < 150 and abs(y) < 150 and ns.G.look.r > 700, "the globe is not turned to the map that was up"
-    ns.GlobeKey("goto")
+    menu_key(ns, "goto")
     [k for k in stub.menu.kids.values() if k.text == "The Game's World Map"][0].click()
     assert world_map.shown and not window.shown
     world_map.Hide(world_map)
@@ -3923,6 +3923,7 @@ def main():
     slash("shared")
     frames(90)
     assert abs(ns.G.look.lat - 0.2) < 1e-3 and abs(ns.G.look.lon + 1) < 1e-3
+    ns.GlobeByMouse()
     ns.GlobeTools()
     tools = [k.text for k in stub.menu.kids.values()]
     group = [k for k in stub.menu.kids.values() if k.text == "Your Group"][0]
@@ -4464,7 +4465,7 @@ def main():
     assert fx_fit.on and fx_fit.dressed.knob == 5 and fx_fit.dressed.grip == 1, ("the close buttons or the corner are not gold", dict(fx_fit.dressed))
     ledger_close = [f for f in stub.frames.values() if f.template == "UIPanelCloseButton" and f.GetNormalTexture(f).alpha == 0
                     and not same(f.parent, window) and not same(f.parent, ns.LegendPanel())
-                    and not same(f, ns.QuestLogState().buttons.close) and f.parent.again is None]
+                    and not same(f, ns.QuestLogState().buttons.close) and f.parent.far is None]
     assert len(ledger_close) == 1, ("the ledger's close button is not a knob", len(ledger_close))
     the_ledger = ledger_close[0].parent
     assert [e for e in ns.fitted.values() if same(e.frame, the_ledger) and e.kind == "panel" and e.on], "the ledger has no rim of stone"
@@ -5957,6 +5958,13 @@ def unused():
         assert re.search(r"'%s'|mark_%s|%s" % (name, name, "Media.." + name), everything) or name == "icon", ("a picture nothing shows", f)
 
 
+def menu_key(ns, what):
+    """a key that opens a menu, the menu as the mouse has it (by keys it is a list in the panel: globe_hands.py, cycle 31)"""
+    as_list, ns.MenuAsList = ns.MenuAsList, lambda build: False
+    ns.GlobeKey(what)
+    ns.MenuAsList = as_list
+
+
 def newer():
     """What the 25 cycles brought (GLOBE-CYCLES.md, 1.14.0), in a session of its own: a player at the Crossroads
     with twelve quests, as globe_shot.py draws it. Quick to run alone: python lua_globe.py new"""
@@ -6142,7 +6150,7 @@ def newer():
     b = globe_shot.Game()
     b.open()
     def show():
-        b.ns.GlobeKey("show")
+        menu_key(b.ns, "show")
         return {k.text: k for k in b.stub.menu.kids.values()}
     looked = ["globeQuests", "globeDiscover", "globeNetwork", "globeLevels", "globeStory", "globePlaces", "globeNames", "globeNight"]
     b.ns.Set("globeStory", True)
@@ -6266,7 +6274,7 @@ def newer():
     b.open()
     b.lua.execute("STUB.bind = 'Ratchet'")
     def menu():
-        b.ns.GlobeKey("goto")
+        menu_key(b.ns, "goto")
         return [(re.sub(r"[|]c\w{8}|[|]r", "", k.text), k) for k in b.stub.menu.kids.values()]
     top = [t for t, _ in menu()]
     assert top[0] == "Where I Am" and top[1].startswith("Next Stop: Raptor Thieves  ") and top[1].endswith(" yards"), top
@@ -6308,7 +6316,7 @@ def newer():
     press()
     assert lead_at() and lead_at().shown, "a click on the ground of a zone in view opened none"
     c = lead_at()
-    assert "The Barrens" in c.name + c.what and "yards away" in c.far and "on foot" in c.far and not c.again, (c.name, c.what, c.far)
+    assert "The Barrens" in c.name + c.what and "yards away" in c.far and "on foot" in c.far and not c.lit, (c.name, c.what, c.far)
     assert set(c.buttons) == {"lead", "route", "share"}, list(c.buttons)
     c.buttons.lead.scripts["OnClick"](c.buttons.lead)
     c = lead_at()
@@ -6338,7 +6346,7 @@ def newer():
     b.lua.execute("GetBindingKey = function(a) return a == 'PATCHWERKFOREVER_GLOBE_FIT' and 'F' or nil end")
     b.ns.GlobeKey("fit")
     c = lead_at()
-    assert c and c.name == m.name and c.what.startswith("Flight Point") and c.again.endswith("take me there"), (c and c.name, m.name)
+    assert c and c.name == m.name and c.what.startswith("Flight Point") and c.lit == "lead", (c and c.name, m.name)
     b.ns.GlobeKey("fit")
     assert b.stub.tracked is True and b.stub.pin, "the same press again did not lead there"
     b.ns.GlobeKey("back")

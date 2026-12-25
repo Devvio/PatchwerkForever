@@ -1936,11 +1936,11 @@ end
 local function Light(b)
 	if book.lit == b then return end
 	if book.lit then
-		if book.lit.UnlockHighlight then book.lit:UnlockHighlight() end
+		ns.ButtonLit(book.lit, false)
 		ns.TipOff()
 	end
 	book.lit = b
-	if b and b.LockHighlight then b:LockHighlight() end
+	if b then ns.ButtonLit(b, true) end
 end
 
 ---------------------------------------------------------------------------

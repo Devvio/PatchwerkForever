@@ -11,6 +11,8 @@ Worked by any hands, read by any eyes.
 - **Hold to go on.** Up or down held goes on through a list or the quest log, faster the longer it is held, and stops at the end instead of starting over. The shoulder buttons, or Page Up and Page Down, go a page at a time, and Home and End go to the first line and the last.
 - **A cross that finds things.** The cross at the middle of the picture, which is a gamepad's and the keys' pointer, is twice as large, open in the middle and edged dark, so it is seen on snow, sea and night alike; on something you can press it turns gold and stands round it. It goes slower over a mark, and when you let go all but on one, it comes to rest on it. Nudged off a mark, it stays where you put it.
 - **Back and forth between marks.** The shoulder buttons, or Shift with the left and right arrows, go to the nearest mark on that side; the other way comes back to where you were. Where there is none that way, the globe turns on. Shift-Tab goes back to the mark before, as far as you like. There are key bindings for all three. The gamepad's shoulder buttons are the globe's while it is open and you are not in a fight.
+- **A card you can press.** Opened with a gamepad or keys, a place's card has its first button framed in white. The same press again presses it, left and right go along the others, and Share opens as a list you can step through. The button you are on in the quest log has the same white frame.
+- **No menu needs the mouse any more**: Go To, Route, Show and Tools opened by a key open as the list a gamepad has had, not as a menu at the pointer. Clicking a button of the window opens the menu as before.
 
 ### The mouse
 

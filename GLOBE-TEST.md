@@ -177,3 +177,5 @@ Cycles 26 to 50 (`GLOBE-CYCLES-2.md`), built and checked outside the game and **
 | 29 | Look for the cross on snow, on the sea, and at night | It is seen at once |
 | 30 | In a zone with many marks: the right shoulder button a few times, then the left as often | From mark to mark to the right by where they lie, and the same way back |
 | 30 | In its window: turn with an arrow, then move the pointer into the world (or click there), and press Tab, Enter, Space | Target, chat, jump: the globe lets go of them at once |
+| 31 | Open a flight master's card with a gamepad and with Enter; left, right, press Share, step out, press Take Me There | The white frame goes along the buttons; Share is a list; stepping out of it leaves the card as it was; the pin is set |
+| 31 | Press a key bound to Go To, then click the Go To button | A list at the side; a menu at the pointer |

@@ -118,7 +118,7 @@ end
 function ns.MenuAsList(build)
 	if ns.GlobeCovered and ns.GlobeCovered() then return false end
 	local open = ns.HereShowing() == LIST
-	if not open and ns.Using() ~= 'pad' then return false end
+	if not open and ns.Using() == 'mouse' then return false end
 	if not open then stack = {} end
 	Push({ build = build })
 	return true
@@ -185,6 +185,7 @@ function ns.ListStep(what, held)
 		return ns.QuestStep(what, held, FAR[what])
 	end
 	local mine = ns.HereShowing() == LIST
+	if not mine and not ns.HereLine() and ns.CardStep(what) then return true end
 	if what == 'menu' then
 		if mine then Close() else Open() end
 	elseif what == 'up' or what == 'down' then
@@ -223,8 +224,9 @@ ns.GlobeOn('frame', function(elapsed)
 	ns.ListStep(hold.what, true)
 end)
 
--- Whether the keys that turn the globe step through a list now.
-function ns.ListHeld()
+-- Whether the keys that turn the globe step through a list now (left and right: or along a card's buttons).
+function ns.ListHeld(what)
+	if (what == 'left' or what == 'right') and ns.CardPress() then return true end
 	return ns.GlobeCovered and ns.GlobeCovered() or ns.HereLine() ~= nil or ns.HereShowing() == LIST
 end
 

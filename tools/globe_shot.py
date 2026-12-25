@@ -951,6 +951,12 @@ def hints(g):
     g.frames(60)
 
 
+def cardkeys(g):
+    hints(g)
+    g.ns.PadState().catcher.scripts["OnGamePadButtonDown"](g.ns.PadState().catcher, "PAD1")
+    g.frames(10)
+
+
 def folk(g):
     """Who offers what, from QuestieDB."""
     g.lua.execute("""
@@ -1076,7 +1082,7 @@ SHOTS = {"first": (first, "the first opening, full screen"), "firstwindow": (fir
          "whole": (whole, "the whole globe, full screen, by day"), "night": (night, "the same by night"),
          "window": (window, "as it first opens, in its window"), "continent": (continent, "a continent, full screen"),
          "zone": (zone, "a zone with a full quest log, full screen"), "close": (close, "close in on where you stand, in the window"),
-         "crowd": (crowd, "marks on each other, one stack open"), "find": (find, "Find A Place, nothing typed yet"), "card": (card, "the card of a place"), "here": (here, "what is here, in a zone"), "slip": (slip, "a quest shown from the book"), "ways": (ways, "every way to get about from here"), "group": (group, "your group, in the picture and out of it"), "lists": (lists, "Go To as a gamepad has it"), "board": (board, "the board telling of quests to hand in and the hearthstone"), "hints": (hints, "what each button does, on a mark"), "wherenext": (wherenext, "the zones for your level"), "book": (book, "the quest log's book, full screen")}
+         "crowd": (crowd, "marks on each other, one stack open"), "find": (find, "Find A Place, nothing typed yet"), "card": (card, "the card of a place"), "here": (here, "what is here, in a zone"), "slip": (slip, "a quest shown from the book"), "ways": (ways, "every way to get about from here"), "group": (group, "your group, in the picture and out of it"), "lists": (lists, "Go To as a gamepad has it"), "board": (board, "the board telling of quests to hand in and the hearthstone"), "cardkeys": (cardkeys, "a card by gamepad, its first button lit"), "hints": (hints, "what each button does, on a mark"), "wherenext": (wherenext, "the zones for your level"), "book": (book, "the quest log's book, full screen")}
 
 
 def take(job):

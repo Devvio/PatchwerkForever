@@ -109,8 +109,9 @@ As in `GLOBE-CYCLES.md`, and:
 | 27 | done | A line at the window's foot says what each button or key does right now, by the name printed on it | `927a733` |
 | 28 | done | Held, the D-pad and the arrows go on through a list, faster the longer; the shoulder buttons and Page Up and Down take a page; Home and End the ends | `f64756c` |
 | 29 | done | The cross is large, dark-edged and turns gold on what can be pressed; it slows over a mark and settles on the one it was all but on | `c0180dc` |
-| 30 | done | The shoulder buttons (Shift with left and right) go to the mark on the left or right and back again; Shift-Tab to the one before; a key used once no longer holds on to Tab and Enter | (cycle 30) |
-| 31 to 50 | to do | | |
+| 30 | done | The shoulder buttons (Shift with left and right) go to the mark on the left or right and back again; Shift-Tab to the one before; a key used once no longer holds on to Tab and Enter | `c813e64` |
+| 31 | done | A place's card opens with its first button lit; left and right go along its buttons; every menu a key opens is a list that can be stepped through | (cycle 31) |
+| 32 to 50 | to do | | |
 
 (One row a cycle as each is done: done, swapped for something else, or taken back out.)
 
@@ -129,5 +130,7 @@ As in `GLOBE-CYCLES.md`, and:
 - **29.** The help with aiming is on for keys too, with no setting. The other way, a gamepad only, would give two sets of rules; keys turn in one speed, so they gain most.
 - **29.** The ground under an opened stack is lighter (it was seen in this cycle's picture as a black cloud).
 - **30.** The gamepad's shoulder buttons are taken by the globe while it is open. The other way, leaving them to their bindings, would keep Next Mark one-way; in a fight they are the game's as before.
+- **31.** A key bound to a menu opens it as a list at the side, not at the pointer. The other way serves only a hand on the mouse, which has the buttons; the list can be clicked too.
+- **31.** With a card open, left and right are the card's and up and down still turn the globe. The other way, all four the card's, would leave no way to turn without closing it.
 
 ## End

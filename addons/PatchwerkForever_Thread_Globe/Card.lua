@@ -10,8 +10,9 @@
 -- It opens on a click where a click does nothing else: a mark with no page of its own, or the ground of a zone
 -- that fills the picture already; on the map pin; and at a place gone to by name (Find A Place, Go To). It
 -- hangs beside its place and goes with it as the globe turns. Its close button, a right-click, or a click that
--- takes the globe elsewhere puts it away. With keys or a gamepad the press that opened it, made again, takes
--- you there, and Step Out puts it away.
+-- takes the globe elsewhere puts it away. With keys or a gamepad its first button is lit as it opens: the same press
+-- again presses it, left and right go along the buttons, and Step Out puts it away. Steered away from, its light goes
+-- out, and the press is the globe's again.
 --
 -- Take Me There sets your map pin there and tracks it: the game's own arrow leads you, and Routes (Thread)
 -- draws the way.
@@ -21,18 +22,20 @@ local G, Marks = ns.G, ns.Marks
 local MyRoute = ns.Base and ns.Base.MyRoute
 
 local floor, ceil, max, min, abs = math.floor, math.ceil, math.max, math.min, math.abs
-local PAD, GAP, ASIDE = 9, 5, 22      -- points: round it, between its buttons, and from its place
+local PAD, GAP, ASIDE = 9, 6, 32      -- points: round it, between its buttons, and from its place
 local WIDE = 252                      -- its least width, at Text Size 100
 local AGAIN = 1                       -- seconds between two looks at how far it is
 
 local card
 local at                              -- the place: { name, what, p, map, x, y, lines, ring }
 local toldAt = 0
+local lit                             -- the button stepped to (its number in BUTTONS), or nil
 local Lay
 
 local function Close()
 	if not at then return false end
 	at = nil
+	ns.CardLight(nil)
 	local seen = card:IsShown()
 	card:Hide()
 	Marks.Changed('card')
@@ -84,19 +87,50 @@ local BUTTONS = {
 	{ id = 'clear', words = 'Remove Pin', click = function() ns.PinClear() if at and at.pin then Close() else Lay() end end, on = function() return (Pinned()) end },
 }
 
+local function There(i) return not BUTTONS[i].on or BUTTONS[i].on() end
+local function Words(i)
+	local words = BUTTONS[i].words
+	return type(words) == 'function' and words() or words
+end
+
+-- The button lit for a gamepad or keys: its number, or none.
+function ns.CardLight(i)
+	if lit == i then return end
+	if lit then ns.ButtonLit(card.buttons[lit], false) end
+	lit = i
+	if lit then ns.ButtonLit(card.buttons[lit], true) end
+end
+-- One press (Lists.lua): 'left' and 'right' along the buttons, 'press' the lit one. False where none is lit.
+function ns.CardStep(what)
+	if not (lit and card:IsShown()) then return false end
+	if what == 'press' then
+		ns.Try('the globe', BUTTONS[lit].click, card.buttons[lit])
+		return true
+	elseif what ~= 'left' and what ~= 'right' then
+		return false
+	end
+	local i = lit
+	repeat i = (i - 1 + (what == 'right' and 1 or -1)) % #BUTTONS + 1 until There(i)
+	ns.CardLight(i)
+	return true
+end
+-- What the lit button does, in words; nil with none lit. And whether the card is open and seen.
+function ns.CardPress() return lit and card:IsShown() and Words(lit) or nil end
+function ns.CardShown() return at and card and card:IsShown() or false end
+
 ---------------------------------------------------------------------------
 -- The card
 ---------------------------------------------------------------------------
 local function Card()
 	if card then return card end
 	card = ns.StonePanel(12, Close)
-	local function Words(kind, font)
+	local function Line(kind, font)
 		local fs = card:CreateFontString(nil, 'OVERLAY', font)
 		fs:SetJustifyH('LEFT')
 		ns.PanelWords(fs, kind, 'stone')
 		return fs
 	end
-	card.what, card.far, card.again = Words('small', 'GameFontDisableSmall'), Words('line', 'GameFontHighlightSmall'), Words('small', 'GameFontDisableSmall')
+	card.what, card.far = Line('small', 'GameFontDisableSmall'), Line('line', 'GameFontHighlightSmall')
 	card.buttons = {}
 	for i, one in ipairs(BUTTONS) do
 		local b = CreateFrame('Button', nil, card, 'UIPanelButtonTemplate')
@@ -140,12 +174,9 @@ function Lay()
 	local words = Way()
 	for i = 1, min(2, #at.lines) do words = words .. '\n' .. at.lines[i] end
 	c.far:SetText(words)
-	local using = ns.Using()
-	local press = using ~= 'mouse' and ns.PressWord()
-	c.again:SetText(press and ('%s: %s'):format(press, select(2, Pinned()) and 'stop leading me' or 'take me there') or '')
 	local y = PAD
 	local wide = max(WIDE * s, ns.TextWide(c.title) + 18)
-	for _, fs in ipairs({ c.title, c.what, c.far, c.again }) do
+	for _, fs in ipairs({ c.title, c.what, c.far }) do
 		local text = fs:GetText()
 		if text and text ~= '' then
 			fs:ClearAllPoints()
@@ -163,8 +194,8 @@ function Lay()
 	y = y + 5
 	for i, one in ipairs(BUTTONS) do
 		local b = c.buttons[i]
-		if not one.on or one.on() then
-			b:SetText(type(one.words) == 'function' and one.words() or one.words)
+		if There(i) then
+			b:SetText(Words(i))
 			local w = ns.ButtonWide(b, 54, 20)
 			if x > 0 and x + w > wide then x, y = 0, y + 22 + GAP end
 			b:SetSize(w, 22)
@@ -176,6 +207,7 @@ function Lay()
 			b:Hide()
 		end
 	end
+	if lit and not There(lit) then ns.CardLight(1) end
 	c:SetSize(wide + 2 * PAD, y + 22 + PAD)
 end
 
@@ -183,8 +215,8 @@ end
 function ns.CardLines(root)
 	if not (at and card and card:IsShown()) then return end
 	for i, one in ipairs(BUTTONS) do
-		if not one.on or one.on() then
-			root:CreateButton(type(one.words) == 'function' and one.words() or one.words, function() if at then one.click(card.buttons[i]) end end)
+		if There(i) then
+			root:CreateButton(Words(i), function() if at then one.click(card.buttons[i]) end end)
 		end
 	end
 end
@@ -232,6 +264,7 @@ function ns.Card(place)
 	Marks.Changed('card')
 	Lay()
 	Place()
+	ns.CardLight(ns.Using() ~= 'mouse' and 1 or nil)
 	return true
 end
 
@@ -259,10 +292,6 @@ end
 
 function ns.CardMark(m, byKey)
 	if not byKey and Held() then return false end
-	if byKey and at and abs(m.p[1] - at.p[1]) + abs(m.p[2] - at.p[2]) + abs(m.p[3] - at.p[3]) < 1e-6 then
-		Lead()
-		return true
-	end
 	if not ns.CardFits(m) then return false end
 	local lines = m.lines
 	if type(lines) == 'function' then lines = ns.Try('the globe', lines, m) end
@@ -289,16 +318,10 @@ ns.GlobeOn('frame', function()
 	if at and card:IsShown() and GetTime() - toldAt > AGAIN then Lay() end
 end)
 
--- What the first button (Enter) does with the card that is open, in words; nil with none.
-function ns.CardPress()
-	if not (at and card and card:IsShown()) then return nil end
-	return select(2, Pinned()) and 'Stop leading me' or 'Take me there'
-end
-
 -- For the checks outside the game.
 function ns.CardState()
 	if not at then return nil end
-	local out = { name = at.name, what = card.what:GetText(), far = card.far:GetText(), again = card.again:GetText(), shown = card:IsShown(), frame = card,
+	local out = { name = at.name, what = card.what:GetText(), far = card.far:GetText(), lit = lit and BUTTONS[lit].id, shown = card:IsShown(), frame = card,
 		buttons = {}, close = card.close }
 	for i, one in ipairs(BUTTONS) do if card.buttons[i]:IsShown() then out.buttons[one.id] = card.buttons[i] end end
 	return out

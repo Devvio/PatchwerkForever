@@ -675,6 +675,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-2.md`; here is how e
 
 **30.** **Back and forth.** In Marks.lua beside Next Mark. How far off a mark is counts across plus 2.2 times up or down, so it is the one a person would call "the next to the right". A trail of up to 30 is kept, each with the way it was left by: the opposite way pops it, since by distance alone left after right would often go elsewhere. Kept by the marks' keys and places, so it works for one that has gone out of the picture.
 
+**31.** **A card you can press.** The card keeps a number of the lit button; `ns.CardStep` is asked by `ns.ListStep` before the lists, so one press has one way through (list, card, globe). Steering puts the light out (`ns.CardLight(nil)`), or the press would mean the card while the cross is on something else. The frame (`ns.ButtonLit`, Fittings.lua) is four white bars on dark ones: the game's own highlight is a shine, which on a gold plate is no answer to "where am I". `ns.MenuAsList` was for a gamepad alone; it is now for all but the mouse, and a click on the window's buttons says it is the mouse (`ns.GlobeByMouse`).
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

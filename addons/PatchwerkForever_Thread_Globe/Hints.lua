@@ -43,7 +43,7 @@ local function Said(words) return words and (words:gsub('^%l', string.upper)) en
 
 -- What the first button (Enter) does on the globe.
 local function Pressed()
-	local card = ns.CardPress and ns.CardPress()
+	local card = ns.CardPress()
 	if card then return card end
 	local does = ns.TipDoes and ns.TipDoes()
 	if does then return does end
@@ -57,7 +57,7 @@ end
 
 -- What goes back, and to what.
 local function Backs(pad)
-	if ns.CardPress and ns.CardPress() then return 'Close' end
+	if ns.CardShown() then return 'Close' end
 	if ns.SlipBack and ns.SlipBack() then return 'Back to its page' end
 	if ns.FlatOn and ns.FlatOn() then return 'Back to the globe' end
 	if G.Whole() then return pad and 'Close the globe' or nil end
@@ -96,6 +96,7 @@ local function Now(pad)
 	else
 		Add('PAD1', 'FIT', Pressed())
 		Add('PAD2', 'BACK', Backs(pad))
+		if ns.CardPress() then out[#out + 1] = { pad and 'D-pad' or ns.KeyText('LEFT') .. ', ' .. ns.KeyText('RIGHT'), 'Its other buttons' } end
 		Add('PAD3', 'NEXT', 'Next mark')
 		if pad then
 			out[#out + 1] = { ns.PadName('PADLSHOULDER') .. ', ' .. ns.PadName('PADRSHOULDER'), 'Mark left, right' }
@@ -103,7 +104,7 @@ local function Now(pad)
 			local a, b = ns.GlobeKeyName('MARKLEFT'), ns.GlobeKeyName('MARKRIGHT')
 			if a and b then after = { a .. ', ' .. b, 'Mark left, right' } end
 		end
-		if pad then out[#out + 1] = { 'D-pad', 'Menu' } else Add(nil, 'MENU', 'Menu') end
+		if pad then out[#out + 1] = { ns.CardPress() and 'D-pad down' or 'D-pad', 'Menu' } else Add(nil, 'MENU', 'Menu') end
 		Add('PAD4', nil, ns.PinMiddle and ns.PinMiddle() and 'Clear the pin' or 'Set a pin')
 		if pad then
 			out[#out + 1] = { 'Right stick', 'Zoom' }

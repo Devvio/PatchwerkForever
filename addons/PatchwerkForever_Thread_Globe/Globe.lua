@@ -2100,6 +2100,7 @@ local function Update(_, elapsed)
 	end
 	if tx ~= 0 or ty ~= 0 then
 		glide, coast = nil, nil
+		if not MOVES.steered then ns.CardLight(nil) end
 		local pace = KEY_TURN * ns.Marks.Pace(not MOVES.steered) * elapsed      -- (slower over a mark)
 		MOVES.steered = true
 		Turn(-tx * pace, -ty * pace)
@@ -2281,7 +2282,7 @@ function ns.GlobeKey(what, down)
 		end
 		-- (while a line of a list is lit, the keys that turn the globe step through the list instead)
 		if axis[1] ~= 'z' and ns.ListHeld then
-			if down ~= false and ns.ListHeld() then
+			if down ~= false and ns.ListHeld(what) then
 				ns.ListHold(what)
 				return
 			end
@@ -2343,12 +2344,21 @@ function ns.GlobeKey(what, down)
 	Changed()
 end
 
+-- The mouse was used, wherever it was: what comes of it is laid for the mouse.
+function ns.GlobeByMouse()
+	if not byKeys then return end
+	byKeys = false
+	ns.CardLight(nil)
+	Changed()
+end
+
 -- A gamepad's sticks (Pad.lua): the view's way east and north, and the zoom, each -1 to 1.
 function ns.GlobePad(x, y, z)
 	pad.x, pad.y, pad.z = x or pad.x, y or pad.y, z or pad.z
 	if window and window:IsShown() and (pad.x ~= 0 or pad.y ~= 0 or pad.z ~= 0) then
 		byKeys = true
 		if ns.HereLetGo then ns.HereLetGo() end        -- (the first button is the globe's again)
+		ns.CardLight(nil)
 		idleSince = GetTime()
 		Changed()
 	end

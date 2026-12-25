@@ -383,6 +383,31 @@ local function FrameLaid()
 	right:SetTexCoord(0.5 + e, 1 - e, 0, down / F.run)
 end
 
+-- The button that a gamepad or keys have stepped to: a white frame round it, dark at its outer edge, so it is told
+-- by its shape and not by a shine alone.
+local FRAME, RIM = 3, 2               -- points: the white, and the dark round it
+function ns.ButtonLit(b, on)
+	if on and not b.framed then
+		b.framed = {}
+		for i, side in ipairs({ { 'TOPLEFT', 'TOPRIGHT', 'BOTTOM' }, { 'BOTTOMLEFT', 'BOTTOMRIGHT', 'TOP' }, { 'TOPLEFT', 'BOTTOMLEFT', 'RIGHT' }, { 'TOPRIGHT', 'BOTTOMRIGHT', 'LEFT' } }) do
+			for n, wide in ipairs({ FRAME + RIM, FRAME }) do
+				local t = b:CreateTexture(nil, 'OVERLAY', nil, n)
+				local out = n == 1 and FRAME + RIM or FRAME
+				for corner = 1, 2 do
+					local at = side[corner]
+					t:SetPoint(at, b, at, at:find('LEFT') and -out or out, at:find('TOP') and out or -out)
+				end
+				if i <= 2 then t:SetHeight(wide) else t:SetWidth(wide) end
+				if n == 1 then t:SetColorTexture(0.05, 0.03, 0.02, 1) else t:SetColorTexture(1, 1, 0.95, 1) end
+				b.framed[#b.framed + 1] = t
+			end
+		end
+	end
+	for _, t in ipairs(b.framed or {}) do t:SetShown(on) end
+	b.isLit = on
+	if on and b.LockHighlight then b:LockHighlight() elseif not on and b.UnlockHighlight then b:UnlockHighlight() end
+end
+
 -- The coordinates on their plate: the globe's own text is kept, seen through, and its words are copied
 -- onto a plate of ours over it.
 local function Coordinates()
