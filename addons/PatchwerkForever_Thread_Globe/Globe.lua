@@ -2527,7 +2527,7 @@ local function Build()
 	cross:SetPoint('CENTER', view, 'CENTER', 0, 0)
 	cross:Hide()
 
-	ns.GlobeButton('me', 'Where I Am', function() ns.CenterOnMe() end, 'Turns the globe to you, close enough to see the land around you.', 'ME')
+	ns.GlobeButton('me', 'Where I Am', function() ns.CenterOnMe() end, 'Turns the globe to you, close enough to see the land around you. A map from closer comes back to you, and goes with you while this is lit.', 'ME')
 	-- Tools: what the files after this one offer (Measure, Photo, the ledger, saved views, sharing)
 	ns.GlobeButton('tools', 'Tools', function(self) ns.GlobeTools(self) end,
 		"Measure a distance, take a photo, share what you see with your group, your Explorer's Ledger, and how to use the globe.", 'TOOLS')

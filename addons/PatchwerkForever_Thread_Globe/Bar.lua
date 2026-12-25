@@ -129,6 +129,14 @@ function ns.GlobeButtonOn(id, on)
 	Lay()
 end
 
+-- Whether a button is lit: what it began goes on.
+function ns.GlobeButtonLit(id, on)
+	local b = buttons[id]
+	if not b or (b.lit or false) == on then return end
+	b.lit = on
+	if b.LockHighlight then b[on and 'LockHighlight' or 'UnlockHighlight'](b) end
+end
+
 -- One of the window's buttons: its id (its place is by that: ORDER), its word, what a click does (told the
 -- button), what is said of it when pointed at (words, or a function that gives them), and its action's name
 -- in Bindings.xml, if it has one.

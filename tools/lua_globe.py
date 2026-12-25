@@ -5456,7 +5456,7 @@ def main():
     assert abs(flat().inside.north - ins.north) < 1e-6 and flat().me, "whole in the picture, the map moved with you"
     stub.cursor[1], stub.cursor[2] = 0, 0
     view.scripts["OnMouseWheel"](view, 1)
-    frames(8)
+    frames(60)
     assert abs(flat().inside.north - 95) < 1e-6 and abs(flat().inside.west - -5) < 1e-6, "zoomed in on, the map did not follow you"
     # (a place the game gives that is nowhere near the dungeon's rooms: the map opens on its middle, and that is kept)
     stub.player.x, stub.player.y = 9000.0, 9000.0
@@ -5491,11 +5491,14 @@ def main():
     # (it is a place on the globe: the point at its middle is the world's there)
     got = ns.Marks.Place(ns.G.Under(0, 0))
     assert got[0] == 0 and abs(got[1] - st.inside.north) < 1 and abs(got[2] - st.inside.west) < 1, got
-    # (walking out of the door takes it down)
+    # (walking out of the door it is the ground's map, with you still)
     lua.execute("STUB.indoors = false")
     stub.Fire("MINIMAP_UPDATE_ZOOM")
-    frames(3)
-    assert flat() is None, "out of the door, the inn's map stayed up"
+    frames(60)
+    assert flat().ui == "ground:0" and flat().inside.follow, "out of the door, the inn's map stayed up"
+    click("RightButton")
+    frames(60)
+    assert flat() is None
     # (switched off, it does not open by itself)
     lua.execute("STUB.indoors = true")
     ns.Set("globeInside", False)

@@ -207,8 +207,9 @@ Used where a cycle turns out not to be worth doing, or as the review says.
 | 74 | done | On a building's map the houses round it are named and light up; a press goes next door, by mouse, keys or gamepad | `ad34bb6` |
 | 75 | done | The globe and a building's map meet at the same size and in the same place, both ways, and zooming such a map (a dungeon's too) is as smooth as the globe's | `40ee9f4` |
 | 76 | done | Past the globe's closest it is the ground itself, anywhere there is land, by wheel, keys, stick or the + button; press a house for its map | `4e8caa6` |
-| 77 | done | Zoom in on parchment and the houses of a town come up in ink, each room where it stands | (cycle 77) |
-| 78 to 100 | to do | | |
+| 77 | done | Zoom in on parchment and the houses of a town come up in ink, each room where it stands | `5e0b602` |
+| 78 | done | The land from close up keeps you in its middle as you walk, in and out of houses, until you drag it | (cycle 78) |
+| 79 to 100 | to do | | |
 
 ### Reviews
 
@@ -251,6 +252,7 @@ Each is one that could have gone another way. The cycle's commit can be turned b
 - **75.** Closing a building's map leaves you close to the house, a notch further out, rather than fitted to the town as before: the way out is then one move.
 - **76.** Only a house under the pointer (8 yards, it was 40) opens its own map: near a house it is now the ground you get, with the house on it.
 - **77.** Houses on the globe only with parchment; a building over 200 yards (a town built as one) is left out, since it has its own map.
+- **78.** Walking out of a house keeps the map up, on you, where it used to close. While it follows, the wheel zooms about you and not the pointer. A house's own map lies still while you are in the house.
 
 ## End
 

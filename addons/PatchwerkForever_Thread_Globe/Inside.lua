@@ -42,6 +42,7 @@ local floor, min, max, abs, sqrt, huge = math.floor, math.min, math.max, math.ab
 
 local PER = 7                         -- numbers a picture in a model's list (Rooms.lua)
 local STEP = 1.25                     -- one notch of the wheel
+local BYME = 60                       -- points: you this near the picture's middle are what is zoomed in on
 local NEAREST = 6                     -- points a yard at the closest
 local FARTHEST = 0.6                  -- and, out in the world, at the farthest: further out is the globe's to show
 local OPENS = 2.5                     -- points a yard a building's map opens at from the globe (about the globe's own closest)
@@ -305,6 +306,16 @@ local function Building(mp, place, index, name, north, west)
 	if d.kind == 'town' and north then d.cn, d.cw, d.k, d.fit, d.most = north, west, OPENS, nil, nil end
 	return d
 end
+-- The land's map that is up is of this one of its buildings from now on (none: of the ground).
+local function Enter(d, index)
+	if index then
+		Of(d, d.inside.list[index], index)
+	else
+		d.kind, d.ui, d.index, d.floors, d.floor, d.fit, d.most = 'ground', 'ground:' .. d.map, nil, 1, nil, nil, nil
+	end
+	d.over, d.floorPicked, d.fitted = nil, nil, nil
+	Marks.AllChanged()
+end
 
 local function ZoneWords()
 	local words = GetMinimapZoneText and GetMinimapZoneText()
@@ -328,7 +339,9 @@ function ns.InsideMine()
 	local place, index = nil, nil
 	if mp then place, index = At(mp, north, west, 2) end
 	if not place then return nil end
-	return Building(mp, place, index, ZoneWords(), north, west)
+	local d = Building(mp, place, index, ZoneWords(), north, west)
+	d.follow = true
+	return d
 end
 
 -- How many points a yard is at the middle of the globe.
@@ -348,13 +361,17 @@ function ns.InsideAt(p, x, y)
 	if place then
 		d = Building(mp, place, index, name)
 	elseif mp and Ground(mp) and Ground(mp)[floor((EDGE - north) / TILE) * 64 + floor((EDGE - west) / TILE)] then
-		d = { kind = 'ground', ui = 'ground:' .. map, inside = mp, map = map, name = name, floors = 1, least = Same() / STEP * 1.001 }
+		d = { inside = mp, map = map, name = name, least = Same() / STEP * 1.001 }
+		Enter(d)
 	else
 		return false
 	end
 	-- (as large as the globe has it, and one notch closer from there, on the same place)
 	d.k, d.fit, d.most = Same(), nil, nil
 	d.cn, d.cw = north - (y or 0) / d.k, west + (x or 0) / d.k
+	-- (you in the middle of the globe are kept in the middle here, as you walk; not where it is a house you are not in)
+	local land, n, w = ns.UnitGround('player')
+	d.follow = land == map and index == (ns.HouseNow and ns.HouseNow(map)) and max(abs(n - d.cn), abs(w - d.cw)) * d.k < BYME or nil
 	if not ns.FlatShow(d, false) then return false end
 	ns.FlatOn()                        -- (laid out)
 	ns.FlatWheel(1, x or 0, y or 0)
@@ -818,6 +835,11 @@ ns.GlobeOn('frame', function(elapsed)
 	local go = d and d.go
 	if not go then return end
 	go.t = min(1, go.t + (elapsed or 0) / GOES)
+	if d.follow then
+		-- (to you, who walk on meanwhile)
+		local land, north, west = ns.UnitGround('player')
+		if land == d.inside.id then go[4], go[5] = north, west end
+	end
 	local s = G.Smooth(0, 1, go.t)
 	-- (the zoom grows by the same share each moment, and the place goes with it, so that it is one move)
 	local k = go[3] * (go[6] / go[3]) ^ s
@@ -853,10 +875,9 @@ function ns.InsideHouse(index)
 	local d = Now()
 	local place = d and d.map and d.inside.list[index]
 	if not place or index == d.index or place.reach > LARGE then return false end
-	Of(d, place, index)
-	d.over, d.floorPicked, d.least = nil, nil, nil
+	Enter(d, index)
+	d.least = nil
 	local k = select(3, Fit(d, d.fit, d.w, d.h))
-	Marks.AllChanged()
 	Go(d, d.fit, true, max(k * SMALLEST, min(k, d.k)))
 	return true
 end
@@ -907,6 +928,18 @@ Marks.Source('parts', {
 	end,
 })
 
+-- Whether the part of the dungeon its map opens on is all in the picture: it is then left lying still.
+local function Whole(d)
+	local fit = (d.part or d).fit
+	return fit ~= nil and d.k <= select(3, Fit(d, fit, d.w, d.h)) + 1e-6
+end
+
+-- The map that goes with you comes to where you are, as close as it is.
+local function To(d, north, west)
+	Go(d, { north, west, 1, 1, 1 }, true, d.k)
+	d.fitted, d.follow = nil, true
+end
+
 -- Closer to what the wheel asks for, by this share of what is left.
 local function Zoom(d, share)
 	local aim = d.aim
@@ -929,6 +962,11 @@ function ns.FlatWheel(delta, x, y)
 		return true
 	end
 	k = min(NEAREST, k)
+	-- (a map that goes with you is zoomed about you, wherever the pointer is)
+	if d.follow and (d.map or not Whole(d)) then
+		local land, north, west = ns.UnitGround('player')
+		if land == d.inside.id then x, y = (d.cw - west) * d.k, (north - d.cn) * d.k end
+	end
 	-- (eased, as the globe's own zoom is; at once with Reduce Motion)
 	d.go, d.fitted = nil, nil
 	d.aim = { k = k, north = d.cn + y / d.k, west = d.cw - x / d.k, x = x, y = y }
@@ -971,31 +1009,60 @@ function ns.FlatKeys(tx, ty, tz, elapsed)
 end
 
 ---------------------------------------------------------------------------
--- Following you in a dungeon
+-- Following you
 ---------------------------------------------------------------------------
--- Whether the part of the dungeon its map opens on is all in the picture: it is then left lying still.
-local function Whole(d)
-	return d.k <= select(3, Fit(d, (d.part or d).fit, d.w, d.h)) + 1e-6
-end
-
--- While the map of the dungeon you are in is up and has not been moved by hand, you are kept in its
--- middle, unless the whole dungeon is in the picture anyway.
+-- While the map of the dungeon you are in is up and has not been moved by hand, you are kept in its middle, unless the whole
+-- dungeon is in the picture anyway. So with the land from close up: in and out of its houses, whose map it is while you are
+-- in one; but a house's own map, as it opened, lies still until you leave the house.
+local HOP = 40                        -- points: further off than this, the map glides to you
 local sinceLook = 0
 ns.GlobeOn('frame', function(elapsed)
 	local d = Now()
-	if not d or d.map then return end
+	if not d then return end
 	sinceLook = sinceLook + (elapsed or 0)
 	if sinceLook < 0.05 then return end
 	sinceLook = 0
-	local _, view = G.Frames()
-	local was = d.unplaced
-	local north, west = Look(d, view)
-	if was ~= d.unplaced then G.Changed() end        -- (the scroll says so, or no longer)
-	if not (north and d.follow and Within(d.inside, north, west)) or Whole(d) then return end
-	if abs(north - d.cn) * d.k < 0.5 and abs(west - d.cw) * d.k < 0.5 then return end
-	d.cn, d.cw = north, west
+	local north, west
+	if d.map then
+		if not d.follow or d.aim or d.go then return end
+		local land
+		land, north, west = ns.UnitGround('player')
+		if land ~= d.map then return end
+		local index = ns.HouseNow and ns.HouseNow(land)
+		if index ~= d.index then
+			Enter(d, index)
+			G.Changed()
+		end
+		if d.index and d.fitted then return end
+	else
+		local _, view = G.Frames()
+		local was = d.unplaced
+		north, west = Look(d, view)
+		if was ~= d.unplaced then G.Changed() end    -- (the scroll says so, or no longer)
+		if not (north and d.follow and Within(d.inside, north, west)) or Whole(d) or d.go then return end
+	end
+	local off = max(abs(north - d.cn), abs(west - d.cw)) * d.k
+	if off < 0.5 then return end
+	if off > HOP and off < 3 * d.w and not ns.Still() then return To(d, north, west) end
+	d.cn, d.cw, d.fitted = north, west, nil
 	Changed(d)
 end)
+-- (Where I Am is lit while the map goes with you)
+ns.GlobeOn('paint', function()
+	local d = Now()
+	ns.GlobeButtonLit('me', d ~= nil and d.follow == true and (d.map ~= nil or not Whole(d)))
+end)
+-- Where I Am, with the land from close up in the picture: it comes back to you, as close as it is, and goes with you again.
+-- False where you are on another land, and where it is with you already (then the button does what it does elsewhere).
+function ns.InsideToMe()
+	local d = Now()
+	local land, north, west = ns.UnitGround('player')
+	if not (d and d.map and d.map == land) or d.follow then return false end
+	Enter(d, ns.HouseNow and ns.HouseNow(land))
+	if max(abs(north - d.cn), abs(west - d.cw)) * d.k > 3 * d.w then d.cn, d.cw = north, west end
+	To(d, north, west)
+	return true
+end
 
 -- The globe opened, or Where I Am, while the map of the dungeon you are in is up already (Flat.lua; d
 -- is that map as it would open now): back to you, or to the dungeon's middle where the game does not

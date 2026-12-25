@@ -76,10 +76,12 @@ function ns.FloorNow(d)
 	if d.index and d.index ~= here.index or not d.index and here.many ~= d.floors then return nil end
 	return here.floor, here.sure
 end
+-- The building of a land you are inside (its number on the land's map); nil out in the open.
+function ns.HouseNow(land) return here.id == land and here.index or nil end
 local function Follow()
 	local d = ns.FlatNow()
 	-- (a dungeon's map stays as it is, with all its floors: there they tell where you have been. Only the number is marked)
-	if not (d and d.auto and d.inside and d.map) or d.floorPicked then return end
+	if not (d and (d.auto or d.follow) and d.inside and d.map) or d.floorPicked then return end
 	local floor = ns.FloorNow(d)
 	if floor and d.floor ~= floor then
 		d.floor = floor                -- (before it is laid out for the first time, too)

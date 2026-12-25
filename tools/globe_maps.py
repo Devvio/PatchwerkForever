@@ -1969,6 +1969,78 @@ def c77():
     assert g.flat and state().used == 0
 
 
+def c78():
+    """it walks with you: zoomed in on you the land from close up keeps you in its middle, in and out of houses, whose map it then is, with no jump; the button is lit; a drag ends it, Where I Am begins it again, and once more goes to the globe; a house's map that opened by itself lies still until you leave the house"""
+    g = Maps()
+    d = lambda: g.ns.FlatNow()
+    lit = lambda: bool(g.ns.BarState().buttons["me"].lit)
+    n, w = INN[1] + 60, INN[2] + 5
+    g.stub.player.map = 0
+    g.walk(n, w)
+    g.go(n, w, 40000, 0)
+    g.frames(30)
+    assert not lit()
+    g.mouse(5, 5)
+    g.view.scripts["OnMouseWheel"](g.view, 1)
+    g.frames(40)
+    assert d().kind == "ground" and d().follow and lit(), (d().kind, d().follow, lit())
+    # on foot: with you, a little at a time
+    last, far = d().cn, 0
+    for i in range(30):
+        g.walk(n - i, w, 3)
+        far = max(far, abs(d().cn - last) * d().k)
+        last = d().cn
+    g.frames(10)
+    assert abs(d().cn - (n - 29)) < 0.5 and abs(d().cw - w) < 0.5 and far < 12, (d().cn, n - 29, far)
+    # the wheel closes in on you, wherever the pointer is
+    g.mouse(300, -150)
+    g.view.scripts["OnMouseWheel"](g.view, 1)
+    g.frames(40)
+    assert abs(d().cn - (n - 29)) < 0.5 and abs(d().cw - w) < 0.5 and d().follow
+    # into the inn: its map now, as close as before, you still in the middle; and out again
+    k = d().k
+    g.stub.indoors = True
+    g.event("ZONE_CHANGED_INDOORS")
+    g.walk(INN[1], INN[2], 90)
+    assert d().kind == "house" and d().index and abs(d().k - k) < 1e-6 and abs(d().cn - INN[1]) < 0.5, (d().kind, d().cn)
+    assert g.ns.HereFlat().Lines, "no list of the house"
+    g.stub.indoors = False
+    g.event("ZONE_CHANGED")
+    g.walk(n, w, 90)
+    assert d() and d().kind == "ground" and abs(d().cn - n) < 0.5 and abs(d().k - k) < 1e-6, d() and d().kind
+    # a drag: it stays; Where I Am: back to you, as close; once more: the globe
+    g.ns.FlatDrag(200, 80)
+    g.frames(10)
+    at = d().cn
+    assert not d().follow and not lit()
+    g.walk(n + 10, w, 60)
+    assert d().cn == at
+    g.ns.CenterOnMe()
+    g.frames(60)
+    assert d().follow and lit() and abs(d().cn - n - 10) < 0.5 and abs(d().k - k) < 1e-6
+    g.ns.CenterOnMe()
+    g.frames(60)
+    assert not g.flat and not lit()
+    # zoomed in on somewhere else: that place, and you walk on without it
+    g.go(n + 300, w, 40000, 0)
+    g.frames(30)
+    g.mouse(0, 0)
+    g.view.scripts["OnMouseWheel"](g.view, 1)
+    g.frames(40)
+    assert d().kind == "ground" and not d().follow
+    # opened inside: the whole house, lying still while you are in it, and with you out of the door
+    g = Maps(inside=INN)
+    g.frames(60)
+    assert d().kind == "house" and d().fitted
+    at = d().cn, d().cw
+    g.walk(INN[1] + 6, INN[2] + 4, 60)
+    assert (d().cn, d().cw) == at
+    g.stub.indoors = False
+    g.event("ZONE_CHANGED")
+    g.walk(INN[1] + 70, INN[2], 90)
+    assert d() and d().kind == "ground" and abs(d().cn - INN[1] - 70) < 0.5, d() and (d().kind, d().cn)
+
+
 def main(only=()):
     globe_hands.main(only, "globe_maps", "its maps")
 

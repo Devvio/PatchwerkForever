@@ -496,6 +496,7 @@ end
 -- is up. Out in the world, the flat map that was opened for where you were is taken down (and Where I
 -- Am takes any down). Inside a building in a city, the building's map comes before the city's.
 local function Follow(asked)
+	if asked and ns.InsideToMe and ns.InsideToMe() then return true end
 	local d = MineInside()
 	if d then
 		if not asked and declined == d.ui then return false end
@@ -526,15 +527,17 @@ local function Moved()
 	local window = G.Frames()
 	if not (window and window:IsShown() and flat and flat.auto) then return end
 	local d = MineInside()
+	-- (the land from close up goes with you, in and out of its houses, by itself: Inside.lua)
+	local with = flat.follow and flat.map and ns.UnitGround('player') == flat.map
 	if d then
-		Show(d, true)
+		if not with then Show(d, true) end
 		return
 	end
 	local ui = Mine()
 	if ui == flat.ui then return end
 	if ui and ns.Get('globeFlat') then
 		Open(ui, true)
-	else
+	elseif not with then
 		Close(false)
 	end
 end

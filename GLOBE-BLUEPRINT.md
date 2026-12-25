@@ -773,6 +773,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-3.md`; here is how e
 
 **77.** Houses.lua draws the rooms of the buildings on the globe itself (ARTWORK sublevel 1, under the fog): three places a house, at most 260 rooms, a room keeps its texture while it is in the picture.
 
+**78.** A map of the land follows by `d.follow`; `Enter(d, index)` in Inside.lua makes the map that is up a house's or the ground's; which house you are in is FloorNow.lua's (`ns.HouseNow`).
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.
