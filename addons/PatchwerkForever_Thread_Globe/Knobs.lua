@@ -22,6 +22,7 @@ local KNOBS = {
 	{ id = 'up', kind = 3, x = 0, y = 1, name = 'Turn Up', words = 'Hold it to go on.', far = 'As dragging the globe does.' },
 	{ id = 'down', kind = 3, x = 0, y = -1, name = 'Turn Down', words = 'Hold it to go on.', far = 'As dragging the globe does.' },
 	{ id = 'right', kind = 3, x = 1, y = 0, name = 'Turn Right', words = 'Hold it to go on.', far = 'As dragging the globe does.' },
+	{ id = 'help', kind = 4, name = 'Controls', words = 'Everything the mouse, the keys and a gamepad do on the globe.' },
 }
 
 local made
@@ -39,7 +40,7 @@ local function Down(one)
 	Let()
 	pressed = { one = one, at = GetTime() }
 	-- (a flat map has no steps: it goes from the first)
-	if one.kind > 1 and ns.FlatOn and ns.FlatOn() then
+	if (one.kind == 2 or one.kind == 3) and ns.FlatOn and ns.FlatOn() then
 		pressed.on = true
 		ns.GlobeSteer(one.id, true)
 	end
@@ -49,7 +50,9 @@ local function Up(one)
 	local was = pressed
 	Let()
 	if not was or was.one ~= one or was.on then return end
-	if one.id == 'back' then
+	if one.id == 'help' then
+		if ns.ControlsOn() then ns.ListStep('menu') else ns.ControlsOpen() end
+	elseif one.id == 'back' then
 		ns.GlobeBack()
 	elseif one.kind == 2 then
 		ns.GlobeZoom(one.id == 'in' and ZOOM or 1 / ZOOM)
@@ -67,7 +70,7 @@ local function Make()
 	for i, one in ipairs(KNOBS) do
 		local b = CreateFrame('Button', nil, window, 'UIPanelButtonTemplate')
 		b.one = one
-		b:SetText(one.kind == 1 and one.name or '')
+		b:SetText(one.kind == 1 and one.name or one.id == 'help' and '?' or '')
 		b:SetScript('OnMouseDown', function(self, button) if button == 'LeftButton' and self:IsEnabled() then Down(one) end end)
 		b:SetScript('OnMouseUp', function(_, button) if button == 'LeftButton' then ns.Try('the globe', Up, one) end end)
 		b:SetScript('OnHide', Let)
@@ -104,9 +107,9 @@ local function Lay()
 	laid[1], laid[2], laid[3], laid[4] = across, left, right, scale
 	local room = across - left - right - 2 * SIDES
 	local back = ns.ButtonWide(made[1], 58, 20)
-	local need = { back, 2 * WIDE + GAP + APART, 4 * WIDE + 3 * GAP + APART }
+	local need = { back, 2 * WIDE + GAP + APART, 4 * WIDE + 3 * GAP + APART, WIDE + APART }
 	local kinds, wide = 0, 0
-	while kinds < 3 and wide + need[kinds + 1] <= room do
+	while kinds < 4 and wide + need[kinds + 1] <= room do
 		kinds = kinds + 1
 		wide = wide + need[kinds]
 	end

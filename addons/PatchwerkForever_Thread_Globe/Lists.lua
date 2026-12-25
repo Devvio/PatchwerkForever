@@ -86,14 +86,21 @@ local function Click(one)
 		Build(stack[#stack])
 		return ns.HereFresh()
 	end
-	local deep = #stack
+	if one.stays then return one.fn() end
+	if one.first then
+		Close(one.light)
+		return one.fn()
+	end
+	local was, deep = stack, #stack
 	one.fn()
-	if #stack > deep then return end              -- (it opened a list of its own)
+	if #stack > deep or stack ~= was and #stack > 0 then return end              -- (it opened a list of its own)
 	-- (or another list in the panel: that one is stepped through then)
 	if ns.HereShowing() ~= LIST and ns.HereShowing() then ns.HereLight(true) end
 	Close(one.light)
 end
 
+-- (as high as the window lets it be: a page to be read, and no menu)
+function LIST.tall() return stack[1] and stack[1].alone end
 function LIST.title() return stack[#stack] and stack[#stack].title or 'Globe' end
 function LIST.Lines()
 	local out = {}
@@ -107,9 +114,9 @@ function LIST.Lines()
 		else
 			local on = one.kind == 'check' and one.is()
 			local can = not one.off and (one.fn or #one.kids > 0)
-			out[#out + 1] = { text = one.text, inset = checks and one.kind ~= 'check', far = (#one.kids > 0 or one.more) and '>' or '',
+			out[#out + 1] = { text = one.text, inset = checks and one.kind ~= 'check', far = one.key or (#one.kids > 0 or one.more) and '>' or '',
 				icon = one.kind == 'check' and 'box' or nil, file = one.kind == 'check' and (on and BOX .. 'Check' or BOX .. 'Up') or nil,
-				click = can and function() Click(one) end or nil, does = one.kind == 'check' and (on and 'turn it off' or 'turn it on') or 'choose it',
+				click = can and function() Click(one) end or nil, does = one.does or one.kind == 'check' and (on and 'turn it off' or 'turn it on') or 'choose it',
 				more = #one.kids > 0 or one.more, apart = one.apart }
 		end
 	end
@@ -121,11 +128,27 @@ end
 function ns.MenuAsList(build)
 	if ns.GlobeCovered and ns.GlobeCovered() then return false end
 	local open = ns.HereShowing() == LIST
-	if not open and ns.Using() == 'mouse' then return false end
+	if ns.Using() == 'mouse' and (not open or stack[1].alone) then return false end
 	if not open then stack = {} end
 	Push({ build = build })
 	return true
 end
+
+-- A list that is one with the mouse too (Controls.lua): opened alone; its lines asked for again (top: from the
+-- first one on); and what builds the list that is open.
+function ns.ListOpen(build)
+	stack = { { build = build, alone = true } }
+	Build(stack[1])
+	ns.HereShow(LIST, ns.Using() ~= 'mouse' or nil)
+end
+function ns.ListAgain(top)
+	local level = stack[#stack]
+	if not level then return end
+	level.title = nil
+	Build(level)
+	if top then ns.HereShow(LIST, ns.Using() ~= 'mouse' or nil) else ns.HereFresh() end
+end
+function ns.ListBuild() return ns.HereShowing() == LIST and stack[#stack] and stack[#stack].build or nil end
 
 ---------------------------------------------------------------------------
 -- The first list
@@ -165,6 +188,7 @@ local function First(root)
 	if ns.GlobeRouteMenu then More('Route', function() ns.GlobeRouteMenu(view) end) end
 	if ns.GlobeShowMenu then More('Show', function() ns.GlobeShowMenu(view) end) end
 	More('Tools', function() ns.GlobeTools(view) end)
+	More('Controls', ns.ControlsOpen)
 end
 
 -- What Is Here by one press: open, with its first line lit, or away.

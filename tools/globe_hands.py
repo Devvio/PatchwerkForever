@@ -865,7 +865,7 @@ def c35():
                 for o in there[i + 1:] + others:
                     l, b, r, t = rect(o)
                     assert l >= R or r <= L or b >= T or t <= B, (w, size, k.one.id)
-            assert w < 640 or len(there) == 7, (w, size, len(there))
+            assert w < 640 or len(there) == 8, (w, size, len(there))
     g.said()
 
 
@@ -1673,6 +1673,91 @@ def c46():
     g.pad("PADDUP")
     g.frames(40)
     assert len(said()) == n and not ns.AloudState().on, said()[n:]
+
+
+def c47():
+    """All controls on one page: for what is in your hands, by the names printed on it, your own keys marked, everything in it true, and one press away"""
+    g = Hands(full=True)
+    ns = g.ns
+    page = lambda: [(l.text, l.far) for l in ns.HereState().all.values()]
+    title = lambda: ns.HereTitle()
+    # the keys: F1, over the globe; again: away
+    assert g.key("F1", n=10) and ns.ControlsOn() and title() == "Controls: Keys", title()
+    rows = dict(page())
+    assert rows["Turn it"] == "Arrows" and rows["Quest log"] == "CTRL-L" and rows["Closer, further away"] == "PAGEUP, PAGEDOWN", rows
+    # each key it names does something on the globe
+    known = set(dict(ns.KeysState()["keys"]).keys())
+    for words, key in page():
+        for one in (key or "").split(", "):
+            if one and one != "Arrows":
+                assert one in known, (words, one)
+    # every binding of the globe's is told of, once it has a key; yours are marked
+    bound = re.findall(r'name="(PATCHWERKFOREVER_GLOBE_(\w+))"', pathlib.Path(__file__).parent.parent.joinpath("addons", "PatchwerkForever_Thread_Globe", "Bindings.xml").read_text())
+    g.lua.execute("STUB.bindings.K = 'PATCHWERKFOREVER_GLOBE_QUESTLOG' STUB.bindings.PAD6 = 'PATCHWERKFOREVER_GLOBE_FULL'")
+    g.key("F1")
+    assert not ns.ControlsOn()
+    g.key("F1", n=10)
+    assert dict(page())["Quest log"] == "K (yours)", page()
+    for _, action in bound:
+        g.lua.execute("STUB.bindings['X%s'] = 'PATCHWERKFOREVER_GLOBE_%s'" % (action, action))
+    ns.ListAgain(False)
+    told = " ".join(str(k) for _, k in page())
+    missing = [a for _, a in bound if "X" + a not in told and a != "QUESTLOG"]
+    assert not missing, ("on no line of the page", missing)
+    g.lua.execute("for key in pairs(STUB.bindings) do if key:find('^X') or key == 'K' then STUB.bindings[key] = nil end end")
+    # the gamepad: taken up, the page is the gamepad's, by what is printed on it; every button it has is told of
+    g.pad("PADDDOWN", n=10)
+    assert title() == "Controls: Gamepad", title()
+    rows = page()
+    told = " ".join(str(k) for _, k in rows)
+    for button in ("PAD1", "PAD2", "PAD3", "PAD4", "PADLSHOULDER", "PADRSHOULDER", "PADLSTICK", "PADRSTICK", "PADBACK"):
+        assert ns.PadName(button) in told, (button, told)
+    assert "PAD" not in told.replace("D-pad", ""), told
+    assert any(w == "Full Screen Or Window" for w, _ in rows), "a button bound by hand is not told of"
+    # stepped through to its end, whatever a line is; and a line that can be done is done by its press
+    for _ in range(60):
+        if ns.HereLine() and ns.HereLine().text == "Quest log":
+            break
+        g.pad("PADDDOWN")
+    assert ns.HereLine().text == "Quest log" and ns.HereLine().does == "do it"
+    g.pad("PAD1")
+    g.frames(60)
+    assert ns.GlobeCovered() and not ns.ControlsOn()
+    # from there too: Back on the gamepad; not where the game has something on it
+    assert g.pad("PADBACK", n=20) and ns.ControlsOn() and not ns.GlobeCovered()
+    assert g.pad("PADBACK", n=20) and not ns.ControlsOn()
+    g.lua.execute("STUB.bindings.PADBACK = 'TOGGLEWORLDMAP'")
+    assert not g.pad("PADBACK") and not ns.ControlsOn(), "the map's button is taken from the game"
+    # without it: the last line of the menu, two presses away; and no line of the page names it
+    g.pad("PADDDOWN")
+    g.pad("PADDUP")
+    assert ns.HereLine().text == "Controls", ns.HereLine().text
+    g.pad("PAD1", n=10)
+    assert title() == "Controls: Gamepad" and "This page" not in dict(page())
+    # another hand's page is asked for, and stays
+    g.pad("PADDUP")
+    assert ns.HereLine().text == "Controls: Keys", ns.HereLine().text
+    g.pad("PAD1", n=20)
+    assert title() == "Controls: Keys"
+    g.pad("PAD2", n=10)
+    assert not ns.ControlsOn()
+    # the mouse: the ? at the foot; its menus are the game's still
+    ns.GlobeByMouse()
+    g.frames(10)
+    help_ = ns.KnobsState()["help"]
+    for _ in range(2):
+        help_.scripts["OnMouseDown"](help_, "LeftButton")
+        help_.scripts["OnMouseUp"](help_, "LeftButton")
+        g.frames(10)
+        if ns.ControlsOn():
+            assert title() == "Controls: Mouse" and dict(page())["Turn it"] == "Drag"
+    assert not ns.ControlsOn()
+    # the welcome names the gamepad's buttons as they are printed
+    ns.Welcome()
+    g.stick("Movement", 0.6, 0, n=5)
+    g.stick("Movement", 0, 0, n=5)
+    words = " ".join(str(r.text.text) for r in ns.WelcomeState().panel.rows.values())
+    assert "with %s." % ns.PadName("PAD3") in words and "third button" not in words, words
 
 
 def run(name):

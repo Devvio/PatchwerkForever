@@ -112,7 +112,10 @@ end
 
 local function ButtonDown(self, button)
 	state.by = 'pad'
-	Pass(self, not (PRESS[button] or STEP[button] or PART[button] or HOLD[button]))
+	-- (Back: the page of all controls, where the game has nothing on it)
+	local help = button == 'PADBACK' and ns.PadSpare()
+	Pass(self, not (help or PRESS[button] or STEP[button] or PART[button] or HOLD[button]))
+	if help then return Press('controls') end
 	if PRESS[button] then
 		-- (the second closes the globe where there is nothing to go back from)
 		local whole = G.Whole()
@@ -196,7 +199,7 @@ end)
 
 -- Console Port's binding list, when Console Port is here. (Its LinkEnv hands back its database; the
 -- table given is not kept.)
-local LISTED = { 'TOGGLE', 'MENU', 'ME', 'FULL', 'GOTO', 'FIT', 'BACK', 'LEFT', 'RIGHT', 'UP', 'DOWN', 'IN', 'OUT', 'PIN', 'UNDO', 'ALOUD', 'NEXT', 'MARKLEFT', 'MARKRIGHT', 'MARKBACK', 'ROUTE', 'LEVELS', 'WHOLE', 'HERE', 'QUESTLOG', 'NEXTQUEST' }
+local LISTED = { 'TOGGLE', 'MENU', 'ME', 'FULL', 'GOTO', 'FIT', 'BACK', 'LEFT', 'RIGHT', 'UP', 'DOWN', 'IN', 'OUT', 'PIN', 'UNDO', 'ALOUD', 'CONTROLS', 'NEXT', 'MARKLEFT', 'MARKRIGHT', 'MARKBACK', 'ROUTE', 'LEVELS', 'WHOLE', 'HERE', 'QUESTLOG', 'NEXTQUEST' }
 local listed = false
 ns.On('PLAYER_LOGIN', function()
 	local api = rawget(_G, 'CPAPI')

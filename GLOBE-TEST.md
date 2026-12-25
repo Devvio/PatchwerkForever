@@ -217,3 +217,6 @@ Cycles 26 to 50 (`GLOBE-CYCLES-2.md`), built and checked outside the game and **
 | 46 | Open a quest's page and press Read Aloud; press it again; turn to another quest while it reads | It reads the title, what to do, the text and the rewards; it stops at once |
 | 46 | Turn on Text to Speech in the game's Accessibility options; step through the globe's menu quickly, then slowly | Only the lines you rest on are read, each once, and never two at a time |
 | 46 | Have the game read a chat message while the globe reads | Neither cuts the other off for good |
+| 47 | Press F1 over the globe, then touch a gamepad's stick or D-pad while the page is open | The page turns to the gamepad's; the names are those on your gamepad |
+| 47 | Press the gamepad's Back button with the globe open, with and without something bound to it | Without: the page of controls. With: what you bound, as ever |
+| 47 | Bind a key to one of the globe's actions and open the page | It stands there, marked as yours |

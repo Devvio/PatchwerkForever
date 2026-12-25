@@ -237,6 +237,7 @@ Everything can be reached with the left button alone, with no wheel, no right bu
 | Ctrl-L, Ctrl-H | the quest log; What Is Here |
 | Ctrl-F | Find A Place |
 | Ctrl-Z | Undo |
+| F1 | Controls: all of these on one page |
 | Ctrl-R | Read Aloud: the quest's page, or whatever is pointed at; again: stop |
 | Shift with left and right | the mark to the left, to the right |
 | Enter, Tab, Space, + and - | once you are using keys: choose, the next mark (with Shift: the one before), the globe's menu, closer and further away |
@@ -244,6 +245,8 @@ Everything can be reached with the left button alone, with no wheel, no right bu
 They stay your game's keys everywhere else, in a fight and while you type. Letters are never taken, nor a key that casts, uses an item or runs a macro. A click, the wheel or the mouse moved over the globe gives Enter, Tab and Space back.
 
 To choose your own: everything the mouse does has a key binding, under **Options → Keybindings → Patchwerk Forever**: open or close, The Globe's Menu, Where I Am, Full Screen Or Window, Go To, Show Menu, Fit The Zone At The Middle, Step Out, turning, zooming, Set Or Clear The Map Pin At The Middle, Next Mark, The Mark To The Left, The Mark To The Right, The Mark Before, Route Menu, Color Zones By Level, The Whole Globe, What Is Here, Show Or Hide The Quest Log, Next Quest In The Quest Log, Show The Globe While Held, Tools Menu, Find A Place, Take A Photo, Go To View 1 to 4 and Save This View As 1 to 4. With keys the middle of the picture is the pointer: a cross marks it, and the zone and the mark there are named. The Mark To The Left and The Mark To The Right go to the nearest that way, and where there is none the globe turns on; The Mark Before goes back. On a city's or battleground's map, which does not turn, these move the cross from mark to mark.
+
+**All controls on one page.** `F1`, the **?** at the window's foot, **Controls** in Tools or at the end of The Globe's Menu, and a gamepad's Back button (where your game has nothing on it) open a list of everything the globe can be told, for what is in your hands: the gamepad's buttons by the names printed on them, the keys as they are now, with your own marked as yours, or the mouse. Take up another and the page is that one's. A press on a line that can be done from there does it.
 
 **What each button does now** is said at the foot of the window while you use a gamepad or keys: the first few that do something where you are, by the name printed on them, such as *Enter: Go to The Barrens*, *Backspace: Step out*. It goes by what the cross is on and by what is open.
 

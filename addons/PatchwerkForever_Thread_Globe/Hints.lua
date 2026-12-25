@@ -34,7 +34,7 @@ function ns.PadName(button)
 		local ok, state = pcall(pad.GetDeviceMappedState)
 		style = ok and type(state) == 'table' and state.labelStyle
 	end
-	return LABELS[style] and LABELS[style][button] or PLAIN[button] or button
+	return LABELS[style] and LABELS[style][button] or PLAIN[button] or (button:gsub('^PAD(%d)$', 'Button %1'))
 end
 
 -- The first word with a capital, as the line has it.
@@ -108,8 +108,10 @@ local function Now(pad)
 				out[#out + 1] = { 'D-pad left', 'Quest log' }
 				out[#out + 1] = { 'D-pad right', 'What is here' }
 			end
+			if ns.PadSpare() then Add('PADBACK', nil, 'All controls') end
 		else
 			Add(nil, 'MENU', 'Menu')
+			Add(nil, 'CONTROLS', 'All controls')
 		end
 		Add('PAD4', nil, ns.PinMiddle and ns.PinMiddle() and 'Clear the pin' or 'Set a pin')
 		if pad then

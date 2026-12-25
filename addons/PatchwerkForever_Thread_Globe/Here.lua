@@ -322,7 +322,7 @@ local function Draw(from)
 	local _, vh = G.Size()
 	local heads = 0
 	for _, line in ipairs(lines) do if line.head or line.apart then heads = heads + 1 end end
-	local rows = min(#lines, MOST_ROWS, max(5, floor((vh * 0.86 - y - heads * ABOVE - (ns.CartoucheHigh() or 0)) / max(LOW * s, icon + GAP))))
+	local rows = min(#lines, list and list.tall and list.tall() and #lines or MOST_ROWS, max(5, floor((vh * 0.86 - y - heads * ABOVE - (ns.CartoucheHigh() or 0)) / max(LOW * s, icon + GAP))))
 	from = max(1, min(from, #lines - rows + 1))
 	shown.from, shown.rows, shown.at = from, rows, GetTime()
 	local top, headed = y, false
@@ -492,7 +492,7 @@ end)
 function ns.HereState()
 	local out = { on = On(), shown = panel and panel:IsShown() or false, panel = panel, lines = {} }
 	if not out.shown then return out end
-	out.count = #shown.lines
+	out.count, out.all = #shown.lines, shown.lines
 	out.title, out.levels = panel.title:GetText(), panel.levels:GetText()
 	for i = 1, shown and shown.rows or 0 do
 		local row = panel.rows[i]

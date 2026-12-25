@@ -707,6 +707,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-2.md`; here is how e
 
 **46.** **The voice** (`Aloud.lua`) looks ten times a second at what is told of now: the letters, the tooltip, the book, the list's line, the card, or the zone under the cross, in that order, each asked of its own file. What has stayed the same for three tenths of a second is read, once. A long page is read by whole sentences, the next when the game says the one before has ended; the game's number for each keeps a late "ended" of one that was cut off from ending the next. Whether to read by itself is the game's own option (`textToSpeech`) until it is chosen in Tools, which is kept with the character's other choices of what is open, and is no setting.
 
+**47.** **The page of controls** (`Controls.lua`) is one more list of the panel at the side, so stepping, paging, larger words and the voice are the list's own. The keys are asked for as it is built; the check goes through every binding of the globe's and every button it takes, and fails where one is told of nowhere. A gamepad's Back button is taken only where `GetBindingAction` says that nothing is on it.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

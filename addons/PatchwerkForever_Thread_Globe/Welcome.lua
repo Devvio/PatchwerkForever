@@ -22,11 +22,11 @@ local TURNED, ZOOMED = 0.12, 0.25     -- how far the globe is turned (radians) o
 local STEPS = {
 	{ id = 'turn', mouse = 'Drag to turn the globe.', pad = 'Turn the globe with the left stick.', key = 'LEFT', by = 'Turn the globe with %s.', own = 'Turn the globe with the arrow keys.' },
 	{ id = 'zoom', mouse = 'Zoom with the mouse wheel.', pad = 'Zoom with the right stick.', key = 'IN', by = 'Zoom in with %s.', own = 'Zoom with %s and %s.', too = 'OUT' },
-	{ id = 'go', mouse = 'Click a zone to go to it.', pad = 'Go to the zone at the middle with the first button.', key = 'FIT', by = 'Go to the zone at the middle with %s.' },
-	{ id = 'back', mouse = 'Right-click to step back out.', pad = 'Step back out with the second button.', key = 'BACK', by = 'Step back out with %s.' },
-	{ id = 'mark', mouse = 'Point at a mark to see what it is.', pad = 'Go to the next mark with the third button.', key = 'NEXT', by = 'Go to the next mark with %s.' },
+	{ id = 'go', mouse = 'Click a zone to go to it.', button = 'PAD1', pad = 'Go to the zone at the middle with %s.', key = 'FIT', by = 'Go to the zone at the middle with %s.' },
+	{ id = 'back', mouse = 'Right-click to step back out.', button = 'PAD2', pad = 'Step back out with %s.', key = 'BACK', by = 'Step back out with %s.' },
+	{ id = 'mark', mouse = 'Point at a mark to see what it is.', button = 'PAD3', pad = 'Go to the next mark with %s.', key = 'NEXT', by = 'Go to the next mark with %s.' },
 }
-local MORE = 'Show turns anything on or off.'
+local MORE = 'Show turns anything on or off.\nThe ? at the foot has all controls.'
 
 local panel
 local on, done, left = false, {}, 0   -- shown; what was done; how many are left
@@ -36,7 +36,7 @@ local laid                            -- what it was last laid out for
 local was = {}                        -- the globe as it was at the last frame
 
 local function Words(step)
-	if how == 'pad' then return step.pad end
+	if how == 'pad' then return step.button and step.pad:format(ns.PadName(step.button)) or step.pad end
 	if how == 'keys' and step.own and not ns.BindingName('PATCHWERKFOREVER_GLOBE_' .. step.key) then
 		return step.own:format(ns.GlobeKeyName(step.key), step.too and ns.GlobeKeyName(step.too))
 	end

@@ -59,6 +59,9 @@
 	<Binding name="PATCHWERKFOREVER_GLOBE_ALOUD" category="BINDING_CATEGORY_PatchwerkForever">
 		if PatchwerkForever_Thread_Globe_Key then PatchwerkForever_Thread_Globe_Key('aloud') end
 	</Binding>
+	<Binding name="PATCHWERKFOREVER_GLOBE_CONTROLS" category="BINDING_CATEGORY_PatchwerkForever">
+		if PatchwerkForever_Thread_Globe_Key then PatchwerkForever_Thread_Globe_Key('controls') end
+	</Binding>
 	<Binding name="PATCHWERKFOREVER_GLOBE_ROUTE" category="BINDING_CATEGORY_PatchwerkForever">
 		if PatchwerkForever_Thread_Globe_Key then PatchwerkForever_Thread_Globe_Key('route') end
 	</Binding>

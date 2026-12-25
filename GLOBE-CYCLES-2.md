@@ -125,8 +125,9 @@ As in `GLOBE-CYCLES.md`, and:
 | 43 | done | Lists have a shape: headings with room and a line, the chosen line marked by a gold bar and not by shade alone, and a rail that shows how far down a long list you are and turns its pages by a click | `e8b0cd8` |
 | 44 | done | The quest log says in words and shapes what only color said: how hard a quest is, how far an objective is, what is done; and a page says when there is more below, a click away | `6066f21` |
 | 45 | done | Wherever a distance stands it says which way too: 520 yards south-west. And one thing has one word everywhere: hand in, show it on the globe, you are here | `dfa371d` |
-| 46 | done | The globe is read to you by the game's own voice, for who has Text to Speech on: the line you step to, what the cross is on, the quest you turn to, what the globe answers. For everyone: Read Aloud on a quest's page, and a key | (cycle 46) |
-| 47 to 50 | to do | | |
+| 46 | done | The globe is read to you by the game's own voice, for who has Text to Speech on: the line you step to, what the cross is on, the quest you turn to, what the globe answers. For everyone: Read Aloud on a quest's page, and a key | `d87fe01` |
+| 47 | done | All controls on one page, for what is in your hands: the gamepad's buttons by the names printed on them, your keys as they are now, or the mouse. One press away from anywhere, and a line that can be done from there is done by a press | (cycle 47) |
+| 48 to 50 | to do | | |
 
 (One row a cycle as each is done: done, swapped for something else, or taken back out.)
 
@@ -174,5 +175,7 @@ As in `GLOBE-CYCLES.md`, and:
 - **46.** Read To Me follows the game's Text to Speech option rather than having a setting of its own: who needs it has that on already.
 - **46.** What you are walking toward is not read again as the distance changes: only a new thing is news.
 - **46.** The globe's voice waits for the game's, and never cuts it off: chat may matter more.
+- **47.** F1 targets yourself in most games' bindings; over the globe it is help, as everywhere else on a computer.
+- **47.** The page follows what you take up, rather than showing three columns at once: it is read with one thing in the hand.
 
 ## End
