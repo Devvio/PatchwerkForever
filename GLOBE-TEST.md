@@ -280,3 +280,5 @@ Cycles 51 to 100 (`GLOBE-CYCLES-3.md`), built and checked outside the game and *
 | 67 | With another who has the globe, Alt-click a room on a dungeon's map | Rings spread there on both maps, with your name; with their globe closed a line in chat says where |
 | 68 | With another who has the globe, press a mark of yours in a dungeon, then Share With Your Group | It is on their map of that dungeon with your name; Keep It As Mine makes it theirs |
 | 68 | Share a route of 20 stops with your group | All 20 arrive, within about ten seconds |
+| 69 | In a dungeon, Alt-drag from one room to another | The brass dividers stretch between them, with the yards and the time on foot; the map stays where it is |
+| 69 | With a gamepad, Tools, Measure, then two presses at two places | The dividers go with the cross and stay after the second press |

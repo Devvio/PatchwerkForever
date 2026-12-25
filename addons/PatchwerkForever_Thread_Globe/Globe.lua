@@ -1983,15 +1983,15 @@ local function MouseDown(_, button)
 	local x, y = Pointer()
 	local now = GetTime()
 	local second = false
-	if ns.FlatOn and ns.FlatOn() then
-		-- (a flat map does not turn: a press on it is only ever a click)
-		drag = { x = x, y = y, vlat = 0, vlon = 0, flat = true, fromX = x, fromY = y }
-		return
-	end
 	-- (with Alt held, a press that moves is another file's: Measure; one that does not is still a click)
 	if ((IsAltKeyDown and IsAltKeyDown()) or (ns.MeasureArmed and ns.MeasureArmed())) and Fire('drag', 'start', x, y) then
 		drag = { x = x, y = y, vlat = 0, vlon = 0, moved = 0, measure = true }
 		glide, coast = nil, nil
+		return
+	end
+	if ns.FlatOn and ns.FlatOn() then
+		-- (a flat map does not turn: a press on it is only ever a click)
+		drag = { x = x, y = y, vlat = 0, vlon = 0, flat = true, fromX = x, fromY = y }
 		return
 	end
 	if lastDown and now - lastDown.t < 0.35 and abs(x - lastDown.x) + abs(y - lastDown.y) < 2 * CLICK then

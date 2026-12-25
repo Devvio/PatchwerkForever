@@ -755,6 +755,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-3.md`; here is how e
 
 **68.** GroupMarks.lua. A mark goes as `M:number:of:land:x:y:kind:name`. `ns.GroupSend` keeps back what the game will not take at once and sends it in order a second later: a long shared route lost its later stops there, by what the game's own files say of its limit. On a battleground and in a group the game put together, all of it goes by INSTANCE_CHAT.
 
+**69.** A line of a mark source may be given `land` and its places there (`line({ land, at = { { x, y }, ... } })`) and is drawn on the map of that land. `ns.MeasureArm()` says what to do and works for whatever is in the hands.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

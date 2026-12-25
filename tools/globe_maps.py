@@ -1398,6 +1398,81 @@ def c68():
     assert [t for t in b.stub.told.values()] == ["INSTANCE_CHAT P:489:1500:1600"]
 
 
+def c69():
+    """the dividers on every map: Alt-drag in a dungeon, on a battleground and in a city, on foot indoors; and by keys with two presses, the dividers going with the cross"""
+    def drag(g, x0, y0, x1, y1, alt=True):
+        g.mouse(x0, y0)
+        g.lua.execute("function IsAltKeyDown() return %s end" % ("true" if alt else "false"))
+        g.view.scripts["OnMouseDown"](g.view, "LeftButton")
+        for i in range(1, 6):
+            g.mouse(x0 + (x1 - x0) * i / 5, y0 + (y1 - y0) * i / 5)
+            g.frames(2)
+        g.view.scripts["OnMouseUp"](g.view, "LeftButton")
+        g.lua.execute("function IsAltKeyDown() return false end")
+        g.frames(5)
+    said = lambda g: (g.ns.MeasureState().first, g.ns.MeasureState().second)
+    lines = lambda g: [s for s in g.stub.textures.values() if s.source == "measure" and s.shown] if g.stub.textures else None
+    g = Maps(36, at=(-100.0, -400.0))
+    d = g.ns.FlatNow()
+    at = lambda n, w: ((d.cw - w) * d.k, (n - d.cn) * d.k)
+    k, cn, cw = d.k, d.cn, d.cw
+    drag(g, *at(-100, -400), *at(-160, -400))
+    first, second = said(g)
+    assert first in ("60 yards south", "59 yards south", "61 yards south") and second in ("8 sec on foot", "9 sec on foot"), (first, second)
+    assert (d.k, d.cn, d.cw) == (k, cn, cw), "the map went with it"
+    assert any("60 yards" in w or "59 yards" in w or "61 yards" in w for w in g.words()), g.words()
+    ends = [m for m in g.ns.Marks.State().marks.values() if m.source == "measure"]
+    assert len(ends) == 3, len(ends)
+    # (it stays at its places as the map is moved, one end out of the picture)
+    x0 = [m.x for m in ends]
+    g.ns.InsideGo(-100, -500, 60)
+    g.frames(60)
+    assert g.ns.MeasureState().first == first
+    # its middle pressed, it goes
+    g.ns.InsideGo(-130, -400, 200)
+    g.frames(60)
+    mid = [m for m in g.ns.Marks.State().marks.values() if m.source == "measure" and m.mark.measureMiddle][0]
+    g.click(mid.x, mid.y, n=3)
+    assert not g.ns.MeasureOn()
+    # with no Alt the map is dragged, as before
+    cw = d.cw
+    drag(g, 0, 0, 60, 0, alt=False)
+    assert abs(d.cw - cw) > 1 and not g.ns.MeasureOn()
+    # from Tools: armed, and then a drag without Alt
+    g.menu("tools")["Measure"].click()
+    d.cw = -400
+    g.ns.InsideGo(-130, -400, 200)
+    g.frames(60)
+    drag(g, *at(-100, -400), *at(-160, -400), alt=False)
+    assert said(g)[0], "Measure in Tools did nothing"
+    # another map up, it is not drawn there; back, it is
+    g.ns.InsideOpen(43)
+    g.frames(5)
+    assert not [m for m in g.ns.Marks.State().marks.values() if m.source == "measure"]
+    # by keys: a press, on to the second place, a press
+    g = Maps(36, at=(-100.0, -400.0))
+    g.key("RIGHT")
+    g.ns.InsideGo(-100, -400, 200)
+    g.frames(60)
+    g.ns.MeasureArm()
+    assert g.ns.NextPressSays() == "Measure from here"
+    g.key("ENTER")
+    assert g.ns.NextPressSays() == "To here", g.ns.NextPressSays()
+    g.ns.InsideGo(-160, -400, 200)
+    g.frames(60)
+    assert said(g)[0] == "60 yards south", said(g)
+    g.key("ENTER")
+    g.ns.InsideGo(-100, -400, 200)
+    g.frames(60)
+    assert said(g)[0] == "60 yards south" and not g.ns.NextPressWaits(), "it went on after the second press"
+    # on a battleground and in a city, on foot and riding
+    for kind in (dict(field=1460), dict(city=1454)):
+        g = Maps(**kind)
+        drag(g, 0, 0, 100, 0)
+        first, second = said(g)
+        assert "yards east" in first and "riding" in second, (kind, first, second)
+
+
 def main(only=()):
     globe_hands.main(only, "globe_maps", "its maps")
 

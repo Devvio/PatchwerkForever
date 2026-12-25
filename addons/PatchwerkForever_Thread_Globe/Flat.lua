@@ -116,10 +116,10 @@ function ns.FlatProject(p)
 	return x, y, u >= 0 and u <= 1 and v >= 0 and v <= 1
 end
 
--- A place on the map that is up (0 to 1 across and down) as a point of the picture; nil off the map.
-function ns.FlatPoints(u, v)
-	if flat and flat.inside and not flat.map then return ns.InsidePoint(flat, u, v) end
-	if not (flat and flat.w and u and v and u >= 0 and u <= 1 and v >= 0 and v <= 1) then return nil end
+-- A place on the map that is up (0 to 1 across and down) as a point of the picture; nil off the map (any: off it too).
+function ns.FlatPoints(u, v, any)
+	if flat and flat.inside and not flat.map then return ns.InsidePoint(flat, u, v, any) end
+	if not (flat and flat.w and u and v and (any or u >= 0 and u <= 1 and v >= 0 and v <= 1)) then return nil end
 	return Points(u, v)
 end
 

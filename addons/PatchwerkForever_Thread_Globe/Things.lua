@@ -68,12 +68,9 @@ local DOES = {
 		function() ns.Set('globeQuestLog', not ns.Get('globeQuestLog')) end, 'paper' },
 	ledger = { "Explorer's Ledger", 'What you have discovered, and when.',
 		function() if ns.ShowLedger then ns.ShowLedger() end end, 'book' },
-	dividers = { 'Measure', 'Drag on the globe from one place to another to measure the way between them.',
+	dividers = { 'Measure', 'Drag on the map from one place to another to measure the way between them.',
 		function()
-			if ns.MeasureArm then
-				ns.Say('Drag on the globe from one place to another to measure the way between them.')
-				ns.MeasureArm()
-			end
+			if ns.MeasureArm then ns.MeasureArm() end
 		end, 'brass' },
 	atlas = { 'Go To', 'Your next stop, the places you were at last, your saved views, and every zone.',
 		function(self) ns.GoToMenu(self) end, 'book' },

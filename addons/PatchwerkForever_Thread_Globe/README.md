@@ -44,7 +44,7 @@ Open it with `/globe`, its key binding, or your map key (**The Map Key Opens The
 ### Tools
 
 - **Tools**: Measure, Take A Photo, the Explorer's Ledger, and sharing with your group.
-- **Measure**: Alt-drag from one place to another (or pick Measure in Tools and drag) and a pair of brass dividers is stretched between them, with how far it is in yards, which way, and how long that takes on foot and riding. The way is straight: roads, hills and water are not counted. Click the dividers to take them away.
+- **Measure**: Alt-drag from one place to another (or pick Measure in Tools and drag), on the globe or on any map in it, and a pair of brass dividers is stretched between them; by keys or a gamepad pick Measure, press at the first place, go to the second and press again. It tells how far it is in yards, which way, and how long that takes on foot and riding (in a dungeon or a building on foot only). The way is straight: roads, hills and water are not counted. Click the dividers to take them away.
 
 ### The window
 

@@ -286,9 +286,19 @@ local function Refresh(s)
 			marks[#marks + 1] = m
 		end
 	end
+	-- (l.at: directions on the sphere; or with l.land, that land's own places, { x, y } each)
 	local function line(l)
 		if type(l.at) == 'table' and #l.at >= 2 then
-			l.ps = Bent(l.at, l.arc)
+			if l.land and G.continents[l.land] then
+				for i, at in ipairs(l.at) do l.at[i] = Marks.Where(l.land, at[1], at[2]) end
+			elseif l.land then
+				for i, at in ipairs(l.at) do
+					local on, u, v = ns.FlatFrom(l.land, at[1], at[2])
+					if not on then return end
+					l.on, l.at[i] = on, { u, v, 0 }
+				end
+			end
+			l.ps = l.on and l.at or Bent(l.at, l.arc)
 			lines[#lines + 1] = l
 		end
 	end
@@ -403,6 +413,7 @@ end
 
 -- A line on a flat map: its points laid by the map (Flat.lua), a stretch broken off where one of them
 -- is not on the map's continent.
+local function OnFlat(at) return ns.FlatPoints(at[1], at[2], true) end          -- (one of a dungeon's or a battleground's own)
 local function PaintFlat(l, Project)
 	l.phase = 0
 	local px, py
@@ -698,7 +709,13 @@ local function Paint(r)
 			for _, l in ipairs(s.lines) do
 				if r >= (l.from or 0) and r <= (l.upto or math.huge) then
 					l.source = s.name
-					if Project then PaintFlat(l, Project) else PaintLine(l, r, b, now) end
+					if l.on then
+						if l.on == ns.FlatKey() then PaintFlat(l, OnFlat) end
+					elseif Project then
+						PaintFlat(l, Project)
+					else
+						PaintLine(l, r, b, now)
+					end
 				end
 			end
 			for _, m in ipairs(s.marks) do

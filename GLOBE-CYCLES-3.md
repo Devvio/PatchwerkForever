@@ -198,8 +198,9 @@ Used where a cycle turns out not to be worth doing, or as the review says.
 | 65 | done | From a dungeon's map to its door on the globe, with the way there, and back by the button Its Map on the door's card | `da173a8` |
 | 66 | done | Your group by name and color on every flat map, the dead marked and listed first in a dungeon's What Is Here, and what is known of those the game does not place | `7fa9138` |
 | 67 | done | Pings on every flat map: Alt-click, a press on a room or the Group menu, seen by your group on the same map, and Show The Last Ping opens it | `95c7c9b` |
-| 68 | done | Your marks on a dungeon's map sent to your group, one or all: they have them on the same map with your name, to keep or take off | (cycle 68) |
-| 69 to 100 | to do | | |
+| 68 | done | Your marks on a dungeon's map sent to your group, one or all: they have them on the same map with your name, to keep or take off | `83e3032` |
+| 69 | done | The dividers measure on every map, in a dungeon on foot; and by keys or a gamepad with two presses | (cycle 69) |
+| 70 to 100 | to do | | |
 
 ### Reviews
 
@@ -229,6 +230,7 @@ Each is one that could have gone another way. The cycle's commit can be turned b
 - **66.** In a raid only your own party and the dead are named, as forty names would cover the rooms; the others are named when pointed at.
 - **67.** Alt-click on a mark pings it, where it opened the mark's card before.
 - **68.** Marks of others are not kept unless you say so, and they go with the group.
+- **69.** Indoors only the time on foot is told, as you do not ride there.
 
 ## End
 

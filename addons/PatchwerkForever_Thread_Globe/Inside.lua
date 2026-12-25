@@ -651,10 +651,10 @@ function ns.InsideClear()
 end
 
 -- A place in the map's dungeon (north, west) as a point of the picture; nil off it.
-function ns.InsidePoint(d, north, west)
+function ns.InsidePoint(d, north, west, any)
 	if not (d.w and d.k) then return nil end
 	local x, y = (d.cw - west) * d.k, (north - d.cn) * d.k
-	if abs(x) > d.w / 2 or abs(y) > d.h / 2 then return nil end
+	if not any and (abs(x) > d.w / 2 or abs(y) > d.h / 2) then return nil end
 	return x, y
 end
 
