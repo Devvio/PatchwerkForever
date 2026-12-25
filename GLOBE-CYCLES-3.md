@@ -224,8 +224,9 @@ Used where a cycle turns out not to be worth doing, or as the review says.
 | 91 | done | Each place of a battleground has its name and a sign of its holder's shape and color, hollow while it is being taken; What Is Here has them by side | `6a41a53` |
 | 92 | done | The score of the battleground you are in on its scroll, with how long it has gone on; at the top of What Is Here, with who wins at this rate and about when | `61c19be` |
 | 93 | done | A place that is being taken has the time beside its name until it is held, counting down on the map and in What Is Here | `3c13ff6` |
-| 94 | done | Who carries a flag, by name, on the map and in What Is Here, with how far and which way; one of yours is walked to as they run | (cycle 94) |
-| 95 to 100 | to do | | |
+| 94 | done | Who carries a flag, by name, on the map and in What Is Here, with how far and which way; one of yours is walked to as they run | `6dfa2d3` |
+| 95 | done | A battleground's map from outside: what it is about, how many a side, from which level, whether you are signed up, the nearest battlemasters, and the places it had when you were last in it | (cycle 95) |
+| 96 to 100 | to do | | |
 
 ### Reviews
 
@@ -242,6 +243,7 @@ Written every fifth cycle.
 - **After 80.** 76 to 80 made the land from close up a map of its own: the ground itself, towns with their houses, a map that goes with you, signs for who works where and for the caves. Pictures looked at again: town, ground, inn, mine, a zone's caves. What is still hard: from zone height the globe says a zone's name and little else, so 81 (towns by name) and 82 (what is over there) come next as queued; a town's services are found by looking about, not by a list, which 85 (a place's own page) has to bring; a cave you have not been to has its way in only about right. The order stays. To see first in the game: whether the signs of caves stand at their mouths, and whether the rooms on the globe lie where the painted map has them.
 - **After 85.** The world between the zone and the house was empty; now it has names, neighbours, the places missed and a page for each place. What was looked at over again: a zone's middle (a strip of coast beyond another zone pulled Westfall and Darkshore out of their own pictures), the scroll's words ("Discovered 7 of 13" did not fit), the read of what is discovered (it waited for the fog's own drawing, so with minimap pictures it was never read). Next, 86 to 88 are the same for a city; first the one camera for all flat maps is looked at, since a city's map cannot be moved yet.
 - **After 90.** 86 to 90 made a city's map one you work with, as a dungeon's is: closer, its quarters, what is in it, how to get out of it, and what it looks like from above. Two readers went over cycles 77 to 88 with the four questions of the skill (reuse, simplicity, waste, depth). Done of what they found: who works where is read in one place for all that show it (`ns.WorkersFor`); a followed city map is drawn some twenty times a second and not at every frame; names with no room are no longer written and measured at every drawing; the neighbouring zones, whose ground a trader stands on and the list of all places are worked out once; a mailbox met again throws nothing away; the smaller place at a spot (`ns.AreaAt`), the points a yard and the kept tables have one helper each; the zones' keys are all in Beyond.lua. Left for later: one table of trades for houses and cities; names on the land that carry what they do, so that nobody asks whether they are towns or quarters; one camera for all flat maps (large: a cycle of its own, not before 100). Order of the rest: as it was. The marks a battleground needs (91 to 94) come from the game's own calls, so each starts with looking them up.
+- **After 95.** 91 to 95 gave a battleground what one looks at a map for in one: whose each place is, the score, when a place turns, who has the flag, and before all that what it is about and who signs you up. All of it is read from the game's own calls, and none of it can be seen outside the game but against made-up answers: of the whole run this stretch most needs a look in the game. What is most likely to be off: the numbers of the game's pictures for held and taken places (from the old game), the order of the two lines of the score, and the seconds a place takes, which correct themselves. Where the game tells less than expected, the map has the names and says no more. Order of the rest: 96 to 100 as they were; the list of what to test first (100) begins with a battleground.
 
 ## Choices taken
 
@@ -288,6 +290,7 @@ Each is one that could have gone another way. The cycle's commit can be turned b
 - **92.** On the scroll the sides are signs, as their names do not fit; What Is Here has the names. A game to three flags is not reckoned ahead.
 - **93.** How long a place takes in this game is not known to me for certain, so it starts from what it was in the old game and corrects itself after the first one it sees through.
 - **94.** Whoever carries your flag is named but not placed: to find them out from other signs would be to know more than the game means you to.
+- **95.** The levels a battleground starts at are the old game's, as the game itself says only whether you may go in; where it says you may not, your level is shown beside it.
 
 ## End
 

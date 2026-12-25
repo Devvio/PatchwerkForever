@@ -96,6 +96,7 @@ Battle.lua
 Score.lua
 Turn.lua
 Flags.lua
+Before.lua
 Group.lua
 Lists.lua
 Hints.lua

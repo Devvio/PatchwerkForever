@@ -2927,6 +2927,51 @@ def c94():
     g.said()
 
 
+def c95():
+    """before you go in: a battleground's map from outside has what it is about, how many a side, from which level and yours where that is too low, whether you are signed up and for how long, the nearest battlemasters for it, one a city, and the places it had when you were last in; pressed, the globe goes to who signs you up; in it, none of that"""
+    folk = [("Karus", "Warsong Gulch Battlemaster", "H", 1, 1627.0, -4376.0), ("Koma", "Warsong Gulch Battlemaster", "H", 1, 1631.0, -4380.0), ("Basin", "Arathi Basin Battlemaster", "H", 1, 1631.0, -4380.0),
+            ("Kurden", "Warsong Gulch Battlemaster", "H", 0, 1600.0, 240.0)]
+    rows = ", ".join("{ '%s', '%s', '%s', %d, %.1f, %.1f }" % r for r in folk)
+    g = Maps(field=1460)
+    ns = g.ns
+    basin(g, Stables=2, Farm=4)
+    ns.HereToggle()
+    g.frames(5)
+    assert here(g)[0][0] != "What It Is About", here(g)
+    g.lua.execute("STUB.pois[1460] = nil")
+    g.lua.execute(WORKS % rows)
+    ns.Toggle(False)
+    g.enter()
+    g.event("PLAYER_ENTERING_WORLD", False, False)
+    g.lua.execute("""STUB.level = 8; STUB.battle = { 'queued', 'Warsong Gulch' }
+        function GetBattlefieldStatus(i) if i == 1 then return STUB.battle[1], STUB.battle[2] end return 'none' end
+        function GetBattlefieldTimeWaited() return 120000 end
+        function GetBattlefieldEstimatedWaitTime() return 300000 end""")
+    ns.Toggle(True)
+    ns.FlatOpen(1460)
+    g.frames(400)
+    got = here(g)
+    words = [l[0] for l in got]
+    assert words[:4] == ["What It Is About", "Bring home three flags", "Players", "From level"] and got[2][1] == "10 a side" and got[3][1] == "10, you are 8", got
+    assert words[4:6] == ["Signing Up", "You are signed up"] and got[5][1] == "2 min", got
+    assert words[6] == "Orgrimmar" and got[7][1] == "another continent", got
+    assert "yards" in got[6][1], got
+    assert "Farm" in words and "Stables" in words and "Nobody" not in " ".join(words), words
+    g.lua.execute("STUB.battle[1] = 'confirm'")
+    g.frames(80)
+    assert here(g)[5][0] == "You can go in now", here(g)
+    [l for l in ns.HereState().lines.values() if l.text == "Orgrimmar"][0].row.line.click()
+    g.frames(120)
+    assert not ns.FlatOn() or ns.FlatNow().ui != 1460
+    g.said()
+    # nobody known: how to find one
+    g = Maps()
+    g.ns.FlatOpen(1461 if g.ns.FlatDescribe(1461) else 1460)
+    g.ns.HereToggle()
+    g.frames(40)
+    assert [l for l in here(g) if "A battlemaster, in a city" in l[0]], here(g)
+
+
 def main(only=()):
     globe_hands.main(only, "globe_maps", "its maps")
 

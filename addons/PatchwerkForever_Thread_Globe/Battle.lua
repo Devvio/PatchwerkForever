@@ -91,6 +91,8 @@ function ns.FieldRead(ui)
 end
 function ns.FieldPlaces(d)
 	local list = ns.FieldRead(d.ui)
+	-- (from outside the game tells of none: those it had when you were last in it, Before.lua)
+	if #list == 0 and ns.FieldRemembered then list = ns.FieldRemembered(d.ui) end
 	for _, one in ipairs(list) do
 		if not one.land then one.land, one.x, one.y = ns.FlatGround(one.u, one.v) end
 	end
@@ -148,6 +150,7 @@ local HEADS = { taking = 'Being Taken', none = 'Nobody', other = 'Places' }
 local function Lines(d)
 	local out = {}
 	local function add(line) out[#out + 1] = line end
+	if ns.BeforeLines then ns.BeforeLines(d, add) end
 	if ns.ScoreLines then ns.ScoreLines(d.ui, add) end
 	if ns.FlagLines then ns.FlagLines(d.ui, add) end
 	local groups = { taking = {}, Alliance = {}, Horde = {}, none = {}, other = {} }

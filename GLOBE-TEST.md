@@ -318,3 +318,5 @@ Cycles 51 to 100 (`GLOBE-CYCLES-3.md`), built and checked outside the game and *
 | 93 | The same in Alterac Valley | Five minutes, or what the one before took |
 | 94 | In Warsong Gulch, when one of your side takes the flag | Their name is on the map beside the flag and in What Is Here, and goes within a second or two of the flag being dropped or brought home |
 | 94 | When one of the other side takes yours | Their name is in What Is Here, 'out of sight' |
+| 95 | Open Warsong Gulch from Go To while you are in a city | What it is about, 10 a side, from level 10, and a battlemaster near you; pressed, the globe goes there |
+| 95 | Sign up, and look again | 'You are signed up', with how long you have waited, counting |
