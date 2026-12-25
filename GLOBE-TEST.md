@@ -181,3 +181,5 @@ Cycles 26 to 50 (`GLOBE-CYCLES-2.md`), built and checked outside the game and **
 | 31 | Press a key bound to Go To, then click the Go To button | A list at the side; a menu at the pointer |
 | 32 | With a gamepad, somewhere far from you: press the left stick, twice; the right stick, twice | To you and back; the whole globe and back |
 | 32 | D-pad left, B; D-pad right, up and down, B, D-pad right; the same with Ctrl-L and Ctrl-H | The quest log opens and shuts; What Is Here opens with a line lit, is let go of, and goes |
+| 33 | Go To, Find A Place with a gamepad: write "cros", choose with the shoulder buttons, go with the third button | The faint letters are passed over; The Crossroads is listed; the globe goes there |
+| 33 | Find A Place with the mouse, its ABC button | The same letters, clicked; there again the next time; typing still works |

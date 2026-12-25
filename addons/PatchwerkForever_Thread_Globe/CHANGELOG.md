@@ -14,8 +14,11 @@ Worked by any hands, read by any eyes.
 - **A card you can press.** Opened with a gamepad or keys, a place's card has its first button framed in white. The same press again presses it, left and right go along the others, and Share opens as a list you can step through. The button you are on in the quest log has the same white frame.
 - **No menu needs the mouse any more**: Go To, Route, Show and Tools opened by a key open as the list a gamepad has had, not as a menu at the pointer. Clicking a button of the window opens the menu as before.
 - **Every main part one press away.** With a gamepad: left on the D-pad opens the quest log, right What Is Here with its first line lit; the left stick pressed is Where I Am, the right stick pressed the whole globe. With keys: Ctrl-L, Ctrl-H, Home and End. Pressed again there, Where I Am and the whole globe go back to where you were, so a stick pressed by mistake costs nothing. The Whole Globe and What Is Here have key bindings too.
+- **Find a place without a keyboard.** Opened with a gamepad, Find A Place has a grid of letters. Only letters that lead to a name can be pressed, so a few presses are enough; the list beside them narrows as you go. The first button writes, the second takes a letter back, the shoulder buttons choose from the list and the third goes there.
 
 ### The mouse
+
+- **Letters to click** in Find A Place, at its ABC button, for finding a place with the mouse alone. They stay once turned on.
 
 ### Easier to read
 

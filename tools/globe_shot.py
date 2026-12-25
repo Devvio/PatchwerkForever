@@ -976,6 +976,21 @@ def find(g):
     g.frames(5)
 
 
+def letters(g):
+    """The same by gamepad, two letters written."""
+    find(g)
+    g.ns.FindBox().Hide(g.ns.FindBox())
+    pad = lambda b: (g.ns.PadState().catcher.scripts["OnGamePadButtonDown"](g.ns.PadState().catcher, b), g.frames(5))
+    pad("PADLTRIGGER")
+    g.ns.PadState().catcher.scripts["OnGamePadButtonUp"](g.ns.PadState().catcher, "PADLTRIGGER")
+    g.ns.FindAPlace()
+    for want in "ra":
+        while g.ns.LettersState().at != want:
+            pad("PADDRIGHT")
+        pad("PAD1")
+    g.frames(10)
+
+
 def card(g):
     """The card of a flight point, clicked."""
     zone(g)
@@ -1082,7 +1097,7 @@ SHOTS = {"first": (first, "the first opening, full screen"), "firstwindow": (fir
          "whole": (whole, "the whole globe, full screen, by day"), "night": (night, "the same by night"),
          "window": (window, "as it first opens, in its window"), "continent": (continent, "a continent, full screen"),
          "zone": (zone, "a zone with a full quest log, full screen"), "close": (close, "close in on where you stand, in the window"),
-         "crowd": (crowd, "marks on each other, one stack open"), "find": (find, "Find A Place, nothing typed yet"), "card": (card, "the card of a place"), "here": (here, "what is here, in a zone"), "slip": (slip, "a quest shown from the book"), "ways": (ways, "every way to get about from here"), "group": (group, "your group, in the picture and out of it"), "lists": (lists, "Go To as a gamepad has it"), "board": (board, "the board telling of quests to hand in and the hearthstone"), "cardkeys": (cardkeys, "a card by gamepad, its first button lit"), "hints": (hints, "what each button does, on a mark"), "wherenext": (wherenext, "the zones for your level"), "book": (book, "the quest log's book, full screen")}
+         "crowd": (crowd, "marks on each other, one stack open"), "find": (find, "Find A Place, nothing typed yet"), "card": (card, "the card of a place"), "here": (here, "what is here, in a zone"), "slip": (slip, "a quest shown from the book"), "ways": (ways, "every way to get about from here"), "group": (group, "your group, in the picture and out of it"), "lists": (lists, "Go To as a gamepad has it"), "board": (board, "the board telling of quests to hand in and the hearthstone"), "letters": (letters, "Find A Place by gamepad"), "cardkeys": (cardkeys, "a card by gamepad, its first button lit"), "hints": (hints, "what each button does, on a mark"), "wherenext": (wherenext, "the zones for your level"), "book": (book, "the quest log's book, full screen")}
 
 
 def take(job):

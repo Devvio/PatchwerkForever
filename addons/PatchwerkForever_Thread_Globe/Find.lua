@@ -242,8 +242,8 @@ local function Box()
 	ns.GlobeFit(box, 'panel', { hide = { back }, corner = 12 })
 	local edit = CreateFrame('EditBox', nil, box, 'InputBoxTemplate')
 	edit:SetSize(240, 22)
-	edit:SetPoint('TOP', box, 'TOP', 4, 0)
-	edit:SetAutoFocus(true)
+	edit:SetPoint('TOPLEFT', box, 'TOPLEFT', 14, 0)
+	edit:SetAutoFocus(false)
 	box.edit = edit
 	box.hint = edit:CreateFontString(nil, 'OVERLAY', 'GameFontDisableSmall')
 	ns.PanelWords(box.hint, 'small', 'stone')
@@ -262,7 +262,7 @@ local function Box()
 		lit:SetColorTexture(1, 0.82, 0.3, 0.2)
 		row.on = row:CreateTexture(nil, 'BACKGROUND', nil, 2)
 		row.on:SetAllPoints(row)
-		row.on:SetColorTexture(1, 0.82, 0.3, 0.16)
+		row.on:SetColorTexture(1, 0.82, 0.3, 0.36)
 		row:SetScript('OnClick', function(self)
 			if self.one then
 				box:Hide()
@@ -272,9 +272,27 @@ local function Box()
 		row:Hide()
 		box.rows[i] = row
 	end
+	-- (the letters to press in place of a keyboard: Letters.lua)
+	local abc = CreateFrame('Button', nil, box)
+	abc:SetSize(34, 20)
+	abc.text = abc:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
+	abc.text:SetPoint('CENTER', abc, 'CENTER', 0, 0)
+	ns.PanelWords(abc.text, 'small', 'stone')
+	abc.text:SetText('ABC')
+	local ground = abc:CreateTexture(nil, 'BACKGROUND', nil, 2)
+	ground:SetAllPoints(abc)
+	ground:SetColorTexture(0.24, 0.17, 0.10, 1)
+	abc:SetPoint('TOPRIGHT', box, 'TOPRIGHT', 0, -1)
+	abc:SetScript('OnClick', function()
+		ns.TipOff()
+		ns.LettersToggle()
+	end)
+	abc:SetScript('OnEnter', function(self) ns.Tip(self, 'ANCHOR_TOP', { name = 'Letters', lines = 'A grid of letters to press, for finding a place without a keyboard.' }) end)
+	abc:SetScript('OnLeave', ns.TipOff)
+	box.abc = abc
 	-- (the one Enter goes to: Up and Down move it)
 	local function Choose(n)
-		box.at = max(1, min(n, max(1, #box.list)))
+		box.at = max(1, min(n, max(1, box.rowsShown or #box.list)))
 		for i, row in ipairs(box.rows) do
 			if i == box.at and row.one then row.on:Show() else row.on:Hide() end
 		end
@@ -286,13 +304,17 @@ local function Box()
 		local s = math.max(1, ns.TextScale())
 		local step = math.floor(19 * s + 0.5)
 		box:SetWidth(280 * s)
-		edit:SetWidth(280 * s - 20)
+		edit:SetWidth(280 * s - 56)
+		local down = 26 + ns.LettersLay(s)
+		-- (as many as there is room for in the picture)
+		local _, vh = G.Size()
+		local room = max(2, math.floor((vh - 24 - down) / step))
 		for i, row in ipairs(box.rows) do
-			local one = box.list[i]
+			local one = i <= room and box.list[i] or nil
 			row.one = one
 			row:SetSize(280 * s - 10, step)
 			row:ClearAllPoints()
-			row:SetPoint('TOPLEFT', box, 'TOPLEFT', 2, -26 - (i - 1) * step)
+			row:SetPoint('TOPLEFT', box, 'TOPLEFT', 2, -down - (i - 1) * step)
 			if one then
 				row.text:SetText(('%s  |cffc8bca4%s|r'):format(one.name, About(one)))
 				row:Show()
@@ -300,16 +322,18 @@ local function Box()
 				row:Hide()
 			end
 		end
-		back:SetPoint('BOTTOMRIGHT', box, 'BOTTOMRIGHT', 6, -6 - #box.list * step)
+		back:SetPoint('BOTTOMRIGHT', box, 'BOTTOMRIGHT', 6, -(down - 26) - 6 - min(room, #box.list) * step)
+		box.rowsShown = min(room, #box.list)
 		Choose(1)
 	end
-	box.List = List
-	edit:SetScript('OnTextChanged', function() List() end)
-	edit:SetScript('OnEnterPressed', function()
+	box.List, box.Choose = List, Choose
+	function box.Go()
 		local one = box.list and box.list[box.at or 1]
 		box:Hide()
 		if one then Go(one) end
-	end)
+	end
+	edit:SetScript('OnTextChanged', function() List() end)
+	edit:SetScript('OnEnterPressed', box.Go)
 	if edit.SetAltArrowKeyMode then edit:SetAltArrowKeyMode(false) end      -- (Up and Down without Alt)
 	edit:SetScript('OnArrowPressed', function(_, key)
 		if key == 'UP' then Choose(box.at - 1) elseif key == 'DOWN' then Choose(box.at + 1) end
@@ -319,13 +343,16 @@ local function Box()
 	return box
 end
 
+function ns.FindBox() return Box() end
+
 function ns.FindAPlace()
 	local b = Box()
 	b.all = Everything()
 	b.edit:SetText('')
 	b.List()
 	b:Show()
-	if b.edit.SetFocus then b.edit:SetFocus() end
+	-- (with a gamepad the letters are pressed: a box that listens would keep the keys of who also has a keyboard)
+	if ns.Using() ~= 'pad' and b.edit.SetFocus then b.edit:SetFocus() elseif b.edit.ClearFocus then b.edit:ClearFocus() end
 end
 
 ns.GlobeOn('hide', function() if box then box:Hide() end end)

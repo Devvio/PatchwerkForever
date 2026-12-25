@@ -101,6 +101,9 @@ local function Fits(trade, words)
 	return true
 end
 
+-- The trades there are, by what is typed for them: { [words] = ... } (Letters.lua).
+function ns.ServiceWords() return trades end
+
 -- Those who offer what was typed, the nearest of each trade: what is typed out in full first, then your own
 -- class's (its trainer), then the nearest.
 function ns.ServicesFor(want)

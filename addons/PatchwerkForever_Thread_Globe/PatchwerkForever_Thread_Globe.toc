@@ -59,6 +59,7 @@ Hearth.lua
 Measure.lua
 Services.lua
 Find.lua
+Letters.lua
 GoTo.lua
 Card.lua
 Here.lua

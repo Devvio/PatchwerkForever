@@ -111,8 +111,9 @@ As in `GLOBE-CYCLES.md`, and:
 | 29 | done | The cross is large, dark-edged and turns gold on what can be pressed; it slows over a mark and settles on the one it was all but on | `c0180dc` |
 | 30 | done | The shoulder buttons (Shift with left and right) go to the mark on the left or right and back again; Shift-Tab to the one before; a key used once no longer holds on to Tab and Enter | `c813e64` |
 | 31 | done | A place's card opens with its first button lit; left and right go along its buttons; every menu a key opens is a list that can be stepped through | `4a1ea57` |
-| 32 | done | Where I Am, the whole globe, the quest log and What Is Here are one press each, by gamepad and by keys, and the first two go back again | (cycle 32) |
-| 33 to 50 | to do | | |
+| 32 | done | Where I Am, the whole globe, the quest log and What Is Here are one press each, by gamepad and by keys, and the first two go back again | `47a6da1` |
+| 33 | done | Find A Place works without a keyboard: a grid of letters, only those that lead somewhere, by gamepad or by mouse | (cycle 33) |
+| 34 to 50 | to do | | |
 
 (One row a cycle as each is done: done, swapped for something else, or taken back out.)
 
@@ -134,5 +135,6 @@ As in `GLOBE-CYCLES.md`, and:
 - **31.** A key bound to a menu opens it as a list at the side, not at the pointer. The other way serves only a hand on the mouse, which has the buttons; the list can be clicked too.
 - **31.** With a card open, left and right are the card's and up and down still turn the globe. The other way, all four the card's, would leave no way to turn without closing it.
 - **32.** Ctrl-L and Ctrl-H are the globe's over it and in full screen, unless they cast something or you bound them to the globe. The other way, no keys for these, would leave them to the menu, three presses away.
+- **33.** For the mouse the letters are behind a small ABC button. The other way, always there, would push the list down for everyone who types.
 
 ## End

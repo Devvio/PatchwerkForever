@@ -87,6 +87,15 @@ local function Now(pad)
 			Turning('Quests and buttons')
 			Add(nil, 'OUT', 'Scroll down')
 		end
+	elseif ns.LettersOn() then
+		local write, back, go = ns.LettersSay()
+		Add('PAD1', nil, write)
+		Add('PAD3', nil, go)
+		Add('PAD2', nil, back)
+		if pad then
+			out[#out + 1] = { 'D-pad', 'Letters' }
+			out[#out + 1] = { ns.PadName('PADLSHOULDER') .. ', ' .. ns.PadName('PADRSHOULDER'), 'Up and down the list' }
+		end
 	elseif ns.HereLine() then
 		local line = ns.HereLine()
 		Add('PAD1', 'FIT', line.does or 'Choose it')

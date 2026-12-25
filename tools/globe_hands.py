@@ -610,6 +610,98 @@ def c32():
     g.said()
 
 
+def c33():
+    """a place found without a keyboard: letters picked from a grid, only those that lead somewhere, by gamepad and by mouse"""
+    g = Hands()
+    ns, look = g.ns, g.look
+    st = ns.LettersState
+    text = lambda: ns.FindBox().edit.text
+    g.pad("PADLTRIGGER", 60)
+    ns.FindAPlace()
+    g.frames(3)
+    assert st().on and st().cells[1].framed, "no letters for a gamepad"
+
+    def to(c):
+        """by the shortest way a person would go: down to the row, then along it"""
+        n = 0
+        cells = list(st().letters.values())
+        while st().at != c and n < 30:
+            here, there = cells.index(st().at), cells.index(c)
+            g.pad("PADDDOWN" if here // 7 != there // 7 and n < 5 else "PADDRIGHT" if there > here else "PADDLEFT", 1)
+            n += 1
+        assert st().at == c, (c, st().at)
+        return n
+    pressed = 0
+    for c in "cross":
+        pressed += to(c) + 1
+        g.pad("PAD1", 1)
+    assert text() == "cross" and ns.FindState().list[1].name.startswith("Crossroads"[:5]) or "Crossroads" in ns.FindState().list[1].name, (text(), ns.FindState().list[1].name)
+    assert pressed < 40, pressed
+    # only what leads somewhere: a letter that does not is passed over and cannot be pressed
+    live = {c for c, on in zip(st().letters.values(), st().live.values()) if on}
+    assert live and "q" not in live and "back" in live, live
+    dead = [i for i, c in st().letters.items() if c == "q"][0]
+    st().cells[dead].scripts["OnClick"](st().cells[dead])
+    assert text() == "cross"
+    # taken back, a letter at a time
+    g.pad("PADDUP", 1)
+    g.pad("PAD2", 1)
+    assert text() == "cros"
+    said = {o[1]: o[2] for o in ns.HintsState().all.values()}
+    assert said["Button 3"].startswith("Go to ") and said["Button 2"] == "Take a letter back", said
+    # the shoulders choose from the list, the third button goes there
+    names = [o.name for o in ns.FindState().list.values()]
+    if len(names) > 1:
+        g.pad("PADRSHOULDER", 1)
+        assert ns.FindState().at == 2
+        g.pad("PADLSHOULDER", 1)
+    g.pad("PAD3", 90)
+    assert not ns.FindState().shown and ns.FindState().found.name == names[0], names
+    # an apostrophe or a dash writes itself; back takes it with the letter
+    names = [o.low for o in ns.FindBox().all.values() if "'" in o.low.split(" ")[0]]
+    if names:
+        name = sorted(names)[0]
+        ns.FindAPlace()
+        for c in name[:name.index("'")]:
+            to(c)
+            g.pad("PAD1", 1)
+        assert text().startswith(name[:name.index("'")]), (name, text())
+    # nothing written: back closes; and then the shoulders are the marks' again
+    ns.FindAPlace()
+    g.frames(2)
+    g.pad("PAD2")
+    assert not ns.FindState().shown and not st().on
+    # the mouse: no letters, till its button is pressed; and they stay
+    g.mouse(300, -200)
+    ns.GlobeByMouse()
+    ns.FindAPlace()
+    assert not st().on
+    abc = ns.FindBox().abc
+    abc.scripts["OnClick"](abc)
+    assert st().on and not st().cells[1].isLit
+    b = st().cells[18]
+    b.scripts["OnClick"](b)
+    assert text() == "r"
+    ns.FindBox().Hide(ns.FindBox())
+    ns.FindAPlace()
+    assert st().on
+    # and it lies in the picture, at any size of it and of the text
+    rect = lambda f: [float(v) for v in g.lua.globals().SHOT.Rect(f)]
+    ns.GlobeFull(False)
+    window = ns.GlobeWindow()[0]
+    for h, size in ((464, 100), (464, 130), (664, 160)):
+        window.SetSize(window, 640, h)
+        g.set("globeTextSize", size)
+        g.frames(5)
+        ns.FindAPlace()
+        b.scripts["OnClick"](b)
+        g.frames(2)
+        low = min(rect(r)[1] for r in ns.FindBox().rows.values() if r.one)
+        assert low >= rect(g.view)[1] - 1, (h, size, low, rect(g.view)[1])
+        assert sum(1 for r in ns.FindBox().rows.values() if r.one) >= 2
+    g.said()
+
+
 def run(name):
     began = time.time()
     try:

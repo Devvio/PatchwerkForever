@@ -679,6 +679,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-2.md`; here is how e
 
 **32.** **One press away.** Only buttons that did nothing are used: the D-pad's left and right while no list or card is stepped through, and the sticks pressed. Start and Select stay the game's (its menu, its map). A stick is easily pressed while it is pushed, hence there and back (`ns.JumpTo`, GoTo.lua): it goes back only while the globe is still where the first press took it.
 
+**33.** **Letters.** `Letters.lua`. The game's own on-screen keyboard is for its chat only. A grid in the alphabet's order was taken over a wheel: found by eye with no learning, and the same thing for a mouse. After each letter the names are asked which letters come next at the start of a name or of a word in it; the rest cannot be reached, which makes most places three or four letters. A dash or an apostrophe writes itself. With a gamepad the box does not take the keyboard. The list is now cut to what the picture has room for.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

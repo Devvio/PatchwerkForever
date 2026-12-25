@@ -2339,6 +2339,8 @@ function ns.GlobeKey(what, down)
 		Full()
 	elseif what == 'goto' then
 		ns.GoToMenu(view)
+	elseif ns.LettersOn() then
+		ns.LettersStep(what)
 	else
 		Fire('key', what)
 	end

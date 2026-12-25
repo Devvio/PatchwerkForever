@@ -199,6 +199,10 @@ function ns.ListStep(what, held)
 		end
 		return ns.QuestStep(what, held, FAR[what])
 	end
+	if ns.LettersOn() then
+		ns.LettersStep(what)
+		return true
+	end
 	local mine = ns.HereShowing() == LIST
 	if not mine and not ns.HereLine() and ns.CardStep(what) then return true end
 	if what == 'menu' then
@@ -241,7 +245,7 @@ end)
 
 -- Whether the keys that turn the globe step through a list now (left and right: or along a card's buttons).
 function ns.ListHeld(what)
-	if (what == 'left' or what == 'right') and ns.CardPress() then return true end
+	if ns.LettersOn() or (what == 'left' or what == 'right') and ns.CardPress() then return true end
 	return ns.GlobeCovered and ns.GlobeCovered() or ns.HereLine() ~= nil or ns.HereShowing() == LIST
 end
 
