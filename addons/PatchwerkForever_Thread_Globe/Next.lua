@@ -1,7 +1,7 @@
 -- Globe (Thread): where you go next, said once.
 --
 --   ns.Next()       the one place you are going to now, or nil:
---                   { kind =, name =, map =, x =, y =, p =, quest =, travel = }
+--                   { name =, map =, x =, y =, p =, quest = }
 --                   what Routes (Thread) follows; else the pin you track, the quest you chose, the first
 --                   stop of My Route, the step your guide is on, the quest the game's arrow is on
 --   on the globe    a gold ring round that place, its name under it, and how far it is
@@ -33,57 +33,46 @@ local function QuestName(id)
 	return ok and type(name) == 'string' and name or 'Quest'
 end
 
-local function Made(kind, name, map, x, y, more)
+local function Made(name, map, x, y)
 	local p = Number(x) and Number(y) and Marks.Where(map, x, y)
-	if not p then return nil end
-	local out = more or {}
-	out.kind, out.name, out.map, out.x, out.y, out.p = kind, name, map, x, y, p
-	return out
+	return p and { name = name, map = map, x = x, y = y, p = p } or nil
 end
 
-local function Quest(id, more)
-	if not (type(id) == 'number' and Guides and Guides.QuestPlace) then return nil end
-	local map, x, y = Guides.QuestPlace(id)
-	more = more or {}
-	more.quest = id
-	return map and Made('quest', QuestName(id), map, x, y, more) or nil
-end
-
-local function Step(source)
-	local info = Guides and Guides.Read and Guides:Read(0, source)
-	if type(info) ~= 'table' or not info.map then return nil end
-	local name = info.reader or 'Guide'
-	for _, line in ipairs(type(info.lines) == 'table' and info.lines or {}) do
-		if type(line) == 'table' and not line.done and type(line.text) == 'string' and line.text ~= '' then
-			name = line.text:gsub('|c%x%x%x%x%x%x%x%x', ''):gsub('|r', '')
-			break
-		end
-	end
-	return Made('guide', name, info.map, info.x, info.y)
+-- (map, x, y: where it is done, if that is known; else as the base's quest data has it)
+local function Quest(id, map, x, y)
+	if type(id) ~= 'number' then return nil end
+	if not map and Guides and Guides.QuestPlace then map, x, y = Guides.QuestPlace(id) end
+	local at = map and Made(QuestName(id), map, x, y) or nil
+	if at then at.quest = id end
+	return at
 end
 
 local function Stops() return type(MyRoute) == 'table' and MyRoute.Entries and MyRoute:Entries() or {} end
 
+-- The step a guide is on; 'route' is My Route's own reader, which knows of stops skipped or put first.
+local function Step(source)
+	local info = Guides and Guides.Read and Guides:Read(0, source)
+	if type(info) ~= 'table' or not info.map then return nil end
+	local stop = source == 'route' and Stops()[info.index]
+	local word = not stop and Guides.Words and Guides.Words(info, 1)[1]
+	local name = stop and (stop.name or stop.label) or word and word:gsub('|c%x%x%x%x%x%x%x%x', ''):gsub('|r', '')
+	return Made(name or source == 'route' and 'Your Next Stop' or info.reader or 'Guide', info.map, info.x, info.y)
+end
+
 local function Followed()
 	local info = type(Following) == 'table' and Following.Get and Following:Get()
 	if type(info) ~= 'table' or info.kind == 'none' then return nil end
-	local more = { travel = type(info.travel) == 'string' and info.travel or nil }
 	-- (where the planner says itself where it goes, that is the place: its key ends with it)
 	local map, x, y = tostring(info.key or ''):match('@(%-?%d+):(%-?%d+):(%-?%d+)$')
 	map, x, y = tonumber(map), tonumber(x), tonumber(y)
-	if type(info.quest) == 'number' then
-		return map and Made('quest', QuestName(info.quest), map, x, y, { travel = more.travel, quest = info.quest }) or Quest(info.quest, more)
-	elseif info.kind == 'guide' then
-		local step = Step(info.source)
-		if step then step.travel = more.travel end
-		return step
-	elseif map then
-		local name = info.kind == 'pin' and 'Map Pin' or info.kind == 'gather' and 'Gathering' or 'Your Next Stop'
-		for _, e in ipairs(Stops()) do
-			if e.map == map and Number(e.x) and abs(e.x - x) < 3 and abs(e.y - y) < 3 then name = e.name or e.label or name break end
-		end
-		return Made(info.kind, name, map, x, y, more)
+	if type(info.quest) == 'number' then return Quest(info.quest, map, x, y) end
+	if info.kind == 'guide' then return Step(info.source) end
+	if not map then return nil end
+	local name = info.kind == 'pin' and 'Map Pin' or info.kind == 'gather' and 'Gathering' or 'Your Next Stop'
+	for _, e in ipairs(Stops()) do
+		if e.map == map and Number(e.x) and abs(e.x - x) < 3 and abs(e.y - y) < 3 then name = e.name or e.label or name break end
 	end
+	return Made(name, map, x, y)
 end
 
 local kept, keptAt
@@ -96,14 +85,11 @@ function ns.Next()
 		if at then return at end
 		if ns.TrackedPin then
 			local map, x, y = ns.TrackedPin()
-			if map then return Made('pin', 'Map Pin', map, x, y) end
+			if map then return Made('Map Pin', map, x, y) end
 		end
 		local choice = type(Choice) == 'table' and Choice.Get and Choice:Get()
 		if type(choice) == 'table' and choice.kind == 'quest' then at = Quest(choice.id) end
-		if at then return at end
-		local first = Stops()[1]
-		if first then at = Made('stop', first.name or first.label or 'Your Next Stop', first.map, first.x, first.y) end
-		return at or Step() or Quest(ns.QuestPicked and ns.QuestPicked())
+		return at or Step('route') or Step() or Quest(ns.QuestPicked and ns.QuestPicked())
 	end) or false
 	return kept or nil
 end
@@ -120,14 +106,15 @@ for _, event in ipairs({ 'QUEST_LOG_UPDATE', 'SUPER_TRACKING_CHANGED', 'USER_WAY
 -- How far away
 ---------------------------------------------------------------------------
 -- The way from you to a place in a straight line, in words, and in yards; '' and nil from another continent.
+local said = {}                       -- the last distance put in words
 function ns.Away(map, x, y)
 	local c, _, wx, wy = G.MyPlace()
 	if not c or c ~= G.continents[map] then return '', nil end
 	local yards = sqrt((x - wx) ^ 2 + (y - wy) ^ 2)
 	if yards < 20 then return 'you are there', yards end
 	local n = yards < 1000 and floor(yards / 10 + 0.5) * 10 or floor(yards / 100 + 0.5) * 100
-	local s = tostring(n):reverse():gsub('(%d%d%d)', '%1,'):reverse():gsub('^,', '')
-	return s .. ' yards', yards
+	if n ~= said.n then said.n, said.words = n, ns.Grouped(n) .. ' yards' end
+	return said.words, yards
 end
 
 ---------------------------------------------------------------------------
@@ -167,7 +154,6 @@ local function InView(p)
 	local xm, low, high = G.Edges()
 	return z > G.SEEN + 0.02 and abs(x) < xm - 6 and y > low + 6 and y < high - 6, x, y
 end
-ns.InView = InView
 
 -- The pointer `id` set toward a place (put away where it is in view, or with no place). colour: { r, g, b }.
 function ns.WayPointer(id, p, name, words, colour)
@@ -200,7 +186,10 @@ function ns.WayPointer(id, p, name, words, colour)
 		if b.tex.SetDesaturated then b.tex:SetDesaturated(true) end
 		b.tex:SetVertexColor(colour[1], colour[2], colour[3])
 	end
-	b.text:SetText(words and words ~= '' and (name .. '\n' .. words) or name)
+	if b.said ~= words or b.of ~= name then
+		b.said, b.of = words, name
+		b.text:SetText(words and words ~= '' and (name .. '\n' .. words) or name)
+	end
 	b.text:SetTextColor(colour[1], colour[2], colour[3])
 	b.text:ClearAllPoints()
 	-- (its words on the side toward the picture's middle)
@@ -212,7 +201,15 @@ function ns.WayPointer(id, p, name, words, colour)
 		b.text:SetJustifyH('CENTER')
 	end
 	b:Show()
-	return true, x, y
+	-- (the names keep off it and its words)
+	local wide, high = ns.TextWide(b.text) + 6, ns.TextHigh(b.text)
+	Marks.Room.Take(x - 15, x + 15, y - 15, y + 15)
+	if abs(dx) > 0.7 then
+		Marks.Room.Take(dx > 0 and x - 15 - wide or x + 15, dx > 0 and x - 15 or x + 15 + wide, y - high / 2, y + high / 2)
+	else
+		Marks.Room.Take(x - wide / 2, x + wide / 2, dy > 0 and y - 15 - high or y + 15, dy > 0 and y - 15 or y + 15 + high)
+	end
+	return true
 end
 
 ---------------------------------------------------------------------------
@@ -232,58 +229,56 @@ Marks.Source('next', {
 
 local label
 local state = {}
-local SIDES = { { 'under', 0, -1 }, { 'over', 0, 1 }, { 'right', 1, 0 }, { 'left', -1, 0 },
-	{ 'right over', 0.9, 1 }, { 'left over', -0.9, 1 }, { 'right under', 0.9, -1 }, { 'left under', -0.9, -1 }, { 'far under', 0, -1.7 }, { 'far over', 0, 1.7 } }
+-- where its words are tried: under the ring, over it, beside it, at its corners, further off
+local SIDES = { { 0, -1 }, { 0, 1 }, { 1, 0 }, { -1, 0 }, { 0.9, 1 }, { -0.9, 1 }, { 0.9, -1 }, { -0.9, -1 }, { 0, -1.7 }, { 0, 1.7 } }
 ns.GlobeOn('paint', function()
 	local at = ns.Get('globeRoute') and ns.Next() or nil
-	state.at, state.seen, state.box, state.round = at, nil, nil, nil
+	state.at, state.seen, state.box = at, nil, nil
 	local words = at and ns.Away(at.map, at.x, at.y) or ''
-	state.pointing = ns.WayPointer('next', at and at.p, at and ('Next: ' .. at.name), words) and true or false
+	state.pointing = ns.WayPointer('next', at and at.p, at and ('Next: ' .. at.name), words)
 	local ring
 	if at and not state.pointing then
-		for _, m in ipairs(Marks.Placed()) do if m.source == 'next' then ring = m end end
+		for _, m in ipairs(Marks.Shown()) do if m.source == 'next' then ring = m end end
 	end
 	if not ring then
 		if label then label:Hide() end
 		return
 	end
+	local _, _, canvas = G.Frames()
 	if not label then
-		local _, _, canvas = G.Frames()
 		label = canvas:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
 		ns.GlobeText(label, 'Fonts\\FRIZQT__.TTF', 13, 'always')
-		label:SetJustifyH('CENTER')
 		label:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
 	end
-	label:SetText(words ~= '' and (at.name .. '\n|cffffffff' .. words .. '|r') or at.name)
-	-- (under the ring, or on whichever side of it the fewest marks lie: the nearest sides first)
-	local wide, high = ns.TextWide(label, label:GetText()), ns.TextHigh(label)
-	local out, x, y = (ring.shown or RING) / 2 + 2, ring.sx, ring.sy
-	local best, least
-	for _, side in ipairs(SIDES) do
-		local l = x + side[2] * (out + wide / 2) - wide / 2
-		local b = y + side[3] * (out + high / 2) - high / 2
-		local under = side[1] == state.side and -0.5 or 0          -- (it stays where it is while there is nothing to choose)
-		for _, m in ipairs(Marks.Placed()) do
-			local half = (m.shown or 16) / 2
-			if not m.under and m.sx + half > l and m.sx - half < l + wide and m.sy + half > b and m.sy - half < b + high then under = under + 1 end
-		end
-		if not least or under < least then best, least, state.box = side, under, { l, l + wide, b, b + high } end
+	if state.words ~= words or state.name ~= at.name then
+		state.words, state.name = words, at.name
+		label:SetText(words ~= '' and (at.name .. '\n|cffffffff' .. words .. '|r') or at.name)
+		state.wide, state.high = ns.TextWide(label, label:GetText()), ns.TextHigh(label)
 	end
-	state.side = best[1]
-	label:SetJustifyH(best[2] > 0 and 'LEFT' or best[2] < 0 and 'RIGHT' or 'CENTER')
+	-- (on whichever side the least lies under them, the first of those: but not away from where they are for nothing)
+	local w, h = state.wide / 2, state.high / 2
+	local out, x, y = (ring.shown or RING) / 2 + 2, ring.sx, ring.sy
+	local best, least, bx, by
+	for _, side in ipairs(SIDES) do
+		local cx, cy = x + side[1] * (out + w), y + side[2] * (out + h)
+		local under = Marks.Room.Under(cx - w, cx + w, cy - h, cy + h, least)
+		if side == state.side then under = under - 1 end
+		if not least or under < least then best, least, bx, by = side, under, cx, cy end
+	end
+	state.side = best
+	label:SetJustifyH(best[1] > 0 and 'LEFT' or best[1] < 0 and 'RIGHT' or 'CENTER')
 	label:ClearAllPoints()
-	local _, _, canvas = G.Frames()
-	label:SetPoint('CENTER', canvas, 'CENTER', x + best[2] * (out + wide / 2), y + best[3] * (out + high / 2))
+	label:SetPoint('CENTER', canvas, 'CENTER', bx, by)
 	label:Show()
-	state.seen, state.round = { x, y }, { x - out, x + out, y - out, y + out }
+	Marks.Room.Take(bx - w, bx + w, by - h, by + h)
+	Marks.Room.Take(x - out, x + out, y - out, y + out)
+	state.seen, state.box = { x, y }, { bx - w, bx + w, by - h, by + h }
 end)
+-- (measured again at another size)
+ns.OnSetting(function(key) if key == 'globeTextSize' then state.words = nil end end)
 
--- For Names.lua: the room its words take, and its ring: each left, right, bottom, top (points from the
--- globe's middle); nil with neither in view.
-function ns.NextBox() return state.box, state.round end
-
--- For the checks outside the game.
+-- For the checks outside the game. box: the room its words take (left, right, bottom, top).
 function ns.NextState()
-	return { at = state.at, seen = state.seen, pointing = state.pointing, label = label and label:IsShown() and label:GetText() or nil,
+	return { at = state.at, seen = state.seen, box = state.box, pointing = state.pointing, label = label and label:IsShown() and label:GetText() or nil,
 		pointer = pointers.next and pointers.next:IsShown() and pointers.next or nil }
 end

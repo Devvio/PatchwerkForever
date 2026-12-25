@@ -101,13 +101,13 @@ Marks.Source('story', {
 	Shown = function() return On('globeStory') end,
 	Fill = function(mark)
 		for _, d in ipairs(Kept('deaths')) do
-			mark({ map = d.map, x = d.x, y = d.y, icon = FX .. 'cross', size = 14, rank = 6, from = VIEW * 1.2,
+			mark({ map = d.map, x = d.x, y = d.y, icon = FX .. 'cross', size = 14, rank = 6, minor = true, from = VIEW * 1.2,
 				name = 'Died Here', lines = List(When(d.t), d.level and ('Level %d'):format(d.level) or nil) })
 		end
 		for _, l in ipairs(Kept('levels')) do
 			if l.level then
 				mark({ map = l.map, x = l.x, y = l.y, icon = Marks.Icon('badge'), tint = GOLD, text = tostring(l.level), size = 18,
-					rank = 7, from = VIEW * 1.2, name = ('Reached Level %d'):format(l.level), lines = List(When(l.t)) })
+					rank = 7, minor = true, from = VIEW * 1.2, name = ('Reached Level %d'):format(l.level), lines = List(When(l.t)) })
 			end
 		end
 	end,
@@ -298,8 +298,7 @@ local function Ledger()
 	title:SetText("Explorer's Ledger")
 	ledger.title = title
 	ledger.body = ledger:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
-	ns.GlobeText(ledger.body, 'Fonts\\FRIZQT__.TTF', 11, 'plain')
-	ledger.body:SetTextColor(0.18, 0.11, 0.05)
+	ns.PanelWords(ledger.body, 'line', 'paper')
 	ledger.body:SetJustifyH('LEFT')
 	ledger.body:SetJustifyV('TOP')
 	local close = CreateFrame('Button', nil, ledger, 'UIPanelCloseButton')

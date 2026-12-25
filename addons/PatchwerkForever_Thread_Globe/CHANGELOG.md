@@ -13,6 +13,7 @@ Easier to see, easier to find, quicker to use.
 - **Nothing vanishes in a crowd.** Where marks lie on each other, the most important one is shown with a small +2 beside it for what lies under it. Point at it and they open round it, each to be read and clicked; move away and they close. The tooltip lists them as well. With keys or a gamepad, **Next Mark** steps through them.
 - **Your own arrow no longer covers a mark**: a quest giver or a flight point you are standing at is drawn beside you.
 - **Names you can read.** A zone's name moves a little when a mark, your arrow or your next stop lies on it, and no two names lie on each other. A continent's or a sea's name, written along the globe, slides north or south to where there is room, clear of the ships' lines. Zone names are a little larger.
+- **Easier to read.** The panels' small titles are in the game's plain font, their words are larger, and no color is faint on its ground. The numbers on pale marks are dark ink. **Text Size** now also reaches the quest log, the key to the level colors, the list under Find A Place and the coordinates.
 
 ## 1.13.1
 

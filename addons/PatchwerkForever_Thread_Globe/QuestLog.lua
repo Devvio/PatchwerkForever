@@ -58,12 +58,13 @@ local ICON = 26                       -- a reward's picture
 local MOST_SPOTS = 150                -- spots drawn on the overview at most
 local AT_LEAST = 500                  -- yards the overview shows across at least
 local SPIN = 0.5                      -- the portrait turns this fast (radians a second)
+local function Room(n) return floor(n * max(1, ns.TextScale()) + 0.5) end     -- room for words, with larger text more of it (Text Size)
 local BODY = 1.12                     -- the right page's words, this much larger than the game's quest log has them
 
 -- Ink on parchment
 local INK = { 0.20, 0.12, 0.05 }
 local INK_SOFT = { 0.30, 0.20, 0.11 }
-local INK_FADED = { 0.47, 0.39, 0.29 }
+local INK_FADED = { 0.42, 0.33, 0.23 }
 local INK_RED = { 0.55, 0.08, 0.06 }
 local INK_GREEN = { 0.08, 0.32, 0.05 }
 local RUBRIC = { 0.45, 0.10, 0.04 }   -- headings, red-brown as a scribe's
@@ -362,7 +363,7 @@ local function Font(fs, name, fallback, scale)
 	local object = rawget(_G, key)
 	if type(object) == 'table' and object.GetFont and fs.SetFont then
 		local file, size, flags = object:GetFont()
-		if type(file) == 'string' and tonumber(size) then fs:SetFont(file, size * (scale or 1), flags or '') end
+		if type(file) == 'string' and tonumber(size) then fs:SetFont(file, size * (scale or 1) * ns.TextScale(), flags or '') end
 	end
 end
 
@@ -492,13 +493,13 @@ local function DrawList()
 		r.row = row
 		if row.kind == 'quest' then quest = i end
 		r.quest = (row.kind == 'quest' or row.kind == 'line') and quest or nil
-		local h, indent = ROW, 0
+		local h, indent = Room(ROW), 0
 		local text, right, colour, rightColour = row.text, '', INK, INK_SOFT
 		local font, fallback, scale = 'GameFontNormal', 'GameFontNormal', 1.06
 		local level, from = '', 9
 		local heading = row.kind == 'heading'
 		if heading then
-			h, font, fallback, scale = HEAD, 'QuestTitleFont', 'GameFontNormalLarge', 0.8
+			h, font, fallback, scale = Room(HEAD), 'QuestTitleFont', 'GameFontNormalLarge', 0.8
 			if y > 0 then y = y + GAP end
 			colour, from = folded[row.key] and INK_SOFT or RUBRIC, 18
 			-- (folded, how many are under it)
@@ -506,7 +507,7 @@ local function DrawList()
 		elseif row.kind == 'quest' then
 			indent = INDENT
 			if row.level then
-				level, from = Coloured(LevelInk(row.level), ('[%d]'):format(row.level)), 9 + LEVEL_W
+				level, from = Coloured(LevelInk(row.level), ('[%d]'):format(row.level)), 9 + Room(LEVEL_W)
 			end
 			if row.failed then
 				right, colour, rightColour = 'Failed', INK_RED, INK_RED
@@ -514,7 +515,7 @@ local function DrawList()
 				right, rightColour = 'Complete', INK_GREEN
 			end
 		elseif row.kind == 'line' then
-			h, indent, font, fallback, scale = LINE, INDENT * 2 + LEVEL_W, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1
+			h, indent, font, fallback, scale = Room(LINE), INDENT * 2 + Room(LEVEL_W), 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1
 			colour = row.done and INK_FADED or INK_SOFT
 			text = '- ' .. row.text
 		else
@@ -525,13 +526,16 @@ local function DrawList()
 		Font(r.text, font, fallback, scale)
 		r.text:SetText(text)
 		Ink(r.text, colour)
+		Font(r.level, 'GameFontNormalSmall', 'GameFontNormalSmall', 1.08)
+		r.level:SetWidth(Room(LEVEL_W))
 		r.level:SetText(level)
+		r.tab:SetSize(7, h)
 		Ink(r.level, INK_SOFT)
 		r.right:SetText(right)
 		-- (room at the right only for a line that has a word there: a title runs on to the edge otherwise)
 		r.text:ClearAllPoints()
 		r.text:SetPoint('LEFT', r, 'LEFT', from, heading and 3 or 0)
-		r.text:SetPoint('RIGHT', r, 'RIGHT', right ~= '' and -RIGHT_ROOM or -2, 0)
+		r.text:SetPoint('RIGHT', r, 'RIGHT', right ~= '' and -Room(RIGHT_ROOM) or -2, 0)
 		r.roomy = right == ''
 		Font(r.right, 'GameFontNormalSmall', 'GameFontNormalSmall', 1.08)
 		Ink(r.right, rightColour)
@@ -561,7 +565,7 @@ local function DrawList()
 	if #out == 0 then
 		local r = Row(1)
 		r.row = nil
-		r.text:SetFontObject('GameFontHighlightSmall')
+		Font(r.text, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1)
 		r.level:SetText('')
 		r.fold:Hide()
 		for _, t in ipairs(r.rules) do t:Hide() end
@@ -575,7 +579,7 @@ local function DrawList()
 		r:ClearAllPoints()
 		r:SetPoint('TOPLEFT', child, 'TOPLEFT', 8, 0)
 		r:SetPoint('RIGHT', child, 'RIGHT', 0, 0)
-		r:SetHeight(ROW)
+		r:SetHeight(Room(ROW))
 		r:Show()
 	end
 end
@@ -1072,7 +1076,6 @@ local function Prize(i, width)
 		b.count:SetPoint('BOTTOMRIGHT', b.icon, 'BOTTOMRIGHT', -1, 1)
 		b.count:SetJustifyH('RIGHT')
 		b.name = b:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
-		Font(b.name, 'GameFontHighlight', 'GameFontHighlight', 1.04)
 		b.name:SetPoint('LEFT', b.icon, 'RIGHT', 5, 0)
 		b.name:SetPoint('RIGHT', b, 'RIGHT', -2, 0)
 		b.name:SetJustifyH('LEFT')
@@ -1084,7 +1087,8 @@ local function Prize(i, width)
 		b:SetScript('OnClick', PrizeClick)
 		prizes[i] = b
 	end
-	b:SetSize(width, ICON + 2)
+	Font(b.name, 'GameFontHighlight', 'GameFontHighlight', 1.04)
+	b:SetSize(width, Room(ICON) + 2)
 	return b
 end
 
@@ -1167,7 +1171,7 @@ local function DrawDetails()
 			b:ClearAllPoints()
 			b:SetPoint('TOPLEFT', dchild, 'TOPLEFT', 4 + ((n - 1) % 2) * (half + 4), -y)
 			b:Show()
-			if n % 2 == 0 or n == #items then y = y + ICON + 6 end
+			if n % 2 == 0 or n == #items then y = y + Room(ICON) + 6 end
 		end
 		y = y + 2
 	end
@@ -1486,6 +1490,11 @@ local function Layout()
 	local H = floor(W / ASPECT)
 	if laid.W == W and laid.H == H then return false end
 	laid.W, laid.H = W, H
+	-- (the lines at the pages' heads, by the size of their words)
+	rule:SetPoint('TOPLEFT', left, 'TOPLEFT', 0, -Room(26))
+	rule:SetPoint('TOPRIGHT', left, 'TOPRIGHT', 0, -Room(26))
+	scroll:SetPoint('TOPLEFT', left, 'TOPLEFT', 0, -Room(32))
+	kinds:SetPoint('TOPLEFT', right, 'TOPLEFT', 0, -Room(26))
 	local rim = W * RIM
 	local pw, ph = W / 2 - rim, H - 2 * rim
 	book:SetSize(W, H)
@@ -1518,7 +1527,7 @@ local function Layout()
 	local ovW = floor(lw * 0.6)
 	local ovH = floor(min(lh * 0.34, ovW * 0.72))
 	overview:SetSize(ovW, ovH)
-	overview:SetPoint('TOPLEFT', right, 'TOPLEFT', 0, -48)
+	overview:SetPoint('TOPLEFT', right, 'TOPLEFT', 0, -Room(48))
 	local side = lw - ovW - 10
 	portrait:SetSize(side, ovH)
 	portrait:SetPoint('TOPLEFT', overview, 'TOPRIGHT', 10, 0)
@@ -1531,7 +1540,7 @@ local function Layout()
 	portrait.name:SetWidth(side)
 	portrait.under:SetWidth(side)
 	dscroll:ClearAllPoints()
-	dscroll:SetPoint('TOPLEFT', overview, 'BOTTOMLEFT', 0, -24)
+	dscroll:SetPoint('TOPLEFT', overview, 'BOTTOMLEFT', 0, -Room(24))
 	dscroll:SetPoint('BOTTOMRIGHT', right, 'BOTTOMRIGHT', -20, 2 * BUTTON_H + 22)
 	dchild:SetWidth(max(1, lw - 22))
 	local third = (lw - 8) / 3
@@ -1668,7 +1677,6 @@ local function Build()
 	-- the left page
 	left = CreateFrame('Frame', nil, book)
 	title = left:CreateFontString(nil, 'OVERLAY', 'GameFontNormalLarge')
-	Font(title, 'QuestTitleFont', 'GameFontNormalLarge')
 	title:SetPoint('TOPLEFT', left, 'TOPLEFT', 4, 0)
 	title:SetText('Quest Log')
 	countText = left:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
@@ -1678,10 +1686,7 @@ local function Build()
 	rule:SetTexture(PLAIN)
 	rule:SetVertexColor(INK[1], INK[2], INK[3], 0.45)
 	rule:SetHeight(1)
-	rule:SetPoint('TOPLEFT', left, 'TOPLEFT', 0, -26)
-	rule:SetPoint('TOPRIGHT', left, 'TOPRIGHT', 0, -26)
 	scroll = CreateFrame('ScrollFrame', nil, left, 'UIPanelScrollFrameTemplate')
-	scroll:SetPoint('TOPLEFT', left, 'TOPLEFT', 0, -32)
 	scroll:SetPoint('BOTTOMRIGHT', left, 'BOTTOMRIGHT', -20, 0)
 	child = CreateFrame('Frame', nil, scroll)
 	child:SetSize(200, 1)
@@ -1690,13 +1695,10 @@ local function Build()
 	-- the right page
 	right = CreateFrame('Frame', nil, book)
 	head = right:CreateFontString(nil, 'OVERLAY', 'GameFontNormalLarge')
-	Font(head, 'QuestTitleFont', 'GameFontNormalLarge', 1.15)
 	head:SetPoint('TOPLEFT', right, 'TOPLEFT', 0, 0)
 	head:SetJustifyH('LEFT')
 	head:SetWordWrap(false)
 	kinds = right:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
-	Font(kinds, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1)
-	kinds:SetPoint('TOPLEFT', right, 'TOPLEFT', 0, -26)
 	kinds:SetJustifyH('LEFT')
 	kinds:SetWordWrap(false)
 	emptyText = right:CreateFontString(nil, 'OVERLAY', 'GameFontHighlight')
@@ -1722,14 +1724,12 @@ local function Build()
 	overview.none:SetPoint('CENTER', overview, 'CENTER', 0, 0)
 	overview.none:SetText('No map for this quest.')
 	overview.turnin = overview:CreateFontString(nil, 'OVERLAY', 'GameFontNormalLarge')
-	Font(overview.turnin, 'GameFontNormalHuge', 'GameFontNormalLarge')
 	overview.turnin:SetText('?')
 	overview.you = overview:CreateTexture(nil, 'OVERLAY')
 	overview.you:SetTexture(PLAIN)
 	overview.you:SetSize(6, 6)
 	overview.you:SetVertexColor(INK_RED[1], INK_RED[2], INK_RED[3], 1)
 	overview.caption = right:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
-	Font(overview.caption, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1)
 	overview.caption:SetPoint('TOPLEFT', overview, 'BOTTOMLEFT', 0, -3)
 	overview:SetScript('OnClick', OverviewToGlobe)
 	overview:SetScript('OnEnter', function(self)
@@ -1772,15 +1772,12 @@ local function Build()
 	portrait.ring:SetTexture(ART .. 'ring')
 	portrait.ring:SetPoint('CENTER', portrait.disc, 'CENTER', 0, 0)
 	portrait.name = over:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
-	Font(portrait.name, 'GameFontNormal', 'GameFontNormal', 1.05)
 	portrait.name:SetPoint('TOP', portrait.ring, 'BOTTOM', 0, -1)
 	portrait.name:SetJustifyH('CENTER')
 	portrait.under = over:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
-	Font(portrait.under, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.08)
 	portrait.under:SetPoint('TOP', portrait.name, 'BOTTOM', 0, -1)
 	portrait.under:SetJustifyH('CENTER')
 	portrait.turnin = right:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
-	Font(portrait.turnin, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1)
 	portrait.turnin:SetPoint('TOPRIGHT', overview, 'BOTTOMRIGHT', 0, -3)
 	portrait.turnin:SetPoint('RIGHT', right, 'RIGHT', -2, 0)
 	portrait.turnin:SetJustifyH('RIGHT')
@@ -1815,8 +1812,21 @@ local function Build()
 	dim:Hide()
 end
 
--- The words' ink, again where Bolder Text has changed (their colours are set as each is drawn otherwise).
+-- The words' sizes and ink, again where Text Size or Bolder Text has changed (what is written anew at each
+-- drawing is set there).
 local function Inks()
+	Font(title, 'QuestTitleFont', 'GameFontNormalLarge')
+	Font(head, 'QuestTitleFont', 'GameFontNormalLarge', 1.15)
+	Font(kinds, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1)
+	Font(overview.turnin, 'GameFontNormalHuge', 'GameFontNormalLarge')
+	Font(overview.caption, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1)
+	Font(portrait.name, 'GameFontNormal', 'GameFontNormal', 1.05)
+	Font(portrait.under, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.08)
+	Font(portrait.turnin, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1)
+	Font(countText, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1)
+	Font(emptyText, 'GameFontHighlight', 'GameFontHighlight', 1.04)
+	Font(overview.none, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1)
+	Font(askText, 'GameFontHighlight', 'GameFontHighlight', 1.04)
 	Ink(title, RUBRIC)
 	Ink(countText, INK_SOFT)
 	Ink(kinds, INK_SOFT)
@@ -1938,8 +1948,8 @@ ns.GlobeOn('hide', function()
 end)
 ns.OnSetting(function(key)
 	if key == 'globeQuestLog' then Apply() end
-	if key == 'globeBold' and dim then
-		dirty = true
+	if (key == 'globeBold' or key == 'globeTextSize') and dim then
+		dirty, laid.W = true, nil
 		Inks()
 	end
 end)

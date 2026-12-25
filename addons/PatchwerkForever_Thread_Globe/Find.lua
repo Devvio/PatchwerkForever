@@ -140,9 +140,8 @@ local function Box()
 	box.rows = {}
 	for i = 1, MOST do
 		local row = CreateFrame('Button', nil, box)
-		row:SetSize(250, 18)
-		row:SetPoint('TOPLEFT', box, 'TOPLEFT', 2, -26 - (i - 1) * 18)
 		row.text = row:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
+		ns.PanelWords(row.text, 'line', 'stone')
 		row.text:SetPoint('LEFT', row, 'LEFT', 4, 0)
 		row.text:SetPoint('RIGHT', row, 'RIGHT', -4, 0)
 		row.text:SetJustifyH('LEFT')
@@ -160,17 +159,25 @@ local function Box()
 	end
 	local function List()
 		box.shown = Matching(box.all or {}, edit:GetText())
+		-- (as large as its words are: Text Size)
+		local s = math.max(1, ns.TextScale())
+		local step = math.floor(19 * s + 0.5)
+		box:SetWidth(280 * s)
+		edit:SetWidth(280 * s - 20)
 		for i, row in ipairs(box.rows) do
 			local one = box.shown[i]
 			row.one = one
+			row:SetSize(280 * s - 10, step)
+			row:ClearAllPoints()
+			row:SetPoint('TOPLEFT', box, 'TOPLEFT', 2, -26 - (i - 1) * step)
 			if one then
-				row.text:SetText(('%s  |cff9d9d9d%s|r'):format(one.name, one.kind))
+				row.text:SetText(('%s  |cffc8bca4%s|r'):format(one.name, one.kind))
 				row:Show()
 			else
 				row:Hide()
 			end
 		end
-		back:SetPoint('BOTTOMRIGHT', box, 'BOTTOMRIGHT', 6, -6 - #box.shown * 18)
+		back:SetPoint('BOTTOMRIGHT', box, 'BOTTOMRIGHT', 6, -6 - #box.shown * step)
 	end
 	box.List = List
 	edit:SetScript('OnTextChanged', function() List() end)

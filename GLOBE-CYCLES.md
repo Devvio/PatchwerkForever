@@ -116,8 +116,9 @@ What is known already is given as a start, not as the answer. P numbers are from
 | 1 | done | The globe is the picture: the ball is 735 points of the screen's 1,080 across, against 565; the first opening faces you; cloth and board stand back | `5c8f6ff` |
 | 2 | done | You and your next stop stand out: a white arrow on a blue glow, one gold ring with the name and how far, and a pointer at the edge when it is out of view | `080bdfe` |
 | 3 | done | A mark that lies under another is counted on it (+2); pointed at, the stack opens round it and each can be read and clicked; nothing hides under your arrow | `1fa369c` |
-| 4 | done | Names lie where there is room: a zone's name moves off the marks, a continent's slides north or south, no two names cross; zone names a little larger | (cycle 4) |
-| 5 to 25 | to do | | |
+| 4 | done | Names lie where there is room: a zone's name moves off the marks, a continent's slides north or south, no two names cross; zone names a little larger | `f15c2cb` |
+| 5 | done | Every panel's words in one readable set of sizes and colors; Text Size reaches the quest log, the level key, the search list and the coordinates; numbers on marks are dark ink on pale | (cycle 5) |
+| 6 to 25 | to do | | |
 
 (One row a cycle as each is done: done, swapped for something else, or taken back out.)
 
@@ -127,16 +128,20 @@ Scored from the globe shut, on a character standing at the Crossroads with twelv
 
 | Question | Start | After 5 | After 10 | After 15 | After 20 | After 25 |
 |---|---|---|---|---|---|---|
-| 1. Where am I? | 1, and the globe opens on the open sea with you at its very edge | | | | | |
-| 2. Where do I go next? | 1, then pointing at marks: a line leads off with no word of where to or how far | | | | | |
-| 3. What is in this zone for me? | 1, then pointing at a dozen numbers one by one; no sum of it anywhere | | | | | |
-| 4. Which zone suits my level? | 2, at the 30th of 31 boxes in Show; then comparing colors by eye | | | | | |
-| 5. Where is a place? | 2 and typing its exact letters; an innkeeper or a trainer cannot be found at all | | | | | |
-| 6. How do I get there, how long? | Ctrl-click (not said on screen), then the Route menu; the time only in a straight line, by Alt-drag | | | | | |
-| 7. Which quests are done, near, together? | 1; the log's order is the game's; near and together not said | | | | | |
-| 8. Where is my group? | 1; one off the picture's edge cannot be told from one who is not there | | | | | |
-| 9. What have I not discovered? | 1, zoomed in to a zone, then counting question marks | | | | | |
-| 10. Turn it off, or back to the game's map | 1 for the map; 1 and a search among 50 boxes for the rest | | | | | |
+| 1. Where am I? | 1, and the globe opens on the open sea with you at its very edge | 1: the globe faces you, a white arrow on a blue glow; one step more to zoom in | | | | |
+| 2. Where do I go next? | 1, then pointing at marks: a line leads off with no word of where to or how far | 1: a gold ring with the stop's name and how far; a pointer at the edge when it is out of view | | | | |
+| 3. What is in this zone for me? | 1, then pointing at a dozen numbers one by one; no sum of it anywhere | 1, then the numbers one by one: legible now, and none lost under another; still no sum of it | | | | |
+| 4. Which zone suits my level? | 2, at the 30th of 31 boxes in Show; then comparing colors by eye | as before | | | | |
+| 5. Where is a place? | 2 and typing its exact letters; an innkeeper or a trainer cannot be found at all | as before; names on the map no longer hidden by marks | | | | |
+| 6. How do I get there, how long? | Ctrl-click (not said on screen), then the Route menu; the time only in a straight line, by Alt-drag | the next stop's distance is on the globe; the rest as before | | | | |
+| 7. Which quests are done, near, together? | 1; the log's order is the game's; near and together not said | 1: quests to hand in are not hidden by others; near and together not said | | | | |
+| 8. Where is my group? | 1; one off the picture's edge cannot be told from one who is not there | as before, except that one standing with you is no longer under your arrow | | | | |
+| 9. What have I not discovered? | 1, zoomed in to a zone, then counting question marks | as before | | | | |
+| 10. Turn it off, or back to the game's map | 1 for the map; 1 and a search among 50 boxes for the rest | as before | | | | |
+
+### Reviews
+
+- **After 5.** Seeing is much better, and the four questions that need more than seeing (4, 5, 9, 10) have not moved: they are what cycles 6 to 15 are for. The order is kept, with one change inside it: cycle 14 (what is here) also takes what is not discovered yet (question 9), which no cycle had by name.
 
 ## Choices taken
 
@@ -149,6 +154,7 @@ Scored from the globe shut, on a character standing at the Crossroads with twelv
 - **2.** Other quests' numbers are plain parchment instead of gold, so that gold means one thing.
 - **3.** A stack opens on pointing, not on a click: a click still does what the top mark does. The other way, a click that opens the stack, takes a step more for every mark that has something under it.
 - **4.** Names move; marks do not. The other way, a name kept at its place with a plate behind it (the Name Backing setting), hides the mark or the map under it.
+- **5.** Panel titles are in the game's font, not the map's lettering. The other way was to keep the lettering two points larger; at 16 the N still reads as another letter.
 
 ## The goal
 

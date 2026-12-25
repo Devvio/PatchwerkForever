@@ -15,6 +15,7 @@
 --                 icon = / atlas =, coords = { l, r, t, b }, tint = { r, g, b }, size = 16, text = '3',
 --                 name = 'Ratchet', lines = { 'Flight point' } or a function giving them,
 --                 rank = 30,                -- where marks crowd, the higher rank is kept
+--                 minor = true,             -- (optional) small fry (a herb, a lift): crowded out without a count, and names may lie on it
 --                 keep = true,              -- never left out for crowding
 --                 from =, upto =,           -- shown between these zooms (the globe's radius, points)
 --                 yards = 120,              -- (in place of size) as wide as this many yards of the world, twice over
@@ -53,7 +54,6 @@ local FRONT = EYE / (EYE - 1)         -- how much larger the point nearest the e
 local CELL = 36                       -- marks are looked for in squares this large (points) when they crowd
 local TOUCH = 0.90                    -- two marks crowd when nearer than this much of half their sizes together: one is kept
 local LEAST = 18                      -- and always when nearer than this (points)
-local STACK_FROM = 24                 -- a mark crowded out is counted on the one kept, from this rank up (not spots, pins and lift dots)
 local FAN, FAN_MOST, FAN_WAIT = 34, 12, 0.12      -- pointed at, those under it open round it this far out (points), at most so many, after so long (seconds)
 local BESIDE = 26                     -- a mark lying under your own arrow stands this far beside it
 local STEP = 3                        -- a line's points nearer than this on the screen (points) are passed over
@@ -84,10 +84,8 @@ local counts = {}                     -- lines drawn for each source at the last
 local hot                             -- the mark under the pointer
 local tipUp = false
 local fan                             -- the stack opened: { key =, x =, y =, reach = }
-local StepKey
 local aimed                           -- the mark the globe was last turned to by Next Mark (its StepKey)
 local pickedKey, crossMoved           -- on a flat map, by keys: the mark stepped to, and the cross put on it
-local Picked
 -- Marks and lines that come in while the globe is open are inked in: a mark grows out of a blot of ink, a
 -- line is drawn along its length. Not those there when it opens, nor a source's first list after that.
 local born = {}                       -- by a mark's or a line's key: when it first came (0: it was there already)
@@ -96,6 +94,9 @@ local function MarkKey(source, m)
 	local p = m.p
 	return ('%s:%s:%d:%d:%d'):format(source, tostring(m.name or m.text or ''), math.floor(p[1] * 2e4), math.floor(p[2] * 2e4), math.floor(p[3] * 2e4))
 end
+-- (each mark's own is kept with it: Refresh; those of a flat map have none)
+local function StepKey(m) return m.key or MarkKey(m.source, m) end
+local function Opened(m) return fan and fan.key == StepKey(m) end
 
 function Marks.Source(name, spec)
 	spec.name, spec.order, spec.stale = name, spec.order or 50, true
@@ -299,7 +300,7 @@ end
 
 -- The mark under the pointer now (or at the middle of the picture, by keys).
 function Marks.Hot() return hot end
--- The marks shown at the last drawing (a list to read, not to change).
+-- The marks shown at the last drawing (a list to read, not to change; each: source, sx, sy, shown: how large).
 function Marks.Shown() return placed end
 
 ---------------------------------------------------------------------------
@@ -505,12 +506,13 @@ local function Size(m, r, scale)
 end
 
 -- One mark drawn where its sx, sy say, in the next picture kept for marks.
-local function Draw(m, r, now, scale, floating, canvas)
+local function Draw(m, now, floating, canvas)
+	if marksUsed >= MOST_MARKS then return end
 	marksUsed = marksUsed + 1
 	local w = Widget(marksUsed)
 	Look(w, m)
 	local t = w.tex
-	local size = Size(m, r, scale)
+	local size = m.wide                   -- (worked out where the crowding is: Paint)
 	-- (a new mark grows out of a blot of ink)
 	local since = m.key and born[m.key] or 0
 	local inked = 1
@@ -564,9 +566,15 @@ local function Draw(m, r, now, scale, floating, canvas)
 	if m.text then
 		if not w.fs then
 			w.fs = canvas:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
-			-- (an outline and no shadow: with both, the number looks pushed off the middle of its mark)
-			ns.GlobeText(w.fs, 'Fonts\\FRIZQT__.TTF', 11, 'always')
 			w.fs:SetJustifyH('CENTER')
+		end
+		-- (dark ink on a pale mark; on a dark one white with an outline and no shadow: with both, the number
+		-- looks pushed off the middle of its mark)
+		local pale = not m.tint or 0.3 * m.tint[1] + 0.59 * m.tint[2] + 0.11 * m.tint[3] > 0.5
+		if w.pale ~= pale then
+			w.pale = pale
+			ns.GlobeText(w.fs, 'Fonts\\FRIZQT__.TTF', 11, pale and 'plain' or 'always')
+			if pale then w.fs:SetTextColor(0.13, 0.07, 0.02) else w.fs:SetTextColor(1, 1, 1) end
 		end
 		w.fs:SetText(m.text)
 		w.fs:ClearAllPoints()
@@ -579,13 +587,16 @@ local function Draw(m, r, now, scale, floating, canvas)
 	placed[#placed + 1] = m
 	-- (how many lie under it)
 	local more = m.more and #m.more or 0
-	if more > 0 and not (fan and fan.key == StepKey(m)) then
+	if more > 0 and not Opened(m) then
 		if not w.more then
 			w.more = canvas:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
 			ns.GlobeText(w.more, 'Fonts\\FRIZQT__.TTF', 11, 'always')
 			w.more:SetTextColor(1, 0.86, 0.35)
 		end
-		w.more:SetText('+' .. more)
+		if w.moreN ~= more then
+			w.moreN = more
+			w.more:SetText('+' .. more)
+		end
 		w.more:ClearAllPoints()
 		w.more:SetPoint('LEFT', canvas, 'CENTER', m.sx + size * 0.36, m.sy + size * 0.42)
 		w.more:SetAlpha(min(1, alpha))
@@ -597,7 +608,7 @@ end
 
 -- The stack pointed at, opened: those that lay under the mark kept stand round it, on a soft dark ground.
 local fanBack
-local function Fan(kept, r, now, scale, canvas)
+local function Fan(kept, now, scale, canvas)
 	local n = min(#kept.more, FAN_MOST)
 	local reach = max(FAN, 26 * n / 6.28) * scale
 	fan.x, fan.y, fan.reach, fan.n = kept.sx, kept.sy, reach, n
@@ -615,7 +626,37 @@ local function Fan(kept, r, now, scale, canvas)
 		local m = kept.more[i]
 		local a = (i - 1) / max(n, 3) * 2 * pi
 		m.sx, m.sy, m.sz, m.gx = kept.sx + reach * sin(a), kept.sy + reach * cos(a), max(m.sz, SEEN + 0.2), nil
-		if marksUsed < MOST_MARKS then Draw(m, r, now, scale, false, canvas) end
+		Draw(m, now, false, canvas)
+	end
+end
+
+-- What is taken in the picture: boxes (left, right, bottom, top; points from the globe's middle) of the marks,
+-- your arrow, and the words laid since. Each file that lays words looks here for room, then takes it.
+local Room = {}
+Marks.Room = Room
+do
+	local boxes, n = {}, 0
+	function Room.Clear() n = 0 end
+	function Room.Take(l, r, b, t)
+		n = n + 1
+		local x = boxes[n]
+		if not x then
+			x = {}
+			boxes[n] = x
+		end
+		x[1], x[2], x[3], x[4] = l, r, b, t
+	end
+	-- How much of a box lies on what is taken (points squared); no further than `stop`, where given.
+	function Room.Under(l, r, b, t, stop)
+		local sum = 0
+		for i = 1, n do
+			local x = boxes[i]
+			if x[1] < r and x[2] > l and x[3] < t and x[4] > b then
+				sum = sum + (min(r, x[2]) - max(l, x[1])) * (min(t, x[4]) - max(b, x[3]))
+				if stop and sum >= stop then return sum end
+			end
+		end
+		return sum
 	end
 end
 
@@ -704,7 +745,7 @@ local function Paint(r)
 		end
 	end
 	for _, m in ipairs(cand) do
-		-- (crowded: one already kept is nearer than CELL; looked for in the squares round this one)
+		-- (crowded: one already kept is nearer than half their sizes together; looked for in the squares round this one)
 		local cx, cy = floor(m.sx / CELL), floor(m.sy / CELL)
 		local crowded = false
 		if not (m.keep or m.under) then
@@ -720,11 +761,11 @@ local function Paint(r)
 			end
 		end
 		if crowded then
-			if m.name and (m.rank or 1) >= STACK_FROM and (crowded.rank or 1) >= STACK_FROM and crowded.name then
+			if m.name and crowded.name and not (m.minor or crowded.minor) then
 				crowded.more = crowded.more or {}
 				crowded.more[#crowded.more + 1] = m
 			end
-		elseif marksUsed < MOST_MARKS then
+		else
 			if not m.under then
 				local cell = (cx + 4096) * 8192 + cy + 4096
 				m.nextKept = taken[cell]
@@ -736,15 +777,25 @@ local function Paint(r)
 	-- (drawn once it is known what lies under each; the stack that is open last, over the others)
 	local open
 	for _, m in ipairs(kept) do
-		if fan and m.more and StepKey(m) == fan.key then open = m elseif marksUsed < MOST_MARKS then Draw(m, r, now, scale, floating, canvas) end
+		if m.more and Opened(m) then open = m else Draw(m, now, floating, canvas) end
 	end
 	if fanBack then fanBack:Hide() end
 	if open then
-		Draw(open, r, now, scale, floating, canvas)
-		Fan(open, r, now, scale, canvas)
+		Draw(open, now, floating, canvas)
+		Fan(open, now, scale, canvas)
 	elseif fan then
 		fan = nil
 	end
+	-- (the room they take, for the names and words laid after them)
+	Room.Clear()
+	for _, m in ipairs(placed) do
+		if not (m.under or m.glow or m.minor) then
+			local half = m.shown / 2
+			Room.Take(m.sx - half, m.sx + half, m.sy - half, m.sy + half)
+			if m.more and not Opened(m) then Room.Take(m.sx + half * 0.7, m.sx + half * 0.7 + 16, m.sy + half * 0.8 - 7, m.sy + half * 0.8 + 7) end
+		end
+	end
+	if mez and mez > SEEN then Room.Take(mex - G.YOU / 2, mex + G.YOU / 2, mey - G.YOU / 2, mey + G.YOU / 2) end
 	for i = marksUsed + 1, beforeMarks do
 		widgets[i].tex:Hide()
 		if widgets[i].fs then widgets[i].fs:Hide() end
@@ -774,8 +825,6 @@ function Marks.At(x, y, reach)
 	return best
 end
 
--- The marks shown at the last drawing (each: source, sx, sy, shown: how large).
-function Marks.Placed() return placed end
 -- The lines drawn at the last drawing: fn(x1, y1, x2, y2) for each stretch.
 function Marks.EachStroke(fn)
 	for i = 1, linesUsed do
@@ -818,7 +867,7 @@ local function Tip(was)
 		if type(text) == 'string' and text ~= '' then tip:AddLine(text, 1, 1, 1, true) end
 	end
 	-- (what lies under it, while the stack is shut)
-	if hot.more and not (fan and fan.key == StepKey(hot)) then
+	if hot.more and not Opened(hot) then
 		tip:AddLine('Also here:', 0.7, 0.7, 0.7)
 		for i = 1, min(#hot.more, 5) do tip:AddLine(tostring(hot.more[i].name), 1, 0.82, 0) end
 		if #hot.more > 5 then tip:AddLine(('and %d more'):format(#hot.more - 5), 0.7, 0.7, 0.7) end
@@ -831,17 +880,21 @@ ns.GlobeOn('paint', Paint)
 
 -- With keys or a gamepad the pointer is the middle of the picture (the cross); zoomed right out, where
 -- the globe sits above that, a mark the globe was turned to is at the globe's own middle.
+local function Keyed(key)
+	if not key then return nil end
+	for _, m in ipairs(placed) do
+		if not m.under and StepKey(m) == key then return m end
+	end
+end
+local function Picked() return Keyed(pickedKey) end
 local function AtCross()
 	if ns.FlatOn and ns.FlatOn() then return Picked() end      -- (a flat map does not turn: the mark stepped to)
 	local lift = G.Lift()
 	-- (the mark Next Mark turned the globe to, though it stands a little aside: beside your arrow, or out of a stack)
-	if aimed then
-		for _, m in ipairs(placed) do
-			if not m.under and StepKey(m) == aimed then
-				local d = min(sqrt(m.sx * m.sx + (m.sy + lift) ^ 2), sqrt(m.sx * m.sx + m.sy * m.sy))
-				if d <= max(BESIDE, fan and fan.reach or 0) + 6 then return m end
-			end
-		end
+	local m = Keyed(aimed)
+	if m then
+		local d = min(sqrt(m.sx * m.sx + (m.sy + lift) ^ 2), sqrt(m.sx * m.sx + m.sy * m.sy))
+		if d <= max(BESIDE, fan and fan.reach or 0) + 6 then return m end
 	end
 	return Marks.At(0, -lift, NEAR) or (lift ~= 0 and Marks.At(0, 0, NEAR)) or nil
 end
@@ -883,9 +936,9 @@ ns.GlobeOn('frame', function(elapsed)
 		crossMoved = at ~= nil
 	end
 	-- (a stack pointed at opens after a moment, and shuts once the pointer is away from all of it)
-	local px, py
-	if G.ByKeys() then px, py = 0, -G.Lift() else px, py = G.Pointer() end
 	if fan and fan.x then
+		local px, py = 0, -G.Lift()
+		if not G.ByKeys() then px, py = G.Pointer() end
 		if G.Turning() or sqrt((px - fan.x) ^ 2 + (py - fan.y) ^ 2) > fan.reach + 24 or not (m or G.ByKeys() or view:IsMouseOver()) then
 			fan = nil
 			G.Changed()
@@ -940,16 +993,6 @@ end)
 -- Next Mark, by key or gamepad: the globe turns to the named mark nearest the middle of the picture
 -- that it has not been turned to yet (and round again once it has been to all in the picture).
 local stepped, steppedAt = {}, 0
-function StepKey(m)
-	return ('%s:%s:%d:%d:%d'):format(m.source, tostring(m.name), floor(m.p[1] * 2e4), floor(m.p[2] * 2e4), floor(m.p[3] * 2e4))
-end
-function Picked()
-	if not pickedKey then return nil end
-	for _, m in ipairs(placed) do
-		if not m.under and StepKey(m) == pickedKey then return m end
-	end
-	return nil
-end
 
 ns.GlobeOn('key', function(what)
 	if what ~= 'next' then return false end

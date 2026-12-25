@@ -429,7 +429,7 @@ ns.GlobeOn('frame', function(elapsed)
 		ring:SetVertexColor(r, g, b)
 		local side, R = G.RingSide()
 		if On('globeFxLight') and ring:IsShown() and side and R then
-			-- (on the middle of the band, 1.076 of the hole's radius out (Chart.lua), at the upper left, swaying with
+			-- (on the middle of the band, that far out in radii of the hole, at the upper left, swaying with
 			-- the flame; the hole is round the globe's middle, which is the canvas's)
 			local at = 2.35 + 0.12 * flicker
 			local reach = R.inner * side * 1.076

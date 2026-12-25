@@ -15,3 +15,5 @@ Written as the 25 cycles go (`GLOBE-CYCLES.md`). All of it is built and checked 
 | 3 | Stand on a flight master or a quest giver and open the globe zoomed in | Its mark stands beside your arrow, not under it |
 | 4 | Look at the whole globe, then a continent, then a zone, with a full quest log | No name lies on a mark or on another name; none is far from the land it names |
 | 4 | Turn the globe slowly and let it rest; zoom slowly in and out | The names do not jump about: a zone's name may shift by a line, a continent's only once the globe rests |
+| 5 | Set Text Size to 70, 100 and 160% and open: the quest log, Night Lights, Level Colors, Find A Place, a harbor's board, the Explorer's Ledger | Every line is whole, nothing lies over something else; the quest log's lines stand further apart with larger text |
+| 5 | Look at the numbers on quests and route stops, by day and by night | Dark on a pale disc, in its middle |

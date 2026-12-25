@@ -28,7 +28,7 @@ local function Yards(a, b)
 	return acos(max(-1, min(1, G.Dot(a, b)))) * G.RW, false
 end
 
-local function Grouped(n)
+function ns.Grouped(n)
 	local s = tostring(floor(n + 0.5))
 	while true do
 		local done
@@ -46,7 +46,7 @@ end
 local function Words()
 	if not (measure and measure.to) then return nil end
 	local yards, ground = Yards(measure.from, measure.to)
-	return ('%s yards'):format(Grouped(yards)),
+	return ('%s yards'):format(ns.Grouped(yards)),
 		('%s on foot, %s riding%s'):format(Took(yards / WALK), Took(yards / RIDE), ground and '' or ' (across the sea)')
 end
 

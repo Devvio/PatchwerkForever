@@ -45,7 +45,7 @@ local NICE = { 1, 2, 5 }              -- the scale bar is as long as one of thes
 local BAR_MOST = 130                  -- and at most this long (points)
 -- the ring's band, in radii of its hole (measured on the ring's picture, from border.png): its middle, and how
 -- wide it is. The hour circle sits on the band at the top, over the north point's foot.
-local BAND, BAND_OUT = 1.076, 1.155    -- (and its outer edge, where the north point stands on it)
+local BAND_OUT = 1.155    -- (and its outer edge, where the north point stands on it)
 
 local function On(key) return ns.Get(key) and true or false end
 
@@ -242,15 +242,6 @@ local function Round(perYard)
 	return best
 end
 
-local function Grouped(n)
-	local s = tostring(floor(n))
-	while true do
-		local done
-		s, done = s:gsub('^(%d+)(%d%d%d)', '%1,%2')
-		if done == 0 then return s end
-	end
-end
-
 local function PaintBar(r)
 	local flat = ns.FlatOn and ns.FlatOn()
 	local show = On('globeScale') and not flat and G.Basis() and r > G.Least() * 1.6
@@ -281,7 +272,7 @@ local function PaintBar(r)
 	else
 		walk = ('%.1f hours on foot'):format(minutes / 60)
 	end
-	b.text:SetText(('%s yards, %s'):format(Grouped(yards), walk))
+	b.text:SetText(('%s yards, %s'):format(ns.Grouped(yards), walk))
 	b:Show()
 	state.bar = { yards = yards, length = length, text = b.text:GetText() }
 end
@@ -295,7 +286,7 @@ local SMALL, LARGE = { 240, 120 }, { 380, 190 }   -- the frame without lore and 
 -- scrolls and the ornaments are round it), a little inside it; and the share of it the north arrow stands in
 local PAPER_L, PAPER_R, PAPER_T, PAPER_B = 0.18, 0.82, 0.30, 0.69
 local ARROW_AT = 0.76
-local LINE = 11                       -- a line of lore (points), at Text Size 100
+local LINE = 13                       -- a line of lore (points), at Text Size 100
 -- The frame is larger by as much as the text is (Text Size), all of it: its picture, its paper and what is
 -- laid on the paper keep their places in it, so what fitted fits. No wider than the picture it stands in.
 local function FrameScale(size)
@@ -347,14 +338,14 @@ local function Lay(f, w, h, lore, voiced, s)
 	f.north:SetPoint('CENTER', f, 'TOPLEFT', w * ARROW_AT + 4 * s, -(top + bottom) / 2 + 4 * s)
 	if lore then
 		local from = top + 33 * s
-		local room = bottom - from - (voiced and 12 * s or 0)
+		local room = bottom - from - (voiced and 14 * s or 0)
 		local lines = math.max(1, math.floor(room / (LINE * s) + 0.01))
 		f.lines:ClearAllPoints()
 		f.lines:SetPoint('TOPLEFT', f, 'TOPLEFT', left, -from)
 		f.lines:SetWidth(text - left)
 		f.lines:SetHeight(lines * LINE * s)
 		f.lines:SetMaxLines(lines)
-		f.read:SetSize(70 * s, 12 * s)
+		f.read:SetSize(76 * s, 14 * s)
 		f.read:ClearAllPoints()
 		f.read:SetPoint('BOTTOMRIGHT', f, 'TOPLEFT', right, -bottom)
 	end
@@ -390,20 +381,18 @@ local function Frame()
 	frame.name:SetJustifyH('LEFT')
 	frame.name:SetWordWrap(false)
 	frame.more = frame:CreateFontString(nil, 'OVERLAY', 'GameFontNormalSmall')
-	ns.GlobeText(frame.more, 'Fonts\\FRIZQT__.TTF', 10, 'plain')
-	frame.more:SetTextColor(0.30, 0.20, 0.10)
+	ns.PanelWords(frame.more, 'small', 'paper')
 	frame.more:SetJustifyH('LEFT')
 	frame.more:SetWordWrap(false)
 	frame.lines = frame:CreateFontString(nil, 'OVERLAY', 'GameFontNormalSmall')
-	ns.GlobeText(frame.lines, 'Fonts\\FRIZQT__.TTF', 9, 'plain')
-	frame.lines:SetTextColor(0.26, 0.17, 0.08)
+	ns.PanelWords(frame.lines, 'small', 'paper')
 	frame.lines:SetJustifyH('LEFT')
 	frame.lines:SetJustifyV('TOP')
 	frame.lines:SetMaxLines(4)
 	frame.read = CreateFrame('Button', nil, frame)
 	frame.read:SetSize(70, 12)
 	frame.read.text = frame.read:CreateFontString(nil, 'OVERLAY', 'GameFontNormalSmall')
-	ns.GlobeText(frame.read.text, 'Fonts\\FRIZQT__.TTF', 9, 'plain')
+	ns.PanelWords(frame.read.text, 'small', 'paper')
 	frame.read.text:SetTextColor(0.55, 0.12, 0.06)
 	frame.read.text:SetPoint('RIGHT', frame.read, 'RIGHT', 0, 0)
 	frame.read.text:SetJustifyH('RIGHT')

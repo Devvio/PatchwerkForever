@@ -534,6 +534,18 @@ do
 		Set(fs, t)
 		return fs
 	end
+	-- The words on the panels, one set for all: a title, a line, and small words beside them, on dark stone or
+	-- on paper. All in the game's plain font: the map's lettering is hard to read this small, and is kept for
+	-- names on the globe and the few large titles.
+	ns.WORDS = { title = 15, line = 12, small = 11,
+		stone = { title = { 1, 0.86, 0.48 }, line = { 0.97, 0.93, 0.85 }, small = { 0.86, 0.81, 0.71 } },
+		paper = { title = { 0.36, 0.13, 0.04 }, line = { 0.17, 0.10, 0.04 }, small = { 0.26, 0.17, 0.08 } } }
+	function ns.PanelWords(fs, kind, ground)
+		local c = ns.WORDS[ground][kind]
+		ns.GlobeText(fs, 'Fonts\\FRIZQT__.TTF', ns.WORDS[kind], 'plain')
+		fs:SetTextColor(c[1], c[2], c[3])
+		return fs
+	end
 	ns.OnSetting(function(key)
 		if key == 'globeNameEdge' or key == 'globeTextSize' or key == 'globeBold' then
 			for fs, t in pairs(texts) do Set(fs, t) end
@@ -743,7 +755,13 @@ local function MyPlace()
 	local x, y, _, map = UnitPosition('player')
 	local c = map and continents[map]
 	if not (x and c) or (issecretvalue and (issecretvalue(x) or issecretvalue(y))) then return nil end
-	return c, WorldOnGlobe(c, x, y), x, y
+	-- (asked for several times a drawing: worked out again only once you have moved)
+	local at = MOVES.place
+	if not (at and at.x == x and at.y == y and at.map == map) then
+		at = { p = WorldOnGlobe(c, x, y), x = x, y = y, map = map }
+		MOVES.place = at
+	end
+	return c, at.p, x, y
 end
 
 local function Smooth(a, b, x)
@@ -1390,7 +1408,6 @@ function Curved.Paint(label, style, a, r)
 	local at = label.at
 	-- (moved north or south out of the way of what lies there: Names.lua)
 	local lat0, lon0 = asin(max(-1, min(1, at[3]))) + (label.north or 0), atan2(at[2], at[1])
-	label.k = r * EYE / (EYE - 1)
 	local _, _, z0 = Seen(at, r)
 	local k = r * EYE / (EYE - z0) * max(0.2, cos(lat0))          -- (points a radian of longitude is seen there)
 	local size = select(2, letters[1].fs:GetFont()) or style.size
@@ -2389,7 +2406,7 @@ local function Build()
 	Round(dot)
 	dot:Hide()
 	arrow = canvas:CreateTexture(nil, 'OVERLAY', nil, 1)
-	arrow:SetSize(34, 34)
+	arrow:SetSize(ns.G.YOU, ns.G.YOU)
 	arrow:SetTexture('Interface\\AddOns\\' .. ADDON .. '\\Media\\mark_you')      -- (not the minimap's gold arrow: most marks are gold)
 	arrow:Hide()
 
@@ -2532,6 +2549,7 @@ end
 -- The globe, for the files after this one.
 ns.G = {
 	TILE = TILE, EDGE = EDGE, RW = RW, EYE = EYE, SEEN = SEEN, VIEW = VIEW, half = half,
+	YOU = 34,                         -- your own arrow's size (points)
 	continents = continents,          -- by the game's map number, once the window is built
 	look = look,                      -- lat, lon, r
 	Seen = Seen,                      -- (p, r, float): x, y from the globe's middle (points), depth; raised as the land is there, and by float more

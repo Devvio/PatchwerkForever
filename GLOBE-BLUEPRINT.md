@@ -617,6 +617,10 @@ The queue, the scores and the choices are in `GLOBE-CYCLES.md`; here is how each
 
 **4.** **Names.** `Names.lua` is new and runs after the marks and the next stop are laid. Zones' names, the nearest to the middle first, are tried at thirteen places from their own (the one used last first, so they stay put), against the marks, your arrow, the next stop's words and the names already laid; one with no room even so gives way to the others. A curved name is weighed letter by letter with the lines too, only once the globe rests, and moved by tenths of a radian of latitude when that leaves clearly less in its way (`label.north`, read by `Curved.Paint`). The next stop's words take whichever of the ring's four sides has the fewest marks.
 
+**5.** **Words on panels.** `ns.WORDS` and `ns.PanelWords(fs, kind, ground)` in `Globe.lua`: a title of 15, a line of 12, small words of 11, each in a color for dark stone and one for paper; `lua_globe.py` holds each to a contrast of 5 to 1 or better. The map's lettering is kept for names on the globe, the zone's scroll and the ledger's title. The quest log keeps the game's own quest fonts, multiplied by Text Size (`Font`), and `Room` gives its rows, headings and page heads as much more room. A mark's number is dark where its disc is pale (worked out from the tint). This settles P5, P7 and P10 of `GLOBE-TABLE-BLUEPRINT.md`.
+
+**After the five-cycle review.** `Marks.Room` holds what is taken in the picture (marks, your arrow, counts, words): the next stop's words, the way pointers and the names each look there for room and then take it. `minor = true` on a mark says it is small fry (a herb, a lift, a moving ship): crowded out without a count, and names may lie on it; rank only says who wins. The curved names' search runs only once the globe rests, never while it is dragged. My Route's next stop is asked of its own reader, which knows of stops skipped or put first.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

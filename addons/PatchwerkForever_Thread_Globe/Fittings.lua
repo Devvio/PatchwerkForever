@@ -377,14 +377,18 @@ local function Coordinates()
 		Shown(plate.brass, true)
 		Tint(plate.brass, 1)
 		plate.text = plate:CreateFontString(nil, 'OVERLAY', 'GameFontNormalSmall')
+		ns.GlobeText(plate.text, 'Fonts\\FRIZQT__.TTF', 11, 'plain')
 		plate.text:SetPoint('CENTER', plate, 'CENTER', 0, 0)
 		plate.text:SetTextColor(INK[1], INK[2], INK[3])
-		Weigh(plate.text)
 	end
+	Weigh(plate.text)
+	-- (as large as its words are: Text Size)
+	local s = ns.TextScale()
+	local high = max(PLATE, floor(PLATE * s + 0.5))
 	plate.text:SetText(words)
 	local wide = plate.text.GetStringWidth and plate.text:GetStringWidth() or 8 * #words
-	plate:SetSize(max(60, wide + 28), PLATE)
-	PlateLaid(plate.brass, plate, PLATE)
+	plate:SetSize(max(60, wide + 28), high)
+	PlateLaid(plate.brass, plate, high)
 	plate:Show()
 end
 

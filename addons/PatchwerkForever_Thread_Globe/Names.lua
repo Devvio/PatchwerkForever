@@ -18,144 +18,133 @@ local TRIES = { { 0, 0 }, { 0, 1.3 }, { 0, -1.3 }, { 0, 2.4 }, { 0, -2.4 }, { 0.
 -- where a name along the globe is tried: this far north of its place (radians)
 local NORTH = { 0, 0.10, -0.10, 0.20, -0.20, 0.30, -0.30, 0.40, -0.40 }
 local GAP = 2                         -- points kept clear round a name
-local YOU = 15                        -- half of what your own arrow takes
-
-local boxes, n = {}, 0                -- what is in the way: left, right, bottom, top
-local function Box(l, r, b, t)
-	n = n + 1
-	local x = boxes[n]
-	if not x then
-		x = {}
-		boxes[n] = x
-	end
-	x[1], x[2], x[3], x[4] = l, r, b, t
-end
-
--- How much of a box is under what is in the way (points squared).
-local function Under(l, r, b, t)
-	local sum = 0
-	for i = 1, n do
-		local x = boxes[i]
-		local w, h = min(r, x[2]) - max(l, x[1]), min(t, x[4]) - max(b, x[3])
-		if w > 0 and h > 0 then sum = sum + w * h end
-	end
-	return sum
-end
-
-local function Gather()
-	n = 0
-	for _, m in ipairs(Marks.Placed()) do
-		if not (m.under or m.glow) and (m.rank or 1) > 5 then
-			local half = (m.shown or 16) / 2
-			Box(m.sx - half, m.sx + half, m.sy - half, m.sy + half)
-		end
-	end
-	local _, me = G.MyPlace()
-	if me then
-		local x, y, z = G.Seen(me, G.look.r, G.FLOAT)
-		if z > G.SEEN then Box(x - YOU, x + YOU, y - YOU, y + YOU) end
-	end
-	if ns.NextBox then
-		local words, ring = ns.NextBox()
-		if words then Box(words[1], words[2], words[3], words[4]) end
-		if ring then Box(ring[1], ring[2], ring[3], ring[4]) end
-	end
-end
+local Room = Marks.Room               -- what is taken: the marks, you, your next stop's words
 
 -- The zones' names: the one nearest the middle of the picture first.
 local list = {}
+local function Nearer(a, b) return a.x * a.x + a.y * a.y < b.x * b.x + b.y * b.y end
+local function Half(label)                -- half a name's width and height, with the gap round it
+	if not label.wide then
+		label.wide, label.high = ns.TextWide(label.fs, label.text) / 2, (select(2, label.fs:GetFont()) or 13) / 2
+	end
+	return label.wide + GAP, label.high + GAP
+end
+ns.OnSetting(function(key)
+	if key == 'globeTextSize' or key == 'globeNameEdge' then
+		for _, label in ipairs(G.Labels()) do label.wide = nil end
+	end
+end)
 local function Zones()
 	for i = #list, 1, -1 do list[i] = nil end
 	for _, label in ipairs(G.Labels()) do
 		if label.kind == 'zone' and label.shown then list[#list + 1] = label end
 	end
-	table.sort(list, function(a, b) return a.x * a.x + a.y * a.y < b.x * b.x + b.y * b.y end)
+	table.sort(list, Nearer)
 	local _, _, canvas = G.Frames()
 	for _, label in ipairs(list) do
-		local w, h = ns.TextWide(label.fs, label.text) / 2 + GAP, (select(2, label.fs:GetFont()) or 13) / 2 + GAP
-		local best, least
+		local w, h = Half(label)
+		-- (where it was moved to last comes first, so it stays there while there is room)
+		local last = label.tried or 1
+		local best, least, bx, by
 		for i = 0, #TRIES do
-			-- (where it was moved to last comes first, so it stays there while there is room)
-			local k = i == 0 and (label.tried or 1) or i
-			local x, y = label.x + TRIES[k][1] * 2 * w, label.y + TRIES[k][2] * 2 * h
-			local under = Under(x - w, x + w, y - h, y + h)
-			if not least or under < least - 1 then best, least = k, under end
-			if under == 0 then break end
+			local k = i == 0 and last or i
+			if i == 0 or i ~= last then
+				local x, y = label.x + TRIES[k][1] * 2 * w, label.y + TRIES[k][2] * 2 * h
+				local under = Room.Under(x - w, x + w, y - h, y + h, least)
+				if not least or under < least - 1 then best, least, bx, by = k, under, x, y end
+				if least == 0 then break end
+			end
 		end
-		local t = TRIES[best]
-		label.tried, label.dx, label.dy = best, t[1] * 2 * w, t[2] * 2 * h
-		local x, y = label.x + label.dx, label.y + label.dy
-		label.crowded = least > 0.5 * (4 * w * h)
-		if label.crowded then
+		label.tried = best
+		if least > 2 * w * h then                 -- (half of it on something, at the best place)
 			label.fs:Hide()
 			if label.back then label.back:Hide() end
 			label.shown = false
 		else
 			if best ~= 1 then
+				label.x, label.y = bx, by
 				label.fs:ClearAllPoints()
-				label.fs:SetPoint('CENTER', canvas, 'CENTER', x, y)
+				label.fs:SetPoint('CENTER', canvas, 'CENTER', bx, by)
 				if label.back and label.back:IsShown() then
 					label.back:ClearAllPoints()
-					label.back:SetPoint('CENTER', canvas, 'CENTER', x, y)
+					label.back:SetPoint('CENTER', canvas, 'CENTER', bx, by)
 				end
 			end
-			Box(x - w, x + w, y - h, y + h)
+			Room.Take(bx - w, bx + w, by - h, by + h)
 		end
 	end
 end
 
--- The names along the globe: how much lies under one, were it `dy` points further up.
-local strokes, used = {}, 0
-local function Along(label, dy)
-	local sum = 0
+-- The names along the globe: how much lies under one, were it `dy` points further up; no further than `stop`.
+local strokes, used = {}, 0               -- points along the lines, near the name looked at: x, y, x, y ...
+local function Along(label, dy, stop)
+	local sum, h = 0, (select(2, label.letters[1].fs:GetFont()) or 15) / 2
 	for _, l in ipairs(label.letters) do
 		if l.x and l.ch ~= ' ' then
-			local w, h = (l.w or 10) / 2 + GAP, (select(2, l.fs:GetFont()) or 15) / 2
-			local x, y = l.x, l.y + dy
-			sum = sum + Under(x - w, x + w, y - h, y + h)
+			local w, x, y = (l.w or 10) / 2 + GAP, l.x, l.y + dy
+			sum = sum + Room.Under(x - w, x + w, y - h, y + h)
 			for i = 1, used, 2 do
-				if abs(strokes[i] - x) < w and abs(strokes[i + 1] - y) < h then sum = sum + 30 end
+				local sx, sy = strokes[i], strokes[i + 1]
+				if sx > x - w and sx < x + w and sy > y - h and sy < y + h then sum = sum + 30 end
 			end
+			if stop and sum >= stop then return sum end
 		end
 	end
 	return sum
 end
 
-local rested
-local function Bent()
-	local look = G.look
-	local key = ('%.3f %.3f %.0f'):format(look.lat, look.lon, look.r)
-	if key == rested or G.Moving() or G.Gliding() then return end
-	rested = key
+-- The lines' points in the box a name may be moved in.
+local function Strokes(label, reach)
+	local l, r, b, t
+	for _, one in ipairs(label.letters) do
+		if one.x then
+			l, r, b, t = min(l or one.x, one.x), max(r or one.x, one.x), min(b or one.y, one.y), max(t or one.y, one.y)
+		end
+	end
 	used = 0
-	-- (a line's stretches, by points along them)
+	if not l then return end
+	l, r, b, t = l - 20, r + 20, b - reach - 20, t + reach + 20
 	Marks.EachStroke(function(x1, y1, x2, y2)
+		if max(x1, x2) < l or min(x1, x2) > r or max(y1, y2) < b or min(y1, y2) > t then return end
 		local steps = max(1, math.floor((abs(x2 - x1) + abs(y2 - y1)) / 8))
 		for i = 0, steps do
 			strokes[used + 1], strokes[used + 2] = x1 + (x2 - x1) * i / steps, y1 + (y2 - y1) * i / steps
 			used = used + 2
 		end
 	end)
-	local moved = false
+end
+
+-- (only once the globe rests: while it is turned or zoomed the names keep their places on it)
+local restLat, restLon, restR
+local waiting = false
+local function Resting() return not (G.Turning() or G.Moving() or G.Gliding()) end
+local function Bent()
+	local look = G.look
+	if look.lat == restLat and look.lon == restLon and look.r == restR then return end
+	if not Resting() then
+		waiting = true
+		return
+	end
+	restLat, restLon, restR, waiting = look.lat, look.lon, look.r, false
+	local moved, up = false, look.r * G.EYE / (G.EYE - 1)       -- (points for a radian north, about)
 	for _, label in ipairs(G.Labels()) do
-		if label.shown and label.letters and label.lettersShown then
+		if label.lettersShown then
+			Strokes(label, 0.8 * up)
 			local now = label.north or 0
 			local best, least = now, Along(label, 0)
-			if least > 0 then
-				for _, north in ipairs(NORTH) do
-					local under = Along(label, (north - now) * (label.k or 0))
-					if under < least * 0.7 then best, least = north, under end
-					if least == 0 then break end
-				end
+			for _, north in ipairs(NORTH) do
+				if least == 0 then break end
+				local under = Along(label, (north - now) * up, least * 0.7)
+				if under < least * 0.7 then best, least = north, under end
 			end
 			if best ~= now then
 				label.north = best
 				moved = true
 			end
 			-- (the next one keeps clear of this one)
-			local dy = (best - now) * (label.k or 0)
+			local dy = (best - now) * up
 			for _, l in ipairs(label.letters) do
-				if l.x then Box(l.x - 8, l.x + 8, l.y + dy - 8, l.y + dy + 8) end
+				if l.x then Room.Take(l.x - 8, l.x + 8, l.y + dy - 8, l.y + dy + 8) end
 			end
 		end
 	end
@@ -164,22 +153,25 @@ end
 
 ns.GlobeOn('paint', function()
 	if not ns.Get('globeNames') or (ns.FlatOn and ns.FlatOn()) then return end
-	Gather()
 	Zones()
 	Bent()
 end)
+-- (come to rest without another drawing: one more)
+ns.GlobeOn('frame', function()
+	if waiting and Resting() then
+		waiting = false
+		G.Changed()
+	end
+end)
 
--- For the checks outside the game: how much of a shown name lies on a mark, by name.
+-- For the checks outside the game: where each shown name lies, and how far a curved one was moved.
 function ns.NamesState()
-	Gather()
 	local out = {}
 	for _, label in ipairs(G.Labels()) do
 		if label.shown and label.kind == 'zone' then
-			local w, h = ns.TextWide(label.fs, label.text) / 2, (select(2, label.fs:GetFont()) or 13) / 2
-			local x, y = label.x + (label.dx or 0), label.y + (label.dy or 0)
-			out[label.text] = { under = Under(x - w, x + w, y - h, y + h), x = x, y = y, w = w, h = h }
-		elseif label.shown and label.lettersShown then
-			out[label.text] = { under = Along(label, 0), north = label.north or 0 }
+			out[label.text] = { x = label.x, y = label.y, w = label.wide, h = label.high }
+		elseif label.lettersShown then
+			out[label.text] = { north = label.north or 0, letters = label.letters }
 		end
 	end
 	return out

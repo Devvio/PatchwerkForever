@@ -874,7 +874,7 @@ class Game:
 
     def stack(self):
         """The pointer put on the mark with the most others under it; that mark."""
-        most = max(self.ns.Marks.Placed().values(), key=lambda m: len(m.more) if m.more else 0)
+        most = max(self.ns.Marks.Shown().values(), key=lambda m: len(m.more) if m.more else 0)
         L, B, R, T = self.lua.globals().SHOT.Rect(self.view)
         self.stub.cursor[1], self.stub.cursor[2] = (L + R) / 2 + most.sx, (B + T) / 2 + most.sy + self.ns.GlobeState().lift
         self.stub.over = True

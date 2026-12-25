@@ -94,7 +94,7 @@ Marks.Source('crossings', {
 			end
 		end
 		for _, lift in ipairs(Trails.Lifts and Trails:Lifts() or {}) do
-			mark({ map = lift.map, x = lift.x, y = lift.y, icon = Marks.Icon('lift'), size = 16, rank = 32, from = FLIGHTS_FROM,
+			mark({ map = lift.map, x = lift.x, y = lift.y, icon = Marks.Icon('lift'), size = 16, rank = 32, minor = true, from = FLIGHTS_FROM,
 				name = lift.name or 'Lift', lines = lift.name and { 'Lift' } or {} })
 		end
 		for _, stop in ipairs(list) do
@@ -176,7 +176,7 @@ Marks.Source('nodes', {
 		local map, x, y = Middle()
 		if not map then return end
 		Trails:NodesAround(map, x, y, Reach(r) * 2, function(nx, ny, name, icon, kind)
-			mark({ map = map, x = nx, y = ny, icon = icon, coords = icon and { 0.08, 0.92, 0.08, 0.92 } or nil, size = 14, rank = 5,
+			mark({ map = map, x = nx, y = ny, icon = icon, coords = icon and { 0.08, 0.92, 0.08, 0.92 } or nil, size = 14, rank = 5, minor = true,
 				from = NODES_FROM, name = name or 'Node', lines = { kind == 'h' and 'Herb' or kind == 'o' and 'Ore' or nil } })
 		end)
 	end,

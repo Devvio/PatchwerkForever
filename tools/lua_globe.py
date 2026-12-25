@@ -1902,7 +1902,7 @@ def main():
     ''')
     stub.Fire("QUESTLINE_UPDATE")
     go(-600, -3000, 900)
-    under = [u.name for m in ns.Marks.Placed().values() if m.more for u in m.more.values()]
+    under = [u.name for m in ns.Marks.Shown().values() if m.more for u in m.more.values()]
     assert marks("offers") or "Sergra's Task" in under, "a quest on offer is gone without a word"
     go(-100, -3000, 3000)                        # (close in, nothing lies on it)
     offers = marks("offers")
@@ -5895,7 +5895,7 @@ def newer():
     assert abs(st.look.lon - math.atan2(ns.G.MyPlace()[1][2], ns.G.MyPlace()[1][1])) < 1e-6, "it does not face you"
 
     step("cycle 2, you and what is next: one ring, its name and how far; out of view, a pointer at the edge that turns the globe there")
-    shown = lambda: list(ns.Marks.Placed().values())
+    shown = lambda: list(ns.Marks.Shown().values())
     g.go(-442, -2598, 3200)
     st = ns.NextState()
     assert st.at and st.at.quest == 801 and st.seen and not st.pointing, "the quest followed is not the next place"
@@ -5946,29 +5946,64 @@ def newer():
     step("cycle 4, names: none on a mark, on you or on each other; the continent's moved out of the way, and still where it was at the next look")
     g.go(-442, -2598, 2600)
     names = ns.NamesState()
-    assert "The Barrens" in names and names["The Barrens"].under == 0, "the zone's name lies on a mark"
+    def on_marks(x, y, w, h):
+        return [m.name for m in shown() if not (m.under or m.minor or m.glow)
+                and abs(m.sx - x) < w + m.shown / 2 - 1 and abs(m.sy - y) < h + m.shown / 2 - 1]
+    barrens = names["The Barrens"]
+    assert not on_marks(barrens.x, barrens.y, barrens.w, barrens.h), "the zone's name lies on a mark"
     there = [(k, v) for k, v in names.items() if v.x is not None]
     for i, (a, u) in enumerate(there):
         for b, v in there[:i]:
             assert abs(u.x - v.x) > u.w + v.w - 1 or abs(u.y - v.y) > u.h + v.h - 1, ("two names lie on each other", a, b)
     g.lua.execute(globe_shot.FOLLOWED)
     g.go(-900, -2400, 900)
-    box = list(ns.NextBox()[0].values())
+    box = list(ns.NextState().box.values())
     words = [m.name for m in shown() if not m.under and not m.picked and box[0] < m.sx < box[1] and box[2] < m.sy < box[3]]
     assert not words, ("the next stop's words lie on a mark", words)
     g.go(-442, -2598, float(ns.G.Least()))
     g.frames(20)
     names = ns.NamesState()
-    assert names["Kalimdor"].under == 0, ("the continent's name lies on what is there", names["Kalimdor"].under)
+    under = [n for l in names["Kalimdor"].letters.values() if l.x is not None for n in on_marks(l.x, l.y, 4, 7)]
+    assert not under, ("the continent's name lies on what is there", under)
     was = names["Kalimdor"].north
     g.frames(40)
     assert was != 0 and ns.NamesState()["Kalimdor"].north == was, "the name wanders"
+    assert not list(g.problems()), list(g.problems())
+
+    step("cycle 5, words on panels: no colour too weak for its ground, none too small, the quest book as large as Text Size says")
+    def light(c):
+        c = [v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4 for v in c]
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+    def stands(a, b):
+        a, b = sorted((light(a), light(b)))
+        return (b + 0.05) / (a + 0.05)
+    words = ns.WORDS
+    assert min(words.title, words.line, words.small) >= 11
+    for ground, back in (("stone", (0.20, 0.15, 0.12)), ("paper", (0.80, 0.70, 0.50))):
+        for kind, c in words[ground].items():
+            assert stands(list(c.values()), back) >= 5, (ground, kind, stands(list(c.values()), back))
+    g.go(-442, -2598, 2600)
+    ns.Set("globeQuestLog", True)
+    g.frames(60)
+    row = next(r for r in ns.QuestLogState().rows.values() if r.kind == "quest")
+    before, high = row.frame.text.GetFont(row.frame.text)[1], row.frame.GetHeight(row.frame)
+    ns.Set("globeTextSize", 150)
+    g.frames(10)
+    after = row.frame.text.GetFont(row.frame.text)[1]
+    assert abs(after - before * 1.5) < 0.01 and row.frame.GetHeight(row.frame) > high * 1.4, ("Text Size does not reach the quest log", before, after)
+    ns.Set("globeTextSize", 100)
+    g.frames(10)
+    assert row.frame.text.GetFont(row.frame.text)[1] == before
+    ns.Set("globeQuestLog", False)
+    g.frames(60)
     assert not list(g.problems()), list(g.problems())
     print("Globe (Thread), what is new: all passed.")
 
 
 if __name__ == "__main__":
     import sys
-    newer()
+    # (both; or "new" or "old" alone, to run the two side by side)
+    if "old" not in sys.argv[1:]:
+        newer()
     if "new" not in sys.argv[1:]:
         main()
