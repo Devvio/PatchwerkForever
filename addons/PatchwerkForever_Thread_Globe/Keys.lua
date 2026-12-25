@@ -29,7 +29,7 @@ local KEYS = {
 	LEFT = { 'left' }, RIGHT = { 'right' }, UP = { 'up' }, DOWN = { 'down' },
 	PAGEUP = { 'in' }, PAGEDOWN = { 'out' }, NUMPADPLUS = { 'in' }, NUMPADMINUS = { 'out' }, ['SHIFT-UP'] = { 'in' }, ['SHIFT-DOWN'] = { 'out' },
 	['='] = { 'in', true }, ['-'] = { 'out', true },
-	HOME = { 'me' }, BACKSPACE = { 'back' }, ['CTRL-F'] = { 'find' },
+	HOME = { 'me' }, END = { 'whole' }, ['CTRL-L'] = { 'questlog' }, ['CTRL-H'] = { 'here' }, BACKSPACE = { 'back' }, ['CTRL-F'] = { 'find' },
 	['SHIFT-LEFT'] = { 'markleft' }, ['SHIFT-RIGHT'] = { 'markright' }, ['SHIFT-TAB'] = { 'markback', true },
 	ENTER = { 'fit', true }, NUMPADENTER = { 'fit', true }, TAB = { 'next', true }, SPACE = { 'menu', true },
 }
@@ -37,7 +37,7 @@ local KEYS = {
 local LISTED = { HOME = 'first', END = 'last', PAGEUP = 'pageup', PAGEDOWN = 'pagedown' }
 -- The key an action is told by, where none is bound to it (its name in Bindings.xml).
 local SAID = { LEFT = 'LEFT', RIGHT = 'RIGHT', UP = 'UP', DOWN = 'DOWN', IN = 'PAGEUP', OUT = 'PAGEDOWN', ME = 'HOME', BACK = 'BACKSPACE',
-	FIND = 'CTRL-F', MARKLEFT = 'SHIFT-LEFT', MARKRIGHT = 'SHIFT-RIGHT', MARKBACK = 'SHIFT-TAB', FIT = 'ENTER', NEXT = 'TAB', MENU = 'SPACE' }
+	WHOLE = 'END', QUESTLOG = 'CTRL-L', HERE = 'CTRL-H', FIND = 'CTRL-F', MARKLEFT = 'SHIFT-LEFT', MARKRIGHT = 'SHIFT-RIGHT', MARKBACK = 'SHIFT-TAB', FIT = 'ENTER', NEXT = 'TAB', MENU = 'SPACE' }
 local HELD = { left = true, right = true, up = true, down = true, ['in'] = true, out = true }
 local CASTS = { '^SPELL ', '^ITEM ', '^MACRO ', '^CLICK ', 'ACTIONBUTTON', 'MULTICAST', '^MULTIACTIONBAR', '^SHAPESHIFT', '^BONUSACTION' }
 

@@ -340,11 +340,8 @@ def c28():
     g.frames(60)
     assert sel() == at
     g.stub.Fire("PLAYER_REGEN_ENABLED")
-    # the list gone: End is the game's
     while ns.ListState().open:
         g.pad("PAD2")
-    g.key("LEFT")
-    assert not g.key("END")
     # the quest log
     ns.Set("globeQuestLog", True)
     g.frames(30)
@@ -563,6 +560,53 @@ def c31():
     ns.Card(g.lua.table(name="Here", map=1413, x=0, y=0, p=ns.Marks.Where(1, -2384.1, -1880.9)))
     g.frames(3)
     assert card() and card().lit is None
+    g.said()
+
+
+def c32():
+    """every main part one press away: Where I Am, the whole globe, the quest log and What Is Here, there and back"""
+    g = Hands()
+    ns, look = g.ns, g.look
+    near = lambda a, b: all(abs(x - y) < 2e-2 * max(1, abs(y)) for x, y in zip(a, b))
+    for hands in ("pad", "keys"):
+        press = dict(me="PADLSTICK", whole="PADRSTICK", quests="PADDLEFT", here="PADDRIGHT", back="PAD2") if hands == "pad" else \
+            dict(me="HOME", whole="END", quests="CTRL-L", here="CTRL-H", back="BACKSPACE")
+
+        def do(what, n=100):
+            b = press[what]
+            return g.pad(b, n) if hands == "pad" else g.key(b[-1] if b.startswith("CTRL") else b, n, ctrl=b.startswith("CTRL"))
+        g.go(-5400, -2500, 3000)
+        g.stick("Left", 0, 0) if hands == "pad" else g.key("UP", 60)
+        was = g.at()
+        # me, and back; the whole globe, and back
+        do("me")
+        me = g.at()
+        assert not near(me, was)
+        do("me")
+        assert near(g.at(), was), (hands, g.at(), was)
+        do("whole")
+        assert ns.G.Whole(), hands
+        do("whole")
+        assert near(g.at(), was), (hands, g.at(), was)
+        # looked round since: the next press is a new one
+        do("whole")
+        do("me")
+        assert near(g.at()[:2], me[:2])
+        do("me")
+        assert ns.G.Whole()
+        # the quest log, and shut
+        do("quests", 30)
+        assert ns.QuestLogState().open
+        do("back", 30)
+        assert not ns.QuestLogState().open
+        # What Is Here: its first line lit at once; back lets go of it, and the same press puts it away
+        g.go(-441.8, -2596.1, 2600)
+        do("here", 10)
+        assert ns.HereState().shown and ns.HereLine() and ns.HereLine().click, hands
+        do("back", 10)
+        assert ns.HereState().shown and not ns.HereLine()
+        do("here", 10)
+        assert not ns.HereState().shown, hands
     g.said()
 
 

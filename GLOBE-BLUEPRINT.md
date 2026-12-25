@@ -677,6 +677,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-2.md`; here is how e
 
 **31.** **A card you can press.** The card keeps a number of the lit button; `ns.CardStep` is asked by `ns.ListStep` before the lists, so one press has one way through (list, card, globe). Steering puts the light out (`ns.CardLight(nil)`), or the press would mean the card while the cross is on something else. The frame (`ns.ButtonLit`, Fittings.lua) is four white bars on dark ones: the game's own highlight is a shine, which on a gold plate is no answer to "where am I". `ns.MenuAsList` was for a gamepad alone; it is now for all but the mouse, and a click on the window's buttons says it is the mouse (`ns.GlobeByMouse`).
 
+**32.** **One press away.** Only buttons that did nothing are used: the D-pad's left and right while no list or card is stepped through, and the sticks pressed. Start and Select stay the game's (its menu, its map). A stick is easily pressed while it is pushed, hence there and back (`ns.JumpTo`, GoTo.lua): it goes back only while the globe is still where the first press took it.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

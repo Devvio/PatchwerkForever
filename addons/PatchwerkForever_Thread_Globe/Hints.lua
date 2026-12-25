@@ -104,15 +104,29 @@ local function Now(pad)
 			local a, b = ns.GlobeKeyName('MARKLEFT'), ns.GlobeKeyName('MARKRIGHT')
 			if a and b then after = { a .. ', ' .. b, 'Mark left, right' } end
 		end
-		if pad then out[#out + 1] = { ns.CardPress() and 'D-pad down' or 'D-pad', 'Menu' } else Add(nil, 'MENU', 'Menu') end
+		if pad then
+			out[#out + 1] = { 'D-pad down', 'Menu' }
+			if not ns.CardPress() then
+				out[#out + 1] = { 'D-pad left', 'Quest log' }
+				out[#out + 1] = { 'D-pad right', 'What is here' }
+			end
+		else
+			Add(nil, 'MENU', 'Menu')
+		end
 		Add('PAD4', nil, ns.PinMiddle and ns.PinMiddle() and 'Clear the pin' or 'Set a pin')
 		if pad then
 			out[#out + 1] = { 'Right stick', 'Zoom' }
+			Add('PADLSTICK', nil, 'Where I am')
+			Add('PADRSTICK', nil, 'The whole globe')
 		else
 			Turning('Turn')
 			local a, b = ns.GlobeKeyName('IN'), ns.GlobeKeyName('OUT')
 			if a and b then out[#out + 1] = { a .. ', ' .. b, 'Zoom' } end
+			Add(nil, 'QUESTLOG', 'Quest log')
+			Add(nil, 'HERE', 'What is here')
 			Add(nil, 'FIND', 'Find a place')
+			Add(nil, 'ME', 'Where I am')
+			Add(nil, 'WHOLE', 'The whole globe')
 			out[#out + 1] = after
 		end
 	end

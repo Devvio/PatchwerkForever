@@ -162,6 +162,21 @@ local function First(root)
 	More('Tools', function() ns.GlobeTools(view) end)
 end
 
+-- What Is Here by one press: open, with its first line lit, or away.
+ns.GlobeOn('key', function(what)
+	if what ~= 'here' then return false end
+	ns.QuestLogClose()
+	if ns.HereOn() and not ns.HereShowing() then
+		ns.Kept().here = nil
+		ns.HereShow(nil)
+	else
+		stack = {}
+		ns.Kept().here = true
+		ns.HereShow(nil, true)
+	end
+	return true
+end)
+
 ---------------------------------------------------------------------------
 -- Stepping
 ---------------------------------------------------------------------------

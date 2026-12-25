@@ -38,6 +38,11 @@ local function Continent(root, land)
 	end
 end
 
+local function Whole()
+	local mid = G.Basis()
+	G.GlideTo({ mid[1], mid[2], mid[3] }, G.Least())
+end
+
 local function Build(root)
 	local function Line() if root.CreateDivider then root:CreateDivider() end end
 	root:CreateTitle('Go To')
@@ -100,12 +105,39 @@ local function Build(root)
 
 	Line()
 	if ns.FlatMenu then ns.FlatMenu(root:CreateButton('Maps Of Cities And Dungeons')) end      -- (Flat.lua)
-	root:CreateButton('The Whole Globe', function()
-		local mid = G.Basis()
-		G.GlideTo({ mid[1], mid[2], mid[3] }, G.Least())
-	end)
+	root:CreateButton('The Whole Globe', Whole)
 	if ns.MapMenu then ns.MapMenu(root) end                -- (the game's own world map: MapKey.lua)
 end
+
+-- By key or gamepad: Where I Am and The Whole Globe; pressed again there, the globe goes back to where it was.
+local before                          -- { what, p, r }
+local function There(what)
+	if what == 'whole' then return G.Whole() end
+	local _, me = G.MyPlace()
+	local mid = G.Basis()
+	return me and G.Dot(mid, me) > math.cos(6 / G.look.r) or false
+end
+function ns.JumpTo(what)
+	if ns.FlatOn and ns.FlatOn() then
+		before = nil
+	elseif There(what) then
+		if before and before.what == what then
+			G.GlideTo(before.p, before.r)
+			before = nil
+			return
+		end
+	else
+		before = ns.ViewNow()
+		before.what = what
+	end
+	if what == 'whole' then Whole() else ns.CenterOnMe() end
+end
+ns.GlobeOn('key', function(what)
+	if what ~= 'whole' then return false end
+	ns.JumpTo(what)
+	return true
+end)
+ns.GlobeOn('hide', function() before = nil end)
 
 -- The menu at a frame: the button's, the book's on the board, or the picture's (its key).
 function ns.GoToMenu(owner) G.Menu(owner, Build) end

@@ -13,6 +13,7 @@ Worked by any hands, read by any eyes.
 - **Back and forth between marks.** The shoulder buttons, or Shift with the left and right arrows, go to the nearest mark on that side; the other way comes back to where you were. Where there is none that way, the globe turns on. Shift-Tab goes back to the mark before, as far as you like. There are key bindings for all three. The gamepad's shoulder buttons are the globe's while it is open and you are not in a fight.
 - **A card you can press.** Opened with a gamepad or keys, a place's card has its first button framed in white. The same press again presses it, left and right go along the others, and Share opens as a list you can step through. The button you are on in the quest log has the same white frame.
 - **No menu needs the mouse any more**: Go To, Route, Show and Tools opened by a key open as the list a gamepad has had, not as a menu at the pointer. Clicking a button of the window opens the menu as before.
+- **Every main part one press away.** With a gamepad: left on the D-pad opens the quest log, right What Is Here with its first line lit; the left stick pressed is Where I Am, the right stick pressed the whole globe. With keys: Ctrl-L, Ctrl-H, Home and End. Pressed again there, Where I Am and the whole globe go back to where you were, so a stick pressed by mistake costs nothing. The Whole Globe and What Is Here have key bindings too.
 
 ### The mouse
 

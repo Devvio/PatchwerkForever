@@ -179,3 +179,5 @@ Cycles 26 to 50 (`GLOBE-CYCLES-2.md`), built and checked outside the game and **
 | 30 | In its window: turn with an arrow, then move the pointer into the world (or click there), and press Tab, Enter, Space | Target, chat, jump: the globe lets go of them at once |
 | 31 | Open a flight master's card with a gamepad and with Enter; left, right, press Share, step out, press Take Me There | The white frame goes along the buttons; Share is a list; stepping out of it leaves the card as it was; the pin is set |
 | 31 | Press a key bound to Go To, then click the Go To button | A list at the side; a menu at the pointer |
+| 32 | With a gamepad, somewhere far from you: press the left stick, twice; the right stick, twice | To you and back; the whole globe and back |
+| 32 | D-pad left, B; D-pad right, up and down, B, D-pad right; the same with Ctrl-L and Ctrl-H | The quest log opens and shuts; What Is Here opens with a line lit, is let go of, and goes |

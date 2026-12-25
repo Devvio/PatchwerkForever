@@ -2306,6 +2306,7 @@ function ns.GlobeKey(what, down)
 		return Changed()
 	end
 	if what == 'me' then
+		if window and window:IsShown() then return ns.JumpTo('me') end      -- (again: back to where it was)
 		ns.Toggle(true)
 		ns.CenterOnMe()
 		return
