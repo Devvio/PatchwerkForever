@@ -16,6 +16,7 @@ Better maps, indoors and out.
 - Blackwing Lair opens on its own rooms (it opened on another hall of Blackrock), and the Deadmines with the cove where the ship lies.
 - A dungeon's map fills the picture as well as its shape allows, clear of the scroll and the floors, and is fitted again when you go from the window to the full screen.
 - The ways in are marked with a door, on 26 dungeons and raids, by name where there is more than one: Stratholme's main gate and service entrance, Gnomeregan's train depot, each wing of the Scarlet Monastery and Dire Maul. Where the game does not give your place, Where I Am goes to the way in; again, and it shows the whole.
+- I Am Here: the game does not give your place in most dungeons, but it has a name for the room you are in. Press I Am Here, then that room on the map, and the map knows it from then on: it marks it, opens round it, and goes with you from one such room to the next. The scroll says the room's name.
 
 ### Buildings and caves
 

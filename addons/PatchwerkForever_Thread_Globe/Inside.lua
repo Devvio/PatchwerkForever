@@ -226,6 +226,11 @@ local function Within(mp, north, west)
 	return north >= mp.n0 - EDGES and north <= mp.n1 + EDGES and west >= mp.w0 - EDGES and west <= mp.w1 + EDGES
 end
 
+local function InPart(part, north, west)
+	local box = part.box
+	return north > box[1] and north < box[2] and west > box[3] and west < box[4] and (not part.Has or part.Has(north, west))
+end
+
 -- A dungeon's, with where you are in it (north, west) where the game says: the map then keeps you in
 -- its middle (d.follow), and a large dungeon is opened round you and not whole.
 local function Dungeon(id, north, west)
@@ -236,10 +241,18 @@ local function Dungeon(id, north, west)
 		d.follow, d.north, d.west = true, north, west
 		-- (in a part of it: that part's map, as large as it would be were it all there is)
 		for _, part in ipairs(mp.parts or {}) do
-			local box = part.box
-			if not d.part and north > box[1] and north < box[2] and west > box[3] and west < box[4] then d.part, d.fit = part, part.fit end
+			if not d.part and InPart(part, north, west) then d.part, d.fit = part, part.fit end
 		end
 		if d.fit[3] > AROUND then d.cn, d.cw, d.k, d.span = north, west, nil, AROUND end
+	end
+	if not d.follow and ns.RoomNow then
+		-- (not said, but you showed the map which room that is: opened round it)
+		north, west = ns.RoomNow(mp)
+		if north then
+			d.near = true
+			for _, part in ipairs(mp.parts or {}) do if InPart(part, north, west) then d.part, d.fit = part, part.fit end end
+			if d.fit[3] > AROUND then d.cn, d.cw, d.k, d.span = north, west, nil, AROUND end
+		end
 	end
 	d.floors = Many(mp, nil, d.part)
 	return d
@@ -708,7 +721,7 @@ local function Say(d, given, view)
 end
 
 -- The last line on the scroll of such a map (Chart.lua).
-function ns.FlatWord(d) return d.unplaced and 'Your place is not given' or '' end
+function ns.FlatWord(d) return d.unplaced and (ns.RoomName(d.inside) or 'Your place is not given') or '' end
 
 -- You, in the dungeon whose map is up: the words where the game gives no place, and what it gave kept.
 local function Look(d, view)
@@ -810,10 +823,7 @@ function ns.InsideOut() return Now() ~= nil and Now().part ~= nil and ns.InsideP
 
 -- The parts of a dungeon, named on the map of the whole of it: a press on one, its rooms too, goes to it.
 local function PartAt(d, north, west)
-	for _, part in ipairs(d.parts) do
-		local box = part.box
-		if north > box[1] and north < box[2] and west > box[3] and west < box[4] and (not part.Has or part.Has(north, west)) then return part end
-	end
+	for _, part in ipairs(d.parts) do if InPart(part, north, west) then return part end end
 end
 local function InParts()
 	local d = Now()
@@ -865,7 +875,7 @@ function ns.FlatDrag(dx, dy)
 	local d = Now()
 	if not d or (dx == 0 and dy == 0) then return false end
 	d.cw, d.cn = d.cw + dx / d.k, d.cn - dy / d.k
-	d.follow, d.go, d.fitted, d.guessed = nil, nil, nil, nil         -- (moved by hand, it stays where it is put)
+	d.follow, d.near, d.go, d.fitted, d.guessed = nil, nil, nil, nil, nil         -- (moved by hand, it stays where it is put)
 	Changed(d)
 	return true
 end
@@ -885,7 +895,7 @@ function ns.FlatKeys(tx, ty, tz, elapsed)
 		d.k = min(NEAREST, k)
 	end
 	d.cw, d.cn = d.cw - tx * KEY_PAN * elapsed / d.k, d.cn + ty * KEY_PAN * elapsed / d.k
-	if tx ~= 0 or ty ~= 0 then d.follow = nil end
+	if tx ~= 0 or ty ~= 0 then d.follow, d.near, d.guessed = nil, nil, nil end
 	Changed(d)
 	return true
 end
@@ -930,9 +940,10 @@ function ns.InsideBack(flat, d, asked)
 		if north then
 			flat.guessed = true
 			ns.InsideGo(north, west, ROUND)
+			flat.near = true
 			ns.Say('The game does not give your place here. This is ' .. words .. '.')
 		else
-			flat.guessed = nil
+			flat.guessed, flat.near = nil, nil
 			if not ns.InsidePart(nil) then Go(flat, flat.inside.fit) end
 		end
 		return true

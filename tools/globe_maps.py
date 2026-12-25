@@ -7,10 +7,12 @@
 A session is the player of globe_hands.py, put in a dungeon, a house, a city or a battleground; what is pressed is
 pressed as there. The game's pictures of rooms are not here: what is looked at is where they are laid and how.
 """
+import re
 import sys
 
 import globe_hands
 import globe_shot
+import lua_globe
 from globe_hands import Hands
 
 
@@ -53,6 +55,19 @@ class Maps(Hands):
         """What the scroll says: its name and the line under it; None with no scroll."""
         c = self.ns.ChartState()
         return c.scroll and (c.scroll.name.text, c.scroll.more.text, c.scroll.here.text) or None
+
+    def event(self, name, *args):
+        self.stub.Fire(name, *args)
+
+    def menu(self, what):
+        """What a menu of the globe's has in it, as the mouse gets it: words -> the button."""
+        if what == "tools":
+            as_list, self.ns.MenuAsList = self.ns.MenuAsList, self.lua.eval("function() return false end")
+            self.ns.GlobeTools()
+            self.ns.MenuAsList = as_list
+        else:
+            lua_globe.menu_key(self.ns, what)
+        return {re.sub(r"[|]c\w{8}|[|]r", "", k.text): k for k in self.stub.menu.kids.values() if k.text}
 
     def tip(self):
         """The tooltip's words; "" while none is up."""
@@ -424,6 +439,96 @@ def c56():
     g.frames(5)
     assert not [m for m in g.ns.Marks.Shown().values() if m.source == "waysin"], "a dungeon's marks on the globe"
     g.said()
+
+
+def c57():
+    """I am here: the room you stand in shown to the map once, by its name, by mouse and by keys; the map opens round it and goes with you from room to room; taken back; learned by itself where the game gives your place"""
+    g = Maps(230)
+    s = g.stub
+    button = lambda: next((f for f in s.frames.values() if f.shown and f.GetText and f.GetText(f) == "I Am Here" and f.fits), None)
+    assert not button() and g.scroll()[2] == "Your place is not given", "asked to show a room the game has no name for"
+    def room(name, n=40):
+        s.minimapZone = name
+        g.event("ZONE_CHANGED_INDOORS")
+        g.frames(n)
+    room("Blackrock Depths")
+    assert not button(), "the dungeon's own name is no room"
+    room("The Grim Guzzler")
+    assert g.scroll()[2] == "The Grim Guzzler" and button(), g.scroll()
+    globe = next(f for f in s.frames.values() if f.shown and f.GetText and f.GetText(f) == "Globe" and f.fits)
+    assert g.rect(button())[0] >= g.rect(globe)[2] and g.rect(button())[1] == g.rect(globe)[1]
+    # the press where no room is, is not taken; one on a room is
+    whole = g.ns.FlatNow().k
+    button().scripts["OnClick"](button(), "LeftButton")
+    assert g.ns.BackSays() == "Never mind"
+    n1 = g.ns.FlatNow()
+    off = next((x, y) for x in range(-800, 801, 40) for y in range(-400, 401, 40)
+        if not g.lua.eval("function(ns, x, y) local n, w = ns.InsidePlace(x, y) return ns.InsideRoomAt(ns.FlatNow().inside, n, w, 8) ~= nil end")(g.ns, x, y))
+    g.click(*off)
+    assert g.lua.eval("function(ns) return (ns.NextPressWaits()) end")(g.ns) and not [m for m in g.ns.Marks.Shown().values() if m.source == "youin"]
+    on = next((x, y) for x in range(100, 801, 20) for y in range(60, 401, 20)
+        if g.lua.eval("function(ns, x, y) local n, w = ns.InsidePlace(x, y) return ns.InsideRoomAt(ns.FlatNow().inside, n, w, 0) ~= nil end")(g.ns, x, y))
+    north, west = g.lua.eval("function(ns, x, y) local n, w = ns.InsidePlace(x, y) return { n, w } end")(g.ns, *on).values()
+    g.click(*on)
+    g.frames(40)
+    now = g.ns.FlatNow()
+    assert "You: The Grim Guzzler" in g.words() and now.k > whole and abs(now.cn - north) < 60, (g.words(), now.cn, north)
+    assert not button()
+    # another room, shown by keys: the cross; then back into the first, and the map goes with you
+    room("Shadowforge City")
+    assert button() and not any("You:" in w for w in g.words())
+    g.ns.IAmHere()
+    g.down("DOWN")
+    g.frames(20)
+    g.up("DOWN")
+    for _ in range(30):
+        g.key("ENTER", n=2)
+        if not g.lua.eval("function(ns) return (ns.NextPressWaits()) end")(g.ns):
+            break
+        g.down("DOWN")
+        g.frames(6)
+        g.up("DOWN")
+    g.frames(40)
+    assert "You: Shadowforge City" in g.words(), g.words()
+    there = g.ns.FlatNow().cn
+    room("The Grim Guzzler")
+    assert "You: The Grim Guzzler" in g.words() and abs(g.ns.FlatNow().cn - north) < 60 and there != g.ns.FlatNow().cn, (g.words(), there, north, g.ns.FlatNow().cn, g.ns.FlatNow().near)
+    # closed and opened again, and in another session: round that room
+    g.ns.FlatClose()
+    g.frames(10)
+    g.ns.Toggle(False)
+    g.ns.Toggle(True)
+    g.frames(10)
+    assert abs(g.ns.FlatNow().cn - north) < 1 and g.ns.FlatNow().k > whole, "it does not open round the room"
+    # moved by hand it stays; taken back, the room is not known
+    g.down("RIGHT")
+    g.frames(10)
+    g.up("RIGHT")
+    g.frames(3)
+    put = g.ns.FlatNow().cw
+    room("Shadowforge City")
+    assert g.ns.FlatNow().cw == put, "moved by hand, the map went off"
+    g.ns.Undo()
+    g.frames(4)
+    assert button() and "You: Shadowforge City" not in g.words()
+    # Back, while a press is waited for, only ends that
+    g.ns.IAmHere()
+    g.key("BACKSPACE")
+    assert g.flat and not g.lua.eval("function(ns) return (ns.NextPressWaits()) end")(g.ns)
+    assert "I Am Here" in g.menu("tools"), g.menu("tools")
+    # where the game gives your place, it learns by itself
+    s.noPlace = False
+    s.player.map = 230
+    room("The Lyceum", 2)
+    g.walk(458.0, 26.0, 70)
+    g.walk(478.0, 26.0, 70)
+    s.noPlace = True
+    g.frames(10)
+    at = g.lua.eval("PatchwerkForever_Thread_GlobeDB.rooms[230]['The Lyceum']")
+    assert at and 458 <= at[1] <= 478 and at[2] == 26, at and (at[1], at[2])
+    g.ns.CenterOnMe()
+    g.frames(40)
+    assert "You: The Lyceum" in g.words() and not button(), (g.words(), button() is not None, g.scroll())
 
 
 def main(only=()):

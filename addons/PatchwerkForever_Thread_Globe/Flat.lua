@@ -220,6 +220,7 @@ local function Clear()
 	if arrow then arrow:Hide() end
 	for _, t in ipairs(people) do t:Hide() end
 	if backButton then backButton:Hide() end
+	if ns.IAmHereButton then ns.IAmHereButton() end
 end
 
 -- You, where the game says you are on this map, turned the way you face.
@@ -536,7 +537,7 @@ function ns.FlatPlace()
 	if not (flat and backButton) then return end
 	local _, view = G.Frames()
 	local x, y = 8, (ns.CartoucheHigh() or 4) + 4
-	for _, b in ipairs({ backButton }) do
+	for _, b in ipairs({ backButton, ns.IAmHereButton and ns.IAmHereButton() }) do
 		if b:IsShown() and not (b.atX == x and b.atY == y) then
 			b.atX, b.atY = x, y
 			b:ClearAllPoints()

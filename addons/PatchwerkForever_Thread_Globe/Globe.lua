@@ -574,8 +574,9 @@ function ns.MarkScale() return max(0.6, min(2, (tonumber(ns.Get('globeMarkSize')
 function ns.Still() return ns.Get('globeStill') and true or false end
 function ns.GlobeOn(what, fn) hooks[what][#hooks[what] + 1] = fn end
 -- The next click on the globe is this function's (button, x, y, byKey), before any mark or place gets it.
-function ns.GlobeNextPress(fn) hooks.once = fn end
-function ns.NextPressWaits() return hooks.once ~= nil end
+-- says: what that press does, in words.
+function ns.GlobeNextPress(fn, says) hooks.once, hooks.says = fn, fn and says or nil end
+function ns.NextPressWaits() return hooks.once ~= nil, hooks.says end
 local function Fire(what, ...)
 	if what == 'press' and hooks.once then
 		local once = hooks.once

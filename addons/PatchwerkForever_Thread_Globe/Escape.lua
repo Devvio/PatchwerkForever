@@ -21,6 +21,7 @@ local things = {
 	{ is = ns.FindShown, close = function() ns.FindBox():Hide() end,
 		back = function() if ns.LettersOn() then ns.LettersStep('back') else ns.FindBox():Hide() end end,
 		says = function() return ns.LettersOn() and select(2, ns.LettersSay()) or 'Close' end },
+	{ is = function() return (ns.NextPressWaits()) end, close = function() ns.GlobeNextPress(nil) end, says = 'Never mind' },
 	{ is = ns.LedgerShown, close = ns.LedgerClose, says = 'Close' },
 	-- (a list of the globe's own, a menu for who has no mouse: its first list, or away with it)
 	{ is = ns.ListOn, close = function() ns.ListStep('back') end, says = ns.ListBack },
@@ -29,7 +30,6 @@ local things = {
 	{ is = ns.SlipBack, close = false, back = ns.SlipOpen, says = 'Back to its page' },
 	-- (these are left by Back: it is for the globe under them)
 	{ is = function() return ns.HereShowing() and not ns.ListOn() end, close = function() ns.HereShow(nil) end, back = false },
-	{ is = ns.NextPressWaits, close = function() ns.GlobeNextPress(nil) end, back = false },
 	{ is = ns.MeasureOn, close = ns.MeasureClear, back = false },
 }
 local count = 0                       -- frames

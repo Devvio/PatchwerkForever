@@ -1345,7 +1345,22 @@ def firstwindow(g):
     g.frames(5)
 
 
-SHOTS = {"city": (city, "a city's own map"), "field": (field, "a battleground"), "dungeon": (dungeon, "a small dungeon, on parchment, your place not known"),
+def guzzler(g):
+    """a large dungeon whose place is not given: the room you showed the map"""
+    g.lua.execute("PatchwerkForever_Thread_GlobeDB.rooms = { [230] = { ['The Grim Guzzler'] = { 865.0, -200.0, 0 } } } STUB.minimapZone = 'The Grim Guzzler'")
+    _in(g, 230)
+
+
+def showing(g):
+    """showing it the room you are in"""
+    g.lua.execute("STUB.minimapZone = 'Shadowforge City'")
+    _in(g, 230)
+    g.ns.IAmHere()
+    g.frames(5)
+
+
+SHOTS = {"guzzler": (guzzler, "a dungeon opened round the room you showed it"), "showing": (showing, "showing the map the room you are in"),
+         "city": (city, "a city's own map"), "field": (field, "a battleground"), "dungeon": (dungeon, "a small dungeon, on parchment, your place not known"),
          "wing": (wing, "one part of a dungeon in parts"), "maul": (maul, "another in parts, in the window"), "lair": (lair, "a raid whose map has other halls too"),
          "floors": (floors, "one floor of it picked"), "floorsmini": (floorsmini, "one floor of a large one, in the minimap's colours, in the window"),
          "dungeonwindow": (dungeonwindow, "the same in the window"), "dungeonmini": (dungeonmini, "the same in the minimap's colours, with you in it"),

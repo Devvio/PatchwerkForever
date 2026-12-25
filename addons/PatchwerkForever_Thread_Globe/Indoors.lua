@@ -3,14 +3,18 @@
 --   ways in      where you stand as you come in (Parts.lua). The game does not say where you are in most dungeons: the
 --                way in is then what a map can be read from. Where I Am, pressed there, brings the map to it, and
 --                pressed again shows the whole
+--   your room    where the game does not give your place it still has a name for the room you are in. I Am Here, then a
+--                press on that room, and the map knows it by that name from then on: it is marked, the map opens round
+--                it, and goes with you from one such room to the next
 --
 -- All of it is on the dungeon's map alone (Marks.lua: on = 'inside:36', u and v yards north and west).
 local _, ns = ...
 if not (ns.linked and ns.Marks and ns.InsideOpen) then return end
 local Marks = ns.Marks
+local Up
 
 -- The dungeon whose map is up: its number and what is known of its map; nil with none.
-local function Up()
+function Up()
 	local d = ns.FlatNow()
 	if d and d.inside and not d.map then return d.inside.id, d end
 	return nil
@@ -33,8 +37,168 @@ Marks.Source('waysin', {
 	end,
 })
 
+---------------------------------------------------------------------------
+-- The room you are in, by its name
+---------------------------------------------------------------------------
+-- The game has a name for most rooms (the words over its minimap) and says it wherever you are, even where it does not
+-- give your place. So a room shown to the map once is known by that name from then on, for all your characters. Where the
+-- game does give your place, the rooms' places are learned as you walk with the map open. Kept with the saved data: rooms[map][name] =
+-- { north, west, how often it was measured (0: you showed it) }.
+local function Bare(words) return (words:lower():gsub('^the ', ''):gsub('[^%w]', '')) end
+local function Plain(v) return v ~= nil and not (issecretvalue and issecretvalue(v)) end
+local function InIt(id)
+	local ok, _, _, _, map = pcall(UnitPosition, 'player')
+	if ok and Plain(map) and map == id then return true end
+	local got = IsInInstance and IsInInstance() and GetInstanceInfo and select(8, GetInstanceInfo())
+	return Plain(got) and got == id
+end
+-- The game's word for the room you are in, of the dungeon mp; nil where it only says the dungeon's name, or nothing.
+function ns.RoomName(mp)
+	if not InIt(mp.id) then return nil end
+	for _, ask in ipairs({ 'GetSubZoneText', 'GetMinimapZoneText' }) do
+		local ok, words = pcall(rawget(_G, ask) or error)
+		if ok and Plain(words) and type(words) == 'string' and words ~= '' and Bare(words) ~= Bare(mp.name) then return words end
+	end
+	return nil
+end
+local function Rooms(id, make)
+	local kept = ns.Kept()
+	if type(kept.rooms) ~= 'table' then kept.rooms = {} end
+	if type(kept.rooms[id]) ~= 'table' and make then kept.rooms[id] = {} end
+	return kept.rooms[id] or {}
+end
+-- Where the room you are in is, if the map knows it: north, west, its name.
+function ns.RoomNow(mp)
+	local name = ns.RoomName(mp)
+	local at = name and Rooms(mp.id)[name]
+	if at then return at[1], at[2], name end
+	return nil
+end
+
+local function Show(north, west)
+	ns.InsideGo(north, west, 260)
+	ns.FlatNow().near = true
+end
+-- I Am Here: the next press on the map is the room you stand in.
+function ns.IAmHere()
+	local id, d = Up()
+	local name = id and ns.RoomName(d.inside)
+	if not name then return ns.Say('The game has no name for this room, so the map could not know it again.') end
+	local function Took(button, x, y)
+		if button ~= 'LeftButton' then return true end
+		local now = ns.FlatNow()
+		if not (now and now.inside and now.inside.id == id) then return false end
+		local north, west = ns.InsidePlace(x, y)
+		if not (north and ns.InsideRoomAt(now.inside, north, west, 6)) then
+			ns.Say('There is no room there. Press the one you stand in.')
+			ns.GlobeNextPress(Took, 'You stand here')
+			return true
+		end
+		local rooms = Rooms(id, true)
+		local was = rooms[name]
+		rooms[name] = { north, west, 0 }
+		Marks.Changed('youin')
+		Show(north, west)
+		ns.Did(name .. ' is here. The map opens on it from now on when you are in it.', 'the place of ' .. name, function()
+			rooms[name] = was
+			Marks.Changed('youin')
+		end)
+		return true
+	end
+	ns.GlobeNextPress(Took, 'You stand here')
+	ns.Say(('You are in %s. Press that room on the map.'):format(name))
+end
+
+-- You, by the room: where the game does not give your place.
+Marks.Source('youin', {
+	order = 84, plain = true,
+	Shown = function() return Up() ~= nil and select(2, Up()).unplaced or false end,
+	Key = function()
+		local id, d = Up()
+		if not (id and d.unplaced) then return nil end
+		local north, west, name = ns.RoomNow(d.inside)
+		return north and ('%d %s %d %d'):format(id, name, north, west) or id
+	end,
+	Fill = function(mark)
+		local id, d = Up()
+		if not id then return end
+		local north, west, name = ns.RoomNow(d.inside)
+		if not north then return end
+		mark({ on = d.ui, u = north, v = west, icon = Marks.Icon('you'), size = 26, rank = 95, keep = true, name = name, words = 'You: ' .. name, keepWords = true,
+			what = 'The room you are in', lines = { 'By its name: the game does not give your place in it.' } })
+	end,
+})
+
+-- Into another room: the map goes there too, unless you have moved it yourself.
+local last
+local function Walked()
+	local id, d = Up()
+	local name = id and ns.RoomName(d.inside)
+	if not name or name == last then return end
+	last = name
+	ns.G.Changed()
+	local north, west = ns.RoomNow(d.inside)
+	if north and d.near then Show(north, west) end
+end
+for _, event in ipairs({ 'ZONE_CHANGED', 'ZONE_CHANGED_INDOORS', 'ZONE_CHANGED_NEW_AREA' }) do Marks.On(event, Walked) end
+
+-- (learned as you walk, where the game gives your place: the middle of where you have been in it)
+local MOST, wait = 60, 0
+ns.GlobeOn('frame', function(elapsed)
+	wait = wait + (elapsed or 0)
+	if wait < 1 then return end
+	wait = 0
+	local id, d = Up()
+	if not id then return end
+	local north, west = ns.InsideMe()
+	local name = north and ns.RoomName(d.inside)
+	if not name then return end
+	local rooms = Rooms(id, true)
+	local at = rooms[name]
+	if not at or at[3] == 0 then
+		rooms[name] = { north, west, 1 }
+	else
+		local n = math.min(at[3] + 1, MOST)
+		at[1], at[2], at[3] = at[1] + (north - at[1]) / n, at[2] + (west - at[2]) / n, n
+	end
+end)
+
+-- The button, by the Globe button (Flat.lua lays it), while the room has a name and no place.
+local button
+function ns.IAmHereButton()
+	local id, d = Up()
+	local want = id and d.unplaced and ns.RoomName(d.inside) and not ns.RoomNow(d.inside)
+	if not want then
+		if button then button:Hide() end
+		return nil
+	end
+	if not button then
+		local _, view = ns.G.Frames()
+		button = CreateFrame('Button', nil, view, 'UIPanelButtonTemplate')
+		button:SetSize(96, 22)
+		button:SetText('I Am Here')
+		button:SetFrameLevel(view:GetFrameLevel() + 6)
+		button:SetScript('OnClick', function() ns.Try('the globe', ns.IAmHere) end)
+		button:SetScript('OnEnter', function(self)
+			ns.Tip(self, 'ANCHOR_BOTTOMRIGHT', { name = 'I Am Here', does = 'then press the room you stand in',
+				lines = { 'The game does not give your place in this dungeon, but it has a name for the room. Show the map which room that is, and it opens there from then on.' } })
+		end)
+		button:SetScript('OnLeave', ns.TipOff)
+		ns.GlobeFit(button, 'tab')
+	end
+	ns.ButtonFit(button)
+	button:Show()
+	return button
+end
+ns.GlobeOn('tools', function(root)
+	local id, d = Up()
+	if id and d.unplaced and ns.RoomName(d.inside) then root:CreateButton('I Am Here', function() ns.Try('the globe', ns.IAmHere) end) end
+end)
+
 -- Where you most likely are in a dungeon that does not say (north, west): for Where I Am (Inside.lua).
 function ns.InsideGuess(id)
+	local north, west, name = ns.RoomNow(ns.InsideMapOf(id))
+	if north then return north, west, name end
 	local ways = ns.DUNGEON_WAYS[id]
 	-- (more than one way in: nothing says which it was)
 	if ways and #ways == 1 then return ways[1][1], ways[1][2], ways[1][3] or 'the way in' end

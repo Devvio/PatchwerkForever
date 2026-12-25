@@ -265,3 +265,4 @@ Cycles 51 to 100 (`GLOBE-CYCLES-3.md`), built and checked outside the game and *
 | 55 | Open the Scarlet Monastery and Dire Maul from Go To; press a wing, then Back | Each name lies on the wing it says; Library is the one with the books' halls. Dire Maul's East is the one with the satyrs |
 | 55 | Open Blackwing Lair | Razorgore's room, Vaelastrasz's, the long hall and Nefarian's balcony are all there; if not, say what is |
 | 56 | Go into any dungeon, open the globe and press Where I Am | The door stands in the room you came into. It is the one thing on these maps set from memory of the old world, so one look per dungeon settles it |
+| 57 | In a dungeon, open the globe: under the scroll stands I Am Here. Press it, then the room you stand in. Walk to another named room and back | You: and the room's name on the map, which goes back to it by itself. If the button is never there, the game has no room names in that dungeon: say so, and the way in is all there is |

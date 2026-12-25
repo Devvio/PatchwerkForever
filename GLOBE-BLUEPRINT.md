@@ -731,6 +731,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-3.md`; here is how e
 
 **56.** **Ways in.** 33 places, from knowledge of the old world, each checked against the rooms: all but the four raids and dungeons under the open sky fall on a room's own picture, and each wing's on that wing.
 
+**57.** **A room by its name.** `ns.RoomName` is GetSubZoneText or the minimap's words, whichever is not the dungeon's own name; `rooms[map][name] = { north, west, n }` in the saved data. `ns.GlobeNextPress(fn, says)` now says what the press does, for the hints and for Back. `d.near`: opened or brought to such a room, and not moved by hand since; only then does the map follow from room to room.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.
