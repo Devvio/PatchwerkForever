@@ -48,8 +48,7 @@ local FARTHEST = 0.6                  -- and, out in the world, at the farthest:
 local OPENS = 2.5                     -- points a yard a building's map opens at from the globe (about the globe's own closest)
 local ROOMY = 4                       -- a small building is not opened closer than this
 local FILLS = 0.9                     -- what is opened on takes up this much of the picture
-ns.TOWN = 200
-local LARGE = ns.TOWN                 -- a model reaching further than this (yards) is a town of its own: opened round you, not whole
+local LARGE = 200                     -- a model reaching further than this (yards), and no cave, is a town of its own (place.town): opened round you, not whole
 local NEAR = 8                        -- yards from a building's rooms that still count as at it, zooming in on the globe
 local KEY_PAN, KEY_ZOOM = 420, 1.6    -- points a second, and how fast the keys zoom
 local BACK = { 0.06, 0.055, 0.07 }    -- what is behind a map with nothing under it
@@ -139,6 +138,8 @@ local function Map(id)
 			place.mn = place.n + place.c * m.cx - place.s * m.cy
 			place.mw = place.w + place.s * m.cx + place.c * m.cy
 			place.reach = m.reach * scale
+			place.kind = ns.KINDS and ns.KINDS[raw[i]]
+			place.town = place.reach > LARGE and not place.kind
 			mp.list[#mp.list + 1] = place
 			n0, n1 = min(n0, place.mn - place.reach), max(n1, place.mn + place.reach)
 			w0, w1 = min(w0, place.mw - place.reach), max(w1, place.mw + place.reach)
@@ -296,7 +297,7 @@ end
 
 -- A building's map is of this one of the models.
 local function Of(d, place, index)
-	d.kind = place.reach > LARGE and 'town' or 'house'
+	d.kind = place.town and 'town' or 'house'
 	d.ui, d.index, d.floors, d.floor = 'inside:' .. d.inside.id .. ':' .. index, index, Many(d.inside, place), nil
 	d.fit, d.most = { place.mn, place.mw, place.reach * 2.4, place.reach * 1.2, place.reach * 1.2 }, ROOMY
 end
@@ -886,7 +887,7 @@ end
 function ns.InsideHouse(index)
 	local d = Now()
 	local place = d and d.map and d.inside.list[index]
-	if not place or index == d.index or place.reach > LARGE then return false end
+	if not place or index == d.index or place.town then return false end
 	Enter(d, index)
 	d.least = nil
 	local k = select(3, Fit(d, d.fit, d.w, d.h))

@@ -7,6 +7,7 @@
 A session is the player of globe_hands.py, put in a dungeon, a house, a city or a battleground; what is pressed is
 pressed as there. The game's pictures of rooms are not here: what is looked at is where they are laid and how.
 """
+import os
 import re
 import sys
 
@@ -2096,6 +2097,71 @@ def c79():
     g.view.scripts["OnMouseWheel"](g.view, 1)
     g.frames(40)
     assert g.ns.FlatNow().kind == "ground" and signs() == want, (g.ns.FlatNow().kind, signs())
+
+
+def c80():
+    """ways in: caves, mines and towers have a sign at their mouth, by name where the place has theirs, from about a zone's zoom; pressed, their map, whole, with the way in; where you walk in or out yourself is kept, and is on that building's map from then on; a hearthstone is no door"""
+    g = Maps()
+    lua = g.lua
+    # every kind is of a model there is, and has its word and its picture
+    bad = lua.eval("""function(ns) local out = {}
+        for id, kind in pairs(ns.KINDS) do if not (ns.ROOMS.models[id] and ns.KIND_WORDS[kind]) then out[#out + 1] = id end end
+        return out end""")(g.ns)
+    assert not list(bad.values()), list(bad.values())
+    for kind, words in g.ns.KIND_WORDS.items():
+        assert os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "addons", "PatchwerkForever_Thread_Globe", "Media", "mark_%s.tga" % words[2])), kind
+    find = lua.eval("""function(ns, id, name) for i, one in ipairs(ns.InsideMapOf(0).list) do if one.id == id and ns.HouseName(0, i) == name then return i, one.n, one.w, one.mn, one.mw end end end""")
+    index, n, w, mn, mw = find(g.ns, 84, "Jangolode Mine")
+    signs = lambda: {m.name: m for m in g.ns.Marks.Shown().values() if m.source == "ways"}
+    g.go(n, w, 600 * 3, 0)
+    g.frames(30)
+    assert not signs()
+    g.go(n, w, 600 * 9, 0)
+    g.frames(30)
+    mine = signs()["Jangolode Mine"]
+    assert mine.icon.endswith("mark_mine") and abs(mine.sx) < 3 and "Fargodeep Mine" in signs() and mine.what == "Mine", signs().keys()
+    assert not [m for m in signs().values() if m.icon.endswith("tower")]
+    g.set("globePlaces", False)
+    g.frames(3)
+    assert not signs()
+    g.set("globePlaces", True)
+    g.frames(3)
+    # pressed: its own map, whole, by its name, with the way in about where it is taken to be
+    m = signs()["Jangolode Mine"]
+    g.click(m.sx, m.sy)
+    g.frames(40)
+    assert g.ns.FlatNow().index == index and g.scroll()[0] == "Jangolode Mine", g.scroll()
+    door = signs()["The Way In"]
+    at = g.ns.InsidePlace(door.sx, door.sy)
+    assert abs(at[0] - n) < 1 and abs(at[1] - w) < 1 and list(door.lines.values())
+    # walked in by a door of the inn, half a second a look: that is where it is, on the inn's map and kept
+    ways = lambda: lua.eval("function(ns) local o = {} for k, v in pairs(ns.Kept().ways or {}) do o[#o + 1] = { k, #v, v[1][1], v[1][2] } end return o end")(g.ns)
+    g.ns.Toggle(False)
+    p = g.stub.player
+    p.map = 0
+    g.walk(INN[1] + 40, INN[2], 80)
+    g.walk(INN[1] + 6, INN[2], 80)
+    assert not list(ways().values())
+    g.stub.indoors = True
+    g.walk(INN[1] + 2, INN[2], 80)
+    [one] = [tuple(v.values()) for v in ways().values()]
+    assert one[1] == 1 and abs(one[2] - INN[1] - 4) < 0.2 and abs(one[3] - INN[2]) < 0.2, one
+    # out by the same, and in again by hearthstone: no more of them
+    g.stub.indoors = False
+    g.walk(INN[1] + 7, INN[2], 80)
+    g.walk(INN[1] + 500, INN[2], 80)
+    g.stub.indoors = True
+    g.walk(INN[1], INN[2], 80)
+    assert [tuple(v.values()) for v in ways().values()] == [one]
+    g.stub.minimapZone = INN[3]
+    g.ns.Toggle(True)
+    g.frames(40)
+    door = signs()["The Way In"]
+    at = g.ns.InsidePlace(door.sx, door.sy)
+    assert abs(at[0] - INN[1] - 4) < 0.5 and not door.lines and g.scroll()[0] == INN[3]
+    # the largest caves are caves, and no towns
+    big = lua.eval("function(ns) local o = {} for i, one in ipairs(ns.InsideMapOf(0).list) do if one.town and one.kind then o[#o + 1] = i end end return o end")(g.ns)
+    assert not list(big.values())
 
 
 def main(only=()):

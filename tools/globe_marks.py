@@ -30,7 +30,8 @@ Every shape is drawn from the numbers in this file: none is copied from anywhere
     inn       a tankard: an innkeeper's house    smith     an anvil: who makes and mends arms
     trainer   an open book: who teaches          bank      a pile of coins
     auction   a gavel                            stable    a horseshoe
-    shop      a bag: who sells
+    shop      a bag: who sells                   cave      a dark mouth in a hill
+    mine      a pick                             tower     a tower
     you       an ivory arrowhead on a blue glow: your place, turned the way you face
     next      a ring with four points turned in: round the place you go next
     point     a gold arrowhead, pointing up: at the picture's edge, the way to a place out of view
@@ -409,7 +410,45 @@ def shop():
     return img
 
 
+def cave():
+    def shape(d, fill):
+        d.polygon([at(-0.86, -0.66), at(-0.66, 0.10), at(-0.34, 0.42), at(-0.10, 0.74), at(0.26, 0.60), at(0.52, 0.24), at(0.72, -0.02), at(0.86, -0.66)], fill=fill)
+    img = outlined(shape, (166, 146, 118, 255), grow=0.10)
+    d = ImageDraw.Draw(img)
+    d.polygon([at(-0.10, 0.74), at(0.26, 0.60), at(0.52, 0.24), at(0.72, -0.02), at(0.86, -0.66), at(0.46, -0.66), at(0.30, 0.10)], fill=(136, 116, 92, 255))
+    d.ellipse([at(-0.40, 0.18), at(0.36, -0.62)], fill=INK)
+    d.rectangle([at(-0.40, -0.22), at(0.36, -0.66)], fill=INK)
+    return img
+
+
+def mine():
+    img = cave()
+    d = ImageDraw.Draw(img)
+    line(d, [(-0.36, -0.60), (0.30, 0.30)], 0.24)                                                # a pick across it
+    line(d, arc(-0.18, -0.24, 0.72, 14, 92), 0.26)
+    line(d, [(-0.36, -0.60), (0.30, 0.30)], 0.12, (222, 168, 96, 255))
+    line(d, arc(-0.18, -0.24, 0.72, 14, 92), 0.13, (214, 220, 226, 255))
+    return img
+
+
+def tower():
+    def shape(d, fill):
+        d.polygon([at(-0.36, 0.30), at(0.36, 0.30), at(0.46, -0.78), at(-0.46, -0.78)], fill=fill)
+        d.rectangle([at(-0.52, 0.56), at(0.52, 0.20)], fill=fill)
+        for x in (-0.52, -0.13, 0.26):
+            d.rectangle([at(x, 0.82), at(x + 0.26, 0.50)], fill=fill)
+    img = outlined(shape, (196, 188, 174, 255), grow=0.09)
+    d = ImageDraw.Draw(img)
+    d.rectangle([at(-0.07, 0.06), at(0.07, -0.20)], fill=INK)
+    d.ellipse([at(-0.16, -0.34), at(0.16, -0.66)], fill=INK)
+    d.rectangle([at(-0.16, -0.50), at(0.16, -0.78)], fill=INK)
+    return img
+
+
 MARKS = {
+    "cave": cave,
+    "mine": mine,
+    "tower": tower,
     "inn": inn,
     "smith": smith,
     "trainer": trainer,

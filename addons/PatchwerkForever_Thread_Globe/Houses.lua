@@ -16,10 +16,10 @@ local min, max, abs, floor = math.min, math.max, math.abs, math.floor
 
 local PER = 7                         -- numbers a picture in a model's list (Rooms.lua)
 local FROM, FULL = VIEW * 16, VIEW * 30      -- the globe's radius (points) they come up between
-local TOWN = ns.TOWN                  -- a model reaching further than this is a town
 local LEAST = 7                       -- points: a house, and a third of it a room, smaller than this is not drawn
 local MOST = 260                      -- rooms drawn at once: past that the houses nearest the middle have them
 local STEP = 100                      -- yards from a house's middle to the two places its lie is taken from
+local UNDER = 0.45                    -- how much of that a cave's rooms have, which lie under the land
 local INK = { 1, 0.85, 0.62, 0.85 }   -- (Inside.lua's `ink`, without its own colours)
 
 local lands                           -- { list = { place, p, north, west }, ... } by land, made when first needed
@@ -30,7 +30,7 @@ local function Make()
 		local mp = ns.InsideMapOf(id)
 		local list = {}
 		for _, place in ipairs(mp and mp.list or {}) do
-			if place.reach <= TOWN then
+			if not place.town then
 				number = number + 1
 				list[#list + 1] = { key = number * 4096, place = place, p = Marks.Where(id, place.mn, place.mw), north = Marks.Where(id, place.mn + STEP, place.mw), west = Marks.Where(id, place.mn, place.mw + STEP) }
 			end
@@ -63,6 +63,7 @@ end
 local function House(one, x, y, nx, ny, wx, wy, scale)
 	local place = one.place
 	local m = place.model
+	local alpha = place.kind and place.kind ~= 'tower' and place.kind ~= 'crypt' and alphaNow * UNDER or alphaNow
 	for i = 0, m.n - 1 do
 		local at = i * PER
 		local w, h = m[at + 4], m[at + 5]
@@ -78,9 +79,9 @@ local function House(one, x, y, nx, ny, wx, wy, scale)
 				t.globeAlpha = nil
 			end
 			t.globePass = pass
-			if t.globeAlpha ~= alphaNow then
-				t.globeAlpha = alphaNow
-				t:SetVertexColor(INK[1], INK[2], INK[3], INK[4] * alphaNow)
+			if t.globeAlpha ~= alpha then
+				t.globeAlpha = alpha
+				t:SetVertexColor(INK[1], INK[2], INK[3], INK[4] * alpha)
 			end
 			-- (its lower left corner from the house's middle, then along its width and up its height: yards north, west)
 			local c, s = place.c, place.s

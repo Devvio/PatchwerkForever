@@ -94,7 +94,10 @@ looker:SetScript('OnUpdate', function(_, elapsed)
 	since = since + (elapsed or 0)
 	if since < LOOK then return end
 	since = 0
-	if ns.Try('the globe', Look) and ns.GlobeShown() then
+	local from = here.index
+	local other = ns.Try('the globe', Look)
+	if ns.WentThrough and not (IsInInstance and IsInInstance()) then ns.Try('the globe', ns.WentThrough, from, here.index) end
+	if other and ns.GlobeShown() then
 		Follow()
 		G.Changed()
 	end

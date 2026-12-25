@@ -12,7 +12,6 @@ local _, ns = ...
 if not (ns.linked and ns.InsideRoomAt and ns.HereFlat and ns.UnitGround and ns.QuestLine) then return end
 local G, Marks = ns.G, ns.Marks
 
-local TOWN = ns.TOWN                  -- a model reaching further than this is a whole town: its rooms have names, it has none
 local SLACK = 3                       -- yards outside its rooms that someone is still taken to be in it
 -- What a house is by a trade in it, those that say most first; any other trade is said as it is.
 local IS = { { 'innkeeper', 'Inn', 'inn' }, { 'banker', 'Bank', 'bank' }, { 'auctioneer', 'Auction House', 'auction' }, { 'stable master', 'Stables', 'stable' },
@@ -52,7 +51,7 @@ local function Hear()
 	local mp = id and G.continents[id] and ns.InsideMapOf(id)
 	if not mp then return end
 	local place, index = ns.InsideRoomAt(mp, n, w, 2)
-	if not place or place.reach > TOWN then return end
+	if not place or place.town then return end
 	local zone, area = Around(id, n, w)
 	if words == zone or words == area then return end
 	local key = id .. ':' .. index
@@ -74,7 +73,7 @@ function ns.WorkerPlaced(land, one)
 	local mp = ns.InsideMapOf(land)
 	local place, index = nil, nil
 	if mp then place, index = ns.InsideRoomAt(mp, one.x, one.y, SLACK) end
-	if place and place.reach > TOWN then return end
+	if place and place.town then return end
 	if not place then
 		outside[land] = outside[land] or {}
 		table.insert(outside[land], one)
@@ -124,10 +123,11 @@ end
 
 -- What a house of a land is called; nil where nothing is known of it. And the picture for what is done in it.
 function ns.HouseName(id, index)
-	if ns.InsideMapOf(id).list[index].reach > TOWN then return nil end
+	local place = ns.InsideMapOf(id).list[index]
+	if place.town then return nil end
 	local list, whole = ns.HouseFolk(id, index)
 	if whole and list[1] and not list.is then list.is, list.icon = ByWork(list) end
-	return Names()[Key(id, index)] or list.is, list.icon
+	return Names()[Key(id, index)] or list.is or place.kind and ns.KindName and ns.KindName(id, place), list.icon
 end
 
 -- The scroll's words for a building's map: its name, and where it stands.
@@ -245,7 +245,7 @@ Marks.Source('houses', {
 		local far = (d and ROUND or WIDE) ^ 2
 		-- (the ground's own map has every house to press; the globe those in which somebody works)
 		local function House(index, one)
-			if d and index == d.index or one.reach > TOWN or (one.mn - n) ^ 2 + (one.mw - w) ^ 2 > far then return end
+			if d and index == d.index or one.town or one.kind or (one.mn - n) ^ 2 + (one.mw - w) ^ 2 > far then return end
 			local name, icon = ns.HouseName(land, index)
 			if not (d or icon) then return end
 			local size = icon and SIGN or name and 16 or 12
@@ -290,5 +290,5 @@ ns.GlobeOn('frame', function(elapsed)
 	if n == atN and w == atW then return end
 	atN, atW = n, w
 	local place, index = ns.InsideRoomAt(d.inside, n, w, 1)
-	ns.InsideOver(place and place.reach <= TOWN and index ~= d.index and index or nil)
+	ns.InsideOver(place and not place.town and index ~= d.index and index or nil)
 end)

@@ -47,6 +47,7 @@ Welcome.lua
 Wash.lua
 Flat.lua
 Rooms.lua
+Kinds.lua
 Parts.lua
 Inside.lua
 Floors.lua
@@ -76,6 +77,7 @@ DungeonHere.lua
 Here.lua
 House.lua
 Houses.lua
+WaysIn.lua
 Fallen.lua
 WhichDungeon.lua
 Ways.lua

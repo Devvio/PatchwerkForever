@@ -209,8 +209,9 @@ Used where a cycle turns out not to be worth doing, or as the review says.
 | 76 | done | Past the globe's closest it is the ground itself, anywhere there is land, by wheel, keys, stick or the + button; press a house for its map | `4e8caa6` |
 | 77 | done | Zoom in on parchment and the houses of a town come up in ink, each room where it stands | `5e0b602` |
 | 78 | done | The land from close up keeps you in its middle as you walk, in and out of houses, until you drag it | `a1e1029` |
-| 79 | done | Close in, a sign on every house somebody of your side works in: inn, smith, trainer, bank, auction house, stables, shop; press it for the house's map | (cycle 79) |
-| 80 to 100 | to do | | |
+| 79 | done | Close in, a sign on every house somebody of your side works in: inn, smith, trainer, bank, auction house, stables, shop; press it for the house's map | `c3deb3c` |
+| 80 | done | Caves, mines, barrows, crypts and towers have a sign at their mouth, by name; press it for the map; the globe remembers each way in you walk through | (cycle 80) |
+| 81 to 100 | to do | | |
 
 ### Reviews
 
@@ -224,6 +225,7 @@ Written every fifth cycle.
 - **After 70.** The flat maps were pictures to look at; they are now something a group plays over: who is where, look here, my marks, how far, that way. All five stand on the one kind of place laid at the start of 66, which was the right order: each of the later four took a fraction of the code the first did, and each works on a battleground without a line of its own for it. Found on the way and put right: a long route shared with the group lost its later stops, as the game takes only so many messages at once; on a battleground nothing of ours was sent on the right channel; Alt-click on a mark opened its card and did not ping. Seen and left for their cycles: What Is Here is not on a battleground's or a city's map (88, 91), and the press on a place there has no menu as a dungeon's room has. All of it hangs on whether the game gives places inside a dungeon, which nobody has seen yet: every part has its answer for when it does not. The queue stays as it is.
 - **After 75.** A building's map was a picture of rooms with no name; now it says what the house is, which floor you are on and who is in it, and the one beside it is a press away. The five needed little drawing and much knowing: what the game says over the minimap, and who QuestieDB has standing where. The best of it is the last: with the globe and the map of a house meeting at the same size, the map is no longer another screen but the globe seen from closer, which is what 76 to 80 need. Found on the way: the house's name on the scroll was the zone's when it was opened by zooming in; and on parchment such a map kept the minimap's colors. What Is Here can now be brought by any flat map (`ns.HereFlat`), so 88 and 91 have less to do. Seen and left: a dungeon's map keeps all its floors, as there they show where you have been; the names by trade are English, like the addon. The queue stays as it is.
 - **The readers at 76** (four of them, over everything since 63). Taken: who works where is placed a few at a time after it is read, and each is put in their house once, where every house asked went through everyone; a house pointed at is lit by itself, without a new drawing; your group's distances are written again without making a dungeon's whole list anew; the way to a place is drawn again only as you move; one way to ask where someone stands (`ns.UnitGround`) in place of four; each map of the land says what kind it is (`d.kind`). Kept for their cycles: one map for a land with the house as part of it (78), one camera for every flat map (86), what a map says and lists by its kind (85, 88), where you stand worked out in one place (78).
+- **After 80.** 76 to 80 made the land from close up a map of its own: the ground itself, towns with their houses, a map that goes with you, signs for who works where and for the caves. Pictures looked at again: town, ground, inn, mine, a zone's caves. What is still hard: from zone height the globe says a zone's name and little else, so 81 (towns by name) and 82 (what is over there) come next as queued; a town's services are found by looking about, not by a list, which 85 (a place's own page) has to bring; a cave you have not been to has its way in only about right. The order stays. To see first in the game: whether the signs of caves stand at their mouths, and whether the rooms on the globe lie where the painted map has them.
 
 ## Choices taken
 
@@ -255,6 +257,7 @@ Each is one that could have gone another way. The cycle's commit can be turned b
 - **77.** Houses on the globe only with parchment; a building over 200 yards (a town built as one) is left out, since it has its own map.
 - **78.** Walking out of a house keeps the map up, on you, where it used to close. While it follows, the wheel zooms about you and not the pointer. A house's own map lies still while you are in the house.
 - **79.** The signs go with Places in Show, not with a switch of their own. Somebody whose trade says nothing (a cook, a hero) gives a house no sign.
+- **80.** A cave's mouth is taken to be its model's own middle, from where these run into the hill, until you have walked through it. A tower's sign waits until you are closer. Which models are caves was told from their places and shapes; the uncertain ones are left as houses.
 
 ## End
 
