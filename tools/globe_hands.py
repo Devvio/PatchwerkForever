@@ -178,6 +178,83 @@ def c26():
     g.said()
 
 
+def c27():
+    """what each button does now: a line at the foot, for the buttons and the keys, on the globe, a mark, a card, in a list and in the book"""
+    g = Hands()
+    ns, look = g.ns, g.look
+
+    def line():
+        g.frames(20)
+        return {k: w for k, w in ((o[1], o[2]) for o in ns.HintsState().shown.values())}
+    g.mouse(0, 0)
+    assert not line(), "there though the mouse is used"
+    # keys, on the whole globe: a zone in the middle to go to; nothing to go back to
+    globe_shot.whole(g)
+    g.set("globeQuests", False)
+    g.set("globeQuestAreas", False)
+    g.key("LEFT", 1)
+    said = line()
+    assert said["ENTER"].startswith("Go to ") and "BACKSPACE" not in said and said["Arrows"] == "Turn" and said["SPACE"] == "Menu", said
+    assert said["PAGEUP, PAGEDOWN"] == "Zoom" and said["CTRL-F"] == "Find a place", said
+    g.key("ENTER", 60)
+    said = line()
+    assert said["ENTER"] == "Closer" and said["BACKSPACE"] == "Step out", said
+    # a key of one's own is the one named
+    g.lua.execute("STUB.bindings.N = 'PATCHWERKFOREVER_GLOBE_NEXT'")
+    assert line()["N"] == "Next mark"
+    # a mark: what it does; a card: led there
+    g.go(-2384.1, -1880.9, 3200)
+    ns.GlobeKey("next")
+    g.frames(40)
+    said = line()
+    assert ns.Marks.Hot() and said["ENTER"] == "How to get there", (said, ns.Marks.State().hot)
+    g.key("ENTER")
+    said = line()
+    assert said["ENTER"] == "Take me there" and said["BACKSPACE"] == "Close", said
+    g.key("BACKSPACE")
+    # the gamepad: its own buttons, by what is printed on them
+    g.pad("PADDDOWN")
+    said = line()
+    assert said["Button 1"] == "Choose it" and said["Button 2"] == "Close the menu" and "ENTER" not in said, said
+    g.lua.execute("C_GamePad = { GetDeviceMappedState = function() return { labelStyle = 'Shapes' } end }")
+    g.pad("PAD1")
+    said = line()
+    assert said["Cross"] and said["Circle"] == "Back", said
+    g.pad("PAD2")
+    g.pad("PAD2")
+    ns.Set("globeQuestLog", True)
+    g.pad("PADDDOWN", 20)
+    said = line()
+    assert said["Cross"] == "Show On Globe" and said["Circle"] == "Close the book", said
+    g.pad("PADDRIGHT")
+    assert line()["Cross"] == "Route To Quest"
+    g.pad("PAD2", 30)
+    # it lies in the foot: on no button, never outside the window, at any size of window and of text
+    rect = lambda f: [float(v) for v in g.lua.globals().SHOT.Rect(f)]
+    for full, w, h in ((True, 0, 0), (False, 840, 664), (False, 420, 464)):
+        ns.GlobeFull(full)
+        window = ns.GlobeWindow()[0]
+        if w:
+            window.SetSize(window, w, h)
+        for size in (100, 160):
+            g.set("globeTextSize", size)
+            g.frames(10)
+            L, B, R, T = rect(ns.HintsState().frame)
+            wl, wb, wr, wt = rect(window)
+            _, vb, _, _ = rect(g.view)
+            assert ns.HintsState().shown[1], ("nothing said", w, size)
+            assert L >= wl and R <= wr and B >= wb and T <= vb + 0.5, ("out of the foot", w, size, (L, B, R, T), (wl, wb, wr, vb))
+            for b in ns.BarState().buttons.values():
+                if b.frame.shown:
+                    l, bo, r, t = rect(b.frame)
+                    assert l >= R or r <= L or bo >= T or t <= B, ("on a button", w, size, b.words)
+    # a fight, and the mouse: gone
+    g.stub.Fire("PLAYER_REGEN_DISABLED")
+    g.stub.combat = True
+    assert not line()
+    g.said()
+
+
 def run(name):
     began = time.time()
     try:

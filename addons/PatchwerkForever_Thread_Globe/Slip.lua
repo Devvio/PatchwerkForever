@@ -81,11 +81,14 @@ end)
 
 -- Step Out goes back to the page the book was left at.
 ns.GlobeOn('back', function()
-	if not (at and at.back and slip and slip:IsShown()) then return false end
+	if not ns.SlipBack() then return false end
 	Open()
 	return true
 end)
 ns.GlobeOn('hide', function() Put(nil) end)
+
+-- Whether Step Out goes back to the page now.
+function ns.SlipBack() return at and at.back and slip and slip:IsShown() or false end
 
 -- For the checks outside the game.
 function ns.SlipState()

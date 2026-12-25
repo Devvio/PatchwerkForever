@@ -2121,6 +2121,11 @@ function ns.QuestStep(what)
 	end
 	return true
 end
+-- What the first button (Enter) presses in the open book: the lit button's words.
+function ns.QuestLit()
+	local b = book.lit or asking and noButton or shown and showButton or left.order
+	return b == left.order and 'Change the order' or b.GetText and b:GetText() or nil
+end
 -- The page scrolled while a stick or key is held (Globe.lua's Update): up by so many seconds of it.
 function ns.QuestPull(z)
 	if dscroll then dscroll:SetVerticalScroll(max(0, min(dscroll:GetVerticalScrollRange(), dscroll:GetVerticalScroll() - z * PULL))) end

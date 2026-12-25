@@ -667,6 +667,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-2.md`; here is how e
 
 **26.** **Keys.** `Keys.lua`: a frame that hears every key and says of each, by `SetPropagateKeyboardInput`, whether the game may have it too. The other way was default bindings in `Bindings.xml`: they hold for as long as the game runs, not only while the globe is open, and would take the arrows from who walks by them. A key is the globe's only while the globe is plainly meant (full screen, the pointer over it, or keys used last), and Enter, Tab and Space only in the last case, since they open the chat, target and jump. A key's release goes where its press went, or a runner would run on. Moving the pointer 24 points over the globe hands it back to the mouse (`MOVES.TAKEN`). `ns.GlobeKeyName` gives the globe's own key where none is bound, so tooltips, the welcome and the card name it.
 
+**27.** **What each button does now.** `Hints.lua` asks the parts instead of keeping a list of its own: `ns.TipDoes` (Tip.lua: the words of the tooltip last put up in the picture), `ns.CardPress`, `ns.ListBack`, `ns.QuestLit`, `ns.PinMiddle`, `ns.SlipBack`, `ns.HereLine().does`. So a new kind of mark or list line says itself there. It looks eight times a second and is laid anew only when its words or its room changed. Room is what the foot's buttons leave (`ns.BarFoot`); the last are left out first, and in a narrow window the first one's words are cut rather than nothing said. Button names come from the game's own text, else from the gamepad's label style (`GetDeviceMappedState().labelStyle`), else "Button 1".
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

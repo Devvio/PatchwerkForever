@@ -66,6 +66,7 @@ Story.lua
 Together.lua
 Group.lua
 Lists.lua
+Hints.lua
 Photo.lua
 Table.lua
 Things.lua

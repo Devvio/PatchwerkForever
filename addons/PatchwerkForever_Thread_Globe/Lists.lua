@@ -206,6 +206,11 @@ end
 
 ns.GlobeOn('hide', function() Close() end)
 
+-- What going back does while a list is stepped through, in words.
+function ns.ListBack()
+	return ns.HereShowing() == LIST and (#stack > 1 and 'Back' or 'Close the menu') or 'Leave the list'
+end
+
 -- For the checks outside the game.
 function ns.ListState()
 	return { deep = #stack, open = ns.HereShowing() == LIST, line = ns.HereLine(), title = #stack > 0 and LIST.title() or nil }

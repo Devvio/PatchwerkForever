@@ -105,8 +105,9 @@ As in `GLOBE-CYCLES.md`, and:
 
 | Cycle | State | What the player got | Commit |
 |---|---|---|---|
-| 26 | done | Keys work the globe with nothing bound: arrows turn, Page Up and Page Down zoom, Enter chooses, Backspace steps out, Tab goes to the next mark, Space opens the list of everything | (cycle 26) |
-| 27 to 50 | to do | | |
+| 26 | done | Keys work the globe with nothing bound: arrows turn, Page Up and Page Down zoom, Enter chooses, Backspace steps out, Tab goes to the next mark, Space opens the list of everything | `b416864` |
+| 27 | done | A line at the window's foot says what each button or key does right now, by the name printed on it | (cycle 27) |
+| 28 to 50 | to do | | |
 
 (One row a cycle as each is done: done, swapped for something else, or taken back out.)
 
@@ -118,5 +119,7 @@ As in `GLOBE-CYCLES.md`, and:
 
 - **26.** The arrow keys turn the globe in its window too, while the pointer is over it. The other way, only in full screen, would leave the window without keys; who walks by the arrows moves the pointer off it, or turns the setting off.
 - **26.** Keys and gamepad share one setting. The other way, one each, adds a setting for something hardly anyone will turn off alone.
+- **27.** The line shows only with keys or a gamepad in use. The other way, always, would tell the mouse's hand what it sees anyway, and take the foot from the wood.
+- **27.** It is on by itself, with no setting. It takes no room of the map.
 
 ## End

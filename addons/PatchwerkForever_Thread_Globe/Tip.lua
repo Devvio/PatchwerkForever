@@ -86,12 +86,21 @@ function ns.Tip(owner, anchor, t, using)
 end
 
 -- The same for a thing in the picture: by the pointer, or with keys by the cross in the middle.
+local told                            -- what was said last of a thing in the picture
 function ns.TipHere(t)
+	told = t
 	local _, view, _, cross = G.Frames()
 	if G.ByKeys() then ns.Tip(cross, 'ANCHOR_BOTTOMRIGHT', t, ns.Using()) else ns.Tip(view, 'ANCHOR_CURSOR', t) end
 end
 
+-- What a press does with it, in words; nil where nothing in the picture is told of.
+function ns.TipDoes()
+	local does = told and Call(told.does, told.about or told)
+	return type(does) == 'table' and does[1] or nil
+end
+
 function ns.TipOff()
+	told = nil
 	local tip = rawget(_G, 'GameTooltip')
 	if type(tip) == 'table' then tip:Hide() end
 end

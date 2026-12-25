@@ -131,6 +131,15 @@ function ns.KeyOwn(action)
 	return SAID[action] and ns.Get('globePad') and ns.KeyText(SAID[action]) or nil
 end
 
+-- Whether all of these actions are the globe's own keys: none of them bound by you.
+function ns.KeysPlain(...)
+	if not ns.Get('globePad') then return false end
+	for i = 1, select('#', ...) do
+		if ns.BindingName('PATCHWERKFOREVER_GLOBE_' .. select(i, ...)) then return false end
+	end
+	return true
+end
+
 -- For the checks outside the game.
 function ns.KeysState()
 	local n = 0

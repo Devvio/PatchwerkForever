@@ -419,15 +419,15 @@ Marks.Source('pin', {
 Marks.On('USER_WAYPOINT_UPDATED', function() Marks.Changed('pin') end)
 Marks.On('SUPER_TRACKING_CHANGED', function() Marks.Changed('pin') end)
 
+-- Whether the map pin lies at the middle of the picture.
+function ns.PinMiddle()
+	local m = Marks.At(0, -G.Lift(), NEAR)
+	return m and m.source == 'pin' or false
+end
+
 -- Set Or Clear The Map Pin, by key or gamepad: at the middle of the picture.
 ns.GlobeOn('key', function(what)
 	if what ~= 'pin' then return false end
-	local y = -G.Lift()
-	local m = Marks.At(0, y, NEAR)
-	if m and m.source == 'pin' then
-		ClearPin()
-	else
-		SetPin(0, y)
-	end
+	if ns.PinMiddle() then ClearPin() else SetPin(0, -G.Lift()) end
 	return true
 end)

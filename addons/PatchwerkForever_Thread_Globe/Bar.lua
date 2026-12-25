@@ -106,9 +106,10 @@ local function Lay()
 		return x
 	end
 	Row('go', 'TOPLEFT', LEFT, -TOP, 1, 1, first)
-	Row('go', 'BOTTOMLEFT', LEFT, 7, 1, first + 1)
+	laid.left = Row('go', 'BOTTOMLEFT', LEFT, 7, 1, first + 1)
 	local x = Row('window', 'TOPRIGHT', -RIGHT, -TOP, -1)
-	if top then Row('set', 'TOPRIGHT', x - APART, -TOP, -1) else Row('set', 'BOTTOMRIGHT', -FOOT_RIGHT, 7, -1) end
+	laid.right = FOOT_RIGHT
+	if top then Row('set', 'TOPRIGHT', x - APART, -TOP, -1) else laid.right = -Row('set', 'BOTTOMRIGHT', -FOOT_RIGHT, 7, -1) end
 end
 
 -- (the words are in another font now: Fittings.lua)
@@ -156,6 +157,9 @@ function ns.GlobeButton(id, words, click, tip, key)
 	Lay()
 	return b
 end
+
+-- How much of the window's foot the buttons take at the left and at the right (points).
+function ns.BarFoot() return laid.left or 0, laid.right or 0 end
 
 -- For the checks outside the game.
 function ns.BarState() return { buttons = buttons, top = laid.top } end

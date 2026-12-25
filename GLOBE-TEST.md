@@ -168,3 +168,5 @@ Cycles 26 to 50 (`GLOBE-CYCLES-2.md`), built and checked outside the game and **
 | 26 | Hold W or run with the arrows, then move the pointer onto the globe's window and let go | Your character stops when you let go: it never runs on |
 | 26 | The globe in its window, the pointer over your character: arrows, Tab, Enter, Space | Turn, target, chat and jump as ever |
 | 26 | Hold an arrow over the globe while a fight begins | The globe stops; from then on the keys are your character's |
+| 27 | With a gamepad, then with keys: look at the foot of the window on the globe, on a mark, with a card open, in the menu and in the quest log | The line names the right button for each thing and what it does; each does that when pressed |
+| 27 | The same with an Xbox and with a PlayStation gamepad, and a Switch one if at hand | A, B, X, Y or Cross, Circle, Square, Triangle, as printed on it |

@@ -289,6 +289,12 @@ ns.GlobeOn('frame', function()
 	if at and card:IsShown() and GetTime() - toldAt > AGAIN then Lay() end
 end)
 
+-- What the first button (Enter) does with the card that is open, in words; nil with none.
+function ns.CardPress()
+	if not (at and card and card:IsShown()) then return nil end
+	return select(2, Pinned()) and 'Stop leading me' or 'Take me there'
+end
+
 -- For the checks outside the game.
 function ns.CardState()
 	if not at then return nil end
