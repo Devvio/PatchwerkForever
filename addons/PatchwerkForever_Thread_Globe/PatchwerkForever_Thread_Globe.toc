@@ -36,6 +36,7 @@ Pins.lua
 Covers.lua
 Explore.lua
 Panels.lua
+Welcome.lua
 Wash.lua
 Flat.lua
 Rooms.lua

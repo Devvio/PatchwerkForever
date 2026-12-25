@@ -87,7 +87,7 @@ This game has no maps of dungeons, but it has a minimap picture of every room of
 
 ## What is marked
 
-Point at a mark for its name and what a click does. Marks on the far side of the globe are hidden, and where they crowd as you zoom out the more important one is kept. Each kind has a setting of its own, and the **Show** menu has them all.
+Point at a mark for its name and what a click does. Marks on the far side of the globe are hidden, and where they crowd the more important one is kept, with a small +2 beside it for those under it: point at it and they open round it. Each kind has a setting of its own, and the **Show** menu has them all.
 
 - **Your route** (with Routes (Thread)): the trail it leads you along, in its own colours. A flight is a dashed arc, a boat or zeppelin a dashed line across the sea. My Route's stops are numbered; click one for Go Here First, Move Earlier, Move Later and Remove From My Route.
 - **Your quests**: a numbered mark where each quest's next objective is, a question mark where it is handed in. Click one and the route goes there first; click it again to go back to your main route. Quests on offer in the zone at the middle show an exclamation mark, and the steps of the guide you run are numbered.

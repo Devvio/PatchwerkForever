@@ -17,3 +17,7 @@ Written as the 25 cycles go (`GLOBE-CYCLES.md`). All of it is built and checked 
 | 4 | Turn the globe slowly and let it rest; zoom slowly in and out | The names do not jump about: a zone's name may shift by a line, a continent's only once the globe rests |
 | 5 | Set Text Size to 70, 100 and 160% and open: the quest log, Night Lights, Level Colors, Find A Place, a harbor's board, the Explorer's Ledger | Every line is whole, nothing lies over something else; the quest log's lines stand further apart with larger text |
 | 5 | Look at the numbers on quests and route stops, by day and by night | Dark on a pale disc, in its middle |
+| 6 | On a character of an account that has not seen it (or Tools > How To Use The Globe): do the five things with the mouse | Each is ticked as it is done, not before; then the panel offers the map key; Yes makes M open the globe |
+| 6 | The same with keys bound, and with a gamepad | The lines change to those keys' names, or to the sticks and buttons, once they are used |
+| 6 | In full screen, and in a small window | On the board's left field in full screen; in the lower left corner in the window; it can be dragged, and its X closes it |
+| 6 | Night Lights and Level Colors on the board, with both on | At home between the scenes, not over them (the field lets a panel nearer its ends now) |

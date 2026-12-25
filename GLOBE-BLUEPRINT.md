@@ -621,6 +621,8 @@ The queue, the scores and the choices are in `GLOBE-CYCLES.md`; here is how each
 
 **After the five-cycle review.** `Marks.Room` holds what is taken in the picture (marks, your arrow, counts, words): the next stop's words, the way pointers and the names each look there for room and then take it. `minor = true` on a mark says it is small fry (a herb, a lift, a moving ship): crowded out without a count, and names may lie on it; rank only says who wins. The curved names' search runs only once the globe rests, never while it is dragged. My Route's next stop is asked of its own reader, which knows of stops skipped or put first.
 
+**6.** **The first opening.** `Welcome.lua`: a panel of the board (`ns.GlobePanel`, left field, under the level key), shown at the first `show` where `Kept().welcomed` is not set, never in a fight. The five steps are ticked by watching the globe itself: how far it was turned and zoomed by hand (not while it glides), a press on a zone, a step out, a mark pointed at. The words follow what is used (`G.ByKeys`, `ns.PadState`), with the player's own bindings. The old way, a page of help in chat (`/globe help`), stays.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

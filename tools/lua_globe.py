@@ -895,6 +895,7 @@ def main():
         ns.Set(key, False)
     assert ns.Get("globeMapKey") is False, "the map key is taken as it comes"
 
+    ns.Kept().welcomed = True        # (the first opening's panel has checks of its own: newer)
     step("/globe opens it: our own world picture (no game maps, no ground yet), continents' and seas' names")
     slash("")
     frames()
@@ -5997,6 +5998,41 @@ def newer():
     ns.Set("globeQuestLog", False)
     g.frames(60)
     assert not list(g.problems()), list(g.problems())
+    step("cycle 6, the first opening: five things to do, each ticked as it is done, gone after the last; there once, and under Tools")
+    w = globe_shot.Game()
+    w.lua.execute("PatchwerkForever_Thread_GlobeDB.welcomed = nil")
+    wn = w.ns
+    wn.Toggle(False)
+    wn.Toggle(True)
+    w.frames(5)
+    st = wn.WelcomeState()
+    assert st.shown and st.left == 5 and "Drag" in st.panel.rows[1].text.GetText(st.panel.rows[1].text), "nothing welcomes a new player"
+    wn.GlobeKey("left", True)
+    w.frames(30)
+    wn.GlobeKey("left", False)
+    st = wn.WelcomeState()
+    assert st.done.turn and not st.done.go and st.how != "mouse", (dict(st.done.items()), st.how)
+    wn.GlobeKey("in", True)
+    w.frames(30)
+    wn.GlobeKey("in", False)
+    w.go(-442, -2598, 900)
+    wn.GlobeKey("fit")
+    w.frames(60)
+    wn.GlobeKey("back")
+    wn.GlobeKey("next")
+    w.frames(90)
+    st = wn.WelcomeState()
+    assert st.left == 0, ("not ticked", dict(st.done.items()))
+    assert st.panel.offer and st.panel.key.IsShown(st.panel.key), "the map key is not offered"
+    w.frames(1700)
+    assert not wn.WelcomeState().shown, "it does not go by itself"
+    wn.Toggle(False)
+    wn.Toggle(True)
+    w.frames(5)
+    assert not wn.WelcomeState().shown, "it is there a second time"
+    wn.Welcome()
+    w.frames(5)
+    assert wn.WelcomeState().shown and not list(w.problems()), list(w.problems())
     print("Globe (Thread), what is new: all passed.")
 
 

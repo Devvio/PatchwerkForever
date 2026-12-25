@@ -20,7 +20,7 @@ if not (ns.linked and ns.G) then return end
 local G = ns.G
 local max, min, abs = math.max, math.min, math.abs
 
-local GAP = 8                         -- between two panels in a field, and from a field's ends
+local GAP, ENDS = 8, 2                -- between two panels in a field, and from a field's ends (the scenes' pictures end in a margin)
 
 local panels, byId = {}, {}
 local drag                            -- the panel being dragged: { p, px, py, x0, y0, x, y }
@@ -73,7 +73,7 @@ local function Homes()
 					high = high + (p.frame:GetHeight() or 0) + (#lot > 1 and GAP or 0)
 				end
 			end
-			while #lot > 0 and high > foot - top - 2 * GAP do
+			while #lot > 0 and high > foot - top - 2 * ENDS do
 				local p = table.remove(lot)
 				high = high - (p.frame:GetHeight() or 0) - (#lot > 0 and GAP or 0)
 			end

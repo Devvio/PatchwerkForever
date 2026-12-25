@@ -2269,6 +2269,7 @@ function ns.GlobeKey(what, down)
 		end
 	elseif what == 'back' then
 		if ns.QuestLogClose and ns.QuestLogClose() then return end      -- (the quest journal closes first)
+		Fire('key', what)
 		if not (ns.FlatOn and ns.FlatOn() and Fire('press', 'RightButton', 0, 0, true)) then StepOut() end
 	elseif what == 'full' then
 		Full()

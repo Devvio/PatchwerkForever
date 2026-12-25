@@ -849,7 +849,9 @@ class Game:
             self.stub.Frame()
         self.stub.RunAfters()
 
-    def open(self):
+    def open(self, first=False):
+        """first: as a new player sees it, with the panel that says how to use it."""
+        self.ns.Kept().welcomed = None if first else True
         self.ns.Toggle(True)
         self.frames()
         view = [f for f in self.stub.frames.values() if f.scripts["OnMouseWheel"]][0]
@@ -942,7 +944,22 @@ def book(g):
     g.frames(60)
 
 
-SHOTS = {"whole": (whole, "the whole globe, full screen, by day"), "night": (night, "the same by night"),
+def first(g):
+    g.open(True)
+    g.frames(10)
+    g.ns.GlobeFull(True)
+    g.frames(20)
+
+
+def firstwindow(g):
+    g.open(True)
+    g.frames(30)
+    g.ns.WelcomeDone()
+    g.frames(5)
+
+
+SHOTS = {"first": (first, "the first opening, full screen"), "firstwindow": (firstwindow, "the first opening, in its window"),
+         "whole": (whole, "the whole globe, full screen, by day"), "night": (night, "the same by night"),
          "window": (window, "as it first opens, in its window"), "continent": (continent, "a continent, full screen"),
          "zone": (zone, "a zone with a full quest log, full screen"), "close": (close, "close in on where you stand, in the window"),
          "crowd": (crowd, "marks on each other, one stack open"), "book": (book, "the quest log's book, full screen")}

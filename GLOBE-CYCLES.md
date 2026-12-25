@@ -117,8 +117,9 @@ What is known already is given as a start, not as the answer. P numbers are from
 | 2 | done | You and your next stop stand out: a white arrow on a blue glow, one gold ring with the name and how far, and a pointer at the edge when it is out of view | `080bdfe` |
 | 3 | done | A mark that lies under another is counted on it (+2); pointed at, the stack opens round it and each can be read and clicked; nothing hides under your arrow | `1fa369c` |
 | 4 | done | Names lie where there is room: a zone's name moves off the marks, a continent's slides north or south, no two names cross; zone names a little larger | `f15c2cb` |
-| 5 | done | Every panel's words in one readable set of sizes and colors; Text Size reaches the quest log, the level key, the search list and the coordinates; numbers on marks are dark ink on pale | (cycle 5) |
-| 6 to 25 | to do | | |
+| 5 | done | Every panel's words in one readable set of sizes and colors; Text Size reaches the quest log, the level key, the search list and the coordinates; numbers on marks are dark ink on pale | `8114594` |
+| 6 | done | A new player is told the five things that work the globe, each ticked as it is done, by mouse, keys or gamepad; then the offer to open it with the map key. Shown once, and again under Tools | (cycle 6) |
+| 7 to 25 | to do | | |
 
 (One row a cycle as each is done: done, swapped for something else, or taken back out.)
 
@@ -155,6 +156,8 @@ Scored from the globe shut, on a character standing at the Crossroads with twelv
 - **3.** A stack opens on pointing, not on a click: a click still does what the top mark does. The other way, a click that opens the stack, takes a step more for every mark that has something under it.
 - **4.** Names move; marks do not. The other way, a name kept at its place with a plate behind it (the Name Backing setting), hides the mark or the map under it.
 - **5.** Panel titles are in the game's font, not the map's lettering. The other way was to keep the lettering two points larger; at 16 the N still reads as another letter.
+- **6.** The welcome is five things to do, not pages to read; the other way, a tour of pages with Next, is clicked away unread.
+- **6.** Players who had the globe before see the welcome once too: nothing kept tells for certain who has used it, and one click closes it.
 
 ## The goal
 

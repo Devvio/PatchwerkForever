@@ -14,6 +14,7 @@ Easier to see, easier to find, quicker to use.
 - **Your own arrow no longer covers a mark**: a quest giver or a flight point you are standing at is drawn beside you.
 - **Names you can read.** A zone's name moves a little when a mark, your arrow or your next stop lies on it, and no two names lie on each other. A continent's or a sea's name, written along the globe, slides north or south to where there is room, clear of the ships' lines. Zone names are a little larger.
 - **Easier to read.** The panels' small titles are in the game's plain font, their words are larger, and no color is faint on its ground. The numbers on pale marks are dark ink. **Text Size** now also reaches the quest log, the key to the level colors, the list under Find A Place and the coordinates.
+- **A welcome.** The first time you open the globe, a small panel says the five things that work it: turn, zoom, go to a zone, step back out, ask what a mark is. Each is ticked as you do it, and the panel goes by itself. It speaks of the mouse, your own keys or the gamepad, whichever you are using. At the end it offers to open the globe with your map key. **Tools > How To Use The Globe** brings it back.
 
 ## 1.13.1
 
