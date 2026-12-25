@@ -1340,6 +1340,19 @@ def waysnear(g):
     waysin(g, 24000, -10010.0, 1450.0)
 
 
+def missed(g):
+    """a zone half discovered, its missing parts by name"""
+    from globe_maps import explored
+    g.set("globeDiscover", True)
+    g.set("globeExplore", True)
+    g.open()
+    g.ns.GlobeFull(True)
+    g.event = getattr(g, "event", None) or (lambda *a: g.stub.Fire(*a))
+    explored(g, 1429, lambda k: k % 3 != 0)
+    waysin(g)
+    g.frames(120)
+
+
 def jangolode(g):
     """a mine's own map, with the way in"""
     g.open()
@@ -1702,7 +1715,7 @@ SHOTS = {"thatway": (thatway, "the way to a boss"), "thatwayout": (thatwayout, "
          "floors": (floors, "one floor of it picked"), "floorsmini": (floorsmini, "one floor of a large one, in the minimap's colours, in the window"),
          "dungeonwindow": (dungeonwindow, "the same in the window"), "dungeonmini": (dungeonmini, "the same in the minimap's colours, with you in it"),
          "monastery": (monastery, "a dungeon in four parts"), "depths": (depths, "a large dungeon, opened round you"), "farrak": (farrak, "a dungeon under the open sky"),
-         "core": (core, "a raid"), "inn": (inn, "inside a building"), "innfolk": (innfolk, "who works in an inn"), "ground": (ground, "the ground itself"), "town": (town, "a town on the globe"), "waysin": (waysin, "the ways in"), "waysnear": (waysnear, "a mine from close by"), "jangolode": (jangolode, "a mine's own map"), "townwork": (townwork, "who works where"), "groundwork": (groundwork, "the same, closer"), "townfar": (townfar, "the same from further out"), "groundmini": (groundmini, "the same in the minimap's pictures"), "nextdoor": (nextdoor, "the houses round it"), "cave": (cave, "inside a mine"), "zonemini": (zonemini, "a zone in the minimap's pictures"),
+         "core": (core, "a raid"), "inn": (inn, "inside a building"), "innfolk": (innfolk, "who works in an inn"), "ground": (ground, "the ground itself"), "town": (town, "a town on the globe"), "waysin": (waysin, "the ways in"), "waysnear": (waysnear, "a mine from close by"), "missed": (missed, "the places you miss"), "jangolode": (jangolode, "a mine's own map"), "townwork": (townwork, "who works where"), "groundwork": (groundwork, "the same, closer"), "townfar": (townfar, "the same from further out"), "groundmini": (groundmini, "the same in the minimap's pictures"), "nextdoor": (nextdoor, "the houses round it"), "cave": (cave, "inside a mine"), "zonemini": (zonemini, "a zone in the minimap's pictures"),
          "zoneclose": (zoneclose, "as close as the globe goes"),
          "first": (first, "the first opening, full screen"), "firstwindow": (firstwindow, "the first opening, in its window"),
          "whole": (whole, "the whole globe, full screen, by day"), "night": (night, "the same by night"),

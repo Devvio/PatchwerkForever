@@ -50,6 +50,7 @@ Better maps, indoors and out.
 - It walks with you: zoom in on yourself and the land from close up keeps you in its middle as you walk. Step into a house and its map is up, step out and it is the ground again. Drag it and it stays put; Where I Am, lit while it follows, brings it back.
 - Towns by name: with a zone in the picture, its towns, camps and landmarks are now named on the land. Towns come first and in larger letters; closer in come the farms and camps between them. Names keep clear of the marks and of each other.
 - What is over there: with a zone in the picture, the zones across its edges are pointed to, with their names and levels in the color those have for you. Press one to go there.
+- The places you miss: what you have not discovered in a zone is now told by name. Its places are gray on the land with a question mark after them, the marks of Places To Discover carry their names, and What Is Here lists them: a click goes there. The zone's scroll says how much is found, in fewer words, so it fits.
 
 ### All maps
 

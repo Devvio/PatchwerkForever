@@ -80,6 +80,29 @@ local function Quests(add, zone)
 	end
 end
 
+-- The parts of a zone you have not discovered, listed by name in the panel.
+local function Missed(zone, ui)
+	ns.HereShow({ title = 'Not Discovered In ' .. G.ZoneName(zone), Lines = function()
+		local out, plain = {}, 0
+		for _, one in ipairs(ns.PartsMissed(ui)) do
+			if one.name then
+				out[#out + 1] = { icon = 'ask', tint = { 0.7, 0.66, 0.58 }, text = one.name, name = one.name, p = one.p, tip = one.also and { 'With ' .. one.also .. '.' } or nil,
+					click = function() ns.GoToPlace(one, true) end, does = 'show it on the globe' }
+			else
+				plain = plain + 1
+			end
+		end
+		if plain > 0 then out[#out + 1] = { text = GREY:format(Count(plain, 'And 1 part with no name', 'And %d parts with no names')) } end
+		if #out == 0 then out[1] = { text = GREY:format('All of it is discovered.') } end
+		local on = ns.Get('globeDiscover')
+		out[#out + 1] = { text = on and 'Take Their Question Marks Off' or 'Mark Them On The Globe', click = function()
+			ns.Set('globeDiscover', not on)
+			ns.HereStale()
+		end, does = on and 'take their question marks off the globe' or 'mark them on the globe' }
+		return out
+	end }, true)
+end
+
 local function Lines(zone, ui)
 	local out = {}
 	local function add(line)
@@ -107,9 +130,9 @@ local function Lines(zone, ui)
 	local found, total
 	if ui and ns.ExploreCount then found, total = ns.ExploreCount(ui) end
 	if total and total > found then
-		local n, on = total - found, ns.Get('globeDiscover')
+		local n = total - found
 		add({ icon = 'ask', tint = { 0.7, 0.66, 0.58 }, text = Count(n, '1 part not discovered', '%d parts not discovered'),
-			click = function() ns.Set('globeDiscover', not ns.Get('globeDiscover')) end, does = on and 'take their question marks off the map' or 'mark them on the map' })
+			click = function() Missed(zone, ui) end, does = 'list them by name' })
 	end
 	local people = ns.PeopleIn and ns.PeopleIn(zone) or {}
 	if #people > 0 then

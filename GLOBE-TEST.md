@@ -296,3 +296,4 @@ Cycles 51 to 100 (`GLOBE-CYCLES-3.md`), built and checked outside the game and *
 | 80 | Look over a zone you know for the signs of its caves and mines; press one; walk into a mine and out | The signs stand at the mouths (about), with the right names; the mine's map shows the way in; once walked through, it is exactly where you went in |
 | 81 | Zoom in on a zone, slowly, and turn the globe a little | Its towns are named first, then landmarks, then farms; no name lies on another or on a mark, and none hops about |
 | 82 | Fit a zone in the picture and look at its edges; press one of the names there | Each neighbour is named on its own side, with its levels; the globe goes to it and fits it |
+| 83 | On a zone you have not finished, open What Is Here and press the line of parts not discovered; go to one of them | The list has their names; the place is gray with a question mark on the globe, and turns to an ordinary name once discovered |

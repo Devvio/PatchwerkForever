@@ -3855,7 +3855,7 @@ def main():
     found, total = ns.ExploreCount(1413)
     assert total and total > 5 and found == 0, (found, total)
     assert len(marks("discover")) > 5, "no places to discover"
-    assert "Discovered 0 of %d" % total in chart().cartouche.more, chart().cartouche.more
+    assert "0% found" in chart().cartouche.more, chart().cartouche.more
     lua.execute("STUB.bind = 'The Crossroads'; STUB.hearth = { STUB.time - 600, 3600 }")
     ns.Marks.Changed("hearth")
     hearth = marks("hearth")

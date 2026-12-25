@@ -65,7 +65,7 @@ ns.settings = {
 	{ page = SHOWN, key = 'globePlaces', default = true, name = 'Places',
 		desc = 'Show towns, landmarks, and dungeon and raid entrances as you zoom in; the place a city guard points you to; while you are dead, your corpse and the spirit healer; and on a battleground\'s map its places and flags.' },
 	{ page = SHOWN, key = 'globeDiscover', default = true, name = 'Places To Discover',
-		desc = 'Zoomed in to a zone, put a faded question mark at the middle of each part of it you have not discovered yet.' },
+		desc = 'Zoomed in to a zone, put a faded question mark on each part of it you have not discovered yet, by the name of its largest place.' },
 	{ page = SHOWN, key = 'globeNodes', default = true, name = 'Herb And Ore Nodes',
 		desc = 'Show the herb and ore nodes Routes (Thread) has recorded, when you zoom right in. Needs Routes (Thread).' },
 	{ page = SHOWN, key = 'globeRares', default = true, name = 'Rares And Treasures',

@@ -2240,6 +2240,64 @@ def c82():
     assert not over()
 
 
+def explored(g, ui, keep):
+    """The game tells that these many pieces of a zone are discovered (the first of them by their keys)."""
+    g.lua.eval("function(ns) for art, e in pairs(ns.COVERS) do STUB.artOf[e.ui] = art end end")(g.ns)
+    keys = next(sorted(e.pieces.keys()) for e in g.ns.COVERS.values() if e.ui == ui)
+    got = [k for k in keys if keep(k)]
+    g.lua.execute("local ui = ... STUB.explored = STUB.explored or {} STUB.explored[ui] = {}", ui)
+    for k in got:
+        g.lua.execute("local ui, x, y = ... table.insert(STUB.explored[ui], { x, y })", ui, k // 4096, k % 4096)
+    g.event("MAP_EXPLORATION_UPDATED")
+    return keys, got
+
+
+def c83():
+    """the places you miss: a part of a zone not discovered is told by its places' names, on the globe (grey, with a question mark) and in a list; discovered, it is a place like the others"""
+    g = Maps()
+    g.set("globeDiscover", True)
+    towns = lambda: {t.name: t for t in g.ns.TownsState().values()}
+    g.go(-1000.0, -2700.0, 600 * 6)
+    g.frames(20)
+    assert towns() and not any(t.missed for t in towns().values()), "told as missed though the game has said nothing"
+    keys, _ = explored(g, 1413, lambda k: False)
+    g.frames(120)
+    assert not any(t.missed for t in towns().values())
+    keys, got = explored(g, 1413, lambda k: k == min_key(g, 1413))
+    g.frames(120)
+    parts = [p for p in g.ns.PartsMissed(1413).values()]
+    assert len(parts) == len(keys) - 1 and sum(1 for p in parts if p.name) > len(parts) * 0.6, [p.name for p in parts]
+    missed = {k for k, t in towns().items() if t.missed}
+    assert missed and all(g.ns.PlaceMissed(k) for k in missed), towns().keys()
+    # the marks: at the places, by name
+    marks = names(g, "discover")
+    assert set(p.name for p in parts if p.name) >= {m for m in marks if m != "Not Discovered Yet"} and len(marks) >= 3, marks
+    # the list, from What Is Here
+    g.ns.HereToggle()
+    g.frames(5)
+    pick = [l for l in g.ns.HereState().lines.values() if "not discovered" in l.text]
+    assert pick, here(g)
+    pick[0].row.line.click()
+    g.frames(5)
+    st = g.ns.HereState()
+    assert st.title == "Not Discovered In The Barrens", st.title
+    lines = [l for l in st.lines.values()]
+    first = next(p.name for p in parts if p.name)
+    assert lines[0].text == first, lines[0].text
+    lines[0].row.line.click()
+    g.frames(150)
+    assert first in towns(), (first, towns().keys())
+    # discovered, it is a place like the others
+    explored(g, 1413, lambda k: True)
+    g.frames(120)
+    assert not any(t.missed for t in towns().values()) and not names(g, "discover") and not len(g.ns.PartsMissed(1413))
+    assert any("All of it is discovered." in w for w, _, _ in here(g)), here(g)
+
+
+def min_key(g, ui):
+    return min(next(e.pieces.keys() for e in g.ns.COVERS.values() if e.ui == ui))
+
+
 def main(only=()):
     globe_hands.main(only, "globe_maps", "its maps")
 

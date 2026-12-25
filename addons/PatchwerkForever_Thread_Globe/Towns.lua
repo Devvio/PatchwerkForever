@@ -17,6 +17,7 @@ local CLOSE = G.VIEW * 2               -- not from further than a few zones acro
 local MOST = 26                       -- names at once
 local TRIES = { 0, 1.15, -1.15, 2.2, -2.2 }     -- where a name is tried, in its own heights up from its place
 local COLOUR, TOWN = { 1, 0.88, 0.66 }, { 1, 0.97, 0.88 }
+local MISSED = { 0.80, 0.78, 0.74 }    -- a place you have not discovered yet (Explore.lua): grey, with a question mark after it
 local SIZE, LARGER = 12, 14
 local BEFORE = 2.4                    -- a town's name comes in as if it were so much wider
 local PLATE_W, PLATE_H = 90, 32       -- points at the foot of the picture that the coordinates have
@@ -98,16 +99,18 @@ ns.GlobeOn('paint', function(r)
 			if across < GONE then x, y = Seen(one.p) end
 			if x and abs(x) < right and y > low and y < high then
 				local t = Text(used + 1, canvas)
-				if t.of ~= one then
-					t.of = one
+				local missed = ns.PlaceMissed and ns.PlaceMissed(one.name) or false
+				if t.of ~= one or t.missed ~= missed then
+					t.of, t.missed = one, missed
 					if t.town ~= one.town then
 						t.town = one.town
-						local colour = one.town and TOWN or COLOUR
 						ns.GlobeText(t, 'Fonts\\FRIZQT__.TTF', one.town and LARGER or SIZE)
-						t:SetTextColor(colour[1], colour[2], colour[3])
 					end
-					t:SetText(one.name)
-					t.w, t.h = ns.TextWide(t, one.name) / 2 + 2, (select(2, t:GetFont()) or 12) / 2 + 2
+					local colour = missed and MISSED or one.town and TOWN or COLOUR
+					t:SetTextColor(colour[1], colour[2], colour[3])
+					local words = missed and one.name .. ' ?' or one.name
+					t:SetText(words)
+					t.w, t.h = ns.TextWide(t, words) / 2 + 2, (select(2, t:GetFont()) or 12) / 2 + 2
 				end
 				local w, h = t.w, t.h
 				-- (where it was last comes first, so it stays there while there is room)
@@ -138,6 +141,6 @@ end)
 -- For the checks outside the game.
 function ns.TownsState()
 	local out = {}
-	for i = 1, used do out[i] = { name = texts[i].of.name, town = texts[i].of.town, wide = texts[i].of.wide, w = texts[i].w, h = texts[i].h, x = texts[i].x, y = texts[i].y } end
+	for i = 1, used do out[i] = { name = texts[i].of.name, town = texts[i].of.town, missed = texts[i].missed, wide = texts[i].of.wide, w = texts[i].w, h = texts[i].h, x = texts[i].x, y = texts[i].y } end
 	return out
 end

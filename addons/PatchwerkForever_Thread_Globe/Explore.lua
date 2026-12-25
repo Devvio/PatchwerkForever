@@ -231,10 +231,10 @@ local function Read()
 	reads = reads + 1
 end
 
-local function Wanted()
-	return ns.Get('globeExplore') and type(explore) == 'table' and type(explore.GetExploredMapTextures) == 'function'
-		and type(C_Map.GetMapArtID) == 'function'
+local function Can()
+	return type(explore) == 'table' and type(explore.GetExploredMapTextures) == 'function' and type(C_Map.GetMapArtID) == 'function'
 end
+local function Wanted() return ns.Get('globeExplore') and Can() end
 
 ns.GlobeOn('pictures', function(r, shade, style)
 	shown = 0
@@ -275,8 +275,13 @@ ns.GlobeOn('pictures', function(r, shade, style)
 end)
 
 ns.GlobeOn('frame', function()
-	-- (while a patch fades, and when what you have discovered is to be read again, the globe is drawn again)
-	if next(clearing) or (stale and Wanted() and GetTime() - readAt >= AGAIN) then G.Changed() end
+	-- (while a patch fades, and when what you have discovered was read again, the globe is drawn again)
+	if stale and GetTime() - readAt >= AGAIN and Can() and (Wanted() or ns.Get('globeDiscover') or ns.Get('globeNames')) then
+		Read()
+		G.Changed()
+	elseif next(clearing) then
+		G.Changed()
+	end
 	-- (the ground is kept off undiscovered land between two drawings, never within one)
 	local on = Wanted() and ns.Get('globeStyle') == 'parchment'
 	if on ~= veilOn or (veilStale and on) then Veils(on) end
@@ -300,7 +305,73 @@ function ns.ExploreCount(ui, map)
 	return found, total
 end
 
--- Places To Discover: zoomed in to a zone, a faded question mark at the middle of each part of the zone at the
+-- Which piece a named place lies in: worked out for all of them the first time, by whose the land is at the corner nearest
+-- its middle. named: by piece picture, its places, the largest first.
+local named, pieceOf
+local function Has(list, at)
+	for i = 1, #(list or '') do if list[i] == at then return true end end
+	return false
+end
+local function In(f, column, row) return column >= f[5] and row >= f[6] and column <= f[5] + f[7] and row <= f[6] + f[8] end
+local function NamePieces()
+	named, pieceOf = {}, {}
+	local list = ns.NamedPlaces and ns.NamedPlaces() or {}
+	table.sort(list, function(a, b) if a.n ~= b.n then return a.n > b.n end return a.name < b.name end)
+	for _, place in ipairs(list) do
+		local c = G.continents[place.map]
+		local gx, gy = G.FromGlobe(c, place.p)
+		local at = floor(gy * PER + 0.5) * ACROSS + floor(gx * PER + 0.5)
+		for _, zone in ipairs(zones) do
+			if zone.entry.map == place.map and not pieceOf[place.name] and In(zone.entry.whole, gx * 16, gy * 16) then
+				for key, f in pairs(zone.entry.pieces) do
+					if In(f, gx * 16, gy * 16) and Has(zone.points[key], at) then
+						local pic = zone.pieces[key]
+						pieceOf[place.name] = { zone = zone, key = key }
+						named[pic] = named[pic] or {}
+						table.insert(named[pic], place)
+						break
+					end
+				end
+			end
+		end
+	end
+end
+
+-- Whether a named place (ns.NamedPlaces) lies in a part of a zone you have not discovered; no where the game does not say.
+function ns.PlaceMissed(name)
+	if not read then return false end
+	if not named then NamePieces() end
+	local piece = pieceOf[name]
+	return piece ~= nil and piece.zone.known and not piece.zone.found[piece.key]
+end
+-- The parts of a zone (its map, ui) you have not discovered: { name, p, also (the other places in it, in words) }, each by the
+-- largest place in it, at that place's middle; one with none has no name, and is at its own middle. By name, those last.
+function ns.PartsMissed(ui)
+	local out = {}
+	if not read then return out end
+	if not named then NamePieces() end
+	for _, zone in ipairs(zones) do
+		if zone.known and zone.entry.ui == ui then
+			local c = G.continents[zone.entry.map]
+			for key, f in pairs(zone.entry.pieces) do
+				if not zone.found[key] then
+					local places = named[zone.pieces[key]] or {}
+					local also = {}
+					for i = 2, #places do also[#also + 1] = places[i].name end
+					out[#out + 1] = { name = places[1] and places[1].name or nil, also = also[1] and table.concat(also, ', ') or nil, key = key,
+						p = places[1] and places[1].p or { G.OnGlobe(c, (f[5] + f[7] / 2) / 16, (f[6] + f[8] / 2) / 16) } }
+				end
+			end
+		end
+	end
+	table.sort(out, function(a, b)
+		if (a.name or '') ~= (b.name or '') then return a.name ~= nil and (b.name == nil or a.name < b.name) end
+		return a.key < b.key
+	end)
+	return out
+end
+
+-- Places To Discover: zoomed in to a zone, a faded question mark at the largest place of each part of the zone at the
 -- middle of the picture you have not discovered yet (the zones the game tells of, while the fog of war is on, or
 -- not). Only that zone's: all of them at once crowd the map.
 local function Middle()
@@ -319,21 +390,11 @@ Marks.Source('discover', {
 	end,
 	Fill = function(mark)
 		if Marks.Zoom() < DISCOVER_FROM then return end
-		if stale and GetTime() - readAt >= AGAIN then Read() end
 		local ui = Middle()
-		for _, zone in ipairs(zones or {}) do
-			if zone.known and ui and zone.entry.ui == ui then
-				local entry = zone.entry
-				local c = G.continents[entry.map]
-				for key, f in pairs(entry.pieces) do
-					if c and not zone.found[key] then
-						local column, row, columns, rows = f[5], f[6], f[7], f[8]
-						mark({ p = { G.OnGlobe(c, (column + columns / 2) / 16, (row + rows / 2) / 16) }, icon = Marks.Icon('ask'),
-							tint = { 0.30, 0.22, 0.14 }, alpha = 0.55, size = 13, rank = 2, minor = true, from = DISCOVER_FROM,
-							name = 'Not Discovered Yet', what = 'Part Of This Zone', lines = { 'Go there to discover it.' } })
-					end
-				end
-			end
+		for _, one in ipairs(ui and ns.PartsMissed(ui) or {}) do
+			mark({ p = one.p, icon = Marks.Icon('ask'), tint = { 0.30, 0.22, 0.14 }, alpha = 0.7, size = 14, rank = 2, minor = true, from = DISCOVER_FROM,
+				name = one.name or 'Not Discovered Yet', what = one.name and 'Not Discovered Yet' or 'Part Of This Zone',
+				lines = { one.also and 'With ' .. one.also .. '.' or 'Go there to discover it.' } })
 		end
 	end,
 })

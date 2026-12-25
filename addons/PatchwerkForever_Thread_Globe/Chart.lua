@@ -530,7 +530,8 @@ local function PaintCartouche(r)
 		end
 		local found, total = nil, nil
 		if ui and ns.ExploreCount then found, total = ns.ExploreCount(ui) end
-		if total and total > 0 then more[#more + 1] = ('Discovered %d of %d'):format(found, total) end
+		-- (short, or it does not fit beside the levels; What Is Here has the rest)
+		if total and total > found then more[#more + 1] = ('%d%% found'):format(floor(found / total * 100)) end
 	else
 		name = ContinentName(what.c)
 		ui = G.UiMap(what.c.map)
