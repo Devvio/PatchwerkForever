@@ -722,7 +722,7 @@ local function Paint(r)
 			for _, m in ipairs(s.marks) do
 				if r >= (m.from or 0) and r <= (m.upto or math.huge) then
 					local p = m.p
-					local z = not Project and p[1] * b[1] + p[2] * b[2] + p[3] * b[3]
+					local z = not Project and not m.on and p[1] * b[1] + p[2] * b[2] + p[3] * b[3]      -- (one on a flat map has no place on the sphere)
 					if Project then
 						local x, y, on
 						if m.on then

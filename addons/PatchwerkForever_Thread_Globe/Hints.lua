@@ -99,6 +99,9 @@ end)
 ns.GlobeOn('show', function() if InCombatLockdown() then fight = Fight() end end)
 ns.GlobeOn('hide', function() fight, over = nil, 0 end)
 
+-- What the button of What Is Here does (Lists.lua).
+local function Here() return ns.HereShowing() and 'Into the list' or ns.HereUp() and 'Hide what is here' or 'What is here' end
+
 -- The line now: a list of { button or key, words }.
 local function Now(pad)
 	local out = {}
@@ -170,7 +173,7 @@ local function Now(pad)
 			out[#out + 1] = { 'D-pad down', undo and 'Undo, menu' or 'Menu' }
 			if not ns.CardPress() then
 				out[#out + 1] = { 'D-pad left', 'Quest log' }
-				out[#out + 1] = { 'D-pad right', 'What is here' }
+				out[#out + 1] = { 'D-pad right', Here() }
 			end
 			if ns.PadSpare() then Add('PADBACK', nil, 'All controls') end
 		else
@@ -187,7 +190,7 @@ local function Now(pad)
 			local a, b = ns.GlobeKeyName('IN'), ns.GlobeKeyName('OUT')
 			if a and b then out[#out + 1] = { a .. ', ' .. b, 'Zoom' } end
 			Add(nil, 'QUESTLOG', 'Quest log')
-			Add(nil, 'HERE', 'What is here')
+			Add(nil, 'HERE', Here())
 			Add(nil, 'FIND', 'Find a place')
 			Add(nil, 'ME', 'Where I am')
 			Add(nil, 'WHOLE', 'The whole globe')

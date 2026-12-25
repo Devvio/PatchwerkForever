@@ -78,6 +78,7 @@ Better maps, indoors and out.
 - Less work while you look: a city map that follows you, the names on the land and the neighbouring zones are drawn with a good deal less asking.
 - All Maps, in Go To: every map there is in one list, the last five you looked at first, then the houses near you, the dungeons by level with their parts, the raids, the cities and the battlegrounds. It takes the place of the menu in a menu that was there.
 - What The Marks Mean, in Tools: every sign that is in the picture now, as it is drawn, with what it means and how many there are; press one and they are all ringed. It goes with the map that is up.
+- With a gamepad, down on the D-pad is always the menu, also with What Is Here open (it went into that list, and the menu could not be reached); right goes back into a list that was left at the side.
 
 ## 1.15.0
 

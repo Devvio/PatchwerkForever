@@ -3067,6 +3067,118 @@ def c97():
     g.said()
 
 
+def c98():
+    """by any hands: every new map and list of these fifty cycles by a gamepad, by keys and by one mouse button, each with its presses counted"""
+    folk = "{ 'Karus', 'Banker', 'H', 1, 1627.0, -4376.0 }, { 'Wabang', 'Auctioneer', 'H', 1, 1687.0, -4464.0 }"
+    counted = {}
+    for hands in ("gamepad", "keys", "one button"):
+        g = Maps()
+        ns = g.ns
+        g.lua.execute(WORKS % folk)
+        g.lua.execute("function IsUsingGamepad() return %s end" % ("true" if hands == "gamepad" else "false"))
+        n = [0]
+
+        def press(button, key):
+            n[0] += 1
+            if hands == "gamepad":
+                g.pad(button)
+            else:
+                name = {"menu": "SPACE", "down": "DOWN", "up": "UP", "fit": "ENTER", "back": "BACKSPACE", "pagedown": "PAGEDOWN", "here": "H"}[key]
+                g.key(name, ctrl=name == "H")
+
+        def lines():
+            return [l for l in ns.HereState().all.values()] if ns.HereState().shown else []
+
+        def go(words):
+            """to the line with these words, and pressed"""
+            if hands == "one button":
+                n[0] += 1
+                if ns.HereState().shown and [l for l in lines() if words in l.text and l.click]:
+                    [l for l in lines() if words in l.text and l.click][0].click()
+                else:
+                    pick(g, words)
+                g.frames(6)
+                return
+            for _ in range(80):
+                line = ns.HereLine()
+                if line and words in line.text and line.click:
+                    return press("PAD1", "fit")
+                # (a page on, as one does who sees that it is not among those shown)
+                rows = [l for l in ns.HereState().lines.values() if words in l.text] if line else []
+                if line and not rows and ns.HerePages():
+                    press("PADRSHOULDER", "pagedown")
+                    if ns.HereLine() is not None and ns.HereLine().text != line.text:
+                        continue
+                if rows:
+                    texts = [l.text for l in ns.HereState().all.values()]
+                    where = [i for i, t in enumerate(texts) if words in t][0]
+                    if where < texts.index(line.text):
+                        press("PADDUP", "up")
+                        continue
+                press("PADDDOWN" if line else "PADDRIGHT" if ns.HereUp() else "PADDDOWN", "down" if line else "here" if ns.HereUp() else "down")
+            raise AssertionError((hands, words, "is not reached", [l.text for l in lines()]))
+
+        def menu(*words):
+            if hands == "one button":
+                n[0] += 1
+                g.stub.menu = None
+                (ns.GoToMenu if words[0] == "Go To" else ns.GlobeTools)(ns.G.Frames()[0])
+                g.frames(3)
+                words = words[1:]
+            else:
+                press("PADDDOWN", "menu")
+            for w in words:
+                go(w)
+
+        def back():
+            if hands == "one button":
+                n[0] += 1
+                ns.GlobeKey("back")          # (the knob at the foot does the same)
+                g.frames(6)
+            else:
+                press("PAD2", "back")
+
+        def did(what, most):
+            counted.setdefault(what, {})[hands] = n[0]
+            assert n[0] <= most, (hands, what, n[0], "presses")
+            n[0] = 0
+
+        if hands == "keys":
+            g.key("LEFT")               # (space and enter are the globe's once keys are used)
+        menu("Go To", "All Maps")
+        assert ns.HereState().title == "All Maps", (hands, ns.HereState().title)
+        go("Deadmines")
+        assert ns.FlatNow().inside.id == 36
+        did("a dungeon's map", 16)
+        ns.HereToggle(True)
+        g.frames(6)
+        n[0] = 1
+        go("Way in")
+        did("the way in, shown on it", 4)
+        ns.HereToggle(True)
+        ns.HereShow(None)
+        g.frames(6)
+        n[0] = 0
+        menu("Tools", "What The Marks Mean")
+        go("way in or out")
+        assert [m for m in ns.Marks.State().marks.values() if m.source == "signs"]
+        did("what its marks mean", 18)
+        back()
+        back()
+        g.frames(60)
+        for _ in range(3):
+            if ns.FlatOn():
+                back()
+                g.frames(30)
+        assert not ns.FlatOn(), hands
+        did("back to the globe", 4)
+        menu("Go To", "All Maps")
+        go("Orgrimmar")
+        g.frames(300)
+        did("a city's map", 25)
+        g.said()
+
+
 def main(only=()):
     globe_hands.main(only, "globe_maps", "its maps")
 

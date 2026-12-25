@@ -324,3 +324,5 @@ Cycles 51 to 100 (`GLOBE-CYCLES-3.md`), built and checked outside the game and *
 | 96 | The same with a gamepad | Down goes through the list, A opens a map |
 | 97 | Tools > What The Marks Mean, over a zone, in a dungeon, in a city | Only signs that are there are listed, and what is said of each is true |
 | 97 | Press a line | All of that kind have a gold ring; pressed again, they have not |
+| 98 | With a gamepad and What Is Here open, D-pad down | The menu opens, not a line of the list |
+| 98 | Open a list from Tools, leave it with the second button, D-pad right | It is stepped through again |

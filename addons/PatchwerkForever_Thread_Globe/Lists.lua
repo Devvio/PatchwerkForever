@@ -195,10 +195,12 @@ local function First(root)
 	More('Controls', ns.ControlsOpen)
 end
 
--- What Is Here by one press: open, with its first line lit, or away.
+-- What Is Here by one press: open, with its first line lit, or away; and into another list that is there and not stepped
+-- through.
 ns.GlobeOn('key', function(what)
 	if what ~= 'here' then return false end
 	ns.QuestLogClose()
+	if ns.HereShowing() and not ns.ListOn() and ns.HereUp() and not ns.HereLine() and ns.HereStep(1) then return true end
 	stack = {}
 	ns.HereToggle(true)
 	return true
@@ -242,7 +244,9 @@ function ns.ListStep(what, held)
 	if what == 'menu' then
 		if mine then Close() else Open() end
 	elseif what == 'up' or what == 'down' then
-		if not ns.HereStep(what == 'down' and 1 or -1, held) then Open() end
+		-- (a list that is there and not stepped through is not what they open: it is always the menu, and What Is Here's own
+		-- button steps into it)
+		if not (mine or ns.HereLine()) or not ns.HereStep(what == 'down' and 1 or -1, held) then Open() end
 	elseif FAR[what] then
 		return ns.HereStep(FAR[what][1], held, FAR[what][2])
 	elseif (what == 'left' or what == 'right') and Slides() then

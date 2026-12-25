@@ -813,6 +813,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-3.md`; here is how e
 
 **97.** Signs.lua: a new picture of a mark needs its words there (a check fails without them).
 
+**98.** A mark on a flat map has no place on the sphere: what draws marks asks for `m.on` first.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

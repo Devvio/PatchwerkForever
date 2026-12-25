@@ -125,7 +125,7 @@ Marks.Source('signs', {
 	Shown = function() return lit ~= nil end,
 	Fill = function(mark)
 		for _, m in ipairs(by[lit] and by[lit].all or {}) do
-			mark({ on = m.on, u = m.u, v = m.v, p = m.p, icon = Marks.Icon('ring'), tint = GOLD, size = (m.size or 16) + 12, dy = m.dy, rank = 1, under = true, keep = true })
+			mark({ on = m.on, u = m.u, v = m.v, p = not m.on and m.p or nil, icon = Marks.Icon('ring'), tint = GOLD, size = (m.size or 16) + 12, dy = m.dy, rank = 1, under = true, keep = true })
 		end
 	end,
 })

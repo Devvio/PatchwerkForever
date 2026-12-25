@@ -227,8 +227,9 @@ Used where a cycle turns out not to be worth doing, or as the review says.
 | 94 | done | Who carries a flag, by name, on the map and in What Is Here, with how far and which way; one of yours is walked to as they run | `6dfa2d3` |
 | 95 | done | A battleground's map from outside: what it is about, how many a side, from which level, whether you are signed up, the nearest battlemasters, and the places it had when you were last in it | `f6323bb` |
 | 96 | done | All Maps, in Go To: every dungeon with its parts, raid, city and battleground and the houses near you in one list, the last five looked at first | `92f6af0` |
-| 97 | done | What The Marks Mean, in Tools: the signs in the picture now with what each means and how many there are; pressed, they are ringed on the map | (cycle 97) |
-| 98 to 100 | to do | | |
+| 97 | done | What The Marks Mean, in Tools: the signs in the picture now with what each means and how many there are; pressed, they are ringed on the map | `1dd02c7` |
+| 98 | done | Every new map and list reached by gamepad, keys and one mouse button, with the presses counted; down on the D-pad is the menu always, as the foot's line says, and right goes into a list left at the side | (cycle 98) |
+| 99 to 100 | to do | | |
 
 ### Reviews
 
@@ -295,6 +296,7 @@ Each is one that could have gone another way. The cycle's commit can be turned b
 - **95.** The levels a battleground starts at are the old game's, as the game itself says only whether you may go in; where it says you may not, your level is shown beside it.
 - **96.** Dungeons For Your Level stays beside it: that one answers which dungeon now, this one where is the map of.
 - **97.** Not one long legend of forty signs but a short one of those in the picture. The foot's line for gamepad and keys already says what a press does on what the cross is on.
+- **98.** The menu on the D-pad's down goes before stepping into What Is Here that is left open: that has its own button.
 
 ## End
 

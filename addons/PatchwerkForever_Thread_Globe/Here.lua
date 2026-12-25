@@ -485,6 +485,7 @@ function ns.HerePress()
 	return true
 end
 function ns.HereSel() return sel end
+function ns.HereUp() return panel and panel:IsShown() or false end
 function ns.HereTitle() return panel.title:GetText() or '' end
 function ns.HereLight(at) wish = at end
 function ns.HereFresh() if shown then Lay(shown.what) end end
