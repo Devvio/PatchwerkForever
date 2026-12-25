@@ -5942,6 +5942,28 @@ def newer():
     near = [m for m in shown() if not m.under and not m.picked and math.dist((m.sx, m.sy), me[:2]) < 20]
     assert not near, ("a mark is hidden under your arrow", [m.name for m in near])
     assert not list(g.problems()), list(g.problems())
+
+    step("cycle 4, names: none on a mark, on you or on each other; the continent's moved out of the way, and still where it was at the next look")
+    g.go(-442, -2598, 2600)
+    names = ns.NamesState()
+    assert "The Barrens" in names and names["The Barrens"].under == 0, "the zone's name lies on a mark"
+    there = [(k, v) for k, v in names.items() if v.x is not None]
+    for i, (a, u) in enumerate(there):
+        for b, v in there[:i]:
+            assert abs(u.x - v.x) > u.w + v.w - 1 or abs(u.y - v.y) > u.h + v.h - 1, ("two names lie on each other", a, b)
+    g.lua.execute(globe_shot.FOLLOWED)
+    g.go(-900, -2400, 900)
+    box = list(ns.NextBox()[0].values())
+    words = [m.name for m in shown() if not m.under and not m.picked and box[0] < m.sx < box[1] and box[2] < m.sy < box[3]]
+    assert not words, ("the next stop's words lie on a mark", words)
+    g.go(-442, -2598, float(ns.G.Least()))
+    g.frames(20)
+    names = ns.NamesState()
+    assert names["Kalimdor"].under == 0, ("the continent's name lies on what is there", names["Kalimdor"].under)
+    was = names["Kalimdor"].north
+    g.frames(40)
+    assert was != 0 and ns.NamesState()["Kalimdor"].north == was, "the name wanders"
+    assert not list(g.problems()), list(g.problems())
     print("Globe (Thread), what is new: all passed.")
 
 

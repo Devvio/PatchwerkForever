@@ -28,6 +28,7 @@ Quests.lua
 QuestAreas.lua
 QuestLog.lua
 Next.lua
+Names.lua
 Places.lua
 Social.lua
 Rares.lua

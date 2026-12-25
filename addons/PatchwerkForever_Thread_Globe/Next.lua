@@ -232,9 +232,11 @@ Marks.Source('next', {
 
 local label
 local state = {}
+local SIDES = { { 'under', 0, -1 }, { 'over', 0, 1 }, { 'right', 1, 0 }, { 'left', -1, 0 },
+	{ 'right over', 0.9, 1 }, { 'left over', -0.9, 1 }, { 'right under', 0.9, -1 }, { 'left under', -0.9, -1 }, { 'far under', 0, -1.7 }, { 'far over', 0, 1.7 } }
 ns.GlobeOn('paint', function()
 	local at = ns.Get('globeRoute') and ns.Next() or nil
-	state.at, state.seen = at, nil
+	state.at, state.seen, state.box, state.round = at, nil, nil, nil
 	local words = at and ns.Away(at.map, at.x, at.y) or ''
 	state.pointing = ns.WayPointer('next', at and at.p, at and ('Next: ' .. at.name), words) and true or false
 	local ring
@@ -253,12 +255,32 @@ ns.GlobeOn('paint', function()
 		label:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
 	end
 	label:SetText(words ~= '' and (at.name .. '\n|cffffffff' .. words .. '|r') or at.name)
+	-- (under the ring, or on whichever side of it the fewest marks lie: the nearest sides first)
+	local wide, high = ns.TextWide(label, label:GetText()), ns.TextHigh(label)
+	local out, x, y = (ring.shown or RING) / 2 + 2, ring.sx, ring.sy
+	local best, least
+	for _, side in ipairs(SIDES) do
+		local l = x + side[2] * (out + wide / 2) - wide / 2
+		local b = y + side[3] * (out + high / 2) - high / 2
+		local under = side[1] == state.side and -0.5 or 0          -- (it stays where it is while there is nothing to choose)
+		for _, m in ipairs(Marks.Placed()) do
+			local half = (m.shown or 16) / 2
+			if not m.under and m.sx + half > l and m.sx - half < l + wide and m.sy + half > b and m.sy - half < b + high then under = under + 1 end
+		end
+		if not least or under < least then best, least, state.box = side, under, { l, l + wide, b, b + high } end
+	end
+	state.side = best[1]
+	label:SetJustifyH(best[2] > 0 and 'LEFT' or best[2] < 0 and 'RIGHT' or 'CENTER')
 	label:ClearAllPoints()
 	local _, _, canvas = G.Frames()
-	label:SetPoint('TOP', canvas, 'CENTER', ring.sx, ring.sy - (ring.shown or RING) / 2 - 1)
+	label:SetPoint('CENTER', canvas, 'CENTER', x + best[2] * (out + wide / 2), y + best[3] * (out + high / 2))
 	label:Show()
-	state.seen = { ring.sx, ring.sy }
+	state.seen, state.round = { x, y }, { x - out, x + out, y - out, y + out }
 end)
+
+-- For Names.lua: the room its words take, and its ring: each left, right, bottom, top (points from the
+-- globe's middle); nil with neither in view.
+function ns.NextBox() return state.box, state.round end
 
 -- For the checks outside the game.
 function ns.NextState()

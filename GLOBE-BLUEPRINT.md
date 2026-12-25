@@ -615,6 +615,8 @@ The queue, the scores and the choices are in `GLOBE-CYCLES.md`; here is how each
 
 **3.** **Marks that lie on each other.** `Marks.lua`: what a drawing keeps is settled first, then drawn. Two marks crowd by their own sizes (`TOUCH`, never nearer than 18 points), and a named one crowded out by another is kept in the winner's `more` when both are of rank 24 or higher (gathering spots, other addons' pins and lifts are thinned without a count, as before). `Fan` draws the open stack round the one pointed at, after 0.12 seconds. A mark within 26 points of your place is drawn beside it. With keys, the mark Next Mark last turned to is the one meant even when it stands a little aside (`aimed`). No more pictures are drawn at rest than before: only the counts.
 
+**4.** **Names.** `Names.lua` is new and runs after the marks and the next stop are laid. Zones' names, the nearest to the middle first, are tried at thirteen places from their own (the one used last first, so they stay put), against the marks, your arrow, the next stop's words and the names already laid; one with no room even so gives way to the others. A curved name is weighed letter by letter with the lines too, only once the globe rests, and moved by tenths of a radian of latitude when that leaves clearly less in its way (`label.north`, read by `Curved.Paint`). The next stop's words take whichever of the ring's four sides has the fewest marks.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

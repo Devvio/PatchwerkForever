@@ -13,3 +13,5 @@ Written as the 25 cycles go (`GLOBE-CYCLES.md`). All of it is built and checked 
 | 3 | Zoom out over a zone with many quests; point at a mark with +2 or more | It opens after a moment on a dark ground; each mark in it can be pointed at and clicked; it closes when the pointer leaves |
 | 3 | The same with keys and with a gamepad: Next Mark over a stack, then Fit | The stack opens under the cross, Next Mark goes to each in turn, Fit presses the one named |
 | 3 | Stand on a flight master or a quest giver and open the globe zoomed in | Its mark stands beside your arrow, not under it |
+| 4 | Look at the whole globe, then a continent, then a zone, with a full quest log | No name lies on a mark or on another name; none is far from the land it names |
+| 4 | Turn the globe slowly and let it rest; zoom slowly in and out | The names do not jump about: a zone's name may shift by a line, a continent's only once the globe rests |

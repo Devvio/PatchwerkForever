@@ -115,8 +115,9 @@ What is known already is given as a start, not as the answer. P numbers are from
 | 0 | done | Groundwork: `tools/globe_shot.py` draws the window outside the game (seven shots); the ten questions scored | `bba8f67` |
 | 1 | done | The globe is the picture: the ball is 735 points of the screen's 1,080 across, against 565; the first opening faces you; cloth and board stand back | `5c8f6ff` |
 | 2 | done | You and your next stop stand out: a white arrow on a blue glow, one gold ring with the name and how far, and a pointer at the edge when it is out of view | `080bdfe` |
-| 3 | done | A mark that lies under another is counted on it (+2); pointed at, the stack opens round it and each can be read and clicked; nothing hides under your arrow | (cycle 3) |
-| 4 to 25 | to do | | |
+| 3 | done | A mark that lies under another is counted on it (+2); pointed at, the stack opens round it and each can be read and clicked; nothing hides under your arrow | `1fa369c` |
+| 4 | done | Names lie where there is room: a zone's name moves off the marks, a continent's slides north or south, no two names cross; zone names a little larger | (cycle 4) |
+| 5 to 25 | to do | | |
 
 (One row a cycle as each is done: done, swapped for something else, or taken back out.)
 
@@ -147,6 +148,7 @@ Scored from the globe shut, on a character standing at the Crossroads with twelv
 - **2.** Your arrow is our own picture, white on blue; the other way was to keep the game's gold arrow and only enlarge it, but most marks are gold.
 - **2.** Other quests' numbers are plain parchment instead of gold, so that gold means one thing.
 - **3.** A stack opens on pointing, not on a click: a click still does what the top mark does. The other way, a click that opens the stack, takes a step more for every mark that has something under it.
+- **4.** Names move; marks do not. The other way, a name kept at its place with a plate behind it (the Name Backing setting), hides the mark or the map under it.
 
 ## The goal
 

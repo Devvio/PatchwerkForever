@@ -776,6 +776,13 @@ end
 
 -- The marks shown at the last drawing (each: source, sx, sy, shown: how large).
 function Marks.Placed() return placed end
+-- The lines drawn at the last drawing: fn(x1, y1, x2, y2) for each stretch.
+function Marks.EachStroke(fn)
+	for i = 1, linesUsed do
+		local t = lineTex[i]
+		fn(t.x1, t.y1, t.x2, t.y2)
+	end
+end
 
 -- The tooltip of the mark pointed at (was: the one pointed at before). A mark may put up one of its
 -- own (tip: a function told the mark and whether the pointer came or went), as another addon's pin does.

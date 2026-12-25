@@ -127,7 +127,7 @@ local NAMES = {
 	continent = { from = 0, full = 0, fade = VIEW * 1.5, gone = VIEW * 2.8,
 		font = 'Fonts\\MORPHEUS.TTF', size = 22, colour = { 1, 0.86, 0.55 } },
 	zone = { from = VIEW * 1.4, full = VIEW * 2.6, fade = VIEW * 28, gone = VIEW * 45,
-		font = 'Fonts\\FRIZQT__.TTF', size = 12, colour = { 1, 0.95, 0.85 } },
+		font = 'Fonts\\FRIZQT__.TTF', size = 13, colour = { 1, 0.95, 0.85 } },
 	sea = { from = 0, full = 0, fade = VIEW * 2.2, gone = VIEW * 4,
 		font = 'Fonts\\MORPHEUS.TTF', size = 15, colour = { 0.24, 0.17, 0.10 }, plain = true },
 }
@@ -1388,7 +1388,9 @@ function Curved.Paint(label, style, a, r)
 	local letters = Curved.Letters(label, style)
 	if #letters == 0 then return false end
 	local at = label.at
-	local lat0, lon0 = asin(max(-1, min(1, at[3]))), atan2(at[2], at[1])
+	-- (moved north or south out of the way of what lies there: Names.lua)
+	local lat0, lon0 = asin(max(-1, min(1, at[3]))) + (label.north or 0), atan2(at[2], at[1])
+	label.k = r * EYE / (EYE - 1)
 	local _, _, z0 = Seen(at, r)
 	local k = r * EYE / (EYE - z0) * max(0.2, cos(lat0))          -- (points a radian of longitude is seen there)
 	local size = select(2, letters[1].fs:GetFont()) or style.size
@@ -1418,8 +1420,10 @@ function Curved.Paint(label, style, a, r)
 			if l.fs.SetRotation then l.fs:SetRotation(atan2(qy - y, qx - x)) end
 			l.fs:SetAlpha(min(1, shows))
 			l.fs:Show()
+			l.x, l.y = x, y
 			any = true
 		else
+			l.x = nil
 			l.fs:Hide()
 		end
 	end
@@ -2551,6 +2555,7 @@ ns.G = {
 			if label.kind == 'zone' and label.text == text then return label.at end
 		end
 	end,
+	Labels = function() return labels or {} end,     -- the names on the globe (Names.lua keeps them clear of the marks)
 	pictures = pictures,              -- the globe's own pictures, by layer
 	-- lay one more picture on the globe at this drawing (from a 'pictures' hook): { fdid, layer ('cover',
 	-- 'wash', 'sky'), coords, At, Fade, tint, wrap, Moved; soft: cut evenly and thinning out toward the
