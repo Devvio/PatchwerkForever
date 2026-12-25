@@ -68,7 +68,7 @@ What each kind of map tells or does, as it opens, with nothing set up. Yes, no, 
 | 8. Where is my group? | if the game says; else within 40 yards or not | yes | yes | yes | yes |
 | 9. Can I look closer, and move about? | yes | yes | yes | yes | yes |
 | 10. Can I put something on it, or show it to my group? | yes | yes | yes | yes | yes |
-| **Yes, of 10** (floors count where there are none) | **7** | **9** | **8** | **9** | **10** |
+| **Yes, of 10** (as then, floors do not count where there are none) | **7** | **9** | **7** | **8** | **9** |
 
 ## The rules
 
@@ -246,7 +246,7 @@ Used where a cycle turns out not to be worth doing, or as the review says.
 | 97 | done | What The Marks Mean, in Tools: the signs in the picture now with what each means and how many there are; pressed, they are ringed on the map | `1dd02c7` |
 | 98 | done | Every new map and list reached by gamepad, keys and one mouse button, with the presses counted; down on the D-pad is the menu always, as the foot's line says, and right goes into a list left at the side | `9cc6f41` |
 | 99 | done | The map of a city moves with a quarter of the work it took (from above two fifths): the world's ways and marks are not worked out anew at every drawing; each kind of map has a limit it is checked against | `e84fdd1` |
-| 100 | done | The run read as one and by two readers: the countdown on a battleground no longer hangs on the game's numbering, its list keeps its width and its lit line, a dropped flag is over whoever's channel tells it, and a city says whose it is on the globe too | (cycle 100) |
+| 100 | done | The run read as one and by two readers: the countdown on a battleground no longer hangs on the game's numbering, its list keeps its width and its lit line, a dropped flag is over whoever's channel tells it, and a city says whose it is on the globe too | `feef71f` |
 
 ### Reviews
 
