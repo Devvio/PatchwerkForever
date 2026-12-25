@@ -484,6 +484,13 @@ local function ContinentName(c)
 	return c.shownName
 end
 
+-- What the scroll takes of the picture's top left corner over a flat map, with its button: how wide, how high
+-- (points; 0 without it). Known before it is first drawn.
+function ns.CornerBox()
+	local s = On('globeCartouche') and FrameScale(SMALL)
+	if not s then return 0, 0 end
+	return SMALL[1] * s + 14, SMALL[2] * s + 38
+end
 -- How far down the picture the scroll reaches (points), or nil with none.
 function ns.CartoucheHigh() return frame and frame:IsShown() and 6 + (frame:GetHeight() or 0) or nil end
 -- The same with a flat map's buttons under it: where the corner is free again.

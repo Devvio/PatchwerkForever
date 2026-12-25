@@ -262,3 +262,5 @@ Cycles 51 to 100 (`GLOBE-CYCLES-3.md`), built and checked outside the game and *
 | 52 | In a battleground, point at a flag room | The same coordinates players call out |
 | 53 | Open the maps of the Deadmines, Scarlet Monastery and Zul'Farrak from Go To, on parchment and with Minimap Pictures | Rooms easy to tell from the ground; no hard edge; Zul'Farrak's ground strong. If the rooms' own pictures are pale on this client, say so: their ink is one number (`INK`, Inside.lua) |
 | 54 | Open Gnomeregan, the Blackrock Depths and the Deadmines, and press through their floors | Each number shows rooms that belong together, and the others faint under them. Where rooms of one floor are split over two numbers, say which dungeon |
+| 55 | Open the Scarlet Monastery and Dire Maul from Go To; press a wing, then Back | Each name lies on the wing it says; Library is the one with the books' halls. Dire Maul's East is the one with the satyrs |
+| 55 | Open Blackwing Lair | Razorgore's room, Vaelastrasz's, the long hall and Nefarian's balcony are all there; if not, say what is |

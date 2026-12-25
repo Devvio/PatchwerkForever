@@ -290,7 +290,7 @@ end
 -- Whether a click on this mark opens the card (its tooltip says so): one that stands for a place, and has
 -- nothing of its own to do, in a zone that fills the picture.
 function ns.CardFits(m)
-	return m.name and not m.click and not m.tip and not m.zone and m.p and ((ns.FlatOn and ns.FlatOn()) or G.Fitted(m.p)) and true or false
+	return m.name and type(m.on) ~= 'string' and not m.click and not m.tip and not m.zone and m.p and ((ns.FlatOn and ns.FlatOn()) or G.Fitted(m.p)) and true or false
 end
 
 function ns.CardMark(m, byKey)

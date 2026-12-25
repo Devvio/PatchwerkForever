@@ -257,6 +257,100 @@ def c54():
     g.said()
 
 
+def c55():
+    """all its parts: a dungeon in parts opens whole, each part named at its place; a press on one, by mouse or keys, goes to it, and back is the whole; what is opened lies clear of the scroll and the floors"""
+    g = Maps(189)
+    whole = g.flat.inside
+    names = {p.words: p for p in g.ns.PlaquesState().values()}
+    assert set(names) == {"Graveyard", "Library", "Armory", "Cathedral"} and whole.rooms == 114 and g.ns.FloorsState() is None, (list(names), whole.rooms)
+    marks = {m.name: m for m in g.ns.Marks.Shown().values()}
+    assert all(abs(p.x - marks[n].sx) < 60 and abs(p.y - marks[n].sy) < 30 for n, p in names.items()), "a name away from its part"
+    # a press on the mark; on its rooms, away from the mark; and the keys
+    def click(x, y, button="LeftButton"):
+        g.mouse(x, y)
+        g.frames(3)
+        g.view.scripts["OnMouseDown"](g.view, button)
+        g.view.scripts["OnMouseUp"](g.view, button)
+        g.frames(1)
+    click(marks["Library"].sx, marks["Library"].sy)
+    ks = []
+    for _ in range(40):
+        ks.append(g.flat.inside.k)
+        g.frames(1)
+    assert ks[-1] > 4 * whole.k and all(b >= a - 1e-9 for a, b in zip(ks, ks[1:])) and len(set(ks)) > 5, "it does not move there"
+    assert g.scroll()[1] == "Library, 29-39" and not g.ns.PlaquesState().values() or not list(g.ns.PlaquesState().values()), g.scroll()
+    more = g.ns.ChartState().scroll.more
+    assert g.ns.TextWide(more) <= more.rec.w + 0.5
+    assert g.ns.BackSays() == "The whole dungeon"
+    click(0, 0, "RightButton")
+    g.frames(40)
+    assert g.scroll()[1] == "About levels 28-45" and abs(g.flat.inside.k - whole.k) < 1e-6 and abs(g.flat.inside.north - whole.north) < 1e-3
+    marks = {m.name: m for m in g.ns.Marks.Shown().values()}
+    click(marks["Graveyard"].sx - 60, marks["Graveyard"].sy + 40)
+    g.frames(40)
+    assert g.scroll()[1] == "Graveyard, 26-36" and g.ns.FloorsState().many == 3, g.scroll()
+    g.key("BACKSPACE")
+    g.frames(40)
+    g.key("TAB")
+    first = g.ns.Marks.Hot().name
+    g.key("ENTER")
+    g.frames(40)
+    assert g.scroll()[1].startswith(first), (first, g.scroll())
+    g.pad("PAD2")
+    g.frames(40)
+    assert g.flat and g.scroll()[1] == "About levels 28-45"
+    g.pad("PAD2")
+    g.frames(40)
+    assert not g.flat, "back from the whole is the globe"
+    # at once with Reduce Motion
+    g.set("globeStill", True)
+    g.ns.InsideOpen(429)
+    g.frames(3)
+    was = g.flat.inside.k
+    g.ns.InsidePart(g.ns.FlatNow().parts[3])
+    g.frames(1)
+    k = g.flat.inside.k
+    g.frames(10)
+    assert k > was and g.flat.inside.k == k and g.scroll()[1] == "East Wing, 55-58", (was, k, g.scroll())
+    more = g.ns.ChartState().scroll.more
+    assert g.ns.TextWide(more) <= more.rec.w + 0.5
+    g.said()
+    # the game says where you are: the map opens in that part, and back is still the whole
+    g = Maps(189, (255.4, -209.1))
+    assert g.scroll()[1] == "Library, 29-39" and g.flat.me, g.scroll()
+    g.key("BACKSPACE")
+    g.frames(40)
+    assert g.scroll()[1] == "About levels 28-45"
+    g.said()
+    # made larger, a map is fitted again; one you have zoomed stays as you left it
+    g = Maps(36, full=False)
+    small = g.flat.inside.k
+    g.ns.GlobeFull(True)
+    g.frames(5)
+    assert g.flat.inside.k > small * 1.3, "full screen, and the map as small as in the window"
+    g.view.scripts["OnMouseWheel"](g.view, 1)
+    g.frames(2)
+    k = g.flat.inside.k
+    g.ns.GlobeFull(False)
+    g.frames(5)
+    assert g.flat.inside.k == k
+    # what a map opens on is clear of the scroll and of the floors, in the window and full; the lair's own halls
+    for full in (True, False):
+        g = Maps(36, full=full)
+        for id in (36, 33, 43, 90, 189, 230, 409, 429, 469):
+            g.ns.InsideOpen(id)
+            g.frames(3)
+            now = g.ns.FlatNow()
+            n, w, _, hn, hw = [now.inside.fit[i] for i in range(1, 6)]
+            left, top = (now.cw - w - hw) * now.k + now.w / 2, now.h / 2 - (n + hn - now.cn) * now.k
+            wide, high = g.ns.CornerBox()
+            assert left >= wide - 1 or top >= high - 1, (id, full, "under the scroll", left, top, wide, high)
+            assert left >= (40 if now.floors > 1 else 0), (id, full, "under the floors", left)
+            assert left + 2 * hw * now.k <= now.w and top + 2 * hn * now.k <= now.h, (id, full, "does not fit")
+        assert all(abs(a - b) < 200 for a, b in ((now.cn, -7573), (now.cw, -1099))), "the lair opens on another hall"
+    g.said()
+
+
 def main(only=()):
     globe_hands.main(only, "globe_maps", "its maps")
 

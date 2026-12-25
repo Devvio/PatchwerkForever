@@ -184,8 +184,9 @@ Used where a cycle turns out not to be worth doing, or as the review says.
 | 51 | done | Every map, of a dungeon, a building, a city or a battleground, has the scroll: its name, whom it is for, and north | `f168e1c` |
 | 52 | done | The scale bar is on every flat map, and the coordinates only where they are true; in a dungeon, how far the pointer is from you | `0015d75` |
 | 53 | done | On parchment a dungeon's rooms are ink on pale paper; the ground round them is faint and thins out where it ends | `fb5c61f` |
-| 54 | done | A dungeon's floors are a column of numbers, one press each: the one picked stands out over the others | (cycle 54) |
-| 55 to 100 | to do | | |
+| 54 | done | A dungeon's floors are a column of numbers, one press each: the one picked stands out over the others | `0028a47` |
+| 55 | done | The Scarlet Monastery and Dire Maul open whole with their wings named, and a press goes to one | (cycle 55) |
+| 56 to 100 | to do | | |
 
 ### Reviews
 

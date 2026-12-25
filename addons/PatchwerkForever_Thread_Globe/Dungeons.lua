@@ -85,6 +85,7 @@ function ns.FlatPage(d)
 		-- (the scroll is narrow: a dungeon's levels say enough, a raid's size says more than its level)
 		local id = d.inside.id
 		local kind, levels = ns.DungeonKind(id), ns.DungeonWords(id)
+		if d.part then return d.name, ('%s, %d-%d'):format(d.part.side and d.part.side .. ' Wing' or d.part.name, d.part.least, d.part.most) end
 		return d.name, d.inside.kind == 1 and levels or kind or levels or ''
 	end
 	if d.inside then

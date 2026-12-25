@@ -54,8 +54,10 @@ local PAPER = { 0.80, 0.72, 0.55 }    -- and behind a dungeon's map on parchment
 local INK = { 1, 0.85, 0.62, 0.92 }   -- a dungeon's rooms on parchment: without their colours, in this ink, the paper showing through a little
 -- The ground round a dungeon's rooms (red, green, blue, how much of it shows): faint, so that the rooms are what is
 -- read; as strong as they are where the dungeon is the ground itself (OPEN).
-local FAINT = { ink = { 1, 0.85, 0.62, 0.26 }, plain = { 0.52, 0.52, 0.56, 1 }, openInk = { 1, 0.85, 0.62, 0.92 }, open = { 1, 1, 1, 1 } }
+local FAINT = { ink = { 1, 0.85, 0.62, 0.26 }, plain = { 0.52, 0.52, 0.56, 1 }, openInk = { 1, 0.85, 0.62, 0.92 }, open = { 1, 1, 1, 1 },
+	halfInk = { 1, 0.85, 0.62, 0.5 }, half = { 0.75, 0.75, 0.77, 1 } }
 local UNDER = 0.2                     -- how much shows of a dungeon's floors that are not the one picked
+local COLUMN = 48                     -- points at the picture's left that the floors' buttons take
 local EDGE_IN = 110                   -- yards over which that ground thins out at its ends
 local OPEN = 0.4                      -- a dungeon whose rooms cover less than this share of what its map opens on is one under the sky
 local WORDS = { 0.24, 0.15, 0.08 }    -- words on that paper
@@ -84,6 +86,34 @@ local function Model(id)
 	return m
 end
 
+-- The box (least and most north, least and most west) of a map's rooms that Has takes by their middle (none: all) and
+-- that are of one of `models` (none: any), and how much ground they cover; nil with none.
+local function Box(mp, Has, models)
+	local n0, n1, w0, w1, area = huge, -huge, huge, -huge, 0
+	for _, place in ipairs(mp.list) do
+		local m = place.model
+		if not models or models[place.id] then
+			for i = 0, m.n - 1 do
+				local at = i * PER
+				local x, y, hw, hh = m[at + 2] + m[at + 4] / 2, m[at + 3] + m[at + 5] / 2, m[at + 4] / 2, m[at + 5] / 2
+				local n, w = place.n + place.c * x - place.s * y, place.w + place.s * x + place.c * y
+				if not Has or Has(n, w) then
+					local rn, rw = abs(place.c) * hw + abs(place.s) * hh, abs(place.s) * hw + abs(place.c) * hh
+					n0, n1, w0, w1 = min(n0, n - rn), max(n1, n + rn), min(w0, w - rw), max(w1, w + rw)
+					area = area + 4 * hw * hh * place.scale ^ 2
+				end
+			end
+		end
+	end
+	if n0 > n1 then return nil, 0 end
+	return { n0, n1, w0, w1 }, area
+end
+-- That box as a map is opened on it: its middle, its longer side, and half its sides (north, west).
+local function Fits(box)
+	local hn, hw = (box[2] - box[1]) / 2, (box[4] - box[3]) / 2
+	return { box[1] + hn, box[3] + hw, 2 * max(hn, hw), hn, hw }
+end
+
 -- A map's models, each where it stands: n, w (its own middle in the world: north, west), c, s (a step
 -- along its own x is c north and s west, and along its own y is -s north and c west), mn, mw and reach
 -- (the middle of its pictures in the world, and how far they go from it).
@@ -97,7 +127,7 @@ local function Map(id)
 		local m = Model(raw[i])
 		if m then
 			local a, scale = math.rad(raw[i + 3]), raw[i + 4]
-			local place = { model = m, n = raw[i + 1], w = raw[i + 2], c = math.cos(a) * scale, s = math.sin(a) * scale, scale = scale }
+			local place = { id = raw[i], model = m, n = raw[i + 1], w = raw[i + 2], c = math.cos(a) * scale, s = math.sin(a) * scale, scale = scale }
 			place.mn = place.n + place.c * m.cx - place.s * m.cy
 			place.mw = place.w + place.s * m.cx + place.c * m.cy
 			place.reach = m.reach * scale
@@ -112,15 +142,27 @@ local function Map(id)
 		w0, w1 = min(w0, EDGE - (tx + 1) * TILE), max(w1, EDGE - tx * TILE)
 	end
 	mp.n0, mp.n1, mp.w0, mp.w1 = n0, n1, w0, w1
-	if mp.fit and mp.tiles then
-		local area, reach = 0, mp.fit[3] / 2
-		for _, place in ipairs(mp.list) do
-			if abs(place.mn - mp.fit[1]) < reach and abs(place.mw - mp.fit[2]) < reach then
-				local m = place.model
-				for i = 0, m.n - 1 do area = area + m[i * PER + 4] * m[i * PER + 5] * place.scale ^ 2 end
+	if mp.fit then
+		local n, w, reach = mp.fit[1], mp.fit[2], mp.fit[3] / 2
+		local function Near(rn, rw) return abs(rn - n) < reach and abs(rw - w) < reach end
+		local own, parts = ns.DUNGEON_OPENS[id], ns.DUNGEON_PARTS[id]
+		mp.half = own and own.ground == 'half' or nil
+		if parts then
+			mp.parts = {}
+			local all = { huge, -huge, huge, -huge }
+			for _, one in ipairs(parts) do
+				local box, area = Box(mp, one.Has, one.model and { [one.model] = true })
+				if box then
+					mp.parts[#mp.parts + 1] = { name = one.name, side = one.side, least = one.least, most = one.most, model = one.model, Has = one.Has, fit = Fits(box), box = box }
+					all = { min(all[1], box[1]), max(all[2], box[2]), min(all[3], box[3]), max(all[4], box[4]) }
+				end
 			end
+			mp.fit = Fits(all)
+		else
+			local box, area = Box(mp, not own and Near or nil, own and own.models)
+			mp.open = not own and mp.tiles ~= nil and area < OPEN * mp.fit[3] ^ 2
+			mp.fit = box and not mp.open and Fits(box) or { n, w, 2 * reach, reach, reach }
 		end
-		mp.open = area < OPEN * mp.fit[3] ^ 2
 	end
 	mp.places = nil
 	return mp
@@ -160,14 +202,14 @@ local function At(mp, north, west, slack)
 	return best, bestIndex
 end
 
--- How many floors a map has: those of the building it is of, or of the model with most.
-local function Many(mp, place)
-	if place then return select(2, ns.FloorsOf(place.model)) end
-	if not mp.floors then
-		mp.floors = 1
-		for _, one in ipairs(mp.list) do mp.floors = max(mp.floors, (select(2, ns.FloorsOf(one.model)))) end
+-- How many floors a map has: those of the building it is of, or of the model with most. (Of a dungeon in parts, each
+-- its own model: those of the part it is on, and none for the whole.)
+local function Many(mp, place, part)
+	local most = 1
+	for _, one in ipairs(place and { place } or mp.list) do
+		if not (mp.parts and mp.parts[1].model) or part and one.id == part.model then most = max(most, (select(2, ns.FloorsOf(one.model)))) end
 	end
-	return mp.floors
+	return most
 end
 
 ---------------------------------------------------------------------------
@@ -189,11 +231,17 @@ end
 local function Dungeon(id, north, west)
 	local mp = Map(id)
 	if not (mp and mp.fit) or G.continents[id] then return nil end
-	local d = { ui = 'inside:' .. id, inside = mp, name = mp.name, cn = mp.fit[1], cw = mp.fit[2], span = mp.fit[3], floors = Many(mp) }
+	local d = { ui = 'inside:' .. id, inside = mp, name = mp.name, parts = mp.parts, fit = mp.fit }
 	if north and Within(mp, north, west) then
 		d.follow, d.north, d.west = true, north, west
-		if d.span > AROUND then d.cn, d.cw, d.span = north, west, AROUND end
+		-- (in a part of it: that part's map, as large as it would be were it all there is)
+		for _, part in ipairs(mp.parts or {}) do
+			local box = part.box
+			if not d.part and north > box[1] and north < box[2] and west > box[3] and west < box[4] then d.part, d.fit = part, part.fit end
+		end
+		if d.fit[3] > AROUND then d.cn, d.cw, d.k, d.span = north, west, nil, AROUND end
 	end
+	d.floors = Many(mp, nil, d.part)
 	return d
 end
 
@@ -202,7 +250,7 @@ local function Building(mp, place, index, name, north, west)
 	if place.reach > LARGE and north then
 		d.cn, d.cw, d.k = north, west, OPENS
 	else
-		d.cn, d.cw, d.span, d.most = place.mn, place.mw, place.reach * 2.4, ROOMY
+		d.fit, d.most = { place.mn, place.mw, place.reach * 2.4, place.reach * 1.2, place.reach * 1.2 }, ROOMY
 	end
 	return d
 end
@@ -246,7 +294,7 @@ function ns.InsideAt(p, x, y)
 	if not place then return false end
 	local _, zone = G.ZoneAt(p)
 	local d = Building(mp, place, index, zone and G.ZoneName(zone) or mp.name)
-	d.k, d.span, d.most = OPENS, nil, nil
+	d.k, d.fit, d.most = OPENS, nil, nil
 	d.cn, d.cw = north - (y or 0) / OPENS, west + (x or 0) / OPENS
 	return ns.FlatShow(d, false)
 end
@@ -338,7 +386,7 @@ local function Lie(t, look)
 	if t.globeInk == look then return end
 	t.globeInk = look
 	local c = FAINT[look]
-	if t.SetDesaturated then t:SetDesaturated(look == 'ink' or look == 'openInk') end
+	if t.SetDesaturated then t:SetDesaturated(look:lower():find('ink') ~= nil) end
 	t:SetVertexColor(c[1], c[2], c[3], c[4])
 end
 
@@ -376,16 +424,45 @@ local function Ends(view, tiles, tx, ty, over, k, ink)
 	end
 end
 
+-- A box (Fits) laid in the picture of vw by vh: what is at the picture's middle then (north, west), and how many points a
+-- yard. In the free part of the picture: where it would lie under the scroll in the corner, beside that or below it.
+local function Fit(d, fit, vw, vh)
+	local most = d.most or NEAREST
+	local function Yard(w, h) return max(d.map and FARTHEST or 0, min(most, w * FILLS / (2 * fit[5]), h * FILLS / (2 * fit[4]))) end
+	local k, ox, oy = Yard(vw, vh), 0, 0
+	local wide, high = 0, 0
+	if ns.CornerBox then wide, high = ns.CornerBox() end
+	if fit[5] * k > vw / 2 - wide and fit[4] * k > vh / 2 - high then
+		local beside, below = Yard(vw - wide, vh), Yard(vw - COLUMN, vh - high)
+		if beside >= below then
+			k, ox = beside, wide / 2
+		else
+			k, ox, oy = below, COLUMN / 2, -high / 2
+		end
+	elseif (d.floors or 1) > 1 and fit[5] * k > vw / 2 - COLUMN then
+		k, ox = Yard(vw - COLUMN, vh), COLUMN / 2
+	end
+	return fit[1] - oy / k, fit[2] + ox / k, k
+end
+
 -- The map laid in the picture (vw by vh): the ground's pictures as they lie, then each room's picture
 -- with its four corners moved to where they are seen, as the globe moves its own (a model stands turned).
 function ns.InsideLay(d, view, canvas, vw, vh)
 	local mp = d.inside
+	-- (the picture made larger or smaller: fitted to it again, unless you have moved or zoomed it)
+	if d.fitted and d.w and (d.w ~= vw or d.h ~= vh) then d.k, d.least, d.go = nil, nil, nil end
 	if not d.k then
-		d.k = max(FARTHEST, min(d.most or NEAREST, min(vw, vh) * FILLS / d.span))
+		d.fitted = true
+		if d.span then
+			d.k = max(FARTHEST, min(NEAREST, min(vw, vh) * FILLS / d.span))
+		else
+			d.cn, d.cw, d.k = Fit(d, (d.part or d).fit, vw, vh)
+		end
 	end
 	if not d.least then
 		-- (how far out it goes: to all the map has, for a dungeon; then, one step further, back to the globe)
 		local all = d.map and FARTHEST or min(vw, vh) * FILLS / max(mp.n1 - mp.n0, mp.w1 - mp.w0, 1)
+		if not d.map then all = min(all, (select(3, Fit(d, mp.fit, vw, vh)))) end
 		d.least = min(all, d.k) / STEP * 1.001
 	end
 	local k = d.k
@@ -442,7 +519,7 @@ function ns.InsideLay(d, view, canvas, vw, vh)
 					if d.map then
 						Tint(t, ink)
 					else
-						Lie(t, mp.open and (ink and 'openInk' or 'open') or ink and 'ink' or 'plain')
+						Lie(t, mp.open and (ink and 'openInk' or 'open') or mp.half and (ink and 'halfInk' or 'half') or ink and 'ink' or 'plain')
 						Ends(view, tiles, tx, ty, t, k, ink)
 					end
 					t:Show()
@@ -541,15 +618,21 @@ function ns.InsideClear()
 	if note then note:Hide() end
 end
 
+-- A place in the map's dungeon (north, west) as a point of the picture; nil off it.
+function ns.InsidePoint(d, north, west)
+	if not (d.w and d.k) then return nil end
+	local x, y = (d.cw - west) * d.k, (north - d.cn) * d.k
+	if abs(x) > d.w / 2 or abs(y) > d.h / 2 then return nil end
+	return x, y
+end
+
 -- Someone (you, one of your group) as a point of the picture; nil where the game does not say where
 -- they are, on another map, or off the picture.
 function ns.InsideUnit(d, unit)
 	if not d.w then return nil end
 	local ok, north, west, _, map = pcall(UnitPosition, unit)
 	if not (ok and Plain(north) and Plain(west) and type(north) == 'number' and type(west) == 'number' and map == d.inside.id) then return nil end
-	local x, y = (d.cw - west) * d.k, (north - d.cn) * d.k
-	if abs(x) > d.w / 2 or abs(y) > d.h / 2 then return nil end
-	return x, y
+	return ns.InsidePoint(d, north, west)
 end
 
 -- Where the game says you are, when that is in this map's dungeon: north, west, true. Nil, nil, false
@@ -675,6 +758,78 @@ function ns.InsideFloor(step)
 	return ns.InsideFloorTo(to > 0 and to or nil)
 end
 
+-- The map brought to a box of the dungeon (Fits), in a moment; at once with Reduce Motion.
+local GOES = 0.35                     -- seconds
+local function Go(d, fit)
+	local north, west, k = Fit(d, fit, d.w, d.h)
+	d.follow, d.span, d.fitted = nil, nil, true
+	if ns.Still() then
+		d.cn, d.cw, d.k = north, west, k
+	else
+		d.go = { t = 0, d.cn, d.cw, d.k, north, west, k }
+	end
+	Changed(d)
+end
+ns.GlobeOn('frame', function(elapsed)
+	local d = Now()
+	local go = d and d.go
+	if not go then return end
+	go.t = min(1, go.t + (elapsed or 0) / GOES)
+	local s = go.t * go.t * (3 - 2 * go.t)
+	-- (the zoom grows by the same share each moment, and the place goes with it, so that it is one move)
+	local k = go[3] * (go[6] / go[3]) ^ s
+	local far = abs(go[6] / go[3] - 1) > 0.01 and (1 / go[3] - 1 / k) / (1 / go[3] - 1 / go[6]) or s
+	d.k, d.cn, d.cw = k, go[1] + (go[4] - go[1]) * far, go[2] + (go[5] - go[2]) * far
+	if go.t >= 1 then d.go = nil end
+	Changed(d)
+end)
+
+-- A part of a dungeon (nil: the whole of it).
+function ns.InsidePart(part)
+	local d = Now()
+	if not (d and d.parts) or d.part == part then return false end
+	d.part, d.floor = part, nil
+	d.floors = Many(d.inside, nil, part)
+	Marks.Changed('parts')
+	Go(d, (part or d.inside).fit)
+	return true
+end
+-- Going back, from a part: the whole dungeon. False where there is nothing on this map to go back to.
+function ns.InsideOut() return Now() ~= nil and Now().part ~= nil and ns.InsidePart(nil) end
+
+-- The parts of a dungeon, named on the map of the whole of it: a press on one, its rooms too, goes to it.
+local function PartAt(d, north, west)
+	for _, part in ipairs(d.parts) do
+		local box = part.box
+		if north > box[1] and north < box[2] and west > box[3] and west < box[4] and (not part.Has or part.Has(north, west)) then return part end
+	end
+end
+local function InParts()
+	local d = Now()
+	return d and d.parts and not d.part and not d.map and d or nil
+end
+Marks.Source('parts', {
+	order = 30, plain = true,
+	Key = function() return InParts() and InParts().ui end,
+	Shown = function() return InParts() ~= nil end,
+	Fill = function(mark)
+		local d = InParts()
+		for _, part in ipairs(d and d.parts or {}) do
+			mark({ on = d.ui, u = part.fit[1], v = part.fit[2], icon = Marks.Icon('place'), size = 22, rank = 90, keep = true, nofar = true,
+				name = part.side and part.name .. ' (' .. part.side .. ')' or part.name, words = part.side and part.side .. ': ' .. part.name or part.name,
+				keepWords = true, what = ('Part of %s, about levels %d-%d'):format(d.name, part.least, part.most),
+				does = 'open its map', click = function() ns.InsidePart(part) end })
+		end
+	end,
+	Press = function(button, x, y, byKey)
+		local d = InParts()
+		if button ~= 'LeftButton' or not d then return false end
+		if byKey then x, y = 0, 0 end
+		local part = PartAt(d, d.cn + y / d.k, d.cw - x / d.k)
+		return part and ns.InsidePart(part) or false
+	end,
+})
+
 -- The wheel: closer or further, with what is under the pointer (x, y) left there. Zoomed out past all
 -- there is, the map is left. False while no such map is up (the wheel is then Flat.lua's, or the globe's).
 function ns.FlatWheel(delta, x, y)
@@ -688,7 +843,7 @@ function ns.FlatWheel(delta, x, y)
 	end
 	k = min(NEAREST, k)
 	local north, west = d.cn + y / d.k, d.cw - x / d.k
-	d.k = k
+	d.k, d.go, d.fitted = k, nil, nil
 	d.cn, d.cw = north - y / k, west + x / k
 	Changed(d)
 	return true
@@ -699,7 +854,7 @@ function ns.FlatDrag(dx, dy)
 	local d = Now()
 	if not d or (dx == 0 and dy == 0) then return false end
 	d.cw, d.cn = d.cw + dx / d.k, d.cn - dy / d.k
-	d.follow = nil                    -- (moved by hand, it stays where it is put)
+	d.follow, d.go, d.fitted = nil, nil, nil         -- (moved by hand, it stays where it is put)
 	Changed(d)
 	return true
 end
@@ -709,6 +864,7 @@ function ns.FlatKeys(tx, ty, tz, elapsed)
 	local d = Now()
 	if not d then return false end
 	if tx == 0 and ty == 0 and tz == 0 then return true end
+	d.go, d.fitted = nil, nil
 	if tz ~= 0 then
 		local k = d.k * math.exp(tz * KEY_ZOOM * elapsed)
 		if k < d.least then
@@ -728,8 +884,7 @@ end
 ---------------------------------------------------------------------------
 -- Whether the part of the dungeon its map opens on is all in the picture: it is then left lying still.
 local function Whole(d)
-	local fit = d.inside.fit
-	return fit and fit[3] * d.k <= min(d.w, d.h) * FILLS + 0.001
+	return d.k <= select(3, Fit(d, (d.part or d.inside).fit, d.w, d.h)) + 1e-6
 end
 
 -- While the map of the dungeon you are in is up and has not been moved by hand, you are kept in its
@@ -760,7 +915,10 @@ function ns.InsideBack(flat, d)
 	if d.follow and not Whole(flat) then
 		flat.cn, flat.cw = d.north, d.west
 	else
-		flat.cn, flat.cw = flat.inside.fit[1], flat.inside.fit[2]
+		-- (its middle, at the zoom it has)
+		local north, west, k = Fit(flat, (flat.part or flat.inside).fit, flat.w, flat.h)
+		local fit = (flat.part or flat.inside).fit
+		flat.cn, flat.cw = fit[1] + (north - fit[1]) * k / flat.k, fit[2] + (west - fit[2]) * k / flat.k
 	end
 	Changed(flat)
 	return true

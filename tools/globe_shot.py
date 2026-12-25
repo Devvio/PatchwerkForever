@@ -1249,6 +1249,23 @@ def monastery(g):
     _in(g, 189)
 
 
+def wing(g):
+    """One of those wings."""
+    _in(g, 189)
+    g.ns.InsidePart(g.ns.FlatNow().parts[3])
+    g.frames(60)
+
+
+def maul(g):
+    """Three wings in one model, in the window, in the minimap's colours."""
+    _in(g, 429, style="minimap", full=False)
+
+
+def lair(g):
+    """A map that holds more than its own rooms."""
+    _in(g, 469)
+
+
 def depths(g):
     """The largest of the old dungeons, with you in it."""
     _in(g, 230, 830, -349)
@@ -1329,6 +1346,7 @@ def firstwindow(g):
 
 
 SHOTS = {"city": (city, "a city's own map"), "field": (field, "a battleground"), "dungeon": (dungeon, "a small dungeon, on parchment, your place not known"),
+         "wing": (wing, "one part of a dungeon in parts"), "maul": (maul, "another in parts, in the window"), "lair": (lair, "a raid whose map has other halls too"),
          "floors": (floors, "one floor of it picked"), "floorsmini": (floorsmini, "one floor of a large one, in the minimap's colours, in the window"),
          "dungeonwindow": (dungeonwindow, "the same in the window"), "dungeonmini": (dungeonmini, "the same in the minimap's colours, with you in it"),
          "monastery": (monastery, "a dungeon in four parts"), "depths": (depths, "a large dungeon, opened round you"), "farrak": (farrak, "a dungeon under the open sky"),

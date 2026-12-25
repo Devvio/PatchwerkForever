@@ -47,9 +47,11 @@ Welcome.lua
 Wash.lua
 Flat.lua
 Rooms.lua
+Parts.lua
 Inside.lua
 Floors.lua
 Dungeons.lua
+Plaques.lua
 Effects.lua
 Show.lua
 Chart.lua

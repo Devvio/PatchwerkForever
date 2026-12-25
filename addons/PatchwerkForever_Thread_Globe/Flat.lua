@@ -120,6 +120,7 @@ end
 
 -- A place on the map that is up (0 to 1 across and down) as a point of the picture; nil off the map.
 function ns.FlatPoints(u, v)
+	if flat and flat.inside and not flat.map then return ns.InsidePoint(flat, u, v) end
 	if not (flat and flat.w and u and v and u >= 0 and u <= 1 and v >= 0 and v <= 1) then return nil end
 	return Points(u, v)
 end
@@ -207,6 +208,8 @@ end
 -- The map shown, for the marks that ask the game by map: its number (none for a dungeon's or a
 -- building's, which is no map of the game's).
 function ns.FlatMap() return flat and not flat.inside and flat.ui or nil end
+-- What marks of a flat map's own are on (Marks.lua's `on`): that number, or 'inside:36' for a dungeon's.
+function ns.FlatKey() return flat and not (flat.inside and flat.map) and flat.ui or nil end
 -- The map shown, as it is described (Inside.lua moves its own about).
 function ns.FlatNow() return flat end
 
@@ -353,7 +356,7 @@ end
 -- wheel or stick) closes the map.
 function ns.FlatPress(button)
 	if not flat then return false end
-	if button == 'RightButton' then Close(true) end
+	if button == 'RightButton' and not (ns.InsideOut and ns.InsideOut()) then Close(true) end
 	return true
 end
 

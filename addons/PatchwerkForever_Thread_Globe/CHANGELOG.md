@@ -12,6 +12,9 @@ Better maps, indoors and out.
 - With Minimap Pictures the ground round the rooms is darker than they are.
 - Floors: under the Globe button there is a number for every floor, the highest at the top. Press one and it is drawn over the others, which go faint, so you still see where the way goes on. The wheel with Ctrl, Ctrl with the up and down arrows, or up on a gamepad's D-pad go through them too.
 - A dungeon has as many floors as you would count, where every step in height was one (Gnomeregan had 21).
+- A dungeon in parts opens whole, with its parts named: the four wings of the Scarlet Monastery, the three of Dire Maul. Press one and the map goes to it, with its levels on the scroll; Back shows the whole again.
+- Blackwing Lair opens on its own rooms (it opened on another hall of Blackrock), and the Deadmines with the cove where the ship lies.
+- A dungeon's map fills the picture as well as its shape allows, clear of the scroll and the floors, and is fitted again when you go from the window to the full screen.
 
 ### Buildings and caves
 

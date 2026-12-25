@@ -29,6 +29,7 @@
 --                 dy = 10,                  -- drawn this many points above its place (a pin's point is at its foot)
 --                 relight = true,           -- the globe is drawn again when the pointer comes to it or leaves it
 --                 click = function(button, mark) end })
+--                 words = 'Library',        -- (on a flat map) written under it: Plaques.lua (bare = true: at its place)
 --             line({ at = { p, p, ... },    -- directions on the sphere (ns.Marks.Where(map, x, y))
 --                 colour = { r, g, b, a }, width = 5, dashed = true, arc = true, from =, upto =,
 --                 step = 3,                 -- (its points nearer than this on the screen are passed over)
@@ -97,6 +98,7 @@ local born = {}                       -- by a mark's or a line's key: when it fi
 local inking = false                  -- something was being inked in at the last drawing
 local function MarkKey(source, m)
 	local p = m.p
+	if m.on then return ('%s:%s:%s:%d:%d'):format(source, tostring(m.name or m.text or ''), tostring(m.on), math.floor(p[1] * 1e4), math.floor(p[2] * 1e4)) end
 	return ('%s:%s:%d:%d:%d'):format(source, tostring(m.name or m.text or ''), math.floor(p[1] * 2e4), math.floor(p[2] * 2e4), math.floor(p[3] * 2e4))
 end
 -- (each mark's own is kept with it: Refresh; those of a flat map have none)
@@ -268,7 +270,8 @@ local function Refresh(s)
 	local function mark(m)
 		if m.on then
 			-- (a place on one of the game's flat maps itself, on = the map and u, v across and down it: shown
-			-- only while that map is up, Flat.lua. A battleground's marks: it is no part of the globe's world.)
+			-- only while that map is up, Flat.lua. A battleground's marks: it is no part of the globe's world. In a
+			-- dungeon on is 'inside:' and its number, and u, v are yards north and west, as the game counts there.)
 			m.p = { m.u, m.v, m.on }
 		else
 			m.p = m.p or Marks.Where(m.map, m.x, m.y)
@@ -703,7 +706,7 @@ local function Paint(r)
 					if Project then
 						local x, y, on
 						if m.on then
-							if m.on == ns.FlatMap() then x, y = ns.FlatPoints(m.u, m.v) end
+							if m.on == ns.FlatKey() then x, y = ns.FlatPoints(m.u, m.v) end
 							on = x ~= nil
 						else
 							x, y, on = Project(p)
@@ -844,6 +847,10 @@ end
 -- How far a mark is from you, in words. (Not one that stands for a whole zone, nor one that is over you.)
 local function Far(m)
 	if m.zone or m.nofar or not ns.Away then return nil end
+	if type(m.on) == 'string' then
+		local north, west = ns.InsideMe()
+		return north and (ns.AwayBy(m.u - north, m.v - west)) or nil
+	end
 	local map, x, y = m.map, m.x, m.y
 	if not map and m.p then map, x, y = Marks.Place(m.p) end
 	local words, yards = '', nil
@@ -888,7 +895,8 @@ local function Keyed(key)
 end
 local function Picked() return Keyed(pickedKey) end
 local function AtCross()
-	if ns.FlatOn and ns.FlatOn() then return Picked() end      -- (a flat map does not turn: the mark stepped to)
+	-- (a flat map does not turn: the mark stepped to; or, on one that is moved about, the one at its middle)
+	if ns.FlatOn and ns.FlatOn() then return Picked() or ns.FlatNow().inside and Marks.At(0, 0, NEAR) or nil end
 	local lift = G.Lift()
 	-- (the mark Next Mark turned the globe to, though it stands a little aside: beside your arrow, or out of a stack)
 	local m = Keyed(aimed)

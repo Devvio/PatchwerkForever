@@ -63,7 +63,7 @@ end
 function ns.BackSays(pad)
 	local one = First()
 	if one then return type(one.says) == 'function' and one.says() or one.says end
-	if ns.FlatOn and ns.FlatOn() then return 'Back to the globe' end
+	if ns.FlatOn and ns.FlatOn() then return ns.FlatNow().part and 'The whole dungeon' or 'Back to the globe' end
 	if ns.G.Whole() then return pad and 'Close the globe' or nil end
 	return 'Step out'
 end

@@ -727,6 +727,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-3.md`; here is how e
 
 **54.** **Floors.** The pictures' heights come in up to 21 steps. Steps that lie over less than three tenths of the floor under them are the same floor (`Floors.lua`), and that share rises until a model has eight or fewer. The one picked goes on a layer over the others instead of taking the higher ones off: taking floors off could never show a low room without losing the way to it.
 
+**55.** **Parts.** `Parts.lua` holds what is known of single dungeons: which model is which wing, and what a map opens on. The names of the Monastery's four models were set by where each wing's way in lies, which falls on the model of that name in all four. A map is now fitted to the box its rooms fill (not to a square), in the free part of the picture. Marks can stand in a dungeon (`on = 'inside:189'`, yards north and west), and carry words on a plate (`Plaques.lua`): the ways in, rooms' names, bosses and marks of your own use the same.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.
