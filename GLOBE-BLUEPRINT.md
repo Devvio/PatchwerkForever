@@ -781,6 +781,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-3.md`; here is how e
 
 **81.** Towns.lua writes the smaller places' names (Hearth.lua's list) in the 'paint' hook, after marks and zone names, by `Marks.Room`; what counts as a town is what is lit at night (Lights.lua).
 
+**82.** Beyond.lua gives Next.lua's pointers the zones found along the picture's edges (rank 5, after your next stop, the way and your group); a pointer can now have a press of its own (`go`).
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

@@ -166,12 +166,13 @@ local function Pointer(id)
 	ns.GlobeText(b.text, 'Fonts\\FRIZQT__.TTF', 12, 'always')
 	b:SetScript('OnClick', function(self)
 		if not self.p then return end
+		if self.go then return self.go() end
 		if self.p.land then return ns.InsideGo(self.p.x, self.p.y, 200) end
 		ns.UndoLook()
 		G.GlideTo(self.p, max(G.look.r, TURN_TO))
 	end)
 	b:SetScript('OnEnter', function(self)
-		ns.Tip(self, 'ANCHOR_CURSOR', { name = self.name, lines = self.words, does = { self.p and self.p.land and 'show it' or 'show it on the globe' } })
+		ns.Tip(self, 'ANCHOR_CURSOR', { name = self.name, lines = self.words, does = { self.go and 'show that zone' or self.p and self.p.land and 'show it' or 'show it on the globe' } })
 	end)
 	b:SetScript('OnLeave', ns.TipOff)
 	b:Hide()
@@ -188,7 +189,7 @@ end
 ns.InPicture = InView
 
 -- What is pointed to when it is out of the picture: fn is given a function to call with each place there is,
--- add(id, p, name, words, colour); p is a direction on the globe, or { land, x, y } for a place on a dungeon's own map. They are laid in the order of their rank (1 is the next stop), before the
+-- add(id, p, name, words, colour, go); p is a direction on the globe, or { land, x, y } for a place on a dungeon's own map. They are laid in the order of their rank (1 is the next stop), before the
 -- names on the map: where two are side by side, the later one is its arrow alone.
 local givers = {}
 function ns.PointTo(rank, fn)
@@ -198,8 +199,9 @@ end
 local laidOut = {}                    -- the room the words of this drawing's pointers take: { left, right, low, high }
 local drawing = 0                     -- and the drawing's number
 
--- The pointer `id` set toward a place, if it is out of view. colour: { r, g, b }.
-local function Point(id, p, name, words, colour)
+-- The pointer `id` set toward a place, if it is out of view. colour: { r, g, b }; go: what a press on it does, if not to
+-- turn the globe there.
+local function Point(id, p, name, words, colour, go)
 	local flat = ns.FlatOn and ns.FlatOn()
 	local dx, dy
 	if flat then
@@ -225,7 +227,7 @@ local function Point(id, p, name, words, colour)
 	if dy > 0 then reach = min(reach, (high - INSET) / dy) elseif dy < 0 then reach = min(reach, (low + INSET) / dy) end
 	local x, y = dx * reach, dy * reach
 	local _, _, canvas = G.Frames()
-	b.p, b.name = p, name
+	b.p, b.name, b.go = p, name, go
 	b:ClearAllPoints()
 	b:SetPoint('CENTER', canvas, 'CENTER', x, y)
 	b.tex:SetRotation(atan2(dy, dx) - math.pi / 2)

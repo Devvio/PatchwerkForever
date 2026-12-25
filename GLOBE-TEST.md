@@ -295,3 +295,4 @@ Cycles 51 to 100 (`GLOBE-CYCLES-3.md`), built and checked outside the game and *
 | 79 | With QuestieDB, zoom in close on a town you know, on parchment and with minimap pictures; point at a sign and press it | The signs come up after a moment on the right houses, name who works there, and open that house's map |
 | 80 | Look over a zone you know for the signs of its caves and mines; press one; walk into a mine and out | The signs stand at the mouths (about), with the right names; the mine's map shows the way in; once walked through, it is exactly where you went in |
 | 81 | Zoom in on a zone, slowly, and turn the globe a little | Its towns are named first, then landmarks, then farms; no name lies on another or on a mark, and none hops about |
+| 82 | Fit a zone in the picture and look at its edges; press one of the names there | Each neighbour is named on its own side, with its levels; the globe goes to it and fits it |

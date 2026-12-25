@@ -382,6 +382,12 @@ local function Levels(zone)
 	return MapLevels(ui)
 end
 
+-- A zone's levels: the least, the most; nil where the game does not say.
+function ns.ZoneLevels(zone)
+	local range = Levels(zone)
+	if range then return range[1], range[2] end
+end
+
 -- Your level. (When you gain one the game says so a moment before UnitLevel does: the level it names
 -- is kept, and counts until UnitLevel has caught up.)
 local grown

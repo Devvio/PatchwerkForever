@@ -2206,6 +2206,40 @@ def c81():
     assert not state()
 
 
+def c82():
+    """what is over there: with a zone in the picture, the zones across its edges are pointed to by name and levels; pressed, the globe goes to that one and fits it; none for a zone whose name is in the picture, from far, with Names off or on a flat map"""
+    g = Maps()
+    def over():
+        return {b.name: b for k, b in g.ns.NextState().pointers.items() if k.startswith("zone") and b.IsShown(b)}
+    g.go(-9600.0, 200.0, 600 * 1.5, 0)
+    g.frames(20)
+    assert not over()
+    g.go(-9600.0, 200.0, 600 * 9, 0)
+    g.frames(20)
+    got = over()
+    assert {"Duskwood", "Stormwind City"} <= set(got) and "Elwynn Forest" not in got and len(got) <= 6, got.keys()
+    label = {l.text: l for l in g.ns.G.Labels().values() if l.kind == "zone"}
+    for name in got:
+        assert not (name in label and label[name].shown and abs(label[name].x) < 300), name
+    b = got["Duskwood"]
+    b.scripts["OnEnter"](b)
+    b.scripts["OnLeave"](b)
+    b.scripts["OnClick"](b)
+    g.frames(150)
+    here = g.ns.G.ZoneAt(g.ns.G.Under(0, 0))[1]
+    assert here.name == "Duskwood" and g.scroll()[0] == "Duskwood" and "Duskwood" not in over(), here.name
+    assert {"Stranglethorn Vale", "Stormwind City"} <= set(over()), over().keys()
+    g.set("globeNames", False)
+    g.frames(3)
+    assert not over()
+    g.set("globeNames", True)
+    g.go(1300.0, -4400.0, 40000)
+    g.frames(5)
+    g.ns.InsideOpen(36)
+    g.frames(10)
+    assert not over()
+
+
 def main(only=()):
     globe_hands.main(only, "globe_maps", "its maps")
 

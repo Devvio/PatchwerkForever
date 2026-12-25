@@ -211,8 +211,9 @@ Used where a cycle turns out not to be worth doing, or as the review says.
 | 78 | done | The land from close up keeps you in its middle as you walk, in and out of houses, until you drag it | `a1e1029` |
 | 79 | done | Close in, a sign on every house somebody of your side works in: inn, smith, trainer, bank, auction house, stables, shop; press it for the house's map | `c3deb3c` |
 | 80 | done | Caves, mines, barrows, crypts and towers have a sign at their mouth, by name; press it for the map; the globe remembers each way in you walk through | `95e3205` |
-| 81 | done | A zone in the picture shows its towns, camps and landmarks by name, towns first and larger, more of them as you come closer | (cycle 81) |
-| 82 to 100 | to do | | |
+| 81 | done | A zone in the picture shows its towns, camps and landmarks by name, towns first and larger, more of them as you come closer | `73d55ed` |
+| 82 | done | With a zone in the picture, the zones beyond its edges are pointed to by name and levels; a press goes there | (cycle 82) |
+| 83 to 100 | to do | | |
 
 ### Reviews
 
@@ -260,6 +261,7 @@ Each is one that could have gone another way. The cycle's commit can be turned b
 - **79.** The signs go with Places in Show, not with a switch of their own. Somebody whose trade says nothing (a cook, a hero) gives a house no sign.
 - **80.** A cave's mouth is taken to be its model's own middle, from where these run into the hill, until you have walked through it. A tower's sign waits until you are closer. Which models are caves was told from their places and shapes; the uncertain ones are left as houses.
 - **81.** Part of Names On The Globe, no switch of its own; at most 26 at once.
+- **82.** A zone whose name is in the picture is not pointed to; at most six, those with most of the edge first; with Names On The Globe.
 
 ## End
 

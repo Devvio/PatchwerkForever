@@ -87,6 +87,10 @@ ns.GlobeOn('paint', function(r)
 		local _, _, canvas = G.Frames()
 		local Room = Marks.Room
 		Room.Take(-PLATE_W, PLATE_W, low, low + PLATE_H)
+		if ns.CartoucheHigh and ns.CartoucheHigh() then
+			local wide, down = ns.CornerBox()
+			Room.Take(-right, wide - right, high - down, high)
+		end
 		for _, one in ipairs(Places()) do
 			local across = one.wide * k
 			if across < FROM or used >= MOST then break end
