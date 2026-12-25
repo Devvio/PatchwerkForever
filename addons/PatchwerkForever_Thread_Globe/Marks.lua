@@ -365,7 +365,7 @@ end
 
 local function PaintLine(l, r, b, now)
 	-- (marching: the dashes begin a little further back each moment, so they move along toward its end)
-	l.phase = l.march and (-(now * l.march)) % ((l.dash or DASH) + (l.gap or GAP)) or 0
+	l.phase = l.march and not ns.Still() and (-(now * l.march)) % ((l.dash or DASH) + (l.gap or GAP)) or 0
 	local px, py
 	local ps = l.ps
 	local n = #ps

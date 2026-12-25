@@ -84,3 +84,8 @@ Written as the 25 cycles go (`GLOBE-CYCLES.md`). All of it is built and checked 
 | 21 | Use your hearthstone, then open the globe | The stone on the right is dull with 'Ready in N min'; when it is ready it glows |
 | 21 | Open What Is Here while the letters lie there | The panel takes the letters' place, and they come back when it is closed |
 | 21 | Zoom in | Letters and stone slide off with the scenes; nothing is left on the map |
+| 22 | Step through marks with the Next Mark key, slowly and then fast | Short hops are quick; pressed fast, the globe flows on without stopping at each |
+| 22 | Turn or scroll while it glides | It stops gliding at once and does what you do |
+| 22 | Open the quest log and click on it while the cover swings | It is open at once |
+| 22 | Turn Reduce Motion on, then pick a far zone under Go To | No slide: the globe is there, a little faint for a moment. Dragged and let go it stops at once |
+| 22 | With Reduce Motion, look for anything that still moves (candle, clouds, sea, storms, portrait, ping, a flight) | Nothing does |

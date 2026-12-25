@@ -133,8 +133,9 @@ What is known already is given as a start, not as the answer. P numbers are from
 | 18 | done | From a quest's page to the globe and back in one step each way: Show On Globe fits all of the quest's areas in the picture, and Back To Its Page, a right-click or Step Out returns to the page and the view you left | `911e034` |
 | 19 | done | Ways From Here: one list of every way to travel from where you stand: your hearthstone and when it is ready, where the nearest flight point flies and how long that takes, the ships and where they go, and the flight points still to find | `fb866d5` |
 | 20 | done | A Group button while you are in one: who is where and how far, pinging a place without knowing Alt-click, sharing your route or view; and an arrow at the edge toward each of your party, and any ping, out of the picture. With the review of cycles 16 to 20 | `e0f5594` |
-| 21 | done | As the globe opens, the board says two things without being asked: a sealed letter for each quest ready to hand in, and the hearthstone, lit when it is ready, dull with its minutes when it is not | (cycle 21) |
-| 22 to 25 | to do | | |
+| 21 | done | As the globe opens, the board says two things without being asked: a sealed letter for each quest ready to hand in, and the hearthstone, lit when it is ready, dull with its minutes when it is not | `47f4bec` |
+| 22 | done | The globe keeps up with you: a short hop takes a third of a second instead of over a second, pressing on goes on without a stop, the quest book opens a third faster and at once if touched; and with Reduce Motion nothing turns or slides any more | (cycle 22) |
+| 23 to 25 | to do | | |
 
 (One row a cycle as each is done: done, swapped for something else, or taken back out.)
 
@@ -202,6 +203,8 @@ Scored from the globe shut, on a character standing at the Crossroads with twelv
 - **20.** A right-click with a place's card open closes the card alone, as the Step Out key did already. Before, it closed the card and stepped out at once.
 - **21.** The board tells two things only. The storm glass (the weather is on the screen behind) and the hourglass (nothing to count) answer no question, so they stay unpainted on the board.
 - **21.** Each has its words under it. The other way, a picture alone as in the first plan, was prettier and said less: a dull stone does not say how long.
+- **22.** With Reduce Motion the globe jumps and fades up. The other way, the short slide it had (0.35 s for half the world), was the fastest thing on the screen and just what such a player wants to be spared.
+- **22.** The longest glide stays 1.1 seconds, as the pulling back needs it to be followed by eye. Only short ways are quicker.
 
 ## The goal
 

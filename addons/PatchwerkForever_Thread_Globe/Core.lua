@@ -40,7 +40,7 @@ ns.settings = {
 	{ key = 'globeFade', default = false, name = 'Fade While Moving',
 		desc = "While your character moves, fade the globe's window so the world shows through it; it comes back when you stop." },
 	{ key = 'globeStill', menu = 'Movement And Sound', default = false, name = 'Reduce Motion',
-		desc = 'Keep the globe still: a steady candle, nothing turning or drifting, no rings, no inking in of new marks, no turning by itself, and short glides that do not pull back.' },
+		desc = 'Keep the globe still: a steady candle, nothing turning or drifting, no rings, no inking in of new marks, no turning on after a drag or by itself. Instead of gliding to a place, the globe is there at once.' },
 
 	{ page = SHOWN, header = true, name = 'Quests And Route' },
 	{ page = SHOWN, key = 'globeQuestLog', menu = false, default = false, name = 'Quest Log',

@@ -92,7 +92,7 @@ Sized(VIEW, VIEW)
 -- Kingdoms east (as on the game's world map), Zephra's Isle in the southern sea between them.
 local PLACE = { [1] = { 0.05, -1.05 }, [0] = { 0.10, 1.05 }, [2991] = { -0.75, 0.0 } }
 local CONTINENT_MAPS = { [1] = 1414, [0] = 1415 }      -- their world maps (others found through the world map, 947)
-local GLIDE = 1.1                     -- seconds Where I Am takes to turn the globe there
+local GLIDE = 1.1                     -- the longest a glide of the globe takes (seconds): MOVES has the rest
 -- splitting: a piece whose middle is seen this far (points) off the middle of its corners is split;
 -- a picture is split this deep at most (each step halves it)
 local CURVE = 1.5
@@ -154,7 +154,11 @@ local MOVES = {
 	LIFT_OUT = 0.15,                  -- a glide that turns the globe further than this (radians) pulls back on its way, and dives in
 	IDLE = 20,                        -- Turn When Left Alone: the globe, zoomed out, turns after this many seconds left alone
 	IDLE_TURN = 0.05,                 -- radians a second
-	QUICK = 0.35,                     -- with Reduce Motion, a glide takes this long (seconds)
+	QUICK = 0.25,                     -- with Reduce Motion the globe is there at once, and comes up again in this long (seconds)
+	FAINT = 0.35,                     -- from this strong
+	-- a glide takes the first of these at least, and the second more for each picture's width it goes past and
+	-- each time it zooms by e (both on a scale that grows ever more slowly: ln)
+	HOP = 0.28, MORE = 0.34, ZOOMS = 0.6,
 }
 
 ---------------------------------------------------------------------------
@@ -1866,12 +1870,26 @@ local function GlideTo(p, r)
 	local lat = max(-1.45, min(1.45, asin(max(-1, min(1, p[3])))))
 	local lon = atan2(p[2], p[1])
 	local dlon = (lon - look.lon + math.pi) % (2 * math.pi) - math.pi
+	local was = glide or coast
 	glide, coast = { t = 0, lat = look.lat, dlat = lat - look.lat, lon = look.lon, dlon = dlon,
-		lr = log(look.r), dlr = log(r) - log(look.r), dip = 0, time = ns.Still() and MOVES.QUICK or GLIDE }, nil
+		lr = log(look.r), dlr = log(r) - log(look.r), dip = 0, vlat = 0, vlon = 0, vr = 0 }, nil
 	-- (a long way round: the globe pulls back on its way, far enough to see both ends, and dives in again)
 	local from = { cos(look.lat) * cos(look.lon), cos(look.lat) * sin(look.lon), sin(look.lat) }
 	local angle = acos(max(-1, min(1, Dot(from, p))))
-	if angle > MOVES.LIFT_OUT and not ns.Still() then
+	if ns.Still() then
+		glide.time, glide.still, was = MOVES.QUICK, true, nil
+	else
+		glide.time = min(GLIDE, MOVES.HOP + MOVES.MORE * (log(1 + angle * min(look.r, r) / VIEW) + MOVES.ZOOMS * abs(glide.dlr)))
+	end
+	-- (one begun while the globe is on the move goes on from that, with no stop between: at most a quarter of
+	-- the picture out of its way)
+	if was then
+		local most = 0.25 * VIEW / look.r / (glide.time * 0.148)
+		glide.vlat = max(-most, min(most, was.nowlat or was.lat or 0))
+		glide.vlon = max(-most, min(most, was.nowlon or was.lon or 0))
+		glide.vr = was.nowr or 0
+	end
+	if angle > MOVES.LIFT_OUT and not glide.still then
 		local wide = log(FitRadius(min(1.2, angle * 0.75)))
 		local low = min(log(look.r), log(r))
 		if wide < low then glide.dip = (low - wide) * min(1, (angle - MOVES.LIFT_OUT) / 0.3) end
@@ -1985,7 +2003,7 @@ local function MouseUp(_, button)
 		return
 	end
 	if abs(drag.vlat) + abs(drag.vlon) > 0.02 then
-		coast = { lat = drag.vlat, lon = drag.vlon }
+		coast = not ns.Still() and { lat = drag.vlat, lon = drag.vlon } or nil
 	elseif not drag.second and drag.moved < CLICK and GetTime() - drag.t < 0.4 then
 		-- (a press let go where it was made)
 		if not Fire('press', 'LeftButton', drag.x, drag.y) and not Fire('rest', drag.x, drag.y) then Click(drag.x, drag.y) end
@@ -2073,14 +2091,23 @@ local function Update(_, elapsed)
 		aim.r, aim.p = max(RMIN, min(RMAX, aim.r * exp(tz * KEY_ZOOM * elapsed))), nil
 	end
 	if glide then
-		glide.t = min(1, glide.t + elapsed / (glide.time or GLIDE))
-		local s = glide.t * glide.t * (3 - 2 * glide.t)      -- (eased in and out)
-		look.lat = glide.lat + glide.dlat * s
-		look.lon = glide.lon + glide.dlon * s
+		glide.t = min(1, glide.t + elapsed / glide.time)
+		local t, lat0, lon0, r0 = glide.t, look.lat, look.lon, look.r
+		local s = glide.still and 1 or t * t * (3 - 2 * t)      -- (eased in and out)
+		local on = t * (1 - t) * (1 - t) * glide.time           -- (and what is left of how it moved before)
+		look.lat = max(-1.45, min(1.45, glide.lat + glide.dlat * s + glide.vlat * on))
+		look.lon = glide.lon + glide.dlon * s + glide.vlon * on
 		-- (the zoom eased by its ratio, so it feels even; pulled back in the middle of a long way)
-		look.r = max(RMIN, exp(glide.lr + glide.dlr * s - glide.dip * sin(math.pi * s)))
+		look.r = max(RMIN, exp(glide.lr + glide.dlr * s + glide.vr * on - glide.dip * sin(math.pi * s)))
 		aim.r, aim.p = look.r, nil
-		if glide.t >= 1 then glide = nil end
+		if elapsed > 0 then
+			glide.nowlat, glide.nowlon, glide.nowr = (look.lat - lat0) / elapsed, (look.lon - lon0) / elapsed, log(look.r / r0) / elapsed
+		end
+		if glide.still then
+			MOVES.faint = t < 1
+			canvas:SetAlpha(MOVES.FAINT + (1 - MOVES.FAINT) * t)
+		end
+		if t >= 1 then glide = nil end
 		Changed()
 	elseif abs(log(aim.r / look.r)) > 0.002 then
 		look.r = exp(log(look.r) + log(aim.r / look.r) * min(1, elapsed * 12))
@@ -2089,6 +2116,10 @@ local function Update(_, elapsed)
 		Changed()
 	elseif aim.p then
 		aim.p = nil
+	end
+	if MOVES.faint and not (glide and glide.still) then
+		MOVES.faint = false                -- (cut short while it came up)
+		canvas:SetAlpha(1)
 	end
 	-- Turn When Left Alone: zoomed out and left alone a while, the globe turns slowly by itself
 	if not (drag or glide or coast or flat or tx ~= 0 or ty ~= 0 or tz ~= 0) and ns.Get('globeTurntable') and not ns.Still()

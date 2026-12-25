@@ -653,6 +653,8 @@ The queue, the scores and the choices are in `GLOBE-CYCLES.md`; here is how each
 
 **21.** **The first tell-tales (`Telltales.lua`).** Two things lie in the board's own fields, between the scenes: the letters (`ns.QuestPlaces()`, those done) and the hearthstone (`ns.HearthReady()`). They are asked every two seconds while they are there, take their light and fading from the scene above them, and give way to a panel (`ns.BoardField(side)`, Panels.lua). The letter is the post scene's own piece; `tools/globe_table.py` writes `Art/Table/hearthstone.blp` (88 KB).
 
+**22.** **Motion.** A glide's time is `MOVES.HOP + MOVES.MORE * (ln(1 + the pictures' widths it goes past) + MOVES.ZOOMS * |ln of the zoom|)`, at most `GLIDE` (1.1 s); 0.3 s for a mark near by, 0.4 across a zone, 0.7 from the whole globe to a zone. One begun on the move (a glide or a drag's coast) starts at that speed, which dies away over its course, at most a quarter of the picture out of its way. With Reduce Motion the globe is there at the first frame and the canvas comes up from 0.35 in 0.25 s. The book: 0.6 s to open, 0.3 to shut (`GlobeCovered` is false from the start of shutting), 0.3 a page; steps in haste skip the page's turn.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

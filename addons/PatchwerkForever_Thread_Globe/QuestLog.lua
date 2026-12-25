@@ -45,7 +45,7 @@ local ROUND_MASK = 'Interface\\CharacterFrame\\TempPortraitAlphaMask'
 local ASPECT = 1.5                    -- the open book, its width to its height
 local FILLS = 0.95                    -- of the picture the open book takes at most
 local RIM = 0.024                     -- the boards round the pages (parts of the book's width)
-local OPEN, CLOSE, TURN = 0.9, 0.5, 0.45   -- seconds: the book opening, shutting, and a page turning
+local OPEN, CLOSE, TURN = 0.6, 0.3, 0.3   -- seconds: the book opening, shutting, and a page turning
 local DIM = 0.5                       -- how dark the globe is behind the open book
 local ROW, LINE = 20, 16              -- a quest's or stop's row, and an objective's line
 local HEAD, GAP = 28, 8               -- a zone's heading, and the room left above it after the zone before
@@ -114,7 +114,7 @@ function ns.QuestLogPicked()
 	return nil
 end
 -- Whether the journal lies over the globe (the globe then takes no pointing: Globe.lua, Marks.lua, Places.lua).
-function ns.GlobeCovered() return Shown() end
+function ns.GlobeCovered() return Open() end
 
 ---------------------------------------------------------------------------
 -- What the list says
@@ -1737,8 +1737,10 @@ local function Build()
 	book:SetFrameLevel(dim:GetFrameLevel() + 2)
 	book:EnableMouse(true)
 	if book.EnableMouseWheel then book:EnableMouseWheel(true) end
-	book:SetScript('OnMouseWheel', function() end)
-	book:SetScript('OnMouseUp', function(_, mouse) if mouse == 'RightButton' then CloseBook() end end)
+	-- (anything done to it while it opens or a page turns: it is there at once)
+	local function Hurry() if target == 1 then phase, turn = 1, 1 end end
+	book:SetScript('OnMouseWheel', Hurry)
+	book:SetScript('OnMouseUp', function(_, mouse) if mouse == 'RightButton' then CloseBook() else Hurry() end end)
 	shadow = book:CreateTexture(nil, 'BACKGROUND', nil, -2)
 	shadow:SetTexture(ART .. 'shadow')
 	boardL = book:CreateTexture(nil, 'BACKGROUND', nil, 0)
@@ -1954,6 +1956,8 @@ local function Apply()
 			Marks.Changed('quests')
 		end
 		target = 1
+		dim:EnableMouse(true)
+		book:EnableMouse(true)
 		dim:Show()
 		laid.W = nil
 		Layout()
@@ -1962,6 +1966,8 @@ local function Apply()
 		Refresh()
 	elseif dim:IsShown() then
 		target, asking = 0, false
+		dim:EnableMouse(false)              -- (while it shuts, the globe can be used already)
+		book:EnableMouse(false)
 		if Still() then
 			phase = 0
 			dim:Hide()
@@ -1987,7 +1993,8 @@ Select = function(id)
 	if picked ~= id then
 		picked = id
 		Marks.Changed('quests')
-		if Open() and phase >= 1 and not Still() then turn = 0 end
+		-- (one after another in haste: the page is there at once, not turning anew each time)
+		if Open() then turn = (turn >= 1 and phase >= 1 and not Still()) and 0 or 1 end
 		if dscroll then dscroll:SetVerticalScroll(0) end
 	end
 	asking = false

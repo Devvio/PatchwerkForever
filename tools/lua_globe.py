@@ -6605,6 +6605,88 @@ def newer():
     told = b.ns.TelltalesState()
     assert not told.letters.shown and not told.hearthstone.shown, "they stayed with the board off"
     assert not list(b.problems()), list(b.problems())
+    step("cycle 22, motion: a glide as long as its way, one that goes on from the last; with Reduce Motion nothing turns; the book does not make you wait")
+    b = globe_shot.Game()
+    b.open()
+    b.go(-1500, -2600, 3200)
+    b.frames(60)
+    G, look = b.ns.G, b.ns.G.look
+
+    FRAME = 0.016                                # (what the stand-in says a frame took)
+
+    def secs(wx, wy, r):
+        """How long a glide to a place takes, and the look at each of its frames."""
+        p = G.WorldOnGlobe(G.continents[1], wx, wy)
+        G.GlideTo(p, r)
+        at = [(look.lat, look.lon, look.r)]
+        while G.Gliding():
+            b.frames(1)
+            at.append((look.lat, look.lon, look.r))
+        return (len(at) - 1) * FRAME, at
+
+    near, _ = secs(-1450, -2650, 3200)
+    zone, _ = secs(-1000, -4500, 3200)
+    far, _ = secs(9000, 1000, 3200)
+    out, _ = secs(9000, 1000, 330)
+    assert near <= 0.32 < zone < far <= 1.12 and out > 0.6, ("a glide does not take as long as its way", near, zone, far, out)
+    # (another begun half way: it goes on at the speed it had, and still ends where it should)
+    b.go(-1500, -2600, 3200)
+    b.frames(60)
+    G.GlideTo(G.WorldOnGlobe(G.continents[1], -1000, -4500), 3200)
+    b.frames(12, 0.02)
+    lon0 = look.lon
+    b.frames(1, 0.02)
+    speed = (look.lon - lon0) / FRAME
+    _, at = secs(-1000, -5500, 3200)
+    first = (at[1][1] - at[0][1]) / FRAME
+    assert abs(speed) > 0.01 and 0.6 < first / speed < 1.4, ("the next glide began from a standstill", speed, first)
+    end = G.WorldOnGlobe(G.continents[1], -1000, -5500)
+    assert abs(look.lon - math.atan2(end[2], end[1])) < 1e-6 and abs(look.r - 3200) < 0.1
+    # (Reduce Motion: there at once, coming up from faint; cut short, the picture is whole again; no coasting)
+    b.ns.Set("globeStill", True)
+    canvas = b.ns.G.Frames()[2]
+    _, at = secs(-1500, -2600, 2000)
+    assert at[1] == at[-1] and canvas.alpha in (None, 1), ("with Reduce Motion the globe still slides", at[:3], canvas.alpha)
+    G.GlideTo(G.WorldOnGlobe(G.continents[1], -1000, -4500), 3200)
+    b.frames(1, 0.05)
+    assert canvas.alpha < 0.9
+    b.view.scripts["OnMouseWheel"](b.view, 1)
+    b.frames(1, 0.05)
+    assert canvas.alpha == 1, "cut short, the picture stayed faint"
+    b.frames(30)
+    b.stub.cursor[1], b.stub.cursor[2] = 600, 400
+    b.stub.over = True
+    b.view.scripts["OnMouseDown"](b.view, "LeftButton")
+    for n in range(6):
+        b.stub.cursor[1] = 600 + 15 * n
+        b.frames(1, 0.02)
+    b.view.scripts["OnMouseUp"](b.view, "LeftButton")
+    b.stub.over = False
+    lon0 = look.lon
+    b.frames(20)
+    assert look.lon == lon0, "with Reduce Motion the globe turned on after a drag"
+    # (opened: where it was left, with no turning into place)
+    b.ns.Toggle(False)
+    b.frames(30)
+    b.ns.Toggle(True)
+    b.frames(1, 0.02)
+    assert look.lon == lon0, "with Reduce Motion the globe turned into place as it opened"
+    b.ns.Set("globeStill", False)
+    # (the book: open in well under a second, at once when it is touched; shutting, the globe is free again)
+    b.frames(30)
+    b.ns.Set("globeQuestLog", True)
+    b.frames(1, 0.02)
+    book = b.ns.QuestLogState()
+    assert book.phase < 1
+    book.book.scripts["OnMouseUp"](book.book, "LeftButton")
+    assert b.ns.QuestLogState().phase == 1, "a click on the opening book did not hurry it"
+    b.ns.Set("globeQuestLog", False)
+    assert book.dim.shown and not b.ns.GlobeCovered() and book.dim.mouse is False, "the shutting book holds the globe"
+    b.frames(30)
+    b.ns.Set("globeQuestLog", True)
+    b.frames(40)
+    assert b.ns.QuestLogState().phase == 1, "the book takes longer than it should"
+    assert not list(b.problems()), list(b.problems())
     print("Globe (Thread), what is new: all passed.")
 
 

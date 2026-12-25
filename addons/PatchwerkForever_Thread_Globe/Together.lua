@@ -130,7 +130,7 @@ ns.GlobeOn('frame', function()
 			if age < PING_FOR then
 				local x, y, z = G.Seen(one.p, G.look.r)
 				if z > G.SEEN + 0.03 and abs(x) < xMost and y > yLow and y < yHigh then
-					local k = (age % PULSE) / PULSE
+					local k = ns.Still() and 0.4 or (age % PULSE) / PULSE       -- (Reduce Motion: one ring that stays)
 					used = used + 1
 					local t = rings[used]
 					if not t then

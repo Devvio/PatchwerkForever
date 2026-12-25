@@ -34,6 +34,8 @@ Easier to see, easier to find, quicker to use.
 - **Your group in one place.** While you are in a party or raid a Group button lists everyone with how far away they are and in which zone; a click turns the globe there. In a party, anyone out of the picture has an arrow at its edge in their class's color, and so has a ping. Ping A Place, Ping Where I Am, Share My Route and Share This View are in the same menu.
 - **One way back.** A right-click and the Step Out key now do the same: what you opened last closes first (the quest log, a place's card), then the globe steps out.
 - **The board tells you something.** Between the scenes on the left lies a sealed letter for each quest you can hand in, with how many there are; a click goes to the nearest. On the right lies your hearthstone with the inn it is set to: glowing when it is ready, dull with how long it takes when it is not; a click shows the inn on the globe.
+- **Quicker on its feet.** A glide of the globe now takes as long as its way: a third of a second to the next mark, not over a second every time. Another place picked on the way goes on from there without a stop. The quest log opens faster, and at once if you click or scroll it.
+- **Reduce Motion, gone through from end to end.** The globe is at a place at once and comes up gently, instead of rushing past; it stops where you let go of it; opening it, pings and the dashes of a flight are still too.
 
 ## 1.13.1
 

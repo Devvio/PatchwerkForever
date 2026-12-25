@@ -125,7 +125,7 @@ function CreateFrame(kind, name, parent, template)
 	function frame:IsVisible() return self.shown end
 	function frame:SetAllPoints(other) if other then self.width, self.height = other.width, other.height end end
 	function frame:ClearAllPoints() end
-	function frame:EnableMouse() end
+	function frame:EnableMouse(on) self.mouse = on and true or false end
 	function frame:SetFrameStrata(strata) assert(type(strata) == 'string') self.strata = strata end
 	function frame:GetFrameStrata() return self.strata or 'LOW' end
 	function frame:GetEffectiveAlpha() return self.alpha or 1 end

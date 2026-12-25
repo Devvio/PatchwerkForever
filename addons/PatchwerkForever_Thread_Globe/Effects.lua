@@ -556,7 +556,7 @@ ns.GlobeOn('show', function()
 	local window = G.Frames()
 	state.fade = 0
 	window:SetAlpha(0)
-	if ns.FlatOn and ns.FlatOn() then return end
+	if ns.Still() or ns.FlatOn and ns.FlatOn() then return end
 	-- the globe turns into place: from a little to one side and a little smaller, to where it was left
 	local look = G.look
 	local lat, lon, r = look.lat, look.lon, look.r
