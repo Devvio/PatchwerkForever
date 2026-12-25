@@ -6,6 +6,7 @@
 A session here is a player at the Crossroads with twelve quests, as globe_shot.py draws it, with real presses: a
 key goes to the globe's own frame and is passed on, or not, as the game would; a gamepad button likewise.
 """
+import importlib
 import math
 import multiprocessing
 import os
@@ -2073,28 +2074,31 @@ def c50():
     assert 0.25 < ink[1] < 0.6 and ink[1] > 3 * ink[0], ink
 
 
-def run(name):
+def run(job):
+    module, name = job
     began = time.time()
     try:
-        globals()[name]()
+        getattr(importlib.import_module(module), name)()
         return name, time.time() - began, None
     except BaseException:
         return name, time.time() - began, traceback.format_exc()
 
 
-def main(only=()):
-    names = sorted(n for n in globals() if n[0] == "c" and n[1:].isdigit() and (not only or n[1:] in only))
+def main(only=(), module="globe_hands", what="in everyone's hands"):
+    """Every cN() of a module, or only those named, side by side."""
+    all_of = vars(importlib.import_module(module))
+    names = sorted((n for n in all_of if n[0] == "c" and n[1:].isdigit() and (not only or n[1:] in only)), key=lambda n: int(n[1:]))
     failed = 0
     with multiprocessing.Pool(max(1, min(len(names), (os.cpu_count() or 2) - 1))) as pool:
-        for name, secs, wrong in pool.imap(run, names):
-            print("  cycle %s, %s  (%.0f s)" % (name[1:], globals()[name].__doc__, secs))
+        for name, secs, wrong in pool.imap(run, [(module, n) for n in names]):
+            print("  cycle %s, %s  (%.0f s)" % (name[1:], all_of[name].__doc__, secs))
             if wrong:
                 failed += 1
                 print("".join(wrong[-1500:]))
     if failed:
-        print("Globe (Thread), in everyone's hands: %d failed." % failed)
+        print("Globe (Thread), %s: %d failed." % (what, failed))
         sys.exit(1)
-    print("Globe (Thread), in everyone's hands: all passed.")
+    print("Globe (Thread), %s: all passed." % what)
 
 
 if __name__ == "__main__":

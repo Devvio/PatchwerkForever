@@ -181,7 +181,8 @@ Used where a cycle turns out not to be worth doing, or as the review says.
 
 | Cycle | State | What the player got | Commit |
 |---|---|---|---|
-| 51 to 100 | to do | | |
+| 51 | done | Every map, of a dungeon, a building, a city or a battleground, has the scroll: its name, whom it is for, and north | (cycle 51) |
+| 52 to 100 | to do | | |
 
 ### Reviews
 
@@ -192,6 +193,7 @@ Written every fifth cycle.
 Each is one that could have gone another way. The cycle's commit can be turned back on its own.
 
 - **The queue.** Dungeons first and most: they had the least. Cities and battlegrounds after the shared parts are built, as they get most of what a dungeon gets by being the same kind of map.
+- **51.** A dungeon's levels where the game does not give them: the old world's, marked "about", rather than none. This game may have moved them.
 
 ## End
 

@@ -1,0 +1,125 @@
+"""Globe (Thread)'s maps of dungeons, buildings, cities, battlegrounds and the land: the checks of cycles 51 to 100
+(GLOBE-CYCLES-3.md).
+
+    python lua_globe.py maps             all of them, side by side (each has a session of its own)
+    python lua_globe.py maps 51 54       only those
+
+A session is the player of globe_hands.py, put in a dungeon, a house, a city or a battleground; what is pressed is
+pressed as there. The game's pictures of rooms are not here: what is looked at is where they are laid and how.
+"""
+import sys
+
+import globe_hands
+import globe_shot
+from globe_hands import Hands
+
+
+class Maps(Hands):
+    def __init__(self, dungeon=None, at=None, city=None, field=None, inside=None, style="parchment", full=True, before="", **k):
+        """dungeon: the game's number for the one you are in; at: where the game says you are in it, if it does.
+        city, field: the game's map of the city or battleground you are in. inside: (land, north, west, the game's word)."""
+        super().__init__(full=False, before=before, **k)
+        self.ns.Toggle(False)
+        self.set("globeStyle", style)
+        self.enter(dungeon, at, city, field, inside)
+        self.ns.Toggle(True)
+        if full:
+            self.ns.GlobeFull(True)
+        self.frames(20)
+
+    def enter(self, dungeon=None, at=None, city=None, field=None, inside=None):
+        s, p = self.stub, self.stub.player
+        s.instance, s.instanceId, s.noPlace = dungeon is not None, dungeon, dungeon is not None and at is None
+        s.bestMap = city or field
+        s.indoors = inside is not None
+        if at:
+            p.map, p.x, p.y = dungeon, at[0], at[1]
+        if city:
+            p.map, p.x, p.y = 1, 1677.6, -4315.7
+        if field:
+            p.map, p.x, p.y = 489, 1500.0, 1700.0
+        if inside:
+            p.map, p.x, p.y, s.minimapZone = inside
+
+    def walk(self, north, west, n=8):
+        self.stub.player.x, self.stub.player.y = north, west
+        self.frames(n)
+
+    @property
+    def flat(self):
+        return self.ns.FlatState()
+
+    def scroll(self):
+        """What the scroll says: its name and the line under it; None with no scroll."""
+        c = self.ns.ChartState()
+        return c.scroll and (c.scroll.name.text, c.scroll.more.text, c.scroll.here.text) or None
+
+    def rect(self, region):
+        return tuple(self.lua.globals().SHOT.Rect(region))
+
+
+INN = (0, -9465.0, 24.0, "Lion's Pride Inn")
+
+
+# ---------------------------------------------------------------- the cycles
+def c51():
+    """the scroll on every map: name, levels and north; the game's own levels before the old ones; nothing loose over the rooms"""
+    g = Maps(36)
+    assert g.scroll() == ("Deadmines", "About levels 17-26", "Your place is not given"), g.scroll()
+    assert not g.ns.G.ZoneText().shown and g.ns.ChartState().scroll.north.rec.turn == 0, "loose words over the rooms, or north not up"
+    # the buttons are under the scroll, side by side, and what is opened in that corner is under them
+    row = [f for f in g.stub.frames.values() if f.shown and f.GetText and f.GetText(f) in ("Globe", "All Floors") and f.fits]
+    low = g.rect(g.ns.ChartState().scroll)[1]
+    boxes = sorted(g.rect(f) for f in row)
+    assert len(boxes) == 2 and all(b[3] <= low for b in boxes) and boxes[0][2] < boxes[1][0], (low, boxes)
+    assert g.ns.CornerHigh() > g.ns.CartoucheHigh() + 20
+    # in the window, the buttons are over the rooms, not under them
+    small = Maps(36, full=False)
+    canvas = small.ns.G.Frames()[2]
+    for f in small.stub.frames.values():
+        if f.shown and f.GetText and f.GetText(f) in ("Globe", "All Floors") and f.fits:
+            assert f.GetFrameLevel(f) > canvas.GetFrameLevel(canvas), (f.GetText(f), "is under the rooms")
+    # the game says where you are after all: the scroll no longer says it does not
+    g.stub.noPlace = False
+    g.enter(36, (-160.0, -500.0))
+    g.frames(10)
+    assert g.scroll()[2] == "" and g.flat.me, g.scroll()
+    # the group finder's levels come first, and are not "about"
+    g.lua.execute("""C_LFGList = { GetAvailableActivities = function() return { 1, 2 } end, GetActivityInfoTable = function(id)
+        return { mapID = 36, minLevelSuggestion = id == 1 and 18 or 19, maxLevelSuggestion = 23, maxNumPlayers = 5 } end }""")
+    g.ns.DungeonsForget()
+    g.ns.G.Changed()
+    g.frames(3)
+    assert g.scroll()[1] == "Levels 18-23", g.scroll()
+    for id, words in ((409, "Raid for 40"), (209, "About levels 44-54"), (2784, "Dungeon"), (369, "")):
+        g.ns.InsideOpen(id)
+        g.frames(3)
+        assert g.scroll()[1] == words, (id, g.scroll())
+        more = g.ns.ChartState().scroll.more
+        assert g.ns.TextWide(more) <= more.rec.w + 0.5, (words, "does not fit on the scroll")
+    g.said()
+    # a building says where it stands; a city whose it is; a battleground how many a side
+    g = Maps(inside=INN)
+    assert g.scroll()[:2] == ("Lion's Pride Inn", "In Elwynn Forest"), g.scroll()
+    g = Maps(city=1454)
+    assert g.scroll()[:2] == ("Orgrimmar", "City of the Horde"), g.scroll()
+    g = Maps(field=1460)
+    assert g.scroll()[:2] == ("Warsong Gulch", "Battleground, 10 a side"), g.scroll()
+    # back on the globe, the scroll is the zone's again and can be pressed
+    g.ns.FlatClose()
+    g.frames(60)
+    assert not g.scroll() or g.scroll()[2] in ("What Is Here", "Zones For You"), g.scroll()
+    # with the scroll turned off, the name and the words are where they were
+    g = Maps(36)
+    g.set("globeCartouche", False)
+    g.frames(3)
+    assert not g.scroll() and g.ns.G.ZoneText().shown and g.ns.G.ZoneText().text == "Deadmines"
+    g.said()
+
+
+def main(only=()):
+    globe_hands.main(only, "globe_maps", "its maps")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

@@ -3232,7 +3232,7 @@ def main():
     assert st.tiles == 12 and abs(st.w / st.h - 1002 / 668) < 1e-6 and st.w <= 600 and st.h <= 600 and max(st.w / 600, st.h / 600) > 0.9
     assert st.back, "no button back to the globe"
     assert not state()[1], "the globe is still drawn under the flat map"
-    assert zone_text.text == "Orgrimmar" and zone_text.shown
+    assert ns.ChartState().scroll.name.text == "Orgrimmar" and not zone_text.shown
 
     def on_flat(wx, wy, ui=1454):
         u, v = to_map(ui, wx, wy)
@@ -5317,7 +5317,7 @@ def main():
     assert st and st.ui == "inside:409" and st.name == "Molten Core" and st.auto and st.map is None, "the dungeon's map did not open"
     ins = st.inside
     assert ins.id == 409 and ins.rooms >= 40 and ins.ground == 0, (ins.rooms, ins.ground)
-    assert st.w == 600 and st.h == 600 and st.back and not st.me and zone_text.text == "Molten Core"
+    assert st.w == 600 and st.h == 600 and st.back and not st.me and ns.ChartState().scroll.name.text == "Molten Core"
     assert not state()[1], "the globe is still drawn under the dungeon's map"
     # (it opens on the dungeon's middle, says in words that the game gives no place, and keeps that it gave none)
     NO_PLACE = "The game does not give your position in this instance."
@@ -5964,7 +5964,7 @@ def unused():
     folder = os.path.join(ADDONS, GLOBE)
     files = {f: open(os.path.join(folder, f), encoding="utf-8").read() for f in os.listdir(folder) if f.endswith(".lua")}
     everything = "\n".join(files.values())
-    tools = "\n".join(open(os.path.join(HERE, f), encoding="utf-8").read() for f in ("lua_globe.py", "globe_shot.py", "globe_hands.py"))
+    tools = "\n".join(open(os.path.join(HERE, f), encoding="utf-8").read() for f in ("lua_globe.py", "globe_shot.py", "globe_hands.py", "globe_maps.py"))
     keys = set(re.findall(r"key = '(globe\w+)'", files["Core.lua"]))
     readers = "\n".join(text for f, text in files.items() if f not in ("Core.lua", "Show.lua"))
     idle = sorted(k for k in keys if "'%s'" % k not in readers)
@@ -7032,13 +7032,16 @@ def newer():
 
 if __name__ == "__main__":
     import sys
-    # (all four parts; or "new", "hands", "contrast" or "old" alone, to run them side by side)
+    # (all five parts; or "new", "hands", "maps", "contrast" or "old" alone, to run them side by side)
     part = sys.argv[1] if len(sys.argv) > 1 else None
     if part in (None, "new"):
         newer()
     if part in (None, "hands"):
         import globe_hands
-        globe_hands.main(sys.argv[2:])
+        globe_hands.main(sys.argv[2:] if part else ())
+    if part in (None, "maps"):
+        import globe_maps
+        globe_maps.main(sys.argv[2:] if part else ())
     if part in (None, "contrast"):
         import globe_contrast
         if globe_contrast.main(sys.argv[2:]):

@@ -280,7 +280,7 @@ local function Panel()
 	if panel then return panel end
 	panel = ns.StonePanel(7, Shut)
 	ns.GlobePanel(panel, 'here', { side = 'left', rank = 3, name = 'What Is Here',
-		corner = function(w, h) return 10 + w / 2, (ns.CartoucheHigh() or 0) + 12 + h / 2 end })
+		corner = function(w, h) return 10 + w / 2, ns.CornerHigh() + 12 + h / 2 end })
 	panel.levels = panel:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
 	ns.PanelWords(panel.levels, 'small', 'stone')
 	panel.count = panel:CreateFontString(nil, 'OVERLAY', 'GameFontDisableSmall')
@@ -320,7 +320,7 @@ local function Draw(from)
 	local wide = max(LEAST * s, ns.TextWide(p.title) + 18, ns.TextWide(p.levels), shown.wide or 0)
 	local icon = floor(ICON * s + 0.5)
 	local _, vh = G.Size()
-	local rows = min(#lines, list and list.tall and list.tall() and #lines or MOST_ROWS, max(5, floor((vh * 0.86 - y - shown.heads * ABOVE - (ns.CartoucheHigh() or 0)) / max(LOW * s, icon + GAP))))
+	local rows = min(#lines, list and list.tall and list.tall() and #lines or MOST_ROWS, max(5, floor((vh * 0.86 - y - shown.heads * ABOVE - ns.CornerHigh()) / max(LOW * s, icon + GAP))))
 	from = max(1, min(from, #lines - rows + 1))
 	shown.from, shown.rows, shown.at = from, rows, GetTime()
 	local top = y

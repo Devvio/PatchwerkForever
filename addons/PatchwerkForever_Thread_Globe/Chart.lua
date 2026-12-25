@@ -384,12 +384,12 @@ local function Frame()
 	frame:SetScript('OnEnter', function(self)
 		ns.Tip(self, 'ANCHOR_BOTTOMRIGHT', { name = self.name:GetText(), lines = self.lore and { self.lore.full or self.lore.short } or nil,
 			far = self.lore and 'From Spoken Places (warcraft.wiki.gg, CC BY-SA 4.0)' or nil,
-			does = { ns.HereOn() and 'close the list' or self.zone and 'what is here for you' or 'the zones for your level' } })
+			does = not self.page and { ns.HereOn() and 'close the list' or self.zone and 'what is here for you' or 'the zones for your level' } or nil })
 	end)
 	frame:SetScript('OnLeave', ns.TipOff)
 	frame:SetScript('OnMouseUp', function(self, button)
 		ns.TipOff()
-		if button == 'LeftButton' and ns.HereToggle then ns.HereToggle() end
+		if button == 'LeftButton' and not self.page and ns.HereToggle then ns.HereToggle() end
 	end)
 	local back = frame:CreateTexture(nil, 'BACKGROUND')
 	back:SetAllPoints(frame)
@@ -483,10 +483,14 @@ end
 
 -- How far down the picture the scroll reaches (points), or nil with none.
 function ns.CartoucheHigh() return frame and frame:IsShown() and 6 + (frame:GetHeight() or 0) or nil end
+-- The same with a flat map's buttons under it: where the corner is free again.
+function ns.CornerHigh() return (ns.CartoucheHigh() or 0) + (ns.FlatButtonsHigh and ns.FlatButtonsHigh() or 0) end
 
 local function PaintCartouche(r)
 	local flat = ns.FlatOn and ns.FlatOn()
-	local what = On('globeCartouche') and not flat and Filling(r) or nil
+	-- (over a flat map: that map's name and what it is, in Dungeons.lua's words)
+	local page = flat and ns.FlatPage and ns.FlatNow()
+	local what = On('globeCartouche') and (page and { page = page } or not flat and Filling(r)) or nil
 	state.cartouche = nil
 	if not what then
 		if frame then frame:Hide() end
@@ -499,7 +503,10 @@ local function PaintCartouche(r)
 	end
 	local name, more = nil, {}
 	local ui
-	if what.zone then
+	if what.page then
+		name, more[1] = ns.FlatPage(what.page)
+		ui = ns.FlatMap()
+	elseif what.zone then
 		name = G.ZoneName(what.zone)
 		ui = ns.MapOfZone(what.zone) or Marks.ZoneMap(what.p)
 		local range = ui and ns.MapLevels and ns.MapLevels(ui)
@@ -520,9 +527,9 @@ local function PaintCartouche(r)
 	f.more:SetText(table.concat(more, ', '))
 	-- the lore, where Spoken Places has it
 	local lore, at = Lore(ui)
-	f.lore, f.loreAt, f.zone = lore, at, what.zone
+	f.lore, f.loreAt, f.zone, f.page = lore, at, what.zone, what.page
 	local list = what.zone and 'What Is Here' or 'Zones For You'
-	f.here:SetText(ns.HereOn and (ns.HereOn() and 'Hide ' .. list or list) or '')
+	f.here:SetText(what.page and (ns.FlatWord and ns.FlatWord(what.page) or '') or ns.HereOn and (ns.HereOn() and 'Hide ' .. list or list) or '')
 	if lore and not FrameScale(LARGE) then lore = nil end
 	local size = lore and LARGE or SMALL
 	local s = FrameScale(size)
@@ -539,13 +546,16 @@ local function PaintCartouche(r)
 		f.lines:Hide()
 		f.read:Hide()
 	end
-	-- the arrow to the north, as the north is seen at the middle of the picture
-	local p = what.p
-	local lat, lon = asin(max(-1, min(1, p[3]))), atan2(p[2], p[1])
-	local up = min(1.5, lat + 0.01)
-	local x0, y0 = G.Seen(p, r)
-	local x1, y1 = G.Seen({ cos(up) * cos(lon), cos(up) * sin(lon), sin(up) }, r)
-	local turn = atan2(y1 - y0, x1 - x0) - pi / 2
+	-- the arrow to the north, as the north is seen at the middle of the picture (on a flat map, straight up)
+	local turn = 0
+	if what.p then
+		local p = what.p
+		local lat, lon = asin(max(-1, min(1, p[3]))), atan2(p[2], p[1])
+		local up = min(1.5, lat + 0.01)
+		local x0, y0 = G.Seen(p, r)
+		local x1, y1 = G.Seen({ cos(up) * cos(lon), cos(up) * sin(lon), sin(up) }, r)
+		turn = atan2(y1 - y0, x1 - x0) - pi / 2
+	end
 	f.north:SetRotation(turn)
 	f.n:ClearAllPoints()
 	local reach = (f.arrow or 24) * 0.5 + 7 * s
@@ -554,7 +564,7 @@ local function PaintCartouche(r)
 	state.cartouche = { name = name, more = f.more:GetText(), lore = lore and lore.short or nil, wide = w, high = h, scale = s }
 	-- (the plain name at the top says the same of the same zone: the cartouche stands in for it)
 	local hover = G.Hover()
-	if what.zone and hover and hover.zone == what.zone then
+	if what.page or what.zone and hover and hover.zone == what.zone then
 		local text = G.ZoneText()
 		if text then text:Hide() end
 	end
@@ -628,6 +638,7 @@ end
 ns.GlobeOn('paint', function(r)
 	PaintBar(r)
 	PaintCartouche(r)
+	if ns.FlatPlace then ns.FlatPlace() end      -- (a flat map's buttons go under the scroll)
 	PaintDial()
 end)
 

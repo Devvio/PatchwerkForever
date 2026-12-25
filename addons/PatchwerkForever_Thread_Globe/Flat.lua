@@ -481,8 +481,8 @@ ns.GlobeOn('paint', function()
 	if not backButton then
 		backButton = CreateFrame('Button', nil, view, 'UIPanelButtonTemplate')
 		backButton:SetSize(64, 22)
-		backButton:SetPoint('TOPLEFT', view, 'TOPLEFT', 8, -8)
 		backButton:SetText('Globe')
+		backButton:SetFrameLevel(view:GetFrameLevel() + 6)       -- (over the map's own pictures)
 		backButton:SetScript('OnClick', function() ns.Try('the globe', Close, true) end)
 		ns.GlobeFit(backButton, 'tab')
 	end
@@ -510,6 +510,25 @@ ns.OnSetting(function(key)
 	if key == 'globeFlat' and not ns.Get('globeFlat') and flat and flat.auto and not flat.inside then Close(false) end
 	if key == 'globeInside' and not ns.Get('globeInside') and flat and flat.auto and flat.inside then Close(false) end
 end)
+
+-- The buttons over a flat map: Globe, and a dungeon's or a building's (Inside.lua), in a row under the scroll, or
+-- in the corner with none. Laid once the scroll is (Chart.lua asks).
+local ROW = 22
+function ns.FlatPlace()
+	if not (flat and backButton) then return end
+	local _, view = G.Frames()
+	local x, y = 8, (ns.CartoucheHigh() or 4) + 4
+	for _, b in ipairs({ backButton, flat.inside and ns.InsideButton and ns.InsideButton() or nil }) do
+		if b:IsShown() and not (b.atX == x and b.atY == y) then
+			b.atX, b.atY = x, y
+			b:ClearAllPoints()
+			b:SetPoint('TOPLEFT', view, 'TOPLEFT', x, -y)
+		end
+		x = x + b:GetWidth() + 6
+	end
+end
+-- How much of the corner they take, under the scroll (points).
+function ns.FlatButtonsHigh() return flat and ROW + 4 or 0 end
 
 -- For the checks outside the game.
 function ns.FlatState()

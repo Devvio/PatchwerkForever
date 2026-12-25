@@ -497,7 +497,9 @@ end
 
 -- The words under a dungeon's name while you are in it and the game does not say where.
 local function Say(d, given, view)
-	if given ~= false then
+	d.unplaced = given == false
+	-- (with the scroll there, it says so: ns.FlatWord)
+	if given ~= false or ns.CartoucheHigh() then
 		if note then note:Hide() end
 		return
 	end
@@ -519,6 +521,9 @@ local function Say(d, given, view)
 	end
 	note:Show()
 end
+
+-- The last line on the scroll of such a map (Chart.lua).
+function ns.FlatWord(d) return d.unplaced and 'Your place is not given' or '' end
 
 -- You, in the dungeon whose map is up: the words where the game gives no place, and what it gave kept.
 local function Look(d, view)
@@ -543,7 +548,7 @@ function ns.InsidePaint(d, view)
 	if not floorButton then
 		floorButton = CreateFrame('Button', nil, view, 'UIPanelButtonTemplate')
 		floorButton:SetSize(96, 22)
-		floorButton:SetPoint('TOPLEFT', view, 'TOPLEFT', 78, -8)
+		floorButton:SetFrameLevel(view:GetFrameLevel() + 6)
 		if floorButton.RegisterForClicks then floorButton:RegisterForClicks('LeftButtonUp', 'RightButtonUp') end
 		floorButton:SetScript('OnClick', function(_, button) ns.Try('the globe', ns.InsideFloor, button == 'RightButton' and 1 or -1) end)
 		floorButton:SetScript('OnEnter', function(self)
@@ -557,6 +562,8 @@ function ns.InsidePaint(d, view)
 	ns.ButtonFit(floorButton)
 	floorButton:Show()
 end
+
+function ns.InsideButton() return floorButton end
 
 ---------------------------------------------------------------------------
 -- Moving about it
@@ -653,7 +660,9 @@ ns.GlobeOn('frame', function(elapsed)
 	if sinceLook < 0.05 then return end
 	sinceLook = 0
 	local _, view = G.Frames()
+	local was = d.unplaced
 	local north, west = Look(d, view)
+	if was ~= d.unplaced then G.Changed() end        -- (the scroll says so, or no longer)
 	if not (north and d.follow and Within(d.inside, north, west)) or Whole(d) then return end
 	if abs(north - d.cn) * d.k < 0.5 and abs(west - d.cw) * d.k < 0.5 then return end
 	d.cn, d.cw = north, west
@@ -692,5 +701,5 @@ function ns.InsideState()
 	return { id = d.inside.id, inked = inked, rooms = roomsShown, ground = groundUsed, k = d.k, north = d.cn, west = d.cw, cap = d.cap,
 		floors = d.floors, least = d.least, button = floorButton and floorButton:IsShown() and FloorWords(d) or nil,
 		spare = #spare, follow = d.follow or false, ink = d.ink or false, paper = back and back.globeInk or false,
-		note = note and note:IsShown() and NO_PLACE or nil }
+		note = d.unplaced and NO_PLACE or nil }
 end

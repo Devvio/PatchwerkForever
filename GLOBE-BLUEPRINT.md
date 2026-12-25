@@ -715,6 +715,12 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-2.md`; here is how e
 
 **50.** **The measure** is a check now (`hands 50`): each question is asked of each pair of hands with real presses and its answer looked for in what is shown, so a menu that grows cannot lengthen the way to it unseen. What the four readers found was put right in one place each: a bound key in words (`ns.BoundKeys`), a color on paper, whose the buttons are in a fight (`ns.Fighting`, Pad.lua).
 
+## Cycles 51 to 100 (from 2026-12-25, 1.16.0)
+
+The queue, the measure and the choices are in `GLOBE-CYCLES-3.md`; here is how each was built and why.
+
+**51.** **The scroll on every map** (`Dungeons.lua`, `Chart.lua`). A flat map says what it is through one function, `ns.FlatPage`, and the globe's own scroll lays it out, so size, text size and the setting that turns it off are the same everywhere. Levels: `C_LFGList.GetActivityInfoTable` gives `mapID` and suggested levels on this client's interface source; the old world's table is the fallback and says so. The buttons of a flat map hang under the scroll (`ns.FlatPlace`), above the canvas the rooms are on: in the window they had been under it.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

@@ -249,3 +249,12 @@ What hangs on how the game itself behaves, which cannot be seen outside it. Deta
 | 50 | By gamepad at the Crossroads: Where I Am, then the right shoulder button, again and again | Each mark of the crowd once, then on to the east; never back to one you were at |
 | 50 | Each of the ten questions in `GLOBE-CYCLES-2.md`, with a gamepad alone and with keys alone | As few presses as the table says |
 | 50 | Look at a quest with a green or blue reward | Its name is a dark green or blue, not black |
+
+# Globe (Thread) 1.16.0: what to look at in the game
+
+Cycles 51 to 100 (`GLOBE-CYCLES-3.md`), built and checked outside the game and **not seen in it yet**.
+
+| Cycle | Do this | It should |
+|---|---|---|
+| 51 | Open the globe in a dungeon, a city, an inn | The scroll has its name and a line on what it is; Globe and All Floors stand under it, over the map's pictures; nothing is written over the rooms |
+| 51 | Look at the levels on a dungeon's scroll | Without "about" if this game's group finder lists the dungeon |

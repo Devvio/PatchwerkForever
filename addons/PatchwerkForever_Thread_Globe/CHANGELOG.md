@@ -1,5 +1,23 @@
 # Patchwerk Forever: Globe (Thread)
 
+## 1.16.0
+
+Better maps, indoors and out.
+
+### Dungeons and raids
+
+- A dungeon's levels are those the game's group finder gives. Where it gives none, they are those of the old world, and the scroll says "about".
+
+### Buildings and caves
+
+### Cities and battlegrounds
+
+### Out in the world
+
+### All maps
+
+- The scroll at the top left is on every map now: a dungeon's name and levels, the zone a building stands in, whose a city is, how many a side a battleground has, and which way is north.
+
 ## 1.15.0
 
 Worked by any hands, read by any eyes.
