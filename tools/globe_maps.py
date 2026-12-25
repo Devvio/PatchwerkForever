@@ -3024,6 +3024,49 @@ def c96():
     g.said()
 
 
+def c97():
+    """what the marks mean, on the map that is up: every sign in the picture as it is drawn, in words, with how many; a press rings them, pressed again no longer; the arrows at the edge and the names with a question mark too; it goes with the map; every picture of ours a mark has is said"""
+    g = Maps(field=1460)
+    ns = g.ns
+    basin(g, Stables=2, Blacksmith=3, Farm=4, Watch=4)
+    ns.MarksMean()
+    g.frames(5)
+    lines = lambda: {l.text: (l.icon, l.far) for l in ns.HereState().all.values()}
+    got = lines()
+    assert got["Held by the Alliance"] == ("ally", "") and got["Held by the Horde"] == ("horde", "2") and got["The Horde is taking it"] == ("hordetake", ""), got
+    press = lambda what: [l for l in ns.HereState().all.values() if l.text == what][0].click()
+    rings = lambda: [m for m in ns.Marks.State().marks.values() if m.source == "signs"]
+    press("Held by the Horde")
+    g.frames(5)
+    assert len(rings()) == 2, len(rings())
+    press("Held by the Horde")
+    g.frames(5)
+    assert not rings()
+    # another map: what that has; a dungeon with its bosses, the land with its names and arrows
+    press("Held by the Horde")
+    ns.InsideOpen(36)
+    g.frames(90)
+    got = lines()
+    assert "Held by the Horde" not in got and not rings() and ("A boss" in got or "A way in or out" in got or "A room" in got), got
+    ns.FlatClose()
+    g.enter()
+    g.event("PLAYER_ENTERING_WORLD", False, False)
+    g.go(-9600.0, 200.0, 600 * 5, 0)
+    g.frames(120)
+    got = lines()
+    assert "The next zone that way" in got and got["The next zone that way"][0] == "point", got
+    ns.HereShow(None)
+    g.frames(5)
+    # nothing goes without words: every picture of ours that a mark can have
+    import glob, os
+    here_ = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "addons", "PatchwerkForever_Thread_Globe")
+    signs = open(os.path.join(here_, "Signs.lua"), encoding="utf-8").read()
+    ours = {os.path.basename(p)[5:-4] for p in glob.glob(os.path.join(here_, "Media", "mark_*.tga"))}
+    words = set(re.findall(r"\b(\w+) = '", signs[signs.index("local PICTURE"):signs.index("local SPECIAL")]))
+    assert ours - words == {"ring", "next", "point"}, ours - words
+    g.said()
+
+
 def main(only=()):
     globe_hands.main(only, "globe_maps", "its maps")
 

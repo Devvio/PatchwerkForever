@@ -98,6 +98,7 @@ Turn.lua
 Flags.lua
 Before.lua
 Atlas.lua
+Signs.lua
 Group.lua
 Lists.lua
 Hints.lua

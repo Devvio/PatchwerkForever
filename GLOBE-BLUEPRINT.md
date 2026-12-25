@@ -811,6 +811,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-3.md`; here is how e
 
 **96.** Atlas.lua; the last maps are kept as `atlas` in the saved data. `ns.FlatMenu` and `ns.InsideMenu` are gone.
 
+**97.** Signs.lua: a new picture of a mark needs its words there (a check fails without them).
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

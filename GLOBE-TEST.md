@@ -322,3 +322,5 @@ Cycles 51 to 100 (`GLOBE-CYCLES-3.md`), built and checked outside the game and *
 | 95 | Sign up, and look again | 'You are signed up', with how long you have waited, counting |
 | 96 | Go To > All Maps | Every map, by kind, the last ones first; press Library and the Scarlet Monastery opens at it |
 | 96 | The same with a gamepad | Down goes through the list, A opens a map |
+| 97 | Tools > What The Marks Mean, over a zone, in a dungeon, in a city | Only signs that are there are listed, and what is said of each is true |
+| 97 | Press a line | All of that kind have a gold ring; pressed again, they have not |

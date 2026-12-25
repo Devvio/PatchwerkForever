@@ -373,6 +373,7 @@ local function Draw(from)
 			row.icon:SetTexture(line.file or Marks.Icon(line.icon))
 			if row.turned or line.turn then row.turned = line.turn row.icon:SetRotation(line.turn or 0) end
 			row.icon:SetVertexColor(tint[1], tint[2], tint[3])
+			if row.icon.SetDesaturated then row.icon:SetDesaturated(line.grey or false) end      -- (grey: only its tint's color)
 		end
 		row.text:ClearAllPoints()
 		row.text:SetPoint('LEFT', row, 'LEFT', (line.icon and icon + 6 or line.inset and icon + 14 or 1) + (line.under and IN or 0), 0)

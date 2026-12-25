@@ -44,6 +44,7 @@ Open it with `/globe`, its key binding, or your map key (**The Map Key Opens The
 ### Tools
 
 - **Tools**: Measure, Take A Photo, the Explorer's Ledger, and sharing with your group.
+- **What The Marks Mean** (Tools): the signs in the picture now, each as it is drawn, with what it means and how many there are. Press one and all of them are ringed on the map. It goes with the map that is up, so it is short, and it has the arrows at the picture's edge and the names with a question mark too.
 - **Measure**: Alt-drag from one place to another (or pick Measure in Tools and drag), on the globe or on any map in it, and a pair of brass dividers is stretched between them; by keys or a gamepad pick Measure, press at the first place, go to the second and press again. It tells how far it is in yards, which way, and how long that takes on foot and riding (in a dungeon or a building on foot only). The way is straight: roads, hills and water are not counted. Click the dividers to take them away.
 
 ### The window
