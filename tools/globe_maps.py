@@ -22,6 +22,8 @@ class Maps(Hands):
         city, field: the game's map of the city or battleground you are in. inside: (land, north, west, the game's word)."""
         super().__init__(full=False, before=before, **k)
         self.ns.Toggle(False)
+        p = self.stub.player
+        self.home = p.map, p.x, p.y
         self.set("globeStyle", style)
         self.enter(dungeon, at, city, field, inside)
         self.ns.Toggle(True)
@@ -34,6 +36,7 @@ class Maps(Hands):
         s.instance, s.instanceId, s.noPlace = dungeon is not None, dungeon, dungeon is not None and at is None
         s.bestMap = city or field
         s.indoors = inside is not None
+        p.map, p.x, p.y = self.home
         if at:
             p.map, p.x, p.y = dungeon, at[0], at[1]
         if city:
@@ -600,6 +603,88 @@ def c58():
     g.ns.InsidePart(g.ns.FlatNow().parts[3])
     g.frames(40)
     assert "Huntsman's Cloister" in g.words()
+
+
+def looks(g):
+    """How the rooms on the map are drawn: the look -> how many."""
+    out = {}
+    for t in g.lua.eval("function(ns) return ns.InsideLooks() end")(g.ns).values():
+        out[t] = out.get(t, 0) + 1
+    return out
+
+
+def c59():
+    """the rooms you have been in are as they were and the others lighter, kept while the globe is closed and by the names shown to the map; another visit starts over; Fog Of War off, and all are alike"""
+    g = Maps()
+    def go_in(id, at=None):
+        g.enter(id, at)
+        g.event("PLAYER_ENTERING_WORLD")
+        g.frames(60)
+    # walked with the globe closed
+    g.ns.Toggle(False)
+    go_in(36, (-14.6, -385.5))
+    for north, west in ((-60, -385), (-100, -400), (-140, -440)):
+        g.walk(north, west, 60)
+    g.ns.Toggle(True)
+    g.frames(10)
+    g.ns.InsideOut()
+    g.ns.InsideGo(-190, -560, 900)
+    g.frames(40)
+    first = looks(g)
+    assert first["ink"] >= 2 and first["light ink"] > first["ink"], first
+    light = [t for t in g.lua.eval("function(ns) return ns.InsideLooks(true) end")(g.ns).values()]
+    assert light and all(0.35 <= t.rec.alpha < 0.7 for t in light), "the others are not lighter, or not to be seen"
+    g.walk(-190, -480, 60)
+    more = looks(g)
+    assert more["ink"] > first["ink"], (first, more)
+    # the setting, both styles, a floor picked
+    g.set("globeExplore", False)
+    g.frames(3)
+    assert "light ink" not in looks(g)
+    g.set("globeExplore", True)
+    g.set("globeStyle", "minimap")
+    g.frames(3)
+    assert looks(g) == {"plain": more["ink"], "dark": more["light ink"]}, looks(g)
+    g.set("globeStyle", "parchment")
+    g.ns.InsideFloorTo(1)
+    g.frames(3)
+    assert looks(g)["faint ink"] and looks(g)["light ink"], looks(g)
+    g.ns.InsideFloorTo(None)
+    # out for five minutes and back: the same visit; out for longer: another
+    g.enter()
+    g.event("PLAYER_ENTERING_WORLD")
+    g.ns.InsideOpen(36)
+    g.frames(5)
+    assert set(looks(g)) == {"ink"}, "from outside, rooms are drawn as not been in"
+    g.stub.time += 300
+    go_in(36, (-190.0, -480.0))
+    g.ns.InsideOpen(36)
+    g.frames(5)
+    assert looks(g)["ink"] == more["ink"], (looks(g), more)
+    # started over by hand, and taken back
+    g.menu("tools")["Start Over: Rooms Been In"].click()
+    g.frames(3)
+    assert "light ink" not in looks(g) or looks(g)["ink"] < more["ink"]
+    g.ns.Undo()
+    g.frames(3)
+    assert looks(g)["ink"] == more["ink"]
+    g.enter()
+    g.event("PLAYER_ENTERING_WORLD")
+    g.frames(30)
+    g.stub.time += 2400
+    go_in(36, (-14.6, -385.5))
+    g.ns.InsideOpen(36)
+    g.frames(5)
+    assert looks(g)["ink"] < more["ink"], "a new visit has the last one's rooms"
+    # no place given: nothing is lighter until a room is known by its name
+    go_in(230)
+    g.ns.InsideOpen(230)
+    g.frames(5)
+    assert set(looks(g)) == {"ink"}, looks(g)
+    g.stub.minimapZone = "The Grim Guzzler"
+    g.lua.execute("PatchwerkForever_Thread_GlobeDB.rooms = PatchwerkForever_Thread_GlobeDB.rooms or {} PatchwerkForever_Thread_GlobeDB.rooms[230] = { ['The Grim Guzzler'] = { 865, -200, 0 } }")
+    g.frames(60)
+    assert looks(g)["ink"] >= 1 and looks(g)["light ink"] > 30, looks(g)
 
 
 def main(only=()):

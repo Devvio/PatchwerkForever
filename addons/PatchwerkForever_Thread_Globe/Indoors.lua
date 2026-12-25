@@ -44,7 +44,7 @@ Marks.Source('waysin', {
 ---------------------------------------------------------------------------
 -- The game has a name for most rooms (the words over its minimap) and says it wherever you are, even where it does not
 -- give your place. So a room shown to the map once is known by that name from then on, for all your characters. Where the
--- game does give your place, the rooms' places are learned as you walk with the map open. Kept with the saved data: rooms[map][name] =
+-- game does give your place, the rooms' places are learned as you walk. Kept with the saved data: rooms[map][name] =
 -- { north, west, how often it was measured (0: you showed it) }.
 local function Bare(words) return (words:lower():gsub('^the ', ''):gsub('[^%w]', '')) end
 local function Plain(v) return v ~= nil and not (issecretvalue and issecretvalue(v)) end
@@ -54,6 +54,7 @@ local function InIt(id)
 	local got = IsInInstance and IsInInstance() and GetInstanceInfo and select(8, GetInstanceInfo())
 	return Plain(got) and got == id
 end
+ns.InDungeon = InIt
 -- The game's word for the room you are in, of the dungeon mp; nil where it only says the dungeon's name, or nothing.
 function ns.RoomName(mp)
 	if not InIt(mp.id) then return nil end
@@ -188,17 +189,9 @@ local function Walked()
 end
 for _, event in ipairs({ 'ZONE_CHANGED', 'ZONE_CHANGED_INDOORS', 'ZONE_CHANGED_NEW_AREA' }) do Marks.On(event, Walked) end
 
--- (learned as you walk, where the game gives your place: the middle of where you have been in it)
-local MOST, wait = 60, 0
-ns.GlobeOn('frame', function(elapsed)
-	wait = wait + (elapsed or 0)
-	if wait < 1 then return end
-	wait = 0
-	local id, d = Up()
-	if not id then return end
-	local north, west = ns.InsideMe()
-	local name = north and ns.RoomName(d.inside)
-	if not name then return end
+-- (learned as you walk, where the game gives your place (Been.lua): the middle of where you have been in it)
+local MOST = 60
+function ns.RoomLearn(id, name, north, west)
 	local rooms = Rooms(id, true)
 	local at = rooms[name]
 	if not at or at[3] == 0 then
@@ -208,7 +201,7 @@ ns.GlobeOn('frame', function(elapsed)
 		local n = math.min(at[3] + 1, MOST)
 		at[1], at[2], at[3] = at[1] + (north - at[1]) / n, at[2] + (west - at[2]) / n, n
 	end
-end)
+end
 
 -- The button, by the Globe button (Flat.lua lays it), while the room has a name and no place.
 local button

@@ -18,6 +18,7 @@ Better maps, indoors and out.
 - The ways in are marked with a door, on 26 dungeons and raids, by name where there is more than one: Stratholme's main gate and service entrance, Gnomeregan's train depot, each wing of the Scarlet Monastery and Dire Maul. Where the game does not give your place, Where I Am goes to the way in; again, and it shows the whole.
 - I Am Here: the game does not give your place in most dungeons, but it has a name for the room you are in. Press I Am Here, then that room on the map, and the map knows it from then on: it marks it, opens round it, and goes with you from one such room to the next. The scroll says the room's name.
 - Rooms by name: every room the map has learned has its name on it, in the dungeon or looked at from outside. Press one to go closer, to say it is somewhere else, or to take it off; Undo brings it back.
+- Where you have been: in a dungeon, the rooms you have not been in yet are drawn lighter (darker with Minimap Pictures), whether the globe was open or not as you walked. Another dungeon, or half an hour away, starts over; so does Start Over in Tools. It goes with Fog Of War.
 
 ### Buildings and caves
 

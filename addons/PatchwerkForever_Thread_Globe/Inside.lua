@@ -56,6 +56,7 @@ local INK = { 1, 0.85, 0.62, 0.92 }   -- a dungeon's rooms on parchment: without
 -- read; as strong as they are where the dungeon is the ground itself (OPEN).
 local FAINT = { ink = { 1, 0.85, 0.62, 0.26 }, plain = { 0.52, 0.52, 0.56, 1 }, openInk = { 1, 0.85, 0.62, 0.92 }, open = { 1, 1, 1, 1 },
 	halfInk = { 1, 0.85, 0.62, 0.5 }, half = { 0.75, 0.75, 0.77, 1 } }
+local UNSEEN = 0.5                    -- and of a room you have not been in yet
 local UNDER = 0.2                     -- how much shows of a dungeon's floors that are not the one picked
 local COLUMN = 48                     -- points at the picture's left that the floors' buttons take
 local EDGE_IN = 110                   -- yards over which that ground thins out at its ends
@@ -202,6 +203,23 @@ local function At(mp, north, west, slack)
 	return best, bestIndex
 end
 
+-- The pictures of a map that lie over a place (north, west), by the key they are drawn under: fn(key, the model's place,
+-- the picture's number, its layer).
+local function EachOver(mp, north, west, fn)
+	for index, place in ipairs(mp.list) do
+		local dn, dw = north - place.mn, west - place.mw
+		if dn * dn + dw * dw <= place.reach ^ 2 then
+			local m, s2 = place.model, place.scale * place.scale
+			dn, dw = north - place.n, west - place.w
+			local x, y = (place.c * dn + place.s * dw) / s2, (place.c * dw - place.s * dn) / s2
+			for i = 0, m.n - 1 do
+				local px, py = m[i * PER + 2], m[i * PER + 3]
+				if x >= px and x <= px + m[i * PER + 4] and y >= py and y <= py + m[i * PER + 5] then fn(index * 4096 + i, place, i, m[i * PER + 7]) end
+			end
+		end
+	end
+end
+
 -- How many floors a map has: those of the building it is of, or of the model with most. (Of a dungeon in parts, each
 -- its own model: those of the part it is on, and none for the whole.)
 local function Many(mp, place, part)
@@ -338,7 +356,7 @@ local ALSO = { templeofatalhakkar = 109, templeofahnqiraj = 531 }
 local function Bare(name)
 	return (name:lower():gsub('^the ', ''):gsub('[^%w]', ''))
 end
-ns.InsideMapOf, ns.InsideRoomAt = Map, At
+ns.InsideMapOf, ns.InsideRoomAt, ns.InsideEachOver, ns.InsideHere = Map, At, EachOver, Here
 function ns.InsideNamed(name)
 	if type(name) ~= 'string' or name == '' then return nil end
 	if not named then
@@ -395,15 +413,16 @@ local rooms, spare, pass, roomsShown, faint = {}, {}, 0, 0, 0
 
 -- A picture of the map in the map's look: without its colours and in brown ink (a dungeon's, on
 -- parchment), or as the minimap has it.
-local function Tint(t, ink, under)
-	local key = ink and (under and 'faint ink' or 'ink') or under and 'faint' or 'plain'
+-- (unseen: a room you have not been in yet)
+local function Tint(t, ink, under, unseen)
+	local key = ink and (under and 'faint ink' or unseen and 'light ink' or 'ink') or under and 'faint' or unseen and 'dark' or 'plain'
 	if t.globeInk == key then return end
 	t.globeInk = key
 	if t.SetDesaturated then t:SetDesaturated(ink) end
 	if ink then
-		t:SetVertexColor(INK[1], INK[2], INK[3], under and UNDER or INK[4])
+		t:SetVertexColor(INK[1], INK[2], INK[3], under and UNDER or unseen and UNSEEN or INK[4])
 	else
-		local v = under and 0.55 or 1
+		local v = under and 0.55 or unseen and 0.5 or 1
 		t:SetVertexColor(v, v, v, under and 0.45 or 1)
 	end
 end
@@ -559,6 +578,7 @@ function ns.InsideLay(d, view, canvas, vw, vh)
 
 	pass = pass + 1
 	roomsShown, faint = 0, 0
+	local been = not d.map and ns.Been and ns.Been(mp.id) or nil
 	local right, top = vw / 2, vh / 2
 	for index, place in ipairs(mp.list) do
 		if abs(place.mn - d.cn) <= hn + place.reach and abs(place.mw - d.cw) <= hw + place.reach then
@@ -609,7 +629,7 @@ function ns.InsideLay(d, view, canvas, vw, vh)
 							t.globeLayer = layer
 							t:SetDrawLayer(layer, min(7, m[at + 7] - 8))        -- (the higher room over the lower)
 						end
-						Tint(t, ink, under)
+						Tint(t, ink, under, been and not been[key])
 						if under then faint = faint + 1 end
 						t:SetVertexOffset(1, x1 + half, y1 - half)
 						t:SetVertexOffset(2, x2 + half, y2 + half)
@@ -960,19 +980,30 @@ function ns.InsideBack(flat, d, asked)
 	return true
 end
 
+-- The rooms drawn again as they lie: something about them is another now.
+function ns.InsideAgain()
+	local d = Now()
+	if d and not d.map then Changed(d) end
+end
 -- Map Style changed while a dungeon's map is up: it is drawn again in the other look.
 ns.OnSetting(function(key)
-	local d = key == 'globeStyle' and Now()
-	if d and not d.map then Changed(d) end
+	if key == 'globeStyle' then ns.InsideAgain() end
 end)
 
 -- For the checks outside the game.
+function ns.InsideLooks(light)
+	local out = {}
+	for _, t in pairs(rooms) do
+		if not light then out[#out + 1] = t.globeInk elseif t.globeInk == 'light ink' then out[#out + 1] = t end
+	end
+	return out
+end
 function ns.InsideState()
 	local d = Now()
 	if not d then return nil end
 	local inked = 0
 	for _, t in pairs(rooms) do
-		if (t.globeInk == 'ink' or t.globeInk == 'faint ink') and (t.desaturated == nil or t.desaturated) then inked = inked + 1 end
+		if (t.globeInk == 'ink' or t.globeInk == 'faint ink' or t.globeInk == 'light ink') and (t.desaturated == nil or t.desaturated) then inked = inked + 1 end
 	end
 	return { id = d.inside.id, inked = inked, rooms = roomsShown, ground = groundUsed, k = d.k, north = d.cn, west = d.cw, floor = d.floor, faint = faint,
 		floors = d.floors, least = d.least,

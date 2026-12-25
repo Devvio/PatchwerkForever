@@ -735,6 +735,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-3.md`; here is how e
 
 **58.** Source `rooms` in Indoors.lua: a dot with `words` (Plaques.lua finds the room for them), `minor`, so that anything else goes first. `d.unplaced` is set as the map is made and not at its first drawing: the marks are listed before the map is laid.
 
+**59.** Been.lua looks once a second while you are in an instance, and only then: `mine.been = { id, at, rooms = { [index * 4096 + picture] = true }, n }`. The key is the one a room is drawn under, so drawing asks one table. `ns.InsideAgain()` draws the rooms again where nothing moved: a plain repaint leaves them as they lie.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

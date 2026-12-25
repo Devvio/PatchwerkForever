@@ -111,7 +111,7 @@ ns.settings = {
 
 	{ page = MAP, header = true, name = 'The Map' },
 	{ page = MAP, key = 'globeExplore', default = true, name = 'Fog Of War',
-		desc = 'Lay fog over the land you have not discovered, where the world map leaves it blank, and keep it as the painted map when you zoom in to the ground. It clears as you explore. Parchment style only.' },
+		desc = 'Lay fog over the land you have not discovered, where the world map leaves it blank, and keep it as the painted map when you zoom in to the ground. It clears as you explore. Parchment style only. On the map of the dungeon you are in, the rooms you have not been in yet are drawn lighter, in every style.' },
 	{ page = MAP, key = 'globeFog', default = 30, min = 10, max = 100, step = 5, percent = true, name = 'Fog Opacity', parent = 'globeExplore',
 		desc = 'How much the fog hides of the map under it.' },
 	{ page = MAP, key = 'globeLevels', default = false, name = 'Zones Colored By Level',

@@ -188,8 +188,9 @@ Used where a cycle turns out not to be worth doing, or as the review says.
 | 55 | done | The Scarlet Monastery and Dire Maul open whole with their wings named, and a press goes to one | `67be848` |
 | 56 | done | A door marks where you come into a dungeon, and Where I Am goes there while the game does not say where you are | `bacd364` |
 | 57 | done | Where the game does not give your place in a dungeon, show the map the room you stand in once; it knows it by name from then on, opens there and goes with you | `0f1d870` |
-| 58 | done | The rooms the map has learned have their names on it, on any visit; a press puts one right | (cycle 58) |
-| 59 to 100 | to do | | |
+| 58 | done | The rooms the map has learned have their names on it, on any visit; a press puts one right | `d50de16` |
+| 59 | done | In a dungeon, the rooms you have been in on this visit stand out, and the others are lighter | (cycle 59) |
+| 60 to 100 | to do | | |
 
 ### Reviews
 
@@ -206,6 +207,7 @@ Each is one that could have gone another way. The cycle's commit can be turned b
 - **56.** A dungeon still opens whole, and not on its way in as the queue had it: on the whole you see where the door is and where it leads. Where I Am is the press that goes there.
 - **57.** The rooms you show are kept for all your characters: the dungeon is the same for each. A room's place is the spot you pressed, not a room's outline, as one name often covers several rooms.
 - **58.** No outline or tint of a room by its name: the game's pictures are of parts of the building, and a named room may be several of them.
+- **59.** It is for this visit and not for ever: in a dungeon the question is what is left to do now. No new setting: Fog Of War does the same out in the world.
 
 ## End
 

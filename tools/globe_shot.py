@@ -1360,6 +1360,24 @@ def roomnames(g):
     g.frames(20)
 
 
+def been(g):
+    """the rooms you have been in, and those you have not"""
+    _in(g, 36, -14.6, -385.5)
+    g.stub.Fire("PLAYER_ENTERING_WORLD")
+    for at in ((-14.6, -385.5), (-60, -385), (-100, -400), (-140, -440), (-190, -480)):
+        g.stub.player.x, g.stub.player.y = at
+        g.frames(30)
+    g.ns.InsideOut()
+    g.ns.InsideGo(-190, -560, 700)
+    g.frames(40)
+
+
+def beenmini(g):
+    been(g)
+    g.set("globeStyle", "minimap")
+    g.frames(5)
+
+
 def showing(g):
     """showing it the room you are in"""
     g.lua.execute("STUB.minimapZone = 'Shadowforge City'")
@@ -1368,7 +1386,7 @@ def showing(g):
     g.frames(5)
 
 
-SHOTS = {"roomnames": (roomnames, "the rooms by name"), "guzzler": (guzzler, "a dungeon opened round the room you showed it"), "showing": (showing, "showing the map the room you are in"),
+SHOTS = {"been": (been, "rooms been in"), "beenmini": (beenmini, "the same in the minimap's colours"), "roomnames": (roomnames, "the rooms by name"), "guzzler": (guzzler, "a dungeon opened round the room you showed it"), "showing": (showing, "showing the map the room you are in"),
          "city": (city, "a city's own map"), "field": (field, "a battleground"), "dungeon": (dungeon, "a small dungeon, on parchment, your place not known"),
          "wing": (wing, "one part of a dungeon in parts"), "maul": (maul, "another in parts, in the window"), "lair": (lair, "a raid whose map has other halls too"),
          "floors": (floors, "one floor of it picked"), "floorsmini": (floorsmini, "one floor of a large one, in the minimap's colours, in the window"),
