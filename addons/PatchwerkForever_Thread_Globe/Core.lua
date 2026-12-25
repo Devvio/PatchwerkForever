@@ -24,6 +24,8 @@ ns.settings = {
 		desc = "When you speak to a flight master, open the globe beside the game's flight map, turned to your continent, with the flight points you can fly to lit. Click one for its way and cost, and again to fly there. It closes with the flight map." },
 
 	{ header = true, name = 'Reading It' },
+	{ button = 'Set', name = 'Easy To Read', click = function() ns.EasyFlip() end,
+		desc = 'Sets what makes the globe easier to read together: words and marks a third larger, a dark plate behind names, a ground without stains, chart lines, candle shadows and night, and nothing moving. Click again to put back what you had. The settings below can still be changed one by one.' },
 	{ key = 'globeStyle', default = 'parchment', name = 'Map Style',
 		choices = { { 'parchment', 'Parchment' }, { 'minimap', 'Minimap Pictures' } },
 		desc = 'Parchment: the painted world map of each continent, as the world map shows it. Minimap Pictures: the land as the minimap shows it, from above. A dungeon\'s map follows it: ink on paper with Parchment, the minimap\'s own colors with Minimap Pictures.' },
@@ -272,6 +274,7 @@ local function Help()
 	ns.Print('  /globe levels: color the zones by level, or stop')
 	ns.Print('  /globe quests: open or close the quest log')
 	ns.Print('  /globe find: find a place on the globe')
+	ns.Print('  /globe easy: larger words and marks, a plain ground and nothing moving; again to put it back')
 	ns.Print('  /globe photo: take a photo of the globe')
 	ns.Print("  /globe ledger: open the Explorer's Ledger")
 	ns.Print('  /globe shared: see the view someone in your group shared')
@@ -302,6 +305,8 @@ SlashCmdList.PATCHWERKFOREVER_GLOBE = function(text)
 		ns.Try('the globe', function() ns.Toggle(true); ns.CenterOnMe() end)
 	elseif word == 'full' then
 		ns.Try('the globe', function() ns.Toggle(true); ns.GlobeFull() end)
+	elseif word == 'easy' then
+		ns.Try('the globe', ns.EasyFlip)
 	elseif word == 'levels' then
 		ns.Set('globeLevels', not ns.Get('globeLevels'))
 		ns.Say(ns.Get('globeLevels') and 'Zones are colored by level.' or 'Zones are no longer colored by level.')

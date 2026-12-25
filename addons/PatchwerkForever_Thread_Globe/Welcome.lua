@@ -4,7 +4,7 @@
 -- zone, step back out, ask what a mark is. Each is ticked as it is done, by mouse, keys or gamepad, and in
 -- the words of whichever is being used. With the last one ticked the panel goes by itself; its close button
 -- sends it away at once. It is shown once for the account, never opens over a fight, and nothing waits for it.
--- Tools > How To Use The Globe brings it back.
+-- Tools > How To Use The Globe brings it back. Under the five is a button for Easy To Read (Easy.lua).
 --
 -- With all five done it makes one offer: to open the globe with the map key (the setting The Map Key Opens
 -- The Globe).
@@ -84,6 +84,12 @@ local function Panel()
 	end)
 	ns.GlobeFit(key, 'tab')
 	panel.key = key
+	local easy = CreateFrame('Button', nil, panel, 'UIPanelButtonTemplate')
+	easy:SetScript('OnClick', function() ns.EasyFlip() laid = nil end)
+	easy:SetScript('OnEnter', function(self) ns.Tip(self, 'ANCHOR_TOP', { name = 'Easy To Read', lines = ns.EASY }) end)
+	easy:SetScript('OnLeave', ns.TipOff)
+	ns.GlobeFit(easy, 'tab')
+	panel.easy = easy
 	return panel
 end
 
@@ -123,9 +129,18 @@ local function Lay()
 	wide = max(wide, ns.TextWide(p.more))
 	y = y + 3 + ceil(ns.TextHigh(p.more))
 	p.key:SetShown(offer)
+	p.easy:SetShown(not offer)
+	if not offer then
+		p.easy:SetText(ns.EasyWords())
+		p.easy:SetSize(ns.ButtonWide(p.easy, 130, 24), 24)
+		p.easy:ClearAllPoints()
+		p.easy:SetPoint('TOPLEFT', p, 'TOPLEFT', PAD, -(y + 8))
+		wide = max(wide, p.easy:GetWidth())
+		y = y + 34
+	end
 	if offer then
 		p.key:SetText(MapKeyText())
-		p.key:SetSize(max(190, floor(wide)), 22)
+		p.key:SetSize(max(190, floor(wide)), 24)
 		p.key:ClearAllPoints()
 		p.key:SetPoint('TOP', p, 'TOP', 0, -(y + 8))
 		y = y + 32

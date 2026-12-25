@@ -279,6 +279,7 @@ ns.GlobeOn('paint', function()
 	end
 	if not ring then
 		if label then label:Hide() end
+		if state.back then state.back:Hide() end
 		return
 	end
 	local _, _, canvas = G.Frames()
@@ -307,6 +308,12 @@ ns.GlobeOn('paint', function()
 	label:ClearAllPoints()
 	label:SetPoint('CENTER', canvas, 'CENTER', bx, by)
 	label:Show()
+	if ns.Get('globeNameEdge') == 'plate' then
+		state.back = state.back or ns.NameBack()
+		state.back:Lie(bx, by, state.wide + 12, state.high + 8, 1)
+	elseif state.back then
+		state.back:Hide()
+	end
 	Marks.Room.Take(bx - w, bx + w, by - h, by + h)
 	Marks.Room.Take(x - out, x + out, y - out, y + out)
 	state.seen, state.box = { x, y }, { bx - w, bx + w, by - h, by + h }

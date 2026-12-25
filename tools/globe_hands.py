@@ -1250,6 +1250,68 @@ def c39():
     g.said()
 
 
+def c40():
+    """Easy To Read: larger, plainer and still with one click, and each setting back with another; what you changed since stays"""
+    g = Hands(full=False)
+    ns = g.ns
+    keys = ["globeTextSize", "globeMarkSize", "globeBold", "globeNameEdge", "globeCurved", "globeStill", "globeFade", "globeAge", "globeChart",
+            "globeFxLight", "globeNight", "globeWeatherMove"]
+    have = lambda: {k: ns.Get(k) for k in keys}
+    g.mouse(0, 0)
+    first = have()
+    # from the welcome, at the first opening
+    ns.Welcome()
+    g.frames(5)
+    b = ns.WelcomeState().panel.easy
+    assert b.shown and str(b.text if isinstance(b.text, str) else b.text.text) == "Easy To Read"
+    name = min((m for m in ns.Marks.Shown().values() if m.sx is not None and m.shown), key=lambda m: m.shown).shown
+    b.scripts["OnClick"](b)
+    g.frames(30)
+    now = have()
+    assert now["globeTextSize"] >= 130 and now["globeMarkSize"] >= 130 and now["globeStill"] and now["globeNameEdge"] == "plate" and not now["globeAge"]
+    assert ns.EasyOn() and ns.SayState().shown and ns.WelcomeState().panel.easy.shown
+    # the coordinates' plate and the next stop's have grown with their words
+    wide, _ = ns.CoordsBox()
+    g.set("globeCoords", False)
+    g.frames(5)
+    g.set("globeCoords", True)
+    g.frames(5)
+    assert abs(ns.CoordsBox()[0] - wide) < 12, ("the coordinates' plate is not as wide as its words", wide, ns.CoordsBox()[0])
+    # wholly in the window with the larger words, whatever its size
+    window = ns.GlobeWindow()[0]
+    rect = lambda f: [float(v) for v in g.lua.globals().SHOT.Rect(f)]
+    for w, h in ((420, 420), (840, 664)):
+        window.SetSize(window, w, h)
+        g.frames(20)
+        L, B, R, T = rect(ns.WelcomeState().panel)
+        l, bb, r, t = rect(g.view)
+        assert L >= l - 1 and R <= r + 1 and T <= t + 1, (w, h, (L, B, R, T), (l, bb, r, t))
+    # back: all as it was
+    ns.EasyFlip()
+    assert have() == first, (have(), first)
+    # Undo does it as well
+    ns.EasyFlip()
+    ns.Undo()
+    assert have() == first and not ns.EasyOn()
+    # one had larger words already, and changed another since: neither is touched
+    g.set("globeTextSize", 150)
+    ns.EasySet(True)
+    assert ns.Get("globeTextSize") == 150 and ns.EasyOn()
+    ns.Set("globeNight", True)
+    ns.Set("globeMarkSize", 160)
+    assert not ns.EasyOn()
+    ns.Set("globeNight", False)
+    assert ns.EasyOn()
+    ns.EasySet(False)
+    assert ns.Get("globeTextSize") == 150 and ns.Get("globeMarkSize") == 160 and ns.Get("globeNight") == first["globeNight"] and ns.Get("globeAge") == first["globeAge"]
+    # in the Show menu, and by a word
+    g.lua.globals().SlashCmdList.PATCHWERKFOREVER_GLOBE("easy")
+    assert ns.EasyOn()
+    ns.GlobeShowMenu()
+    assert any(str(k.text) == "Easy To Read" for k in g.stub.menu.kids.values())
+    g.said()
+
+
 def run(name):
     began = time.time()
     try:

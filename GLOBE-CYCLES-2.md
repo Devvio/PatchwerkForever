@@ -118,8 +118,9 @@ As in `GLOBE-CYCLES.md`, and:
 | 36 | done | Nothing to click is small any more, a mark is taken from a little further off, and a slow or trembling press is a click | `0153b01` |
 | 37 | done | Escape closes what you opened last, one thing a press, and the globe only when nothing is open; the mouse's back button does the same over the globe | `59dcb4a` |
 | 38 | done | What the globe answers is on the globe, for as long as it takes to read, over the quest log and in full screen too; the last twelve are kept under Tools; what is open and what Back does now kept in one list, after four readers | `03fa3dc` |
-| 39 | done | Undo: the pin, My Route's stops, a saved view replaced and a jump taken back with one press, by the button beside the message, Ctrl-Z, Tools, or the first line of a gamepad's menu | (cycle 39) |
-| 40 to 50 | to do | | |
+| 39 | done | Undo: the pin, My Route's stops, a saved view replaced and a jump taken back with one press, by the button beside the message, Ctrl-Z, Tools, or the first line of a gamepad's menu | `395a99d` |
+| 40 | done | Easy To Read: larger words and marks, plates behind names, a plain ground and nothing moving, set with one click and put back with another; offered at the first opening | (cycle 40) |
+| 41 to 50 | to do | | |
 
 (One row a cycle as each is done: done, swapped for something else, or taken back out.)
 
@@ -127,6 +128,7 @@ As in `GLOBE-CYCLES.md`, and:
 
 - **After 30.** Looked at as three players: with a gamepad, with keys, with one hand on the mouse. Found and put right: a key used once kept Tab, Enter and Space for the globe even after the pointer had gone back to the world (now any move of the pointer or press of its buttons, anywhere, gives them back). Seen and left for its cycle: the welcome still says "the third button" where the foot's line says "X" (47); the grey fan of an opened stack hides the cross's arms a little (36). The queue stays as it is.
 - **After 35.** The three pairs of hands again. Gamepad: every part is reached; what it says is still said in the chat, which a gamepad's player hardly sees (38). Keys: the same. One button: all of the map is reached now; what is left is the right-click on a quest's line (its page has the same buttons) and dragging a panel (never needed). Seen in passing: the coordinates' plate and small scale text stay hard to read on pale ground (41). The queue stays as it is.
+- **After 40.** Mouse, keys and gamepad each: open, find, act, take it back, read the answer, close. What stood in the way of each is gone, by the checks; not one of the three has been tried in the game. Reading is the larger part of what is left: the distance under a name, the counts beside a stack and the scale's words have no ground of their own, and the lines of quest areas are thin and dark (41). With larger words the lists show few lines, so how far down one is matters more (43). The queue stays as it is.
 
 ## Choices taken
 
@@ -152,5 +154,7 @@ As in `GLOBE-CYCLES.md`, and:
 - **38.** What is said stays in the chat as well. The other way, on the globe only, would lose it for who reads the chat aloud or looks it up later.
 - **39.** No question before something is removed, since it can be taken back. Abandoning a quest still asks, as it cannot.
 - **39.** Turning, zooming and stepping out are not remembered by Undo: Back does those. Only jumps are.
+- **40.** Easy To Read turns the night side off, and so the quest lights at night. The other way, keeping them, leaves half the globe dark. One click in Show brings the night back.
+- **40.** The palette for color blindness is not part of it: that is another need, and it is one setting.
 
 ## End

@@ -117,6 +117,11 @@ local function ShowMenu(owner)
 			Radio(root, 'My Own Choice', function() return not Look() end, Own, 'What you turned on and off yourself, in the groups below. It is kept while you try a look.')
 		end
 		Line()
+		if root.CreateCheckbox then
+			Told(root:CreateCheckbox('Easy To Read', ns.EasyOn, ns.EasyFlip), 'Easy To Read', ns.EASY)
+		else
+			root:CreateButton(ns.EasyWords(), ns.EasyFlip)
+		end
 		Box(root, 'globeQuestLog')
 		for _, group in ipairs(GROUPS) do
 			local sub = root:CreateButton(group[1])

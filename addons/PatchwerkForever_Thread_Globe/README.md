@@ -214,6 +214,10 @@ Each has a setting, on the options page **Light And Table** and in the Show menu
 - **Turn When Left Alone** (off as it comes): zoomed right out and left alone for 20 seconds, the globe slowly turns by itself.
 - **Shade The Globe**: the ball darkens a little toward its edge.
 
+## Easy To Read
+
+One click sets together what makes the globe easier to read: words a third larger and marks nearly as much, bolder text, a dark plate behind names, straight names, a ground without stains, chart lines, candle shadows and night, no weather drawn over the land, and nothing moving. Another click puts back what you had, except what you have changed since. It is in the Show menu, at the top of Reading It on the first page of options, under How To Use The Globe at the first opening, and `/globe easy`. Larger words or marks than that are left as they are.
+
 ## One mouse button
 
 Everything can be reached with the left button alone, with no wheel, no right button and no dragging. In the middle of the window's foot: **Back** (as a right-click), **−** and **+** (as the wheel) and four arrows (as a drag). A click goes a step; held, they go on. A click on the ground of a zone opens its card, with the map pin on Take Me There; Find A Place has letters to click. While you use keys or a gamepad, the same place says what their buttons do. In a narrow window the arrows go first.
@@ -231,6 +235,7 @@ Everything can be reached with the left button alone, with no wheel, no right bu
 | End | the whole globe; again: back |
 | Ctrl-L, Ctrl-H | the quest log; What Is Here |
 | Ctrl-F | Find A Place |
+| Ctrl-Z | Undo |
 | Shift with left and right | the mark to the left, to the right |
 | Enter, Tab, Space, + and - | once you are using keys: choose, the next mark (with Shift: the one before), the globe's menu, closer and further away |
 

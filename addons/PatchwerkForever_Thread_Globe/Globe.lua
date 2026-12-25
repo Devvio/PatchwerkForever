@@ -1469,6 +1469,21 @@ function Curved.Paint(label, style, a, r)
 	label.lettersShown = any
 end
 
+-- The plate behind a name: Lie(x, y, how wide, how high, how much of it is seen).
+function ns.NameBack()
+	local back = canvas:CreateTexture(nil, 'OVERLAY', nil, -6)
+	back:SetTexture(Curved.PLAQUE)
+	back:SetVertexColor(0.16, 0.11, 0.06)
+	function back:Lie(x, y, w, h, a)
+		self:SetSize(max(1, w), max(1, h))
+		self:ClearAllPoints()
+		self:SetPoint('CENTER', canvas, 'CENTER', x, y)
+		self:SetAlpha(a * 0.55)
+		self:Show()
+	end
+	return back
+end
+
 local function PaintLabels(r)
 	if not labels then MakeLabels() end
 	local on = ns.Get('globeNames')
@@ -1497,18 +1512,10 @@ local function PaintLabels(r)
 				label.shown, label.x, label.y, label.alpha = true, x, y, a
 				-- (Name Style, Dark Plate: a plate of paper behind a name that is not ink on the paper)
 				if backed and not style.plain then
-					if not label.back then
-						label.back = canvas:CreateTexture(nil, 'OVERLAY', nil, -6)
-						label.back:SetTexture(Curved.PLAQUE)
-						label.back:SetVertexColor(0.16, 0.11, 0.06)
-					end
+					label.back = label.back or ns.NameBack()
 					local w = (label.fs.GetStringWidth and label.fs:GetStringWidth() or 60) + 12
 					local h = (select(2, label.fs:GetFont()) or style.size) + 6
-					label.back:SetSize(max(1, w), max(1, h))
-					label.back:ClearAllPoints()
-					label.back:SetPoint('CENTER', canvas, 'CENTER', x, y)
-					label.back:SetAlpha(min(1, a) * 0.55)
-					label.back:Show()
+					label.back:Lie(x, y, w, h, min(1, a))
 				elseif label.back then
 					label.back:Hide()
 				end

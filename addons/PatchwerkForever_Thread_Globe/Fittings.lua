@@ -417,8 +417,9 @@ local function Coordinates()
 	local theirs = ns.GlobeCoordsText and ns.GlobeCoordsText()
 	if not theirs then return end
 	local words = state.on and theirs:IsShown() and theirs:GetText() or ''
-	if words == state.coords then return end
-	state.coords = words
+	local s = ns.TextScale()
+	if words == state.coords and s == state.coordsScale then return end
+	state.coords, state.coordsScale = words, s
 	Dim(theirs, state.on)
 	if words == '' then
 		if plate then plate:Hide() end
@@ -441,7 +442,6 @@ local function Coordinates()
 	end
 	Weigh(plate.text)
 	-- (as large as its words are: Text Size)
-	local s = ns.TextScale()
 	local high = max(PLATE, floor(PLATE * s + 0.5))
 	plate.text:SetText(words)
 	local wide = plate.text.GetStringWidth and plate.text:GetStringWidth() or 8 * #words

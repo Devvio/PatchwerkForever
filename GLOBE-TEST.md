@@ -201,3 +201,5 @@ Cycles 26 to 50 (`GLOBE-CYCLES-2.md`), built and checked outside the game and **
 | 39 | Remove your map pin with a Ctrl-click, then press Undo beside the message | The pin is where it was, and leads you if it did before |
 | 39 | Remove a stop from My Route, then Ctrl-Z | It is back in its place in the list |
 | 39 | Go To a far zone, then Ctrl-Z; the same with a gamepad: D-pad down, first line | The globe goes back to the view before |
+| 40 | Show, Easy To Read; look at a zone and at the whole globe; Show, Easy To Read again | Larger, plainer and still; then everything as it was |
+| 40 | With it on, change one of its settings by hand, then turn it off | The one you changed stays, the rest go back |

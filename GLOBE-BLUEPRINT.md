@@ -693,6 +693,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-2.md`; here is how e
 
 **39.** **Undo.** `Undo.lua`. What was done is kept as how to take it back, by the stop's own key, not as a copy of the whole list: a quest handed in meanwhile stays out. `ns.Did(words, what, back)` says it with the button. A jump calls `ns.UndoLook` before it, silently. What can be taken back is not written in the chat while the globe is open: setting a pin said nothing there before, and it is seen.
 
+**40.** **Easy To Read.** `Easy.lua`. No setting of its own: it is on while the twelve it sets are at least so, as a look in Show is. What they were is kept in the saved variables (`easy`), and each is put back only where it is still as Easy To Read left it. Night is off in it, and with it the quest lights: white names on a dark half and dark lines on a pale one cannot both be read well.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.
