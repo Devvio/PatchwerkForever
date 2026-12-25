@@ -6202,7 +6202,7 @@ def newer():
         return [(re.sub(r"[|]c\w{8}|[|]r", "", k.text), k) for k in b.stub.menu.kids.values()]
     top = [t for t, _ in menu()]
     assert top[0] == "Where I Am" and top[1].startswith("Next Stop: Raptor Thieves  ") and top[1].endswith(" yards"), top
-    assert top[2].startswith("Hearthstone: Ratchet  ") and top[3] == "Find A Place" and top[4] == "Save This View" and top[5] == "Kalimdor", top
+    assert top[2].startswith("Hearthstone: Ratchet  ") and top[3] == "Find A Place" and top[4] == "Save This View" and top[6] == "Kalimdor", top
     zones = [k for t, k in menu() if t == "Kalimdor"][0]
     levels = {re.sub(r"[|]c\w{8}|[|]r", "", k.text): k for k in zones.kids.values()}
     assert "Mulgore  1-10" in levels and "Tanaris  40-50" in levels, list(levels)
@@ -6300,13 +6300,37 @@ def newer():
     said["Camp Taurajo"].row.scripts["OnClick"](said["Camp Taurajo"].row)
     b.frames(90)
     assert b.ns.CardState().name == "Camp Taurajo", "a line does not go to its place"
-    b.go(-1100, -2600, 500)
-    assert not here().shown and here().on, "it stayed with no zone in the picture"
     b.go(300, -4200, 2600)
     assert here().shown and "10 of your quests" not in [bare(l.text) for l in here().lines.values()], "it did not follow to the next zone"
     here().panel.close.scripts["OnClick"](here().panel.close)
     b.frames(2)
     assert not here().shown and not b.ns.Kept().here
+    assert not list(b.problems()), list(b.problems())
+    step("cycle 15, where next: zoomed out, the same list is the zones for your level, the best first, with why; Go To has them")
+    b = globe_shot.Game()
+    b.lua.execute("""
+        SHOT.npcs[3001] = { name = 'Someone', spawns = { [17] = { { 51, 30 } } } }
+        for i = 1, 9 do SHOT.quests[960 + i] = { name = 'Quest ' .. i, questLevel = 15, requiredLevel = 10, startedBy = { { 3001 } } } end
+        UnitFactionGroup = function() return 'Horde' end
+    """)
+    b.open()
+    b.ns.GlobeFull(True)
+    b.go(-1100, -2600, 500)
+    b.ns.HereToggle()
+    b.stub.time += 3
+    b.frames(30)
+    first = here().lines[1]
+    assert here().panel.title.text == "Zones For Level 16" and bare(first.text) == "1  The Barrens  10-25" and first.far == "9 quests", (here().title, bare(first.text), first.far)
+    assert not any("Westfall" in l.text or "Winterspring" in l.text for l in here().lines.values()), "a zone of the other side, or far above you, is offered"
+    zones = [k for t, k in menu() if t == "Zones For Your Level"][0]
+    assert bare(zones.kids[1].text) == "The Barrens  10-25  9 quests", bare(zones.kids[1].text)
+    first.row.scripts["OnClick"](first.row)
+    b.frames(120)
+    assert here().panel.title.text != "Zones For Level 16" and any("9 quests to pick up" in l.text for l in here().lines.values()), "it did not turn into what is there"
+    # (without QuestieDB: by levels alone)
+    b.lua.eval("function(ns) ns.Base.QuestDB:SetEnabled(false) ns.QuestsLeft = nil end")(b.ns)
+    best = [bare(k.name) for k in b.ns.ZonesForMe().values()]
+    assert "Stonetalon Mountains" in best and "Hillsbrad Foothills" not in best, best
     assert not list(b.problems()), list(b.problems())
     print("Globe (Thread), what is new: all passed.")
 

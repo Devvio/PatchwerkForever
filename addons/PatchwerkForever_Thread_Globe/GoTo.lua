@@ -37,9 +37,7 @@ local function Levels(zone)
 	local ui = ns.MapOfZone(zone)
 	local levels = ui and ns.MapLevels and ns.MapLevels(ui)
 	if not levels then return nil end
-	local least, most = levels[1], levels[2]
-	local r, g, b = ns.LevelColour(least, most)
-	return ('|cff%02x%02x%02x%s|r'):format(r * 255, g * 255, b * 255, least == most and least or (least .. '-' .. most))
+	return ns.LevelsText(levels[1], levels[2])
 end
 
 local function Continent(root, land)
@@ -114,6 +112,16 @@ local function Build(root)
 		if (a.c == mine) ~= (b.c == mine) then return a.c == mine end
 		return a.name < b.name
 	end)
+	local best = ns.ZonesForMe and ns.ZonesForMe() or {}
+	if #best > 0 then
+		local sub = root:CreateButton('Zones For Your Level')
+		for _, one in ipairs(best) do
+			sub:CreateButton(With(one.name .. '  ' .. ns.LevelsText(one.least, one.most), ns.ZoneFor(one)), function()
+				G.Outline(one.c, one.zone)
+				ns.GoToPlace({ name = one.name, kind = 'Zone', p = one.zone.mid, reach = one.zone.reach }, true)
+			end)
+		end
+	end
 	for _, land in ipairs(lands) do Continent(root, land) end
 
 	Line()

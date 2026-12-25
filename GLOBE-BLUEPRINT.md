@@ -639,6 +639,8 @@ The queue, the scores and the choices are in `GLOBE-CYCLES.md`; here is how each
 
 **14.** **What is here.** `Here.lua` asks each part for its own: `ns.QuestsLeft(zone)` (QuestLights.lua now counts by zone as it reads QuestieDB, and reads it when the list is open even with the lights off), `ns.FlightPoints()`, `ns.DungeonDoors()`, `ns.ExploreCount(ui)`, `ns.PeopleIn(zone)`. It is a panel like the others (`ns.GlobePanel`), looked at again every two seconds while shown, and not at all while closed.
 
+**15.** **Where next.** `ns.ZonesForMe()` in Here.lua ranks the zones whose levels (one either side allowed) hold yours: fit up to 10, quests to pick up now up to 6.7, your own quests up to 3, your continent 3. Where QuestieDB says a zone has nothing for you and you have no quest there, it is left out. The zones only the other side starts in are a short list by map number (`THEIRS`).
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

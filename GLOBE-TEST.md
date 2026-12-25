@@ -50,3 +50,7 @@ Written as the 25 cycles go (`GLOBE-CYCLES.md`). All of it is built and checked 
 | 14 | With QuestieDB, a zone you have few quests in | How many there are to pick up, a second or two after the list is first opened |
 | 14 | Click the line for parts not discovered | Faded question marks come up on the map, and go with another click |
 | 14 | Drag the list elsewhere, close the globe, open it again | It is where you put it |
+| 15 | Zoom out to a continent and click its scroll | Up to six zones, and you agree with the first one or two; none that only the other side starts in |
+| 15 | Click the first zone | The globe goes there and the list turns into what is here |
+| 15 | The same without QuestieDB | The zones by level alone, with your own quests counted |
+| 15 | On a character at the highest level | The zones for it, or a line that none is known, and no error |

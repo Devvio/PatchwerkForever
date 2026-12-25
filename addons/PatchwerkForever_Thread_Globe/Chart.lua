@@ -362,15 +362,14 @@ local function Frame()
 	frame:SetFrameLevel(view:GetFrameLevel() + 6)
 	frame:EnableMouse(true)
 	frame:SetScript('OnEnter', function(self)
-		if not (self.lore or self.zone) then return end
 		ns.Tip(self, 'ANCHOR_BOTTOMRIGHT', { name = self.name:GetText(), lines = self.lore and { self.lore.full or self.lore.short } or nil,
 			far = self.lore and 'From Spoken Places (warcraft.wiki.gg, CC BY-SA 4.0)' or nil,
-			does = self.zone and { ns.HereOn() and 'close the list of what is here' or 'what is here for you' } or nil })
+			does = { ns.HereOn() and 'close the list' or self.zone and 'what is here for you' or 'the zones for your level' } })
 	end)
 	frame:SetScript('OnLeave', ns.TipOff)
 	frame:SetScript('OnMouseUp', function(self, button)
 		ns.TipOff()
-		if button == 'LeftButton' and self.zone and ns.HereToggle then ns.HereToggle() end
+		if button == 'LeftButton' and ns.HereToggle then ns.HereToggle() end
 	end)
 	local back = frame:CreateTexture(nil, 'BACKGROUND')
 	back:SetAllPoints(frame)
@@ -488,7 +487,7 @@ local function PaintCartouche(r)
 	-- the lore, where Spoken Places has it
 	local lore, at = Lore(ui)
 	f.lore, f.loreAt, f.zone = lore, at, what.zone
-	f.here:SetText(what.zone and ns.HereOn and (ns.HereOn() and 'Hide What Is Here' or 'What Is Here') or '')
+	f.here:SetText(not ns.HereOn and '' or what.zone and (ns.HereOn() and 'Hide What Is Here' or 'What Is Here') or ns.HereOn() and 'Hide Zones For You' or 'Zones For You')
 	local size = lore and LARGE or SMALL
 	local s = FrameScale(size)
 	local w, h = floor(size[1] * s + 0.5), floor(size[2] * s + 0.5)

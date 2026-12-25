@@ -126,8 +126,9 @@ What is known already is given as a start, not as the answer. P numbers are from
 | 11 | done | Find A Place finds your quests, dungeons, and with QuestieDB the nearest innkeeper, trainer, repairs or any trade; forgives a slip in spelling; and offers what you found last before you type | `6c9bd5b` |
 | 12 | done | Go To begins with your next stop, your inn, the last five places and your saved views by name; every zone has its levels beside it, your continent first | `a10b138` |
 | 13 | done | A click on a place opens its card: what it is, how far, how long on foot, riding and by flight, with Take Me There, Add To Route and Share | `bbe284a` |
-| 14 | done | A click on a zone's scroll opens What Is Here: levels, quests to hand in, to do and to pick up, flight points, dungeons, what is not discovered, and friends, each line a click away | (cycle 14) |
-| 15 to 25 | to do | | |
+| 14 | done | A click on a zone's scroll opens What Is Here: levels, quests to hand in, to do and to pick up, flight points, dungeons, what is not discovered, and friends, each line a click away | `a2c43e6` |
+| 15 | done | Zoomed out, the same list ranks the zones for your level, the best first, with their levels and the quests waiting there; a click goes there, and Go To has them too | (cycle 15) |
+| 16 to 25 | to do | | |
 
 (One row a cycle as each is done: done, swapped for something else, or taken back out.)
 
@@ -178,6 +179,8 @@ Scored from the globe shut, on a character standing at the Crossroads with twelv
 - **13.** The card opens on a plain click where a click did nothing before. The other way, a menu on right-click, would take the place of stepping back out.
 - **13.** A click on the map pin opens its card instead of tracking it at once: one click more, for buttons that say what they do.
 - **14.** The list opens from the zone's scroll, not by itself: opened for everyone it would cover a corner of each zone. Once opened it stays, for whoever wants it always.
+- **15.** One list with two faces (what is here, where next) by how far you are zoomed in. The other way, a second panel, is one more thing to open and to find room for.
+- **15.** The ranking is ours: levels first, then quests, then your own continent. The weights are together in `ns.ZonesForMe` (Here.lua).
 
 ## The goal
 
