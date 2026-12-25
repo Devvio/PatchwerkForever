@@ -314,3 +314,5 @@ Cycles 51 to 100 (`GLOBE-CYCLES-3.md`), built and checked outside the game and *
 | 91 | Let somebody assault one | Its sign gets an empty middle within a second, and it is first in What Is Here |
 | 92 | Open the globe in a battleground that has a score | The scroll has the same points as the top of the screen, each beside its side's sign, and it counts on by itself |
 | 92 | Stay in Arathi Basin with it open for half a minute | What Is Here says who wins and in about how long; hold more places and it changes |
+| 93 | Watch a place being taken in Arathi Basin | The time beside its name comes to nothing as the place turns; if it is off the first time, the next one is right |
+| 93 | The same in Alterac Valley | Five minutes, or what the one before took |

@@ -65,15 +65,16 @@ local function Whose(info)
 	return side, taking, by ~= nil or side ~= nil
 end
 
--- The places of the battleground whose map d is: { { id, name, side, taking, held, words, land, x, y }, ... }.
+-- The places of the battleground of that map, as the game has them: { { id, name, side, taking, held, words, info, u, v (across and down its map) }, ... }.
+-- (those of the map that is up have land, x, y too: ns.FieldPlaces)
 local poi = rawget(_G, 'C_AreaPoiInfo') or {}
 local read = {}                       -- { ui, at, list }
-function ns.FieldPlaces(d)
-	if read.ui == d.ui and GetTime() - read.at < ASKED then return read.list end
+function ns.FieldRead(ui)
+	if read.ui == ui and GetTime() - read.at < ASKED then return read.list end
 	local list = {}
-	local ids = Ask(poi.GetAreaPOIForMap, d.ui)
+	local ids = Ask(poi.GetAreaPOIForMap, ui)
 	for _, id in ipairs(type(ids) == 'table' and ids or {}) do
-		local info = Ask(poi.GetAreaPOIInfo, d.ui, id)
+		local info = Ask(poi.GetAreaPOIInfo, ui, id)
 		local at = type(info) == 'table' and info.position
 		local name = at and Text(info.name)
 		local u, v
@@ -82,19 +83,33 @@ function ns.FieldPlaces(d)
 		end
 		if name and Plain(u) and Plain(v) and type(u) == 'number' and type(v) == 'number' then
 			local side, taking, held = Whose(info)
-			local land, x, y = ns.FlatGround(u, v)
-			list[#list + 1] = { id = id, name = name, side = side, taking = taking, held = held, info = info, words = Text(info.description), land = land, x = x, y = y, u = u, v = v }
+			list[#list + 1] = { id = id, name = name, side = side, taking = taking, held = held, info = info, words = Text(info.description), u = u, v = v }
 		end
 	end
-	read.ui, read.at, read.list = d.ui, GetTime(), list
+	read.ui, read.at, read.list = ui, GetTime(), list
+	return list
+end
+function ns.FieldPlaces(d)
+	local list = ns.FieldRead(d.ui)
+	for _, one in ipairs(list) do
+		if not one.land then one.land, one.x, one.y = ns.FlatGround(one.u, one.v) end
+	end
 	return list
 end
 
 -- Whose it is, in words; and its sign.
 function ns.HeldWords(one)
-	if one.taking then return ('The %s is taking it'):format(ns.SideName(one.side)) end
+	if one.taking then
+		local left = ns.TurnsWords and ns.TurnsWords(one)
+		return (left and 'The %s holds it in %s' or 'The %s is taking it'):format(ns.SideName(one.side), left)
+	end
 	if one.side then return ('Held by the %s'):format(ns.SideName(one.side)) end
 	return one.words or one.held and 'Held by nobody' or 'Place'
+end
+-- Its name, with the time until it turns.
+local function Named(one)
+	local left = ns.TurnsWords and ns.TurnsWords(one)
+	return left and one.name .. ' ' .. left or one.name
 end
 local function Sign(one) return (one.taking and TAKES or SIGN)[one.side] or 'nobody' end
 
@@ -110,13 +125,13 @@ Marks.Source('held', {
 		local d = Field()
 		for _, one in ipairs(d and ns.FieldPlaces(d) or {}) do
 			local m = { on = d.ui, u = one.u, v = one.v, icon = Marks.Icon(Sign(one)), size = one.taking and 26 or 22, rank = one.taking and 72 or 70, keep = true,
-				name = one.name, what = ns.HeldWords(one), words = one.name }
+				name = one.name, what = ns.HeldWords(one), words = Named(one) }
 			mark(one.held and m or ns.PlacePicture(m, one.info, 'place'))
 		end
 	end,
 })
 Marks.On('AREA_POIS_UPDATED', function()
-	read.ui = nil
+	read.ui = nil                       -- (before Turn.lua looks)
 	Marks.Changed('held')
 	if Field() then ns.HereStale() end
 end)
@@ -150,7 +165,7 @@ local function Lines(d)
 		if #list > 0 then
 			add({ head = true, text = ('%s (%d)'):format(HEADS[key] or ns.SideName(key), #list) })
 			for _, one in ipairs(list) do
-				add({ icon = one.held and Sign(one) or 'place', text = one.name, far = one.far, tip = { ns.HeldWords(one) }, does = 'show the way there', click = function() Go(one) end })
+				add({ icon = one.held and Sign(one) or 'place', text = Named(one), far = one.far, tip = { ns.HeldWords(one) }, does = 'show the way there', click = function() Go(one) end })
 			end
 		end
 	end

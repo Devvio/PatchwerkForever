@@ -2829,6 +2829,50 @@ def c92():
     g.said()
 
 
+def c93():
+    """how long until a place that is being taken is held: from when it was seen to be assaulted, the globe open or not, counting down on the map and in What Is Here; the time one took is kept for the next; the game's own word goes first; none for one that was being taken when you came"""
+    g = Maps(field=1460)
+    ns = g.ns
+    basin(g, Stables=2, Blacksmith=3)
+    ns.HereToggle()
+    g.frames(5)
+    first = lambda what: [l[0] for l in here(g) if l[0].startswith(what)][0]
+    assert first("Blacksmith") == "Blacksmith" and "Blacksmith" in g.words(), (here(g), g.words())
+    now = lambda: g.lua.eval("GetTime()")
+    # the first time here nobody knows how long: seen through, it is known
+    basin(g, Stables=3)
+    began = now()
+    assert first("Stables") == "Stables"
+    while now() - began < 41:
+        g.frames(20)
+    basin(g, Stables=4)
+    took = g.ns.KeptFor("turns", 1460).secs
+    assert 38 <= took <= 48, took
+    # with the globe closed it is seen too
+    ns.Toggle()
+    g.frames(60)
+    basin(g, Stables=1)
+    ns.Toggle()
+    g.frames(80)
+    a = re.match(r"Stables 0:(\d\d)$", first("Stables"))
+    assert a and int(a[1]) < took, here(g)
+    assert [w for w in g.words() if re.match(r"Stables 0:\d\d$", w)], g.words()
+    g.frames(80)
+    b = re.match(r"Stables 0:(\d\d)$", first("Stables"))
+    assert int(b[1]) < int(a[1]), (a[0], b[0])
+    said = [m.what for m in ns.Marks.Shown().values() if m.name == "Stables"][0]
+    assert re.match(r"The Alliance holds it in 0:\d\d$", said), said
+    # as the game says it, where it does
+    g.lua.execute("C_AreaPoiInfo.GetAreaPOISecondsLeft = function(id) return id == 71 and 125 or 0 end")
+    g.frames(80)
+    assert first("Stables") == "Stables 2:05", here(g)
+    g.lua.execute("C_AreaPoiInfo.GetAreaPOISecondsLeft = nil")
+    # given back before it turned: nothing is learned of that
+    basin(g, Stables=4)
+    assert g.ns.KeptFor("turns", 1460).secs == took and first("Stables") == "Stables"
+    g.said()
+
+
 def main(only=()):
     globe_hands.main(only, "globe_maps", "its maps")
 

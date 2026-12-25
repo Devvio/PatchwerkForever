@@ -803,6 +803,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-3.md`; here is how e
 
 **92.** Score.lua reads the score from the game's own lines at the top of the screen (C_UIWidgetManager), so it is what the game shows and nothing else.
 
+**93.** Turn.lua: `ns.TurnsIn(one)`; it learns how long a place takes from one seen through (`turns` in the saved data).
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

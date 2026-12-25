@@ -49,6 +49,7 @@ Better maps, indoors and out.
 - A city's map has two looks: the painted one on parchment, and with Minimap Pictures the city from above, with its houses where they stand. That one goes twice as close.
 - Whose is it: on a battleground's map every place has its name, and a sign that tells whose it is by shape as well as color, with an empty middle while it is being taken. What Is Here has them by side; press one and the way there is shown.
 - The score: the scroll of the battleground you are in has both sides' points, yours first, and the time. What Is Here has them by name, and in Arathi Basin who wins at this rate, and about when.
+- When it turns: beside a place that is being taken is the time until it is held, counted from when it was assaulted, whether the globe was open or not.
 
 ### Out in the world
 
