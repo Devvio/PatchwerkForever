@@ -1,11 +1,12 @@
 -- Globe (Thread): the globe with your group.
 --
---   pings          Alt-click a place on the globe: everyone in your party or raid who has the globe sees rings
---                  spread there for a while, in your class's colour, and a line in chat says where. Yours show
+--   pings          Alt-click a place on the globe or on any map in it (or Ping A Place in the Group menu; in a dungeon, a
+--                  press on a room offers it): everyone in your party or raid who has the globe sees rings
+--                  spread there for a while, on the same map, in your class's colour, and a line in chat says where. Yours show
 --                  to you too (Show Pings From Your Group)
---   your route     Share My Route With Your Group (Tools menu): the stops of My Route show on their globes,
+--   your route     Share My Route (Group menu): the stops of My Route show on their globes,
 --                  numbered, in your class's colour; a click on one has Copy To My Route
---   a view         Share This View With Your Group (Tools menu): a line in their chat names the place, and
+--   a view         Share This View (Group menu): a line in their chat names the place, and
 --                  /globe shared turns their globe to it
 --
 -- Only players with the globe see any of it: it goes by addon messages to your party or raid, and nothing is
@@ -26,42 +27,48 @@ local function On(key) return ns.Get(key) and true or false end
 local chat = rawget(_G, 'C_ChatInfo')
 if type(chat) == 'table' and chat.RegisterAddonMessagePrefix then pcall(chat.RegisterAddonMessagePrefix, PREFIX) end
 
+-- (on a battleground, and in a group the game put together, it goes by that group's own channel)
 local function Channel()
+	local theirs = rawget(_G, 'LE_PARTY_CATEGORY_INSTANCE')
+	if theirs and IsInGroup and IsInGroup(theirs) then return 'INSTANCE_CHAT' end
 	if IsInRaid and IsInRaid() then return 'RAID' end
 	if IsInGroup and IsInGroup() then return 'PARTY' end
 	return nil
 end
 
-local function Send(text)
-	local channel = Channel()
-	if not (channel and type(chat) == 'table' and chat.SendAddonMessage) then return false end
-	return pcall(chat.SendAddonMessage, PREFIX, text, channel)
+-- The game takes only some messages at once and holds the others back: those wait here, in their order, and are sent as soon
+-- as it takes them again.
+local AGAIN, WAITS = 1, 200           -- seconds, and so many at most
+local HELD = { [3] = true, [8] = true }                             -- (its answers for "too many")
+local waiting, waked = {}, false
+local function Out(text)
+	local ok, answer = pcall(chat.SendAddonMessage, PREFIX, text, Channel())
+	return not (ok and HELD[answer])          -- (one it will not have at all is not tried again)
 end
+local function Wake()
+	local timer = rawget(_G, 'C_Timer')
+	if waked or not (type(timer) == 'table' and timer.After) then return end
+	waked = true
+	timer.After(AGAIN, function()
+		waked = false
+		if not Channel() then waiting = {} end
+		while waiting[1] and Out(waiting[1]) do table.remove(waiting, 1) end
+		if waiting[1] then Wake() end
+	end)
+end
+local function Send(text)
+	if not (Channel() and type(chat) == 'table' and chat.SendAddonMessage) then return false end
+	if waiting[1] or not Out(text) then
+		if #waiting < WAITS then waiting[#waiting + 1] = text end
+		Wake()
+	end
+	return true
+end
+ns.GroupSend = Send
 
 local function Short(name)
 	if type(name) ~= 'string' then return '?' end
 	return (name:match('^([^%-]+)')) or name
-end
-
--- A member's class colour, by their name; grey for one not found.
-local function Colour(name)
-	local short = Short(name)
-	local units = {}
-	if IsInRaid and IsInRaid() then
-		for i = 1, 40 do units[#units + 1] = 'raid' .. i end
-	else
-		units[1] = 'player'
-		for i = 1, 4 do units[#units + 1] = 'party' .. i end
-	end
-	for _, unit in ipairs(units) do
-		local ok, n = pcall(UnitName, unit)
-		if ok and n == short then
-			local _, class = UnitClass(unit)
-			local c = class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
-			if c then return { c.r, c.g, c.b } end
-		end
-	end
-	return { 0.7, 0.7, 0.7 }
 end
 
 local function Me()
@@ -69,7 +76,21 @@ local function Me()
 	return ok and n or nil
 end
 
--- The name of the zone at a place, or of its continent.
+-- A member's class colour, by their name; grey for one not found.
+local function Colour(name)
+	local short = Short(name)
+	if short == Me() then
+		local _, class = UnitClass('player')
+		local c = class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
+		if c then return { c.r, c.g, c.b } end
+	end
+	for _, one in ipairs(ns.GroupPeople()) do
+		if one.name == short and one.colour then return one.colour end
+	end
+	return { 0.7, 0.7, 0.7 }
+end
+
+-- The name of the zone at a place on the globe.
 local function Named(p)
 	G.PrepareArt()
 	local _, zone = G.ZoneAt(p)
@@ -80,27 +101,39 @@ end
 ---------------------------------------------------------------------------
 -- Pings
 ---------------------------------------------------------------------------
-local pings = {}                      -- { p, from, colour, at }
+local pings = {}                      -- { map, x, y, p (on the globe, else nil), from, colour, at }
+local last                            -- the last one of another's, to be shown from the Group menu
+local KEEPS = 300                     -- so long (seconds)
 local rings = {}
 local sentAt = -10
 
-local function Ping(p, from)
-	pings[#pings + 1] = { p = p, from = from, colour = Colour(from), at = GetTime() }
+local function Ping(map, x, y, from)
+	local one = { map = map, x = x, y = y, p = Marks.Where(map, x, y), from = from, colour = Colour(from), at = GetTime() }
+	pings[#pings + 1] = one
 	Marks.Changed('pings')
 	G.Changed()
+	return one
+end
+local function Place(one) return one.p and Named(one.p) or ns.LandName(one.map) end
+-- A place pinged for your group: a land and x, y there (Flat.lua).
+local function PingPlace(map, x, y)
+	if not map then return false end
+	Send(('P:%d:%d:%d'):format(map, floor(x + 0.5), floor(y + 0.5)))
+	Ping(map, x, y, Me())
+	return true
+end
+ns.PingPlace = PingPlace
+
+function ns.PingPress(button, x, y, byKey)
+	if button ~= 'LeftButton' or byKey or not (IsAltKeyDown and IsAltKeyDown()) then return false end
+	if GetTime() - sentAt < PING_EVERY then return true end
+	if PingPlace(ns.PlaceUnder(x, y)) then sentAt = GetTime() end
+	return true
 end
 
-ns.GlobeOn('press', function(button, x, y, byKey)
-	if button ~= 'LeftButton' or byKey or not (IsAltKeyDown and IsAltKeyDown()) then return false end
-	local p = G.Under(x, y)
-	if not p or (ns.FlatOn and ns.FlatOn()) then return true end
-	if GetTime() - sentAt < PING_EVERY then return true end
-	sentAt = GetTime()
-	local map, wx, wy = Marks.Place(p)
-	if map then Send(('P:%d:%d:%d'):format(map, floor(wx + 0.5), floor(wy + 0.5))) end
-	Ping(p, Me())
-	return true
-end)
+-- (for a place's card: whether there is a group to see a ping, and a ping there)
+function ns.PingSeen() return Channel() ~= nil end
+function ns.PingAt(p) PingPlace(Marks.Place(p)) end
 
 Marks.Source('pings', {
 	order = 98,
@@ -113,8 +146,8 @@ Marks.Source('pings', {
 			if now - pings[i].at > PING_FOR then table.remove(pings, i) end
 		end
 		for _, one in ipairs(pings) do
-			mark({ p = one.p, icon = Marks.Icon('dot'), tint = one.colour, size = 10, rank = 98, keep = true,
-				name = ('%s pinged here'):format(Short(one.from)), lines = { Named(one.p) } })
+			mark({ map = one.map, x = one.x, y = one.y, icon = Marks.Icon('dot'), tint = one.colour, size = 10, rank = 98, keep = true, keepWords = true,
+				name = ('%s pinged here'):format(Short(one.from)), way = Short(one.from) .. '\'s ping', words = Short(one.from) .. ' pinged', what = 'Ping', lines = { Place(one) } })
 		end
 	end,
 })
@@ -122,16 +155,15 @@ Marks.Source('pings', {
 -- (the rings spread each frame, laid where the ping is seen: nothing else is drawn again for them)
 ns.GlobeOn('frame', function()
 	local used = 0
-	if On('globePings') and #pings > 0 and G.Basis() and not (ns.FlatOn and ns.FlatOn()) then
+	if On('globePings') and #pings > 0 and (ns.FlatOn and ns.FlatOn() or G.Basis()) then
 		local _, _, canvas = G.Frames()
 		local now = GetTime()
-		local xMost, yLow, yHigh = G.Edges()
 		for _, one in ipairs(pings) do
 			local age = now - one.at
 			if age < PING_FOR then
-				local x, y, z = G.Seen(one.p, G.look.r)
-				if z > G.SEEN + 0.03 and abs(x) < xMost and y > yLow and y < yHigh then
-					local k = (age % PULSE) / PULSE
+				local x, y = ns.PlaceSeen(one.map, one.x, one.y)
+				if x then
+					local k = ns.Still() and 0.4 or (age % PULSE) / PULSE       -- (Reduce Motion: one ring that stays)
 					used = used + 1
 					local t = rings[used]
 					if not t then
@@ -160,11 +192,10 @@ local shared = {}                     -- by who: { stops = { { map, x, y, name }
 local function CopyRoute(from)
 	local route = shared[from]
 	if not (route and MyRoute and MyRoute.Add) then return end
-	local added = 0
-	for _, s in ipairs(route.stops) do
-		if MyRoute:Add({ kind = 'spot', map = s.map, x = s.x, y = s.y, label = s.name }) then added = added + 1 end
-	end
-	ns.Print(('%d of %s\'s stops added to My Route.'):format(added, Short(from)))
+	local stops = {}
+	for i, s in ipairs(route.stops) do stops[i] = { kind = 'spot', map = s.map, x = s.x, y = s.y, label = s.name } end
+	local function Words(n) return ('%d of %s\'s stops added to My Route.'):format(n, Short(from)) end
+	if ns.RouteAdd(stops, Words) == 0 then ns.Say(Words(0)) end
 end
 
 Marks.Source('shared', {
@@ -178,7 +209,7 @@ Marks.Source('shared', {
 				if p then
 					at[#at + 1] = p
 					mark({ p = p, icon = Marks.Icon('badge'), tint = route.colour, size = 18, text = tostring(i), rank = 65,
-						name = s.name, lines = { ('%s\'s route: stop %d of %d'):format(Short(from), i, #route.stops), 'Click for options.' },
+						name = s.name, what = ('%s\'s Route: Stop %d of %d'):format(Short(from), i, #route.stops), does = { 'see what can be done with it' },
 						click = function()
 							local _, picture = G.Frames()
 							G.Menu(picture, function(root)
@@ -199,7 +230,7 @@ Marks.Source('shared', {
 
 local function ShareRoute()
 	if not Channel() then
-		ns.Print('Your route can be shared with a party or raid only.')
+		ns.Say('Your route can be shared with a party or raid only.')
 		return
 	end
 	local entries = MyRoute and MyRoute.Entries and MyRoute:Entries() or {}
@@ -210,7 +241,7 @@ local function ShareRoute()
 		end
 	end
 	if #list == 0 then
-		ns.Print('My Route has no stops to share.')
+		ns.Say('My Route has no stops to share.')
 		return
 	end
 	Send(('R:0:%d'):format(#list))
@@ -218,7 +249,7 @@ local function ShareRoute()
 		local name = tostring(e.name or e.label or 'Stop'):gsub(':', ' '):sub(1, 80)
 		Send(('R:%d:%d:%d:%d:%s'):format(i, e.map, floor(e.x + 0.5), floor(e.y + 0.5), name))
 	end
-	ns.Print(('Your route (%d stops) is shared with your group.'):format(#list))
+	ns.Say(('Your route (%d stops) is shared with your group.'):format(#list))
 end
 
 ---------------------------------------------------------------------------
@@ -228,21 +259,22 @@ local view                            -- the last view shared with you: { from, 
 
 local function ShareView()
 	if not Channel() then
-		ns.Print('A view can be shared with a party or raid only.')
+		ns.Say('A view can be shared with a party or raid only.')
 		return
 	end
 	local look = G.look
 	Send(('V:%.4f:%.4f:%.3f'):format(look.lat, look.lon, look.r / G.Least()))
-	ns.Print('This view is shared with your group.')
+	ns.Say('This view is shared with your group.')
 end
 
 function ns.SeeSharedView()
 	if not view then
-		ns.Print('No view has been shared with you.')
+		ns.Say('No view has been shared with you.')
 		return
 	end
 	ns.Toggle(true)
 	if ns.FlatLeave then ns.FlatLeave() end
+	ns.UndoLook()
 	G.GlideTo({ cos(view.lat) * cos(view.lon), cos(view.lat) * sin(view.lon), sin(view.lat) }, max(G.Least(), view.zoom * G.Least()))
 end
 
@@ -256,11 +288,15 @@ Marks.On('CHAT_MSG_ADDON', function(prefix, text, _, sender)
 	local kind = text:sub(1, 2)
 	if kind == 'P:' and On('globePings') then
 		local map, x, y = text:match('^P:(%-?%d+):(%-?%d+):(%-?%d+)$')
-		local p = map and Marks.Where(tonumber(map), tonumber(x), tonumber(y))
-		if p then
-			Ping(p, sender)
-			ns.Print(('%s pinged a place on the globe: %s.'):format(Short(sender), Named(p)))
+		map, x, y = tonumber(map), tonumber(x), tonumber(y)
+		if map and (Marks.Where(map, x, y) or ns.LandName(map)) then
+			last = Ping(map, x, y, sender)
+			-- (on a map that is not up: how it is seen)
+			local seen = last.p or ns.FlatFrom(map, x, y)
+			ns.Say(('%s pinged a place %s %s.%s'):format(Short(sender), last.p and 'on the globe:' or 'in', Place(last), seen and '' or ' Group, then Show The Last Ping, opens it.'))
 		end
+	elseif kind == 'M:' and ns.GroupMarkCame then
+		ns.GroupMarkCame(sender, Short(sender), Colour(sender), text:sub(3))
 	elseif kind == 'R:' then
 		local i, rest = text:match('^R:(%d+):(.*)$')
 		i = tonumber(i)
@@ -271,7 +307,7 @@ Marks.On('CHAT_MSG_ADDON', function(prefix, text, _, sender)
 			if map then
 				shared[sender].stops[i] = { map = tonumber(map), x = tonumber(x), y = tonumber(y), name = name }
 				if i == shared[sender].count then
-					ns.Print(('%s shared their route (%d stops): it is on your globe.'):format(Short(sender), i))
+					ns.Say(('%s shared their route (%d stops): it is on your globe.'):format(Short(sender), i))
 				end
 			end
 		end
@@ -281,7 +317,7 @@ Marks.On('CHAT_MSG_ADDON', function(prefix, text, _, sender)
 		if lat then
 			view = { from = sender, lat = tonumber(lat), lon = tonumber(lon), zoom = tonumber(zoom) }
 			local p = { cos(view.lat) * cos(view.lon), cos(view.lat) * sin(view.lon), sin(view.lat) }
-			ns.Print(('%s shared a view of %s: type /globe shared to see it.'):format(Short(sender), Named(p)))
+			ns.Say(('%s shared a view of %s: type /globe shared to see it.'):format(Short(sender), Named(p)))
 		end
 	end
 end)
@@ -294,12 +330,42 @@ Marks.On('GROUP_ROSTER_UPDATE', function()
 	end
 end)
 
-ns.GlobeOn('tools', function(root)
-	if Channel() then
-		root:CreateButton('Share My Route With Your Group', ShareRoute)
-		root:CreateButton('Share This View With Your Group', ShareView)
+-- What the group can be shown, for the group's menu (Group.lua).
+function ns.GroupMenu(root)
+	if last and GetTime() - last.at < KEEPS then
+		root:CreateButton(ns.With('Show The Last Ping', Short(last.from) .. ', ' .. Place(last)), function()
+			ns.ShowPlace(last.map, last.x, last.y, Short(last.from) .. '\'s Ping', 'Ping')
+			Ping(last.map, last.x, last.y, last.from)       -- (its rings once more, for you alone)
+		end)
 	end
+	root:CreateButton('Ping A Place', function()
+		if G.ByKeys() then                 -- (the middle of the picture is the pointer)
+			if not PingPlace(ns.PlaceUnder(0, -G.Lift())) then ns.Say('There is nothing to ping at the cross.') end
+			return
+		end
+		ns.GlobeNextPress(function(button, x, y)
+			if button == 'LeftButton' then PingPlace(ns.PlaceUnder(x, y)) end
+			return true
+		end, 'Ping this place')
+		ns.Say('Click a place on the map to ping it for your group. Alt-click does it at any time.')
+	end)
+	root:CreateButton('Ping Where I Am', function()
+		if not PingPlace(ns.UnitGround('player')) then ns.Say('The game does not say where you are in here. Ping A Place does it.') end
+	end)
+	if ns.ShareMarksMenu then ns.ShareMarksMenu(root) end
+	root:CreateButton('Share My Route', ShareRoute)
+	root:CreateButton('Share This View', ShareView)
+end
+ns.GlobeOn('tools', function(root)
 	if view then root:CreateButton('See The View Shared With You', ns.SeeSharedView) end
+end)
+
+-- The last ping, while it shows: pointed to when it is out of the picture.
+ns.PointTo(2, function(add)
+	local one = On('globePings') and pings[#pings]
+	if one and GetTime() - one.at <= PING_FOR then
+		add('ping', one.p or { land = one.map, x = one.x, y = one.y }, Short(one.from) .. ' pinged', (ns.Away(one.map, one.x, one.y)), one.colour)
+	end
 end)
 
 -- For the checks outside the game.

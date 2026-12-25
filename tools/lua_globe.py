@@ -30,11 +30,12 @@ it, turning and zooming with the map), and Minimap Pictures. How it looks, and h
 """
 import math
 import os
+import re
 
 try:
-    from lupa.lua51 import LuaRuntime
+    from lupa.lua51 import LuaRuntime, lua_type
 except ImportError:
-    from lupa import LuaRuntime
+    from lupa import LuaRuntime, lua_type
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ADDONS = os.path.normpath(os.path.join(HERE, "..", "addons"))
@@ -46,6 +47,34 @@ EYE = 4
 LIMB = EYE / math.sqrt(EYE * EYE - 1)
 
 # what the stand-in lacks for the globe: pictures whose corners move, masks, the mouse, world maps and names
+MENUS = """
+-- the game's menus: what was last opened is kept as a tree (STUB.menu), each entry { text, click, kids }
+local function MenuNode(text, click)
+    local node = { text = text, click = click, kids = {} }
+    function node:CreateTitle(title) assert(type(title) == 'string') self.title = title end
+    function node:CreateButton(label, fn)
+        assert(type(label) == 'string' and (fn == nil or type(fn) == 'function'))
+        local kid = MenuNode(label, fn)
+        self.kids[#self.kids + 1] = kid
+        return kid
+    end
+    function node:SetScrollMode(extent) assert(extent > 0) end
+    function node:CreateRadio(label, isSelected, setSelected)
+        assert(type(isSelected) == 'function' and type(setSelected) == 'function')
+        local kid = self:CreateButton(label, setSelected)
+        kid.selected = isSelected
+        return kid
+    end
+    node.CreateCheckbox = node.CreateRadio
+    return node
+end
+MenuUtil = { CreateContextMenu = function(owner, build)
+    assert(owner and type(build) == 'function')
+    STUB.menu = MenuNode('root')
+    build(owner, STUB.menu)
+end }
+"""
+
 MORE = r"""
 STUB.cursor = { 0, 0 }
 STUB.facing = 0
@@ -80,7 +109,7 @@ local function Bendable(t)
         self.masks[m] = nil
     end
     function t:SetDrawLayer(layer, sub)
-        assert((layer == 'BACKGROUND' or layer == 'ARTWORK' or layer == 'OVERLAY') and sub >= -8 and sub <= 7)
+        assert((layer == 'BACKGROUND' or layer == 'BORDER' or layer == 'ARTWORK' or layer == 'OVERLAY') and sub >= -8 and sub <= 7)
         self.layer, self.sub = layer, sub
     end
     function t:SetAtlas(name) assert(type(name) == 'string') self.atlas, self.icon = name, nil end
@@ -167,6 +196,8 @@ GameFontHighlight, GameFontDisable = GameFontHighlight or {}, GameFontDisable or
 function CreateFont(name)
     local font = { name = name }
     function font:CopyFontObject(other) assert(type(other) == 'table') self.copied = other end
+    function font:GetFont() return 'Fonts\\FRIZQT__.TTF', self.size or 12, '' end
+    function font:SetFont(file, size) assert(file and size) self.size = size return true end
     function font:SetTextColor(r, g, b) assert(r and g and b) self.colour = { r, g, b } end
     function font:SetShadowColor(r, g, b, a) assert(r and g and b) end
     function font:SetShadowOffset(x, y) assert(x and y) end
@@ -183,6 +214,7 @@ function CreateFrame(kind, name, parent, template)
     function f:CreateFontString(...)
         local fs = fontString(self, ...)
         function fs:SetFontObject(font) assert(type(font) == 'string' or type(font) == 'table') self.fontObject = font end
+        fs.SetShown = fs.SetShown or function(self, on) if on then self:Show() else self:Hide() end end
         return fs
     end
     function f:CreateMaskTexture()
@@ -206,6 +238,7 @@ function CreateFrame(kind, name, parent, template)
         if not was and self.scripts.OnShow then self.scripts.OnShow(self) end
     end
     f.SetShown = function(self, on) if on then self:Show() else self:Hide() end end
+    function f:SetHitRectInsets(l, r, t, b) assert(l and r and t and b) self.insets = { l, r, t, b } end
     function f:SetPropagateKeyboardInput(on) assert(type(on) == 'boolean') self.passes = on end
     function f:GetName() return name end
     function f:IsMouseOver() return STUB.over end
@@ -213,31 +246,6 @@ function CreateFrame(kind, name, parent, template)
 end
 local uiCreate = UIParent.CreateTexture
 function UIParent:CreateTexture(...) return Bendable(uiCreate(self, ...)) end
--- the game's menus: what was last opened is kept as a tree (STUB.menu), each entry { text, click, kids }
-local function MenuNode(text, click)
-    local node = { text = text, click = click, kids = {} }
-    function node:CreateTitle(title) assert(type(title) == 'string') self.title = title end
-    function node:CreateButton(label, fn)
-        assert(type(label) == 'string' and (fn == nil or type(fn) == 'function'))
-        local kid = MenuNode(label, fn)
-        self.kids[#self.kids + 1] = kid
-        return kid
-    end
-    function node:SetScrollMode(extent) assert(extent > 0) end
-    function node:CreateRadio(label, isSelected, setSelected)
-        assert(type(isSelected) == 'function' and type(setSelected) == 'function')
-        local kid = self:CreateButton(label, setSelected)
-        kid.selected = isSelected
-        return kid
-    end
-    node.CreateCheckbox = node.CreateRadio
-    return node
-end
-MenuUtil = { CreateContextMenu = function(owner, build)
-    assert(owner and type(build) == 'function')
-    STUB.menu = MenuNode('root')
-    build(owner, STUB.menu)
-end }
 Enum = Enum or {}
 Enum.UIMapType = Enum.UIMapType or { Continent = 2, Zone = 3 }
 -- the two continents' world maps, as 12 pictures each (4 x 3, 256 square, 1002 x 668 used)
@@ -590,6 +598,7 @@ function CreateFrame(kind, name, parent, template)
     end
     function f:GetChildren() return unpack(self.kids or {}) end
     function f:SetFocus() end
+    f.SetScale = f.SetScale or function(self, s) assert(s > 0) self.scale = s end
     f.SetText = f.SetText or function(self, text) self.text = text end
     local fsMake = f.CreateFontString
     function f:CreateFontString(...)
@@ -617,13 +626,18 @@ C_Calendar = {
 C_ChatInfo = {
     RegisterAddonMessagePrefix = function(prefix) assert(#prefix <= 16) STUB.prefixes[prefix] = true end,
     SendAddonMessage = function(prefix, text, channel)
-        local can = channel == 'PARTY' or channel == 'RAID' or (channel == 'GUILD' and text:sub(1, 2) == 'W:')
+        local can = channel == 'PARTY' or channel == 'RAID' or channel == 'INSTANCE_CHAT' or (channel == 'GUILD' and text:sub(1, 2) == 'W:')
         if not (STUB.prefixes[prefix] and prefix ~= 'WTRF' and #text <= 255 and can) then
             STUB.refused = STUB.refused + 1          -- (the addon sends under pcall: counted, and looked at by the checks)
             error('a message the game would not send')
         end
+        if STUB.takes then
+            if STUB.takes == 0 then return 3 end                 -- (too many at once: held back)
+            STUB.takes = STUB.takes - 1
+        end
         table.insert(STUB.sent, text)
         table.insert(STUB.told, channel .. ' ' .. text)
+        return 0
     end,
 }
 function Screenshot() STUB.shots = STUB.shots + 1 end
@@ -712,6 +726,18 @@ PatchwerkForever.Trails:Changed()
 """
 
 
+# the globe's own tooltip (Tip.lua), told to the same record as the game's
+TIP = """
+    local ns = ...
+    local tip = ns.TipState().frame
+    local text, add, show, hide = tip.SetText, tip.AddLine, tip.Show, tip.Hide
+    function tip:SetText(words, ...) assert(type(words) == 'string') STUB.tip = { title = words, lines = {} } return text(self, words, ...) end
+    function tip:AddLine(words, ...) assert(type(words) == 'string') table.insert(STUB.tip.lines, words) return add(self, words, ...) end
+    function tip:Show() STUB.tip.shown, STUB.tip.at = true, ns.TipState().at return show(self) end
+    function tip:Hide() STUB.tip = { lines = {} } return hide(self) end
+"""
+
+
 def toc_files(folder, name):
     for line in open(os.path.join(folder, name + ".toc"), encoding="utf-8"):
         line = line.strip()
@@ -719,10 +745,20 @@ def toc_files(folder, name):
             yield os.path.join(folder, *line.split("\\"))
 
 
+def tip_says(m, does=True):
+    """What a mark's tooltip says of it: what it is, its lines, what a click does."""
+    out = [m.what] if m.what else []
+    for part in (m.lines, m.does) if does else (m.lines,):
+        part = part(m) if lua_type(part) == "function" else part
+        out += [part[k] for k in sorted(part, key=str)] if part else []
+    return out
+
+
 def main():
     lua = LuaRuntime(unpack_returned_tuples=True)
     lua.execute(open(os.path.join(HERE, "wowstub.lua"), encoding="utf-8").read())
     lua.execute(MORE)
+    lua.execute(MENUS)
     lua.execute(KNOWN)
     lua.execute(NEWER)
     meta = {}
@@ -751,6 +787,7 @@ def main():
             load(open(path, encoding="utf-8").read(), "@" + addon + "/" + os.path.basename(path), addon, tables[addon])
         stub.Fire("ADDON_LOADED", addon)
     ns = tables[GLOBE]
+    lua.execute(TIP, ns)
     assert ns.linked, "the globe did not join the base"
     said = [0]
 
@@ -895,6 +932,7 @@ def main():
         ns.Set(key, False)
     assert ns.Get("globeMapKey") is False, "the map key is taken as it comes"
 
+    ns.Kept().welcomed = True        # (the first opening's panel has checks of its own: newer)
     step("/globe opens it: our own world picture (no game maps, no ground yet), continents' and seas' names")
     slash("")
     frames()
@@ -902,6 +940,17 @@ def main():
     assert window and window.shown, "the window did not open"
     view = [f for f in stub.frames.values() if f.scripts["OnMouseWheel"]][0]
     view.cx, view.cy = 0, 0                        # (the picture's middle, where the pointer is measured from)
+    # (1.14.0: the first time, the whole globe faces you; afterwards it is as you left it)
+    me = ns.G.MyPlace()[1]
+    assert abs(math.cos(ns.G.look.lon) * me[2] - math.sin(ns.G.look.lon) * me[1]) < 1e-6 and math.cos(ns.G.look.lon) * me[1] > 0 \
+        and abs(ns.G.look.lat) <= 0.35, ("the first opening does not face you", ns.G.look.lon)
+    slash("")
+    ns.G.look.lat, ns.G.look.lon = 0.05, 0
+    slash("")
+    frames()
+    assert ns.G.look.lon == 0, "the second opening did not leave the globe as it was"
+    # (and the ball, not its ring, is what the picture is given to)
+    assert ns.RING.inner * 2 > 0.75 * (ns.RING.bottom - ns.RING.top), "the ring takes more of the picture than it should"
     look, drawn, labels = state()
     world = [a for a in ns.ART.values() if a.kind == "world"]
     assert len(world) == 8, "not the whole world in eight pictures"
@@ -912,15 +961,14 @@ def main():
     assert not [d for d in drawn if d["layer"] == "ground"], "the ground showed before zooming in"
     assert labels["Kalimdor"].shown and labels["Eastern Kingdoms"].shown and not labels["The Barrens"].shown
     assert labels["The Great Sea"].shown, "the sea between the continents is not named"
-    # (a name has an outline or a shadow, never both: both together are too heavy to read. Ink on the paper has neither)
+    # (a name has an outline or a shadow, never both: both together are too heavy to read. The seas' names as the lands')
     assert ns.Get("globeNameEdge") == "outline"
-    for name in ("Kalimdor", "The Barrens"):
+    for name in ("Kalimdor", "The Barrens", "The Great Sea"):
         assert labels[name].flags == "OUTLINE" and labels[name].shadow == 0, (name, labels[name].flags, labels[name].shadow)
-    assert labels["The Great Sea"].flags == "" and labels["The Great Sea"].shadow == 0
     ns.Set("globeNameEdge", "shadow")
     again = state()[2]
     assert again["The Barrens"].flags == "" and again["The Barrens"].shadow == 1, "Name Outline: Shadow is not followed"
-    assert again["The Great Sea"].flags == "" and again["The Great Sea"].shadow == 0
+    assert again["The Great Sea"].flags == "" and again["The Great Sea"].shadow == 1
     ns.Set("globeNameEdge", "outline")
     assert state()[2]["The Barrens"].flags == "OUTLINE" and state()[2]["The Barrens"].shadow == 0
     within_globe(look, drawn)
@@ -1136,7 +1184,7 @@ def main():
     step("Where I Am glides to the Crossroads: the arrow there, turned the way you face; the zone's name")
     slash("me")
     frames(20)
-    arrows = [t for t in stub.allTextures.values() if t.icon == "Interface\\Minimap\\MinimapArrow"]
+    arrows = [t for t in stub.allTextures.values() if (t.icon or "").endswith("mark_you")]
     assert arrows and not (arrows[0].shown and abs(arrows[0].x) < 2 and abs(arrows[0].y) < 2), "it jumped there"
     frames(70)
     a = arrows[0]
@@ -1219,6 +1267,9 @@ def main():
     CROSSROADS, RAZOR_HILL = (-442.0, -2598.0), (300.0, -4700.0)
     kalimdor_zones = ns.ZONES[1]
     assert len(list(kalimdor_zones.zones.values())) >= 20, "Kalimdor's zones are not there"
+    was = look.r
+    click("RightButton")
+    assert ns.CardState() is None and look.r == was, "a right-click did not close the open card first, and it alone"
     click("RightButton")
     whole = fit_radius(kalimdor_zones.reach * TILE / 19000)
     assert abs(look.r / whole - 1) < 0.01, ("not the whole continent", look.r, whole)
@@ -1293,7 +1344,8 @@ def main():
     click()
     assert look.r == r0 and look.lat == lat0, "a click closer in moved the globe"
 
-    step("right-clicks step out: the continent, then the whole globe")
+    step("right-clicks step out: the open card, the continent, then the whole globe")
+    click("RightButton")
     click("RightButton")
     assert abs(look.r / whole - 1) < 0.01, ("not the whole continent", look.r, whole)
     click("RightButton")
@@ -1394,7 +1446,7 @@ def main():
 
     step("the window sized by its corner: the picture follows, wider than tall, and is filled to its edges")
     window, _view = ns.GlobeWindow()
-    grip = [f for f in stub.frames.values() if f.scripts["OnMouseUp"] and not f.scripts["OnMouseWheel"]]
+    grip = [f for f in stub.frames.values() if f.scripts["OnMouseUp"] and not f.scripts["OnMouseWheel"] and f.north is None and f.one is None]
     assert len(grip) == 1, "no corner to size the window by"
 
     def size(w, h):
@@ -1441,9 +1493,9 @@ def main():
     assert (st.w, st.h) == (800, 500) and not G.PatchwerkForever_Thread_GlobeDB.window.full, ("not as it was left", st.w, st.h)
 
     step("Go To lists the continents and their zones: picking one turns the globe to it")
-    ns.GlobeKey("goto")
+    menu_key(ns, "goto")
     kalimdor_menu = [k for k in stub.menu.kids.values() if k.text == "Kalimdor"]
-    assert kalimdor_menu and [k.text for k in stub.menu.kids.values()][:2] == ["The Whole Globe", "Where I Am"], "the list is not there"
+    assert kalimdor_menu and [k.text for k in stub.menu.kids.values()][0] == "Where I Am", "the list is not there"
     entries = [k.text for k in kalimdor_menu[0].kids.values()]
     assert entries[0] == "All Of Kalimdor" and entries[1:] == sorted(entries[1:]) and len(entries) == 25, entries
     [k for k in kalimdor_menu[0].kids.values() if k.text == "Durotar"][0].click()
@@ -1552,10 +1604,10 @@ def main():
     r = st.look.r
     frames(10)
     assert st.look.r == r, "it went on zooming after the trigger was let go"
-    down(catcher, "PADDUP")
+    down(catcher, "PADPADDLE1")
     assert catcher.passes is True, "a button the globe has no use for was kept from its binding"
     assert holder.passes is False, "passing a button on let the sticks through to the game"
-    up(catcher, "PADDUP")
+    up(catcher, "PADPADDLE1")
     assert catcher.passes is False
     stick(catcher, "Left", 1, 0)
     stub.combat = True
@@ -1603,6 +1655,9 @@ def main():
 
     def at(m, wx, wy, dy=0, map_id=1):
         x, y, _z = ns.GlobeWhere(map_id, wx, wy)
+        me = ns.GlobeWhere(stub.player.map, stub.player.x, stub.player.y)
+        if math.dist((x, y + dy), me[:2]) < 26 and math.dist((m.x, m.y), me[:2]) > 25.9:
+            return                                 # (it would lie under your own arrow: it stands beside it)
         assert abs(m.x - x) < 0.01 and abs(m.y - y - dy) < 0.01, ("a mark out of place", m.name, m.x - x, m.y - y)
 
     step("boats and zeppelins: where your side's put in, what they go to, and the way they sail")
@@ -1615,7 +1670,7 @@ def main():
     ratchet = named(ms, "Ratchet")
     at(ratchet, -1005.6, -3841.6)
     assert ratchet.icon.endswith("mark_boat") and named(ms, "Orgrimmar").icon.endswith("mark_zeppelin")
-    assert list(ratchet.mark.lines.values()) == ["Boat to Booty Bay", "Wait: about 3 min"], list(ratchet.mark.lines.values())
+    assert tip_says(ratchet.mark) == ["Dock", "Boat to Booty Bay", "Wait: about 3 min"], tip_says(ratchet.mark)
     sea = strokes("crossings")
     assert sea and max(math.hypot(x2 - x1, y2 - y1) for x1, y1, x2, y2 in sea) < 9.5, "the way a boat sails is not dashed"
     # (the boat's way leaves Kalimdor's map and goes on over the sea toward the Eastern Kingdoms, to the east)
@@ -1632,8 +1687,8 @@ def main():
     assert sorted(m.name for m in lifts) == ["Lift", "The Great Lift"], [(m.name, m.icon) for m in marks("crossings")]
     great, plain = named(lifts, "The Great Lift"), named(lifts, "Lift")
     at(great, -4652, -1846)
-    assert list(great.mark.lines.values()) == ["Lift"], list(great.mark.lines.values())
-    assert not list(plain.mark.lines.values()), "a lift with no name says Lift twice"
+    assert tip_says(great.mark) == ["Lift"], tip_says(great.mark)
+    assert not tip_says(plain.mark), "a lift with no name says Lift twice"
     go(-4652, -1846, 700, 1)
     assert not [m for m in marks("crossings") if m.icon.endswith("mark_lift")], "lifts shown from far out"
     # the tram, for the Alliance: a station at each end, apart from Stormwind's dock, and a dashed line between
@@ -1645,9 +1700,9 @@ def main():
     assert sorted(m.name for m in trams) == ["Ironforge", "Stormwind"], [(m.name, m.icon) for m in ms]
     station = [m for m in trams if m.name == "Stormwind"][0]
     at(station, -8346.5, 514, 0, 0)
-    assert list(station.mark.lines.values()) == ["Tram to Ironforge", "Wait: about 1 min"], list(station.mark.lines.values())
+    assert tip_says(station.mark) == ["Tram Station", "Tram to Ironforge", "Wait: about 1 min"], tip_says(station.mark)
     docks = [m for m in ms if m.name == "Stormwind" and m.icon.endswith("mark_boat")]
-    assert len(docks) == 1 and list(docks[0].mark.lines.values())[0] == "Boat to Auberdine", "Stormwind's dock and its tram station were made one stop"
+    assert len(docks) == 1 and tip_says(docks[0].mark)[1] == "Boat to Auberdine", "Stormwind's dock and its tram station were made one stop"
     sx, sy, _z = ns.GlobeWhere(0, -8346, 514)
     ix, iy, _z = ns.GlobeWhere(0, -4840, -1330)
     rail = [t for t in strokes("crossings") if min(sx, ix) - 2 <= t[0] <= max(sx, ix) + 2 and min(sy, iy) - 2 <= t[1] <= max(sy, iy) + 2]
@@ -1663,7 +1718,7 @@ def main():
     step("pointing at a mark names it; with keys, the one at the middle of the picture")
     stub.cursor[1], stub.cursor[2] = ratchet.x, ratchet.y + ns.GlobeState().lift
     frames(2)
-    assert stub.tip.title == "Ratchet" and stub.tip.shown and list(stub.tip.lines.values())[0] == "Boat to Booty Bay", stub.tip.title
+    assert stub.tip.title == "Ratchet" and stub.tip.shown and list(stub.tip.lines.values())[1] == "Boat to Booty Bay", stub.tip.title
     stub.cursor[1], stub.cursor[2] = ratchet.x + 60, ratchet.y + ns.GlobeState().lift
     frames(2)
     assert stub.tip.title is None, "the tooltip stayed after the pointer left the mark"
@@ -1721,10 +1776,10 @@ def main():
     go(-1005.6, -3841.6, 4000)
     ms = marks()
     port = [m for m in ms if m.name == "Ratchet"]
-    assert sorted(m.source for m in port) == ["crossings", "flights"], "closer in, the two marks at Ratchet are not both shown"
+    assert sorted(m.source for m in port if m.source != "towns") == ["crossings", "flights"], "closer in, the two marks at Ratchet are not both shown"
     flight = [m for m in port if m.source == "flights"][0]
     assert not flight.atlas and flight.icon.endswith("mark_flightoff"), flight.icon
-    assert list(flight.mark.lines.values()) == ["Flight point, not discovered yet"]
+    assert tip_says(flight.mark) == ["Flight Point", "Not discovered yet: speak to the flight master there."]
     ns.Set("globeFlights", False)
     assert not marks("flights")
     ns.Set("globeFlights", True)
@@ -1754,7 +1809,7 @@ def main():
     assert sorted(m.text for m in ms) == ["1", "2", "3"], [m.text for m in ms]
     second = [m for m in ms if m.text == "2"][0]
     at(second, -800, -3400)
-    assert second.icon.endswith("mark_badge") and "My Route: stop 2 of 3" in list(second.mark.lines.values())
+    assert second.icon.endswith("mark_badge") and "My Route: Stop 2 of 3" in tip_says(second.mark)
     r = ns.GlobeState().look.r
     point_at(-800.0, -3400.0)
     click()
@@ -1795,8 +1850,14 @@ def main():
     at(pins[0], -1500, -3000, dy=10)
     stub.cursor[1], stub.cursor[2] = pins[0].x, pins[0].y + ns.GlobeState().lift
     frames(2)
-    assert stub.tip.title == "Map Pin" and "Not tracked" in list(stub.tip.lines.values())
+    assert stub.tip.title == "Map Pin" and "Click: how to get there" in list(stub.tip.lines.values()) and "Ctrl-click: remove it" in list(stub.tip.lines.values())
     click()
+    lead = ns.CardState().buttons.lead
+    assert lead.text == "Take Me There" and ns.CardState().buttons.clear, "a click on the pin did not open its card"
+    lead.scripts["OnClick"](lead)
+    assert lead.text == "Stop Leading Me"
+    ns.CardClose()
+    frames(2)
     assert stub.tracked is True and marks("pin")[0].icon.endswith("mark_pin"), "a click on the pin did not track it"
     stub.shift = True
     click()
@@ -1844,13 +1905,13 @@ def main():
     pools, attacks, menace = named(ms, "The Forgotten Pools"), named(ms, "Disrupt the Attacks"), named(ms, "Plainstrider Menace")
     at(pools, -1100, -2900)
     assert (pools.text, attacks.text, menace.text) == ("1", "2", None), (pools.text, attacks.text, menace.text)
-    assert pools.icon.endswith("mark_badge") and menace.icon.endswith("mark_ask") and pools.size == 20
+    assert pools.icon.endswith("mark_badge") and menace.icon.endswith("mark_ask") and pools.size == 18
     assert not [m for m in marks() if m.name == "The Crossroads"], "the flight point was kept over the quest handed in beside it"
     stub.cursor[1], stub.cursor[2] = pools.x, pools.y + ns.GlobeState().lift
     frames(2)
     tip = list(stub.tip.lines.values())
-    assert stub.tip.title == "The Forgotten Pools" and tip[0] == "Explore the pools" and "Find the fissure" in tip[1], tip
-    assert "Click to route to this quest." in tip[-1], tip
+    assert stub.tip.title == "The Forgotten Pools" and tip[0] == "Quest" and tip[1] == "Explore the pools" and "Find the fissure" in tip[2], tip
+    assert tip[-1] == "Click: route to this quest", tip
 
     step("a click chooses the quest: it is picked out, ringed, and turned to; a click on it again goes back")
     Ch = G.PatchwerkForever.Choice
@@ -1866,7 +1927,7 @@ def main():
     at(rings[0], -1100, -2900)
     stub.cursor[1], stub.cursor[2] = pools.x, pools.y + ns.GlobeState().lift
     frames(2)
-    assert "Click to go back to your main route." in list(stub.tip.lines.values())[-1]
+    assert "Click: go back to your main route" == list(stub.tip.lines.values())[-1]
     click()
     assert Ch.Get(Ch) is None and not [m for m in marks("quests") if m.icon.endswith("mark_ring")], "the second click did not go back"
     lua.execute("PatchwerkForever.Following:Set({ kind = 'quest', quest = 871, key = 'q871' })")
@@ -1888,10 +1949,13 @@ def main():
     ''')
     stub.Fire("QUESTLINE_UPDATE")
     go(-600, -3000, 900)
+    under = [u.name for m in ns.Marks.Shown().values() if m.more for u in m.more.values()]
+    assert marks("offers") or "Sergra's Task" in under, "a quest on offer is gone without a word"
+    go(-100, -3000, 3000)                        # (close in, nothing lies on it)
     offers = marks("offers")
     assert stub.offersAsked == 1413 and [m.name for m in offers] == ["Sergra's Task"], [m.name for m in offers]
     at(offers[0], -100, -3000)
-    assert offers[0].icon.endswith("mark_bang") and list(offers[0].mark.lines.values()) == ["Available quest"]
+    assert offers[0].icon.endswith("mark_bang") and tip_says(offers[0].mark) == ["Available Quest"]
     go(-600, -3000, 500)
     assert not marks("offers"), "offers shown with the whole continent in view"
 
@@ -1903,11 +1967,11 @@ def main():
     steps = marks("steps")
     now = named(steps, "Kill 8 Plainstriders")
     at(now, -700, -2700)
-    assert now.text == "1" and now.size == 24 and list(now.mark.lines.values())[0] == "Fake Guide: the step you are on", list(now.mark.lines.values())
+    assert now.text == "1" and now.size == 24 and tip_says(now.mark)[0] == "Fake Guide: The Step You Are On", tip_says(now.mark)
     after = named(steps, "Turn in Plainstrider Menace")
-    assert after.text == "2" and list(after.mark.lines.values())[0] == "Fake Guide: step 5"
+    assert after.text == "2" and tip_says(after.mark)[0] == "Fake Guide: Step 5"
     side = named(steps, "Pick up Leaders of the Fang")
-    assert side.icon.endswith("mark_bang") and "Dungeon Journal" in list(side.mark.lines.values())
+    assert side.icon.endswith("mark_bang") and "Dungeon Journal" in tip_says(side.mark)
     point_at(-1700.0, -3500.0)
     click()
     choice = Ch.Get(Ch)
@@ -1930,10 +1994,11 @@ def main():
     for _ in range(2):
         ns.GlobeKey("next")
         frames(90)
-        middle = [m for m in marks() if m.name and math.hypot(m.x, m.y) < 1.5]
-        assert len(middle) == 1 and middle[0].name not in seen, ("Next Mark went back to one it had been to", [m.name for m in middle], seen)
-        seen.add(middle[0].name)
-    while not [m for m in marks("quests") if m.name == "The Forgotten Pools" and math.hypot(m.x, m.y) < 1.5]:
+        # (the one meant: at the middle, or a little aside where it stands beside your arrow or out of a stack)
+        meant = ns.Marks.State().hot
+        assert meant and meant not in seen and stub.tip.title == meant, ("Next Mark went back to one it had been to", meant, seen)
+        seen.add(meant)
+    while ns.Marks.State().hot != "The Forgotten Pools":
         ns.GlobeKey("next")
         frames(90)
         assert len(seen) < 30
@@ -1961,7 +2026,7 @@ def main():
         STUB.PinAt(1, -1500, -3000)
         function PatchwerkForever_Thread_Tracker_OpenMyRoute(anchor) STUB.editorBeside = anchor return true end
     ''')
-    ns.GlobeKey("route")                         # (the Route Menu key opens the same list)
+    menu_key(ns, "route")                         # (the Route Menu key opens the same list)
     names = [k.text for k in stub.menu.kids.values()]
     assert names == ["Follow", "Add Map Pin To My Route", "Edit My Route"], names
     stub.menu.kids[2].click()
@@ -1989,7 +2054,7 @@ def main():
     frames(3)
     assert stub.docks == 0, "the tracker was moved beside the globe"
     assert window.strata == "HIGH", ("the globe's window is not drawn over the tracker (which is LOW)", window.strata)
-    ns.GlobeKey("route")
+    menu_key(ns, "route")
     names = [k.text for k in stub.menu.kids.values()]
     assert "Tracker Beside The Globe" not in names, names
     assert ns.Get("globeTracker") is None, "the setting Tracker Beside The Globe is still there"
@@ -1997,6 +2062,7 @@ def main():
     ns.Toggle(True)
     frames(3)
     assert stub.docks == 0, "the tracker was moved when the globe closed or opened"
+    ns.Kept().questsByZone = True                  # (under the zones' headings, as the game's log: the other order in what is new)
     step("the quest log: a book over the globe, off as it comes; its cover swings open; your quests under their heading, a click "
          "turns the page to one")
     lua.execute("""
@@ -2045,7 +2111,7 @@ def main():
     assert ql.phase == 1 and not ql.cover.shown and ql.buttons.close.shown and ql.left.alpha == 1 and ql.right.alpha == 1, "the book did not open"
     rows = [(r.kind, r.text, r.right) for r in ql.rows.values()]
     assert rows == [("heading", "The Barrens", ""), ("quest", "The Forgotten Pools", ""), ("line", "- Explore the pools", ""),
-                    ("line", "- Find the fissure", ""), ("quest", "A Quest With No Place", ""), ("quest", "Disrupt the Attacks", ""),
+                    ("line", "Find the fissure", ""), ("quest", "A Quest With No Place", ""), ("quest", "Disrupt the Attacks", ""),
                     ("quest", "Plainstrider Menace", "Complete")], rows
     assert ql.count == "4/25", ql.count
     # (a quest's name in ink, its level apart in the colour of its difficulty; a zone's heading with the game's
@@ -2075,7 +2141,7 @@ def main():
     pools = row("The Forgotten Pools")
     pools.frame.scripts["OnEnter"](pools.frame)
     tip = list(stub.tip.lines.values())
-    assert stub.tip.title == "The Forgotten Pools" and tip[0] == "Explore the pools" and "Right-click for more." in tip[-1], tip
+    assert stub.tip.title == "The Forgotten Pools" and tip[1] == "Explore the pools" and tip[-1].startswith("Right-click:"), tip
     pools.frame.scripts["OnLeave"](pools.frame)
     attacks = row("Disrupt the Attacks")
     attacks.frame.scripts["OnClick"](attacks.frame, "LeftButton")
@@ -2158,7 +2224,7 @@ def main():
     folded_row = ns.QuestLogState().rows[1]
     assert folded_row.right == "4" and folded_row.frame.fold.icon.endswith("UI-PlusButton-Up"), "a folded zone does not say how many are in it"
     heading.frame.scripts["OnEnter"](heading.frame)
-    assert stub.tip.title == "The Barrens" and list(stub.tip.lines.values()) == ["4 quests", "|cff66c2ffClick to expand.|r"], list(stub.tip.lines.values())
+    assert stub.tip.title == "The Barrens" and list(stub.tip.lines.values()) == ["4 quests", "Click: unfold it"], list(stub.tip.lines.values())
     heading.frame.scripts["OnLeave"](heading.frame)
     heading.frame.scripts["OnClick"](heading.frame, "LeftButton")
     assert len(ns.QuestLogState().rows) == 7, "the heading did not unfold"
@@ -2213,7 +2279,7 @@ def main():
     ns.GlobeKey("nextquest")
     chat()
     assert ns.QuestLogState().picked == 871 and ns.QuestLogState().detail == 871, "Next Quest did not go on down the list"
-    ns.GlobeKey("show")
+    menu_key(ns, "show")
     boxes = [k for k in stub.menu.kids.values() if k.text == "Quest Log"]
     assert boxes and boxes[0].selected() is True, "the Show menu has no Quest Log"
     ns.GlobeFull(True)
@@ -2226,7 +2292,7 @@ def main():
     assert not ns.Get("globeQuestLog") and ns.QuestLogState().shown and not ns.QuestLogState().open, "the key did not shut the book"
     frames(40)
     assert not ns.QuestLogState().shown and ns.GlobeState().w == 680, "the book did not go"
-    assert named([m for m in marks("quests") if m.name], "Disrupt the Attacks").size == 20, "shut, the book's pick stayed on the globe"
+    assert named([m for m in marks("quests") if m.name], "Disrupt the Attacks").size == 18, "shut, the book's pick stayed on the globe"
     st = size(400, 500)
     assert st.w == 380
     slash("quests")
@@ -2299,17 +2365,17 @@ def main():
     at(town, -442, -2598)
     assert town.icon == "Interface\\Minimap\\POIIcons" and not town.atlas, town.icon
     assert list(town.mark.coords.values()) == [5 / 16, 6 / 16, 0.25, 0.3125], "not the town's piece of the game's sheet of icons"
-    assert list(town.mark.lines.values()) == ["Horde town"]
+    assert tip_says(town.mark)[:2] == ["Place", "Horde town"]
     hold = named(ms, "Northwatch Hold")
     assert hold.atlas and hold.icon == "poi-town", "the game's own named picture was not used"
     assert named(ms, "Camp Taurajo").icon.endswith("mark_place"), "a picture this game lacks was not replaced by ours"
     cave, raid = named(ms, "Wailing Caverns"), named(ms, "Razorfen Downs")
     at(cave, -740, -2214)
-    assert list(cave.mark.lines.values()) == ["Dungeon", "Click for its map"] and cave.icon.endswith("mark_place")
-    assert list(raid.mark.lines.values()) == ["Raid", "Click for its map"] and raid.icon == "Raid"
+    assert tip_says(cave.mark) == ["Dungeon", "open its map"] and cave.icon.endswith("mark_place")
+    assert tip_says(raid.mark) == ["Raid", "open its map"] and raid.icon == "Raid"
     stub.cursor[1], stub.cursor[2] = cave.x, cave.y + ns.GlobeState().lift
     frames(2)
-    assert stub.tip.title == "Wailing Caverns" and list(stub.tip.lines.values()) == ["Dungeon", "Click for its map"], stub.tip.title
+    assert stub.tip.title == "Wailing Caverns" and list(stub.tip.lines.values())[0] == "Dungeon" and list(stub.tip.lines.values())[-1] == "Click: open its map", stub.tip.title
     # (a click on a dungeon's entrance opens the dungeon's own map; a right-click goes back to the globe as it was)
     before = (ns.G.look.lat, ns.G.look.lon)
     click()
@@ -2341,9 +2407,10 @@ def main():
     tessa, ilse = named(ms, "Tessa"), named(ms, "Ilse")
     at(tessa, -500, -2700)
     assert tessa.icon.endswith("mark_person") and [round(v, 2) for v in tessa.mark.tint.values()] == [0.25, 0.78, 0.92], "not in her class's colour"
-    assert list(tessa.mark.lines.values()) == ["Mage"]
-    assert [round(v, 2) for v in ilse.mark.tint.values()] == [0.6, 0.6, 0.6] and list(ilse.mark.lines.values()) == ["Warrior", "Dead"]
-    assert not [m for m in marks("places") if m.name == "The Crossroads"], "a town kept over the friend standing in it"
+    assert tip_says(tessa.mark) == ["Mage, In Your Group"]
+    assert [round(v, 2) for v in ilse.mark.tint.values()] == [0.6, 0.6, 0.6] and tip_says(ilse.mark) == ["Warrior, In Your Group", "Dead"]
+    town = [m for m in marks("places") if m.name == "The Crossroads"]
+    assert not town or min(math.dist((town[0].x, town[0].y), (m.x, m.y)) for m in marks() if m.source != "places") >= 18, "a town kept over the friend standing in it"
     lua.execute("STUB.group.party1.x = -650")
     # (they are looked for again once a second has passed, which is seen within the half second after)
     frames(100)
@@ -2412,9 +2479,7 @@ def main():
     assert barrens.text == "2" and durotar.text == "1", (barrens.text, durotar.text)
     at(barrens, NAME_AT[0], NAME_AT[1], 13)
     assert barrens.icon.endswith("mark_badge") and [round(v, 2) for v in barrens.mark.tint.values()] == [0.35, 1, 0.35]
-    assert list(barrens.mark.lines.values()) == ["|cffffd100Guild (2)|r", "Pim, Level 18, near your level", "|cff40c7ebTessa|r, Level 23, near your level",
-                                                 "|cff66c2ffClick to fit this zone in the picture.|r",
-                                                 "|cff66c2ffCtrl-click to whisper someone here.|r"], list(barrens.mark.lines.values())
+    assert tip_says(barrens.mark) == ["|cffffd100Guild (2)|r", "Pim, Level 18, near your level", "|cff40c7ebTessa|r, Level 23, near your level", "zoom to this zone", "whisper someone here"], tip_says(barrens.mark)
     assert ns.SocialState().areasRead, "a town's name was matched without reading which zone it lies in"
     # (Durotar's name is not written on this stand-in's globe: its mark is over the middle of the zone)
     assert ns.G.NameAt("Durotar") is None and ns.G.NameAt("The Barrens") is not None
@@ -2429,26 +2494,29 @@ def main():
     barrens, durotar = named(ms, "The Barrens"), named(ms, "Durotar")
     assert barrens.text == "3" and durotar.text == "3", (barrens.text, durotar.text)
     assert [round(v, 2) for v in barrens.mark.tint.values()] == [1, 0.86, 0.45]
-    assert list(barrens.mark.lines.values()) == ["|cffffd100Guild (2)|r", "Pim, Level 18, near your level",
+    assert tip_says(barrens.mark) == ["|cffffd100Guild (2)|r", "Pim, Level 18, near your level",
                                                  "|cff40c7ebTessa|r, Level 23, near your level",
-                                                 "|cffffd100Friends (1)|r", "|cffc79c6eSam|r, Level 30",
-                                                 "|cff66c2ffClick to fit this zone in the picture.|r",
-                                                 "|cff66c2ffCtrl-click to whisper someone here.|r"], list(barrens.mark.lines.values())
-    assert list(durotar.mark.lines.values()) == ["|cffffd100Guild (1)|r", "|cffc79c6eBrom|r, Level 12",
-                                                 "|cffffd100Friends (2)|r", "Vex", "|cff40c7ebWren|r, Level 14",
-                                                 "|cff66c2ffClick to fit this zone in the picture.|r",
-                                                 "|cff66c2ffCtrl-click to whisper someone here.|r"], list(durotar.mark.lines.values())
+                                                 "|cffffd100Friends (1)|r", "|cffc79c6eSam|r, Level 30", "zoom to this zone", "whisper someone here"], tip_says(barrens.mark)
+    assert tip_says(durotar.mark) == ["|cffffd100Guild (1)|r", "|cffc79c6eBrom|r, Level 12",
+                                                 "|cffffd100Friends (2)|r", "Vex", "|cff40c7ebWren|r, Level 14", "zoom to this zone", "whisper someone here"], tip_says(durotar.mark)
     frames(1000)
     assert stub.friendAsks >= 1, "the friends list was not asked for"
     ns.Set("globeGuild", False)
     ms = marks("social")
     barrens = named(ms, "The Barrens")
     assert barrens.text == "2" and [round(v, 2) for v in barrens.mark.tint.values()] == [0.51, 0.77, 1]
-    assert list(barrens.mark.lines.values())[:3] == ["|cffffd100Friends (2)|r", "|cffc79c6eSam|r, Level 30", "|cff40c7ebTessa|r, Level 23, near your level"], \
-        list(barrens.mark.lines.values())
+    assert tip_says(barrens.mark)[:3] == ["|cffffd100Friends (2)|r", "|cffc79c6eSam|r, Level 30", "|cff40c7ebTessa|r, Level 23, near your level"], \
+        tip_says(barrens.mark)
     n = len(asks())
     frames(1000)
     assert len(asks()) == n, "the roster asked for though guild members are not shown"
+    # both off: nobody is named in What Is Here either
+    zone = named(marks("social"), "The Barrens").mark.zone
+    assert len(list(ns.PeopleIn(zone).values())) > 0
+    ns.Set("globeFriends", False)
+    marks("social")
+    assert len(list(ns.PeopleIn(zone).values())) == 0, "people are still named with both settings off"
+    ns.Set("globeFriends", True)
     ns.Set("globeGuild", True)
 
     # pointing at one lists them; a click turns and fits the globe to its zone
@@ -2565,10 +2633,10 @@ def main():
     assert ns.PlacesState().area is None, ("a smaller place named in the open Barrens", ns.PlacesState().area)
     stub.level = 5
     stub.Fire("PLAYER_LEVEL_UP")
-    assert words() == "The Barrens |cffff1a1a(10-25)|r", zone_text.text
+    assert words() == "The Barrens |cffff8585(10-25)|r", zone_text.text
     stub.level = 40
     stub.Fire("PLAYER_LEVEL_UP")
-    assert words() == "The Barrens |cff808080(10-25)|r", zone_text.text
+    assert words() == "The Barrens |cffababab(10-25)|r", zone_text.text
     stub.level = 20
     stub.Fire("PLAYER_LEVEL_UP")
     point_at(*CROSSROADS)
@@ -2630,7 +2698,7 @@ def main():
     at(rare, -600, -2900)
     assert rare.atlas and rare.icon == "VignetteKill" and rare.mark.tint is None, "not the game's own picture, untinted"
     assert chest.icon.endswith("mark_place") and chest.mark.tint is not None, "a picture this game lacks was not replaced by ours"
-    assert list(gone.mark.lines.values()) == ["Dead"] and [round(v, 2) for v in gone.mark.tint.values()] == [0.6, 0.6, 0.6]
+    assert tip_says(gone.mark) == ["Rare Or Treasure", "Dead"] and [round(v, 2) for v in gone.mark.tint.values()] == [0.6, 0.6, 0.6]
     go(-9000, -100, 900, 0)
     assert [m.name for m in marks("rares")] == ["Far Rare"], "one on the other continent is not where it is"
     go(-800, -2800, 900)
@@ -2642,9 +2710,9 @@ def main():
     assert not marks("rares"), "a rare that is gone stayed"
 
     step("the Show menu, by its button or its key: every kind of mark, and the light and movement, ticked on and off")
-    ns.GlobeKey("show")
+    menu_key(ns, "show")
     assert stub.menu.title == "Show"
-    boxes = {k.text: k for k in stub.menu.kids.values()}
+    boxes = {k.text: k for m in [stub.menu, *stub.menu.kids.values()] for k in m.kids.values()}
     for text in ("Your Route", "Quests", "Quest Areas", "Places", "Your Group", "Guild Members", "Friends", "Flight Points", "Boats And Zeppelins",
                  "Herb And Ore Nodes", "Rares And Treasures", "Other Addons' Pins", "Names", "Coordinates",
                  "Fog Of War", "Zones Colored By Level"):
@@ -2654,14 +2722,13 @@ def main():
     assert ns.Get("globeRares") is False and boxes["Rares And Treasures"].selected() is False, "a tick did not turn the setting off"
     boxes["Rares And Treasures"].click()
     assert ns.Get("globeRares") is True
-    light = [k.text for k in boxes["Light And Movement"].kids.values()]
-    assert light == ["Candlelight", "Moving Sea And Sky", "Animate Opening And Closing", "Pulse Where You Are", "Map Sounds",
-                     "Shade The Globe", "Raised Land", "Floating Clouds And Marks", "Night Side", "Quest Lights At Night", "Night Lights Legend",
-                     "Seasons And Holidays",
-                     "Hour Circle", "Table", "Things On The Table", "Moving Things", "Brass Buttons",
-                     "Turn When Left Alone", "Reduce Motion"], light
+    for text in ("Candlelight", "Moving Sea, Sky And Candle", "Animate Opening And Closing", "Pulse Where You Are", "Map Sounds",
+                 "Shade The Globe", "Raised Land", "Floating Clouds And Marks", "Night Side", "Quest Lights At Night", "Key To The Quest Lights",
+                 "Seasons And Holidays", "Clock On The Ring", "Table", "Board And Scenes", "Gold Buttons",
+                 "Turn When Left Alone", "Reduce Motion", "Dock Board"):
+        assert text in boxes and boxes[text].selected, (text, "is not in the menu as a tick box")
     for text in ("The Flight Network", "Ships Under Way", "Your Hearthstone", "Places To Discover", "Deaths And Levels",
-                 "Where You Have Walked", "Pings From Your Group", "Curved Names", "Chart Lines", "Cartouche", "Scale Bar"):
+                 "Where You Have Walked", "Pings From Your Group", "Curved Names", "Chart Lines", "Zone Scroll", "Scale Bar"):
         assert text in boxes and boxes[text].selected, (text, "is not in the menu as a tick box")
     show_button = [f for f in stub.frames.values() if f.text == "Show"]
     assert len(show_button) == 1 and show_button[0].scripts["OnClick"], "no Show button on the window"
@@ -2992,8 +3059,8 @@ def main():
     assert ns.Get("globeLevels") is True and "Zones are colored by level." in chat()
     slash("levels")
     assert ns.Get("globeLevels") is False and "Zones are no longer colored by level." in chat()
-    ns.GlobeKey("show")
-    box = [k for k in stub.menu.kids.values() if k.text == "Zones Colored By Level"][0]
+    menu_key(ns, "show")
+    box = [k for m in stub.menu.kids.values() for k in m.kids.values() if k.text == "Zones Colored By Level"][0]
     box.click()
     view.scripts["OnMouseWheel"](view, 1)
     frames(60)
@@ -3171,7 +3238,7 @@ def main():
     assert st.tiles == 12 and abs(st.w / st.h - 1002 / 668) < 1e-6 and st.w <= 600 and st.h <= 600 and max(st.w / 600, st.h / 600) > 0.9
     assert st.back, "no button back to the globe"
     assert not state()[1], "the globe is still drawn under the flat map"
-    assert zone_text.text == "Orgrimmar" and zone_text.shown
+    assert ns.ChartState().scroll.name.text == "Orgrimmar" and not zone_text.shown
 
     def on_flat(wx, wy, ui=1454):
         u, v = to_map(ui, wx, wy)
@@ -3244,12 +3311,14 @@ def main():
     frames(3)
     assert flat() is None, "out of the city, its map stayed"
     # (Go To lists it; Step Out, by key, leaves it)
-    ns.GlobeKey("goto")
-    cities = [k for k in stub.menu.kids.values() if k.text == "City Maps"]
-    assert cities and [k.text for k in cities[0].kids.values()] == ["Orgrimmar"], "the city is not in Go To"
-    fields = [k for k in stub.menu.kids.values() if k.text == "Battleground Maps"]
-    assert fields and [k.text for k in fields[0].kids.values()] == ["Warsong Gulch"]
-    cities[0].kids[1].click()
+    menu_key(ns, "goto")
+    [k for k in stub.menu.kids.values() if k.text == "All Maps"][0].click()
+    frames(3)
+    listed = list(ns.HereState().all.values())
+    words = [l.text for l in listed]
+    i, j = words.index("Cities"), words.index("Battlegrounds")
+    assert words[i + 1:j] == ["Orgrimmar"] and words[j + 1] == "Warsong Gulch", "the city is not in Go To"
+    listed[i + 1].click()
     frames(3)
     assert flat() and not flat().auto
     stub.Fire("ZONE_CHANGED")
@@ -3295,8 +3364,11 @@ def main():
     assert st and st.ui == 1460 and st.map is None and st.tiles == 12 and st.auto, "the battleground's map did not open"
     mx, my = on_flat(1540, 1480, 1460)
     assert st.me and abs(st.me[1] - mx) < 0.01 and abs(st.me[2] - my) < 0.01
-    assert st.people == 1, ("your group is not on the battleground's map", st.people)
-    assert not marks(), "marks of the world outside on a battleground's map"
+    people = marks("people")
+    assert [m.name for m in people] == ["Tessa"], ("your group is not on the battleground's map", [m.name for m in people])
+    mx, my = on_flat(1500, 1450, 1460)
+    assert abs(people[0].x - mx) < 0.01 and abs(people[0].y - my) < 0.01
+    assert len(marks()) == 1, "marks of the world outside on a battleground's map"
     assert chat() == "", "something was said"
     # (what the game says is on the battleground's map itself: a graveyard, a flag, a vehicle)
     lua.execute("""
@@ -3309,7 +3381,7 @@ def main():
     stub.Fire("AREA_POIS_UPDATED")
     frames(80)
     ms = marks()
-    assert sorted(m.name for m in ms) == ["Demolisher", "Flag", "Silverwing Hold"], [m.name for m in ms]
+    assert sorted(m.name for m in ms) == ["Demolisher", "Flag", "Silverwing Hold", "Tessa"], [m.name for m in ms]
     for name, wx, wy in (("Silverwing Hold", 1520, 1470), ("Flag", 1700, 1300), ("Demolisher", 1900, 1100)):
         m = named(ms, name)
         mx, my = on_flat(wx, wy, 1460)
@@ -3377,7 +3449,7 @@ def main():
     assert window.shown and not world_map.shown, "the map's button did not swap it for the globe"
     x, y, z = ns.GlobeWhere(1, -1500, -3000)
     assert z > 0.95 and abs(x) < 150 and abs(y) < 150 and ns.G.look.r > 700, "the globe is not turned to the map that was up"
-    ns.GlobeKey("goto")
+    menu_key(ns, "goto")
     [k for k in stub.menu.kids.values() if k.text == "The Game's World Map"][0].click()
     assert world_map.shown and not window.shown
     world_map.Hide(world_map)
@@ -3509,12 +3581,12 @@ def main():
     go(-1500, -3000, fit_radius(0.15) * 2)
     c = chart().cartouche
     assert c and c.name == "The Barrens" and "Levels 10-25" in c.more and c.lore is None, c and (c.name, c.more)
-    # (the frame is larger by as much as the text is, all of it, and no wider than the picture)
+    # (the frame is larger by as much as the text is, all of it, but takes no more than about half the picture's width)
     assert (c.wide, c.high) == (240, 120), ("the ink frame is not its own size at Text Size 100", c.wide, c.high)
     ns.Set("globeTextSize", 150)
     frames(3)
     c = chart().cartouche
-    assert (c.wide, c.high) == (360, 180) and abs(c.scale - 1.5) < 1e-6, ("with larger text the ink frame is no larger", c.wide, c.high)
+    assert 240 < c.wide <= 0.48 * ns.G.Size()[0] + 1 and abs(c.wide / c.high - 2) < 0.02 and 1 < c.scale <= 1.5, ("with larger text the ink frame is no larger, or over the map", c.wide, c.high)
     ns.Set("globeTextSize", 100)
     frames(3)
     assert chart().cartouche.wide == 240, "the ink frame did not go back with the text's size"
@@ -3530,14 +3602,14 @@ def main():
     frames(3)
     assert chart().cartouche.lore == "Dry plains.", chart().cartouche.lore
     assert (chart().cartouche.wide, chart().cartouche.high) == (380, 190)
-    ns.Set("globeTextSize", 160)                   # (with its lore it would be wider than the picture: as wide as the picture then)
+    ns.Set("globeTextSize", 160)                   # (with its lore it would be over most of the map: two thirds of the picture's width then)
     frames(3)
     c = chart().cartouche
-    assert c.wide == ns.G.Size()[0] - 12 and abs(c.wide / c.high - 2) < 0.02 and 1.3 < c.scale < 1.6, ("the ink frame is wider than the picture", c.wide, c.high, c.scale)
+    assert c.wide <= 0.64 * ns.G.Size()[0] + 1 and abs(c.wide / c.high - 2) < 0.02 and 1 <= c.scale < 1.6, ("the ink frame is wider than the picture", c.wide, c.high, c.scale)
     ns.Set("globeTextSize", 100)
     frames(3)
     reader = [f for f in stub.frames.values() if f.kind == "Button" and lua.eval(
-        "function(f) return type(f.text) == 'table' and f.text.text == 'Read Aloud' end")(f)]
+        "function(f) return type(f.text) == 'table' and f.text.text == 'Read Aloud' end")(f) and f.shown]
     assert reader and reader[0].shown, "no Read Aloud"
     reader[0].scripts.OnClick(reader[0])
     assert stub.played == 1413, stub.played
@@ -3765,7 +3837,7 @@ def main():
     assert window.shown, "the globe did not open at the flight master's"
     taxi = marks("taxi")
     ratchet = named(taxi, "Ratchet, The Barrens")
-    assert "120c" in list(ratchet.mark.lines.values())[0]
+    assert "120c" in tip_says(ratchet.mark)[1]
     ratchet.mark.click("LeftButton", ratchet.mark)
     frames(3)
     assert stub.taken is None and strokes("taxi"), "the first click flew, or showed no way"
@@ -3785,15 +3857,15 @@ def main():
     found, total = ns.ExploreCount(1413)
     assert total and total > 5 and found == 0, (found, total)
     assert len(marks("discover")) > 5, "no places to discover"
-    assert "Discovered 0 of %d" % total in chart().cartouche.more, chart().cartouche.more
+    assert "0% found" in chart().cartouche.more, chart().cartouche.more
     lua.execute("STUB.bind = 'The Crossroads'; STUB.hearth = { STUB.time - 600, 3600 }")
     ns.Marks.Changed("hearth")
     hearth = marks("hearth")
-    assert len(hearth) == 1 and hearth[0].name == "Hearthstone: The Crossroads", [m.name for m in hearth]
+    assert len(hearth) == 1 and hearth[0].name == "The Crossroads" and hearth[0].mark.what == "Your Hearthstone", [m.name for m in hearth]
     x, y, _z = ns.GlobeWhere(1, -442, -2598)
     assert math.hypot(hearth[0].x - x, hearth[0].y - y) < 60, "the hearthstone is not at the Crossroads"
     lines = hearth[0].mark.lines(hearth[0].mark)
-    assert list(lines.values())[1] == "Ready in 50 min", list(lines.values())
+    assert list(lines.values()) == ["Ready in 50 min"], list(lines.values())
     # (Alt-drag measures; an Alt-click pings)
     stub.alt = True
     point_at(-1500, -3000)
@@ -3804,7 +3876,7 @@ def main():
     stub.alt = False
     frames(3)
     me = ns.MeasureState()
-    assert me.first and me.first.endswith("yards") and "on foot" in me.second, (me.first, me.second)
+    assert me.first and re.fullmatch(r"[\d,]+ yards( [a-z-]+)?", me.first) and "on foot" in me.second, (me.first, me.second)
     assert int(me.first.split()[0].replace(",", "")) in range(690, 730), me.first
     assert strokes("measure"), "the dividers are not drawn"
     ns.MeasureClear()
@@ -3882,11 +3954,13 @@ def main():
     slash("shared")
     frames(90)
     assert abs(ns.G.look.lat - 0.2) < 1e-3 and abs(ns.G.look.lon + 1) < 1e-3
+    ns.GlobeByMouse()
     ns.GlobeTools()
     tools = [k.text for k in stub.menu.kids.values()]
-    assert "Share My Route With Your Group" in tools and "Take A Photo" in tools and "Explorer's Ledger" in tools, tools
+    group = [k for k in stub.menu.kids.values() if k.text == "Your Group"][0]
+    assert "Share My Route" in [k.text for k in group.kids.values()] and "Take A Photo" in tools and "Explorer's Ledger" in tools, tools
     n = len(stub.sent)
-    [k for k in stub.menu.kids.values() if k.text == "Share This View With Your Group"][0].click()
+    [k for k in group.kids.values() if k.text == "Share This View"][0].click()
     assert len(stub.sent) == n + 1 and list(stub.sent.values())[-1].startswith("V:")
     lua.execute("STUB.group = {}")
     stub.Fire("GROUP_ROSTER_UPDATE")
@@ -3916,17 +3990,17 @@ def main():
     st, ts = out()
     span = st.ring.top - st.ring.bottom
     assert ts.on and ts.painted and abs(ts.u - 620 / (2 * 664)) < 1e-6 and ts.v == 1, ("the table is not cut to a narrow window", ts.u, ts.v)
-    assert ts.show == 1 and ts.shadow and abs(ts.mat - 1.07 * span) < 0.01, ("the mat is not laid by the ring", ts.mat, span)
-    assert span <= 0.88 * 664 + 0.01 and abs(st.look.r - st.rmin) < 1e-6, ("the ring has more than its room", span)
+    assert ts.show == 1 and ts.shadow and abs(ts.mat - 1.03 * span) < 0.01, ("the mat is not laid by the ring", ts.mat, span)
+    assert span <= 0.95 * 664 + 0.01 and abs(st.look.r - st.rmin) < 1e-6, ("the ring has more than its room", span)
     # (the mat's picture is wider than this window: only what lies within the window is drawn)
     assert ts.mat / 0.9 > 620 and abs(ts.box[1] - 620) < 1e-6 and ts.box[2] <= 664, ("the mat is drawn past the window", list(ts.box.values()))
     assert ts.wing < 150 and ns.ThingsState().n == 0, ("things with no table beside the mat", ts.wing)
     assert ts.rim == 8 and abs(ts.rimAlpha - ns.EffectsState().light) < 1e-6, ("the shade does not reach the window's edges", ts.rim)
-    # (a taller window: the ring keeps to 88% of its height, and is still in the middle of the picture)
+    # (a taller window: the ring keeps to 95% of its height, and is still in the middle of the picture)
     st, ts = size(1000, 900), ns.TableState()
     st, ts = out()
     span = st.ring.top - st.ring.bottom
-    assert abs(span - 0.88 * 900) < 0.01 and abs(st.ring.top + st.ring.bottom) < 0.01, ("not 88% of a tall window", span)
+    assert abs(span - min(0.95 * 900, st.h - 16)) < 0.01 and abs(st.ring.top + st.ring.bottom) < 0.01, ("not 95% of a tall window", span)
     ring = ns.RING
     assert abs(st.lift - (ring.bottom + ring.top - 2 * ring.cy) * span / (ring.bottom - ring.top) / 2) < 0.01,         ("the ball is not lifted as the smaller ring asks", st.lift)
     # (a wide window: the table is cut above and below, and the things lie beside the mat, in a window too)
@@ -4055,7 +4129,7 @@ def main():
     ns.Set("globeTable", True)
     frames(3)
     st, ts = ns.GlobeState(), ns.TableState()
-    assert ts.painted and ts.show == 1 and abs((st.ring.top - st.ring.bottom) - 0.88 * 900) < 0.01 and abs(st.look.r - st.rmin) < 1e-6
+    assert ts.painted and ts.show == 1 and abs((st.ring.top - st.ring.bottom) - min(0.95 * 900, st.h - 16)) < 0.01 and abs(st.look.r - st.rmin) < 1e-6
     # (who had the desk off keeps the table off)
     kept = G.PatchwerkForever_Thread_GlobeDB.settings
     kept.globeDesk, kept.globeTable = False, None
@@ -4226,13 +4300,13 @@ def main():
          "window's light; what moves, and what is still; opening; a thing's sound")
     life = ns.LifeState
     st, ts = screen_of(1920, 1080)
-    ns.Set("globeTableMove", True)
+    ns.Set("globeFxMove", True)
     stub.hour = 12
     frames(80)
     th = ns.ThingsState()
     assert th.n == 11 and th.shown.candlestick, ("no candlestick on a large board", th.n)
     apart(th)
-    assert all(v[4] == 1 and not v[5] for v in scenes_of(th).values()), "a scene is dark, or lit by the candle, by day"
+    assert all(abs(v[4] - 0.8) < 0.005 and not v[5] for v in scenes_of(th).values()), "a scene is not as light as the board is by day, or lit by the candle"
     # (by day: the candle is out, the window's light lies on the table, and the candlelight does not flicker)
     lf = life()
     assert lf.night is False and lf.lit == 0 and not lf.flame and not lf.poolShown, ("the candle burns by day", lf.lit)
@@ -4269,7 +4343,7 @@ def main():
     assert abs(psize / study[2] - 2.4) < 0.1 and 0.5 < palpha < 0.7, ("the pool is not round the flame", psize, palpha)
     # (the scenes are darker by night, the study less so, and it alone is lit by its candle)
     sc = scenes_of(ns.ThingsState())
-    assert abs(sc["post"][4] - 0.68) < 0.005 and not sc["post"][5] and sc["study"][5] and 0.8 < sc["study"][4] < 0.95, ("the scenes by night", sc["post"][4], sc["study"][4])
+    assert abs(sc["post"][4] - 0.68) < 0.005 and not sc["post"][5] and sc["study"][5] and 0.72 < sc["study"][4] < 0.8, ("the scenes by night", sc["post"][4], sc["study"][4])
     # (only what of the pool lies within the window is drawn)
     big = [t for t in stub.allTextures.values() if t.shown and str(t.icon).endswith("Table\\pool") and same(t.owner, window)]
     assert len(big) == 1 and big[0].blend == "ADD" and big[0].part[1] > 0.05 and abs(big[0].part[2] - 1) < 1e-6, ("the pool is drawn past the window", len(big))
@@ -4285,7 +4359,7 @@ def main():
     ns.Set("globeFxSound", True)
     candle = ns.ThingButton("candlestick")
     candle.scripts.OnEnter(candle)
-    assert stub.tip.title == "Candle" and "put it out" in list(stub.tip.lines.values())[0], stub.tip.title
+    assert stub.tip.title == "Candle" and "put it out" in list(stub.tip.lines.values())[-1], stub.tip.title
     candle.scripts.OnLeave(candle)
     sounds = stub.sounds
     candle.Click(candle)
@@ -4296,7 +4370,7 @@ def main():
     lf = life()
     assert lf.lit == 0 and not lf.flame and not lf.poolShown and not lf.smoke, ("put out, the candle still burns", lf.lit)
     candle.scripts.OnEnter(candle)
-    assert "light it" in list(stub.tip.lines.values())[0]
+    assert "light it" in list(stub.tip.lines.values())[-1]
     candle.scripts.OnLeave(candle)
     # (it stays out until day breaks; by day a click lights it, until night falls and it burns on by itself)
     frames(140)
@@ -4348,11 +4422,11 @@ def main():
     assert life().lit == 1 and life().flame
     ns.Set("globeStill", False)
     # (Moving Things off: the same stillness, but the candle still catches and goes out in its time)
-    ns.Set("globeTableMove", False)
+    ns.Set("globeFxMove", False)
     frames(12)
     lf = life()
     assert not lf.moving and lf.frame == 0 and lf.dust == 0 and lf.lit == 1
-    ns.Set("globeTableMove", True)
+    ns.Set("globeFxMove", True)
     frames(12)
     assert life().moving and life().dust > 0
     # (Candlelight off: no light on the table at all, though the candlestick stands there; a click turns it on again)
@@ -4418,11 +4492,12 @@ def main():
         return found[0]
 
     fx_fit = ns.FitState()
-    # (four knobs: the window's, the Explorer's Ledger's, which an earlier step opened, the legend's and the quest log's book's)
-    assert fx_fit.on and fx_fit.dressed.knob == 4 and fx_fit.dressed.grip == 1, ("the close buttons or the corner are not gold", dict(fx_fit.dressed))
+    # (six knobs: the window's, the Explorer's Ledger's, which an earlier step opened, the legend's, a place's card's, the quest log's book's
+    # and the list's of All Maps)
+    assert fx_fit.on and fx_fit.dressed.knob == 6 and fx_fit.dressed.grip == 1, ("the close buttons or the corner are not gold", dict(fx_fit.dressed))
     ledger_close = [f for f in stub.frames.values() if f.template == "UIPanelCloseButton" and f.GetNormalTexture(f).alpha == 0
                     and not same(f.parent, window) and not same(f.parent, ns.LegendPanel())
-                    and not same(f, ns.QuestLogState().buttons.close)]
+                    and not same(f, ns.QuestLogState().buttons.close) and not same(f.parent, ns.HereState().panel) and f.parent.far is None]
     assert len(ledger_close) == 1, ("the ledger's close button is not a knob", len(ledger_close))
     the_ledger = ledger_close[0].parent
     assert [e for e in ns.fitted.values() if same(e.frame, the_ledger) and e.kind == "panel" and e.on], "the ledger has no rim of stone"
@@ -4431,7 +4506,7 @@ def main():
         assert b.Left.alpha == 0 and b.Middle.alpha == 0 and b.Right.alpha == 0 and b.GetHighlightTexture(b).alpha == 0, \
             ("the game's own button shows through the brass", label)
         font = b.fonts.SetNormalFontObject
-        assert same(font, G.PatchwerkForever_Thread_GlobeBrassFont) and same(b.fonts.SetHighlightFontObject, font), ("the word is not dark", label)
+        assert font.name.startswith("PatchwerkForever_Thread_GlobeBrassFont") and same(b.fonts.SetHighlightFontObject, font), ("the word is not dark", label)
         assert list(font.colour.values())[0] < 0.3 and same(font.copied, G.GameFontNormal)
     assert fx_fit.dressed.tab >= 8 and fx_fit.tabs == fx_fit.dressed.tab, ("buttons left the game's own", fx_fit.dressed.tab, fx_fit.tabs)
     the_close = [f for f in stub.frames.values() if f.template == "UIPanelCloseButton" and same(f.parent, window)]
@@ -4724,7 +4799,7 @@ def main():
     legend_close[0].scripts["OnClick"](legend_close[0])
     frames(3)
     assert ns.Get("globeLegend") is False and not ns.LegendState().shown, "closed, the legend stayed or its setting is still on"
-    assert "Night Lights Legend" in chat(), "closed, the legend does not say how to get it back"
+    assert "Key To The Quest Lights" in chat(), "closed, the legend does not say how to get it back"
     ns.Set("globeLegend", True)
     frames(3)
     assert ns.LegendState().shown and legend_in() == home, "turned on again after its close button, the legend is not back at its place"
@@ -4887,7 +4962,7 @@ def main():
         assert t.shown and t.own is None and (t.layer, t.sub) == ("ARTWORK", 7), ("an area's picture is not laid as it should be", t.own, t.layer, t.sub)
         assert tuple(round(c, 2) for c in t.vertex.values()) == (0.3, 0.64, 1.0), "an area is not in the game's quest blue"
     assert {t.valpha for t in area_pictures()} == {FILL}, sorted({t.valpha for t in area_pictures()})
-    assert {t.valpha for t in pics if not str(t.icon).endswith("WHITE8x8")} == {51 / 64}, "the line round an area is not stronger than its inside"
+    assert {t.valpha for t in pics if not str(t.icon).endswith("WHITE8x8")} == {1}, "the line round an area is not stronger than its inside"
     for one in (True, False):                     # (where a picture has one alpha, the same: nothing else is set)
         stub.oneAlpha = one
         go(*spot(50.5, 50), 540)                  # (out and in again: each picture is coloured anew)
@@ -4906,13 +4981,13 @@ def main():
     qs, areas = quest_areas()
     assert len(areas) == 4 and all(0 < t.valpha < FILL for t in area_pictures()), "the areas do not come in gradually"
 
-    # (the quest selected is shaded more strongly; its area stands in for the ring round where it is done)
+    # (the quest selected is shaded in gold, the others are a line round the land; its area stands in for the ring round where it is done)
     lua.execute("PatchwerkForever.Choice:Set('quest', 9105)")
     frames(90)
     qs, areas = quest_areas()
-    assert {a["quest"]: (a["picked"], round(a["alpha"], 4)) for a in areas} == {9105: (True, 0.34), 9101: (False, 0.2)}, [
+    assert {a["quest"]: (a["picked"], round(a["alpha"], 4)) for a in areas} == {9105: (True, 0.34), 9101: (False, 0)}, [
         (a["quest"], a["picked"], a["alpha"]) for a in areas]
-    assert sorted({t.valpha for t in area_pictures()}) == [FILL, FILL_PICKED]
+    assert {t.valpha for t in area_pictures()} == {FILL_PICKED}
     assert ns.GlobeState().look.r >= 1440 and not [m for m in marks("quests") if m.icon.endswith("mark_ring")], "a ring round a quest that has its area"
     assert ns.Get("globeQuests") is True
     ns.Set("globeQuestAreas", False)
@@ -4955,7 +5030,7 @@ def main():
     qs, areas = quest_areas()
     hot = [a for a in areas if a["hot"]]
     assert qs.over == "Raptor Thieves" and len(hot) == 1 and hot[0]["spots"] == 2 and round(hot[0]["alpha"], 4) == 0.42, (qs.over, len(hot))
-    assert stub.tip.title == "Raptor Thieves" and list(stub.tip.lines.values()) == [LASH, "Click for the quest's details."] and stub.tip.anchor == "ANCHOR_CURSOR", (
+    assert stub.tip.title == "Raptor Thieves" and list(stub.tip.lines.values()) == ["Quest Area", LASH, "Click: open the quest's page"] and stub.tip.at.pointer, (
         stub.tip.title, list(stub.tip.lines.values()))
     assert FILL_HOT in {t.valpha for t in area_pictures()}
     stub.cursor[1], stub.cursor[2] = far["mid"][0], far["mid"][1] + ns.GlobeState().lift + 60
@@ -4968,7 +5043,7 @@ def main():
     ns.GlobeKey("in", False)
     frames(40)
     qs, areas = quest_areas()
-    assert ns.GlobeState().byKeys and qs.over == "Raptor Thieves" and stub.tip.title == "Raptor Thieves" and stub.tip.anchor == "ANCHOR_BOTTOMRIGHT", (
+    assert ns.GlobeState().byKeys and qs.over == "Raptor Thieves" and stub.tip.title == "Raptor Thieves" and not stub.tip.at.pointer, (
         "with keys, the area at the middle of the picture is not named", qs.over)
     stub.cursor[1], stub.cursor[2] = 0, 0
     view.scripts["OnMouseWheel"](view, -1)
@@ -4980,8 +5055,8 @@ def main():
     stub.cursor[1], stub.cursor[2] = badge.x, badge.y + ns.GlobeState().lift
     frames(3)
     qs, areas = quest_areas()
-    assert qs.over is None and "Click to route to this quest." in list(stub.tip.lines.values())[-1], "a mark on an area does not keep its own tooltip"
-    assert {a["quest"]: a["picked"] for a in areas} == {9101: True, 9105: False}, "pointing at a quest's mark does not pick out its areas"
+    assert qs.over is None and "Click: route to this quest" == list(stub.tip.lines.values())[-1], "a mark on an area does not keep its own tooltip"
+    assert {a["quest"]: a["hot"] or a["alpha"] > 0.4 for a in areas} == {9101: True, 9105: False}, "pointing at a quest's mark does not pick out its areas"
     stub.cursor[1], stub.cursor[2] = cursor_was
     frames(3)
 
@@ -5053,7 +5128,7 @@ def main():
     far = [a for a in areas if (a["quest"], a["spots"]) == (9101, 2)][0]
     stub.cursor[1], stub.cursor[2] = far["mid"][0], far["mid"][1] + ns.GlobeState().lift
     frames(3)
-    assert list(stub.tip.lines.values())[-1] == "Click for the quest's details.", "pointing at an area does not say a click opens it"
+    assert list(stub.tip.lines.values())[-1] == "Click: open the quest's page", "pointing at an area does not say a click opens it"
     look_was = (ns.GlobeState().look.lat, ns.GlobeState().look.lon, ns.GlobeState().look.r)
     click()
     ql = ns.QuestLogState()
@@ -5064,7 +5139,7 @@ def main():
     ql = ns.QuestLogState()
     assert ql.title == "Raptor Thieves" and "Suggested Players: [3]" in ql.kinds, (ql.title, ql.kinds)
     texts = list(ql.texts.values())
-    assert texts == ["Quest Objectives", "Slay the Sunscale raptors.", "- " + LASH, "- " + SCREECH,
+    assert texts == ["Quest Objectives", "Slay the Sunscale raptors.", "- " + LASH, SCREECH, "Close by, worth doing with it: Not In QuestieDB",
                      "Description", "The raptors have taken our supplies.", "Rewards", "You will be able to choose one of these rewards:",
                      "You will also receive:", "12345c", "Experience: 1450"], texts
     # (the overview: the zone's own map round the quest's areas, each shaded and outlined, with the spots in them; the
@@ -5138,7 +5213,9 @@ def main():
     frames(90)
     place = lua.eval("function() return { PatchwerkForever.Guides.QuestPlace(9101) } end")()
     x, y, _z = ns.GlobeWhere(place[1], place[2], place[3])
-    assert abs(x) < 1 and abs(y) < 1, ("Show On Globe did not turn the globe to where the quest is done", x, y)
+    assert abs(x) < 300 and abs(y) < 200, ("Show On Globe did not turn the globe to where the quest is done", x, y)
+    _qs, areas = quest_areas()
+    assert all(abs(px) < 600 and abs(py) < 380 for a in areas if a["quest"] == 9101 for px, py in a["pts"]), "not all of its areas are in the picture"
     assert not ns.QuestLogState().shown and not ns.Get("globeQuestLog"), "Show On Globe did not shut the book"
     # (a click on the overview does the same, to the middle of what it shows)
     assert ns.QuestDetails(9101)
@@ -5251,12 +5328,17 @@ def main():
     assert st and st.ui == "inside:409" and st.name == "Molten Core" and st.auto and st.map is None, "the dungeon's map did not open"
     ins = st.inside
     assert ins.id == 409 and ins.rooms >= 40 and ins.ground == 0, (ins.rooms, ins.ground)
-    assert st.w == 600 and st.h == 600 and st.back and not st.me and zone_text.text == "Molten Core"
+    assert st.w == 600 and st.h == 600 and st.back and not st.me and ns.ChartState().scroll.name.text == "Molten Core"
     assert not state()[1], "the globe is still drawn under the dungeon's map"
-    # (it opens on the dungeon's middle, says in words that the game gives no place, and keeps that it gave none)
+    def whole():
+        """All that the dungeon's map opens on is in the picture."""
+        d = ns.FlatNow()
+        f = d.inside.fit
+        return (abs(d.cn - f[1]) + f[4]) * d.k <= d.h / 2 + 1 and (abs(d.cw - f[2]) + f[5]) * d.k <= d.w / 2 + 1
+    # (it opens on the whole dungeon, says in words that the game gives no place, and keeps that it gave none)
     NO_PLACE = "The game does not give your position in this instance."
     kept = lambda: lua.eval("PatchwerkForever_Thread_GlobeDB.instancePlace")
-    assert ins.note == NO_PLACE and not ins.follow and abs(ins.north - 871) < 1 and abs(ins.west - -776) < 1, (ins.note, ins.north, ins.west)
+    assert ins.note == NO_PLACE and not ins.follow and whole(), (ins.note, ins.north, ins.west)
     assert kept().map == 409 and kept().given is False and kept().north is None, "what the game gave in the dungeon was not kept"
     # (its look follows Map Style: the minimap's colours on a dark ground, or brown ink on paper)
     assert ns.Get("globeStyle") == "minimap" and not ins.ink and not ins.paper and ins.inked == 0
@@ -5272,7 +5354,7 @@ def main():
     stub.cursor[1], stub.cursor[2] = 100, 50
     under = (ins.north + 50 / ins.k, ins.west - 100 / ins.k)
     view.scripts["OnMouseWheel"](view, 1)
-    frames(2)
+    frames(40)
     zoomed = flat().inside
     assert abs(zoomed.k / ins.k - 1.25) < 1e-9, "the wheel did not zoom the dungeon's map"
     assert abs(zoomed.north + 50 / zoomed.k - under[0]) < 1e-6 and abs(zoomed.west - 100 / zoomed.k - under[1]) < 1e-6, \
@@ -5286,18 +5368,18 @@ def main():
     dragged = flat().inside
     assert abs(dragged.west - zoomed.west - 60 / zoomed.k) < 1e-6 and abs(dragged.north - zoomed.north - 30 / zoomed.k) < 1e-6, \
         "the map did not go with the pointer"
-    # (floors: all at first; a click takes the top one off, a right-click puts it back)
+    # (floors: all alike at first; one picked is drawn over the others, which are faint)
     if dragged.floors >= 2:
-        assert dragged.button == "All Floors" and dragged.cap is None
+        assert dragged.floor is None and dragged.faint == 0 and ns.FloorsState().many == dragged.floors
         ns.InsideFloor(-1)
         frames(2)
         fewer = flat().inside
-        assert fewer.cap == dragged.floors - 1 and fewer.rooms <= dragged.rooms and fewer.button != "All Floors"
+        assert fewer.floor == dragged.floors and fewer.rooms == dragged.rooms and fewer.faint > 0
         ns.InsideFloor(1)
         frames(2)
-        assert flat().inside.cap is None and flat().inside.rooms == dragged.rooms
+        assert flat().inside.floor is None and flat().inside.faint == 0
     else:
-        assert dragged.button is None
+        assert ns.FloorsState() is None
     # (where the game does say where you are, you are drawn there)
     lua.execute("STUB.noPlace = false")
     stub.player.map, stub.player.x, stub.player.y = 409, dragged.north + 20, dragged.west - 30
@@ -5352,14 +5434,18 @@ def main():
     frames(8)
     ins = flat().inside
     assert ins.follow and abs(ins.north - 1021) < 1e-6 and abs(ins.west - -846) < 1e-6 and abs(ins.k - put.k) < 1e-9, "Where I Am did not go back to you"
-    # (the game stops saying where you are: the words, and Where I Am goes to the dungeon's middle)
+    # (the game stops saying where you are: the words, and Where I Am goes to the way in, and then to the whole)
     lua.execute("STUB.noPlace = true")
     frames(8)
     assert flat().inside.note == NO_PLACE and not flat().me
     ns.CenterOnMe()
-    frames(3)
+    frames(60)
     ins = flat().inside
-    assert not ins.follow and abs(ins.north - 871) < 1 and abs(ins.west - -776) < 1, "with no place, Where I Am did not go to the dungeon's middle"
+    assert not ins.follow and abs(ins.north - 1091.9) < 90 and abs(ins.west - -467) < 90, "with no place, Where I Am did not go to the way in"
+    assert "This is the way in." in chat()
+    ns.CenterOnMe()
+    frames(60)
+    assert whole() and not flat().inside.follow
     lua.execute("STUB.noPlace = false")
     # (a small dungeon is opened whole and lies still while you walk; zoomed in on, it follows you)
     lua.execute("STUB.instanceId = 34")
@@ -5367,19 +5453,19 @@ def main():
     reopen()
     st = flat()
     ins = st.inside
-    assert st.ui == "inside:34" and ins.follow and abs(ins.north - 65) < 1 and abs(ins.west - -15) < 1 and st.me, "the Stockade did not open whole"
+    assert st.ui == "inside:34" and ins.follow and whole() and st.me, "the Stockade did not open whole"
     stub.player.x = 95.0
     frames(8)
     assert abs(flat().inside.north - ins.north) < 1e-6 and flat().me, "whole in the picture, the map moved with you"
     stub.cursor[1], stub.cursor[2] = 0, 0
     view.scripts["OnMouseWheel"](view, 1)
-    frames(8)
+    frames(60)
     assert abs(flat().inside.north - 95) < 1e-6 and abs(flat().inside.west - -5) < 1e-6, "zoomed in on, the map did not follow you"
     # (a place the game gives that is nowhere near the dungeon's rooms: the map opens on its middle, and that is kept)
     stub.player.x, stub.player.y = 9000.0, 9000.0
     reopen()
     ins = flat().inside
-    assert not ins.follow and abs(ins.north - 65) < 1 and not flat().me and ins.note is None, (ins.follow, ins.north, flat().me, ins.note)
+    assert not ins.follow and abs(ins.north - 65) * ins.k < 100 and not flat().me and ins.note is None, (ins.follow, ins.north, flat().me, ins.note)
     assert kept().map == 34 and kept().given is True and kept().on is False, "a place off the map was not kept as one"
     click("RightButton")
     assert flat() is None
@@ -5408,11 +5494,14 @@ def main():
     # (it is a place on the globe: the point at its middle is the world's there)
     got = ns.Marks.Place(ns.G.Under(0, 0))
     assert got[0] == 0 and abs(got[1] - st.inside.north) < 1 and abs(got[2] - st.inside.west) < 1, got
-    # (walking out of the door takes it down)
+    # (walking out of the door it is the ground's map, with you still)
     lua.execute("STUB.indoors = false")
     stub.Fire("MINIMAP_UPDATE_ZOOM")
-    frames(3)
-    assert flat() is None, "out of the door, the inn's map stayed up"
+    frames(60)
+    assert flat().ui == "ground:0" and flat().inside.follow, "out of the door, the inn's map stayed up"
+    click("RightButton")
+    frames(60)
+    assert flat() is None
     # (switched off, it does not open by itself)
     lua.execute("STUB.indoors = true")
     ns.Set("globeInside", False)
@@ -5553,7 +5642,7 @@ def main():
     seen = lambda zone: ns.Kept().weather[zone]
     names = lambda: sorted(m.name for m in marks("weather"))
     storms = ns.StormsState             # (the weather moving over its zones: Storms.lua)
-    lines = lambda name: list(named(marks("weather"), name).mark.lines.values())
+    lines = lambda name: tip_says(named(marks("weather"), name).mark)
 
     def sky(kind, much, wait=11):      # (the weather where you are changes, so long after the last time)
         stub.time += wait
@@ -5605,7 +5694,7 @@ def main():
     assert far not in (None, 12) and seen(far).kind == 2 and len(told()) == n + 8, (far, told()[n:])
     assert names() == ["Elwynn Forest: Heavy Snow", "Heavy Snow"], names()
     zone = named(marks("weather"), "Elwynn Forest: Heavy Snow")
-    assert list(zone.mark.lines.values()) == ["Seen just now."] and zone.mark.alpha > 0.99 and zone.mark.zone == 12
+    assert tip_says(zone.mark) == ["Seen just now."] and zone.mark.alpha > 0.99 and zone.mark.zone == 12
     assert zone.mark.keep and list(zone.mark.coords.values())[0] == 0.25
     # (and each zone has its storm: a shadow and two heaps of cloud, and snow coming down; no lightning in snow)
     frames(80)
@@ -5643,7 +5732,7 @@ def main():
     stub.time += 600
     frames(80)
     zone = named(marks("weather"), "Elwynn Forest: Heavy Snow")
-    assert list(zone.mark.lines.values()) == ["Seen 10 min ago."] and 0.8 < zone.mark.alpha < 0.86, (list(zone.mark.lines.values()), zone.mark.alpha)
+    assert tip_says(zone.mark) == ["Seen 10 min ago."] and 0.8 < zone.mark.alpha < 0.86, (tip_says(zone.mark), zone.mark.alpha)
     assert 0.8 < storms().list[12].dim < 0.86, "an older storm is not fainter"
     stub.time += 1300
     frames(80)
@@ -5857,5 +5946,1128 @@ def main():
     print("Globe (Thread): all passed.")
 
 
+def eyes(b):
+    """The marks that come in two states, and the night's lights, as someone without red or green cones sees them."""
+    import itertools
+    import globe_marks
+    protan = ((0.152286, 1.052583, -0.204868), (0.114503, 0.786281, 0.099216), (-0.003882, -0.048116, 1.051998))
+    deutan = ((0.367322, 0.860646, -0.227968), (0.280085, 0.672501, 0.047413), (-0.011820, 0.042940, 0.968881))
+    line = lambda v: v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+
+    def seen(c, eye):
+        """A color as that eye has it, as lightness and two hues (CIE Lab)."""
+        c = [line(v) for v in c]
+        c = [min(1, max(0, sum(a * v for a, v in zip(row, c)))) for row in eye]
+        x, y, z = (sum(a * v for a, v in zip(row, c)) for row in ((0.4339, 0.3762, 0.1899), (0.2126, 0.7152, 0.0722), (0.0177, 0.1095, 0.8729)))
+        f = [v ** (1 / 3) if v > 0.008856 else 7.787 * v + 16 / 116 for v in (x, y, z)]
+        return 116 * f[1] - 16, 500 * (f[0] - f[1]), 200 * (f[1] - f[2])
+
+    # (the light and dark of the pictures alone, at the size they are drawn at)
+    def grey(name):
+        im = globe_marks.MARKS[name]().resize((18, 18), globe_marks.Image.LANCZOS)
+        under = globe_marks.Image.new("RGBA", im.size, (120, 105, 75, 255))
+        under.alpha_composite(im)
+        return list(under.convert("L").tobytes())
+    for one, other in (("flight", "flightoff"), ("pin", "pinoff"), ("person", "dead")):
+        p, q = grey(one), grey(other)
+        apart = sum(abs(a - c) > 45 for a, c in zip(p, q))
+        assert apart >= 20, ("told apart by color only", one, other, apart)
+    lights = b.ns.NightLights
+    b.ns.Set("globeLevelColors", "clear")
+    for eye in (protan, deutan):
+        tints = {k: seen(tuple(lights.Tint(k).values()), eye) for k in ("quest", "group", "pvp", "own")}
+        for one, other in itertools.combinations(tints, 2):
+            assert math.dist(tints[one], tints[other]) > 50, ("two lights look the same", one, other, math.dist(tints[one], tints[other]))
+    b.ns.Set("globeLevelColors", "game")
+    assert tuple(lights.Tint("pvp").values()) == (1, 0.28, 0.40), "the colors changed for those who did not ask"
+
+
+def unused():
+    """What the addon's own files name and nothing reads: settings, functions of its table, marks' pictures."""
+    folder = os.path.join(ADDONS, GLOBE)
+    files = {f: open(os.path.join(folder, f), encoding="utf-8").read() for f in os.listdir(folder) if f.endswith(".lua")}
+    everything = "\n".join(files.values())
+    tools = "\n".join(open(os.path.join(HERE, f), encoding="utf-8").read() for f in ("lua_globe.py", "globe_shot.py", "globe_hands.py", "globe_maps.py"))
+    keys = set(re.findall(r"key = '(globe\w+)'", files["Core.lua"]))
+    readers = "\n".join(text for f, text in files.items() if f not in ("Core.lua", "Show.lua"))
+    idle = sorted(k for k in keys if "'%s'" % k not in readers)
+    assert len(keys) > 60 and not idle, ("settings nothing reads", idle)
+    named = re.findall(r"\bns\.([A-Za-z]+)\b", re.sub(r"--[^\n]*", "", everything))
+    # (only what is made here: the rest is the main addon's, by Link.lua)
+    made = set(re.findall(r"function ns\.([A-Za-z]+)", everything)) | set(re.findall(r"\bns\.([A-Za-z]+)\s*=[^=]", everything))
+    once = sorted({n for n in made if named.count(n) == 1 and not re.search(r"\b%s\b" % n, tools)})
+    assert not once, ("made, and used by nothing", once)
+    for f in os.listdir(os.path.join(folder, "Media")):
+        name = f.split(".")[0].replace("mark_", "")
+        assert re.search(r"'%s'|mark_%s|%s" % (name, name, "Media.." + name), everything) or name == "icon", ("a picture nothing shows", f)
+
+
+def menu_key(ns, what):
+    """a key that opens a menu, the menu as the mouse has it (by keys it is a list in the panel: globe_hands.py, cycle 31)"""
+    as_list, ns.MenuAsList = ns.MenuAsList, lambda build: False
+    ns.GlobeKey(what)
+    ns.MenuAsList = as_list
+
+
+def newer():
+    """What the 25 cycles brought (GLOBE-CYCLES.md, 1.14.0), in a session of its own: a player at the Crossroads
+    with twelve quests, as globe_shot.py draws it. Quick to run alone: python lua_globe.py new"""
+    import globe_shot
+    g = globe_shot.Game()
+    ns, stub = g.ns, g.stub
+
+    def step(label):
+        print("  " + label)
+
+    step("cycle 1, the globe is the hero: the ball takes the picture, and the first opening faces you")
+    g.open()
+    ns.GlobeFull(True)
+    g.frames()
+    st = ns.GlobeState()
+    assert 2 * st.look.r > 0.62 * 768, ("in full screen the ball takes too little of the screen's height", 2 * st.look.r)
+    assert abs(st.look.lon - math.atan2(ns.G.MyPlace()[1][2], ns.G.MyPlace()[1][1])) < 1e-6, "it does not face you"
+
+    step("cycle 2, you and what is next: one ring, its name and how far; out of view, a pointer at the edge that turns the globe there")
+    shown = lambda: list(ns.Marks.Shown().values())
+    g.go(-442, -2598, 3200)
+    st = ns.NextState()
+    assert st.at and st.at.quest == 801 and st.seen and not st.pointing, "the quest followed is not the next place"
+    assert st.label.startswith("Raptor Thieves\n") and "yards" in st.label, st.label
+    assert len([m for m in shown() if m.source == "next"]) == 1, "not one ring"
+    gold = [m for m in shown() if m.source == "quests" and not m.done and tuple(m.tint.values())[0] == 1]
+    assert [m.quest for m in gold] == [801], ("gold is not kept for the quest that is next", [m.quest for m in gold])
+    assert gold[0].size > 1.3 * max(m.size for m in shown() if m.source == "quests" and not m.done and m.quest != 801)
+    g.go(6000, 600, 3200)
+    st = ns.NextState()
+    assert st.pointing and not st.seen and st.pointer.text.text.startswith("Next: Raptor Thieves"), "out of view, and not pointed to"
+    st.pointer.scripts.OnClick(st.pointer)
+    g.frames(60)
+    assert ns.NextState().seen, "a click on the pointer did not turn the globe there"
+    g.lua.execute("PatchwerkForever.Following:Set(nil) STUB.superQuest = nil STUB.time = STUB.time + 1")
+    ns.Set("globeRoute", False)
+    g.frames()
+    assert not ns.NextState().at and not ns.NextState().pointer, "with the route off, the next place is still pointed to"
+    ns.Set("globeRoute", True)
+    assert not list(g.problems()), list(g.problems())
+
+    step("cycle 3, marks on each other: a count of what lies under one, and pointed at it opens; your arrow hides nothing")
+    g.go(-900, -2400, 900)
+    before = shown()
+    stacks = [m for m in before if m.more]
+    assert stacks and all(len(m.more) == int(m.widget.more.text[1:]) and m.widget.more.shown for m in stacks), "no count on what lies under a mark"
+    named = [m for m in before if m.source == "quests" and m.name]
+    assert len(named) + sum(len([u for u in m.more.values() if u.source == "quests"]) for m in stacks) == 12, "a quest is gone without a word"
+    top = g.stack()
+    n = len(top.more)
+    st = ns.Marks.State()
+    assert st.fan == n and len(shown()) == len(before) + n, ("pointed at, the stack did not open", st.fan, len(shown()), len(before))
+    apart = [(m.sx, m.sy) for m in [top] + list(top.more.values())]
+    assert min(math.dist(a, b) for i, a in enumerate(apart) for b in apart[:i]) > 18, "opened, they still lie on each other"
+    stub.cursor[1] = stub.cursor[1] + top.more[1].sx - top.sx
+    stub.cursor[2] = stub.cursor[2] + top.more[1].sy - top.sy
+    g.frames(10)
+    assert ns.Marks.State().hot == top.more[1].name and ns.Marks.State().fan == n, "one of them cannot be pointed at"
+    stub.cursor[1] = stub.cursor[1] + 200
+    g.frames(10)
+    assert ns.Marks.State().fan is None and len(shown()) == len(before), "with the pointer away, the stack stayed open"
+    g.go(-442, -2598, 3200)
+    me = ns.GlobeWhere(1, -442.0, -2598.0)
+    near = [m for m in shown() if not m.under and not m.picked and math.dist((m.sx, m.sy), me[:2]) < 20]
+    assert not near, ("a mark is hidden under your arrow", [m.name for m in near])
+    assert not list(g.problems()), list(g.problems())
+
+    step("cycle 4, names: none on a mark, on you or on each other; the continent's moved out of the way, and still where it was at the next look")
+    g.go(-442, -2598, 2600)
+    names = ns.NamesState()
+    def on_marks(x, y, w, h):
+        return [m.name for m in shown() if not (m.under or m.minor or m.glow)
+                and abs(m.sx - x) < w + m.shown / 2 - 1 and abs(m.sy - y) < h + m.shown / 2 - 1]
+    barrens = names["The Barrens"]
+    assert not on_marks(barrens.x, barrens.y, barrens.w, barrens.h), "the zone's name lies on a mark"
+    there = [(k, v) for k, v in names.items() if v.x is not None]
+    for i, (a, u) in enumerate(there):
+        for b, v in there[:i]:
+            assert abs(u.x - v.x) > u.w + v.w - 1 or abs(u.y - v.y) > u.h + v.h - 1, ("two names lie on each other", a, b)
+    g.lua.execute(globe_shot.FOLLOWED)
+    g.go(-900, -2400, 900)
+    box = list(ns.NextState().box.values())
+    words = [m.name for m in shown() if not m.under and not m.picked and box[0] < m.sx < box[1] and box[2] < m.sy < box[3]]
+    assert not words, ("the next stop's words lie on a mark", words)
+    g.go(-442, -2598, float(ns.G.Least()))
+    g.frames(20)
+    names = ns.NamesState()
+    under = [n for l in names["Kalimdor"].letters.values() if l.x is not None for n in on_marks(l.x, l.y, 4, 7)]
+    assert not under, ("the continent's name lies on what is there", under)
+    was = names["Kalimdor"].north
+    g.frames(40)
+    assert was != 0 and ns.NamesState()["Kalimdor"].north == was, "the name wanders"
+    assert not list(g.problems()), list(g.problems())
+
+    step("cycle 5, words on panels: no colour too weak for its ground, none too small, the quest book as large as Text Size says")
+    def light(c):
+        c = [v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4 for v in c]
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+    def stands(a, b):
+        a, b = sorted((light(a), light(b)))
+        return (b + 0.05) / (a + 0.05)
+    words = ns.WORDS
+    assert min(words.title, words.line, words.small) >= 11
+    for ground, back in (("stone", (0.20, 0.15, 0.12)), ("paper", (0.80, 0.70, 0.50))):
+        for kind, c in words[ground].items():
+            assert stands(list(c.values()), back) >= 5, (ground, kind, stands(list(c.values()), back))
+    g.go(-442, -2598, 2600)
+    ns.Set("globeQuestLog", True)
+    g.frames(60)
+    row = next(r for r in ns.QuestLogState().rows.values() if r.kind == "quest")
+    before, high = row.frame.text.GetFont(row.frame.text)[1], row.frame.GetHeight(row.frame)
+    ns.Set("globeTextSize", 150)
+    g.frames(10)
+    after = row.frame.text.GetFont(row.frame.text)[1]
+    assert abs(after - before * 1.5) < 0.01 and row.frame.GetHeight(row.frame) > high * 1.4, ("Text Size does not reach the quest log", before, after)
+    ns.Set("globeTextSize", 100)
+    g.frames(10)
+    assert row.frame.text.GetFont(row.frame.text)[1] == before
+    ns.Set("globeQuestLog", False)
+    g.frames(60)
+    assert not list(g.problems()), list(g.problems())
+    step("cycle 6, the first opening: five things to do, each ticked as it is done, gone after the last; there once, and under Tools")
+    w = globe_shot.Game()
+    w.lua.execute("PatchwerkForever_Thread_GlobeDB.welcomed = nil")
+    wn = w.ns
+    wn.Toggle(False)
+    wn.Toggle(True)
+    w.frames(5)
+    st = wn.WelcomeState()
+    assert st.shown and st.left == 5 and "Drag" in st.panel.rows[1].text.GetText(st.panel.rows[1].text), "nothing welcomes a new player"
+    wn.GlobeKey("left", True)
+    w.frames(30)
+    wn.GlobeKey("left", False)
+    st = wn.WelcomeState()
+    assert st.done.turn and not st.done.go and st.how != "mouse", (dict(st.done.items()), st.how)
+    wn.GlobeKey("in", True)
+    w.frames(30)
+    wn.GlobeKey("in", False)
+    w.go(-442, -2598, 900)
+    wn.GlobeKey("fit")
+    w.frames(60)
+    wn.GlobeKey("back")
+    wn.GlobeKey("next")
+    w.frames(90)
+    st = wn.WelcomeState()
+    assert st.left == 0, ("not ticked", dict(st.done.items()))
+    assert st.panel.offer and st.panel.key.IsShown(st.panel.key), "the map key is not offered"
+    w.frames(1700)
+    assert not wn.WelcomeState().shown, "it does not go by itself"
+    wn.Toggle(False)
+    wn.Toggle(True)
+    w.frames(5)
+    assert not wn.WelcomeState().shown, "it is there a second time"
+    wn.Welcome()
+    w.frames(5)
+    assert wn.WelcomeState().shown and not list(w.problems()), list(w.problems())
+    step("cycle 7, the buttons: in three groups by purpose, none over another at any width, each with its key and what it does")
+    b = globe_shot.Game()
+    b.open()
+    rect = b.lua.globals().SHOT.Rect
+    for wide in (420, 560, 624, 760, 1100):
+        win = b.ns.GlobeWindow()[0]
+        win.SetSize(win, wide, 680)
+        b.frames(5)
+        bar = b.ns.BarState()
+        at = {k: rect(v.frame) for k, v in bar.buttons.items() if v.frame.IsShown(v.frame)}
+        assert set(at) >= {"me", "goto", "route", "questlog", "show", "tools", "full"}, (wide, sorted(at))
+        L, B, R, T = rect(win)
+        for k, (l, bo, r, to) in at.items():
+            assert l >= L and r <= R, (wide, k, "out of the window")
+            for k2, (l2, b2, r2, t2) in at.items():
+                assert k == k2 or r <= l2 or r2 <= l or to <= b2 or t2 <= bo, (wide, k, k2, "lie on each other")
+        go = [(-at[k][1], at[k][0]) for k in ("me", "goto", "route", "questlog")]
+        assert go == sorted(go), (wide, "out of order, along the top and then the foot", go)
+        assert wide < 560 or len({y for y, _ in go}) == 1, (wide, "not in one row")
+    assert bar.top and at["show"][1] == at["me"][1], "with room, not in one row"
+    me = bar.buttons.me.frame
+    b.lua.execute("GetBindingKey = function(name) return name == 'PATCHWERKFOREVER_GLOBE_ME' and 'N' or nil end")
+    me.scripts["OnEnter"](me)
+    assert b.stub.tip.title == "Where I Am" and "Key: N" in list(b.stub.tip.lines.values()), list(b.stub.tip.lines.values())
+    assert not list(b.problems()), list(b.problems())
+    step("cycle 8, the Show menu: four looks, what you chose yourself kept, and every box in a group of at most seven")
+    b = globe_shot.Game()
+    b.open()
+    def show():
+        menu_key(b.ns, "show")
+        return {k.text: k for k in b.stub.menu.kids.values()}
+    looked = ["globeQuests", "globeDiscover", "globeNetwork", "globeLevels", "globeStory", "globePlaces", "globeNames", "globeNight"]
+    b.ns.Set("globeStory", True)
+    before = [b.ns.Get(k) for k in looked]
+    m = show()
+    assert m["My Own Choice"].selected() and not m["Questing"].selected()
+    assert len(m) <= 18 and max(len(k.kids) for k in m.values()) <= 7, "the menu is long again"
+    want = {"Questing": [True, False, False, False, False, True], "Exploring": [False, True, False, False, False, True],
+            "Traveling": [False, False, True, False, False, True], "Clean Map": [False] * 6}
+    for look, on in want.items():
+        m[look].click()
+        assert [b.ns.Get(k) for k in looked[:6]] == on, (look, [b.ns.Get(k) for k in looked[:6]])
+        assert [k for k in [*want, "My Own Choice"] if m[k].selected()] == [look], look
+        assert [b.ns.Get(k) for k in looked[6:]] == before[6:], "a look changed what is not a mark"
+        b.frames(3)
+    m["My Own Choice"].click()
+    assert [b.ns.Get(k) for k in looked] == before, "what the player chose was not given back"
+    m["Questing"].click()
+    b.ns.Set("globeGuild", True)
+    assert m["My Own Choice"].selected(), "a box changed by hand left the look ticked"
+    assert not list(b.problems()), list(b.problems())
+    step("cycle 9, the options: everyday things first, four pages, one name for a thing; and what was set before 1.14 is kept")
+    b = globe_shot.Game()
+    b.open()
+    ns = b.ns
+    pages = {}
+    for d in ns.settings.values():
+        if not d.header:
+            pages.setdefault(d.page or "first", []).append(d.name)
+    assert len(pages) == 4 and len(pages["first"]) <= 13 and max(map(len, pages.values())) <= 28, {k: len(v) for k, v in pages.items()}
+    flat = [n for v in pages.values() for n in v]
+    assert len(flat) == len(set(flat)) and not [n for n in flat if n.startswith("Show ")], "two settings of one name, or a name that says Show"
+    lua = b.lua
+    def before(**saved):
+        db = lua.globals().PatchwerkForever_Thread_GlobeDB
+        db.folded, db.numbers, db.settings = None, None, lua.table_from(saved)
+        ns.frame.scripts["OnEvent"](ns.frame, "ADDON_LOADED", "PatchwerkForever_Thread_Globe")
+        b.frames(2)
+    before(globeTide=False, globePlaque=True, globeStats=True)
+    assert ns.Get("globeChart") and not ns.Get("globeTide"), "Tide Lines, turned off before, came back"
+    assert ns.Get("globeNameEdge") == "plate" and ns.Kept().numbers, "Name Backing or the drawing numbers were lost"
+    ns.Set("globeChart", False)
+    ns.Set("globeChart", True)
+    assert ns.Get("globeTide"), "Chart Lines does not bring the tide lines back"
+    before(globeFxMove=False)
+    assert ns.Get("globeTableMove") and not ns.Get("globeFxMove"), "the candle stopped for one who had only stilled the sea"
+    before()
+    assert ns.Get("globeTide") and ns.Get("globeNameEdge") == "outline" and not ns.Kept().numbers
+    assert not list(b.problems()), list(b.problems())
+    step("cycle 10, pointing at things: one shape for all of it, how far each is, and the key or button that does what a click does")
+    b = globe_shot.Game()
+    globe_shot.zone(b)
+    for m in list(b.ns.Marks.Shown().values()):
+        if m.name and not m.under and not m.tip:
+            assert m.what or m.nofar or m.name == "Lift", (m.source, m.name, "does not say what it is")
+            for text in tip_says(m):
+                assert not re.search(r"\bclick\b", text, re.I), (m.source, text, "a click is told of in words of its own")
+    b.lua.execute("GetBindingKey = function(name) return name == 'PATCHWERKFOREVER_GLOBE_FIT' and 'N' or nil end "
+                  "GetBindingText = function(key) return key end")
+    lines = lambda: list(b.stub.tip.lines.values())
+    pools = [m for m in b.ns.Marks.Shown().values() if m.quest and not m.done and m.map][0]
+    b.go(pools.x, pools.y, 2600)
+    b.ns.GlobeKey("up", True), b.ns.GlobeKey("up", False)
+    b.go(pools.x, pools.y, 2600)
+    b.frames(30)
+    if not b.stub.tip.title:
+        b.ns.GlobeKey("next")
+        b.frames(90)
+    assert b.ns.Using() == "keys" and lines()[0] == "Quest" and lines()[-1].startswith("N: "), (b.stub.tip.title, lines())
+    assert [t for t in lines() if re.fullmatch(r"([\d,]+ yards (north|south|east|west)(-east|-west)?|You are here)", t)], (lines(), "it does not say how far")
+    b.ns.PadState().catcher.scripts["OnGamePadButtonDown"](b.ns.PadState().catcher, "PAD3")
+    b.frames(90)
+    assert b.ns.Using() == "pad", b.ns.Using()
+    b.lua.execute("GetBindingKey = function() end")
+    for name in sorted(os.listdir(os.path.join(ADDONS, GLOBE))):
+        if name.endswith(".lua") and name not in ("Tip.lua", "Pins.lua", "Core.lua", "Show.lua"):
+            text = open(os.path.join(ADDONS, GLOBE, name), encoding="utf-8").read()
+            assert "tip:AddLine(" not in text, (name, "writes a tooltip of its own")
+    assert not list(b.problems()), list(b.problems())
+    step("cycle 11, find anything: quests, dungeons and who offers what, a slip forgiven, what was found last before a letter is typed")
+    b = globe_shot.Game()
+    b.open()
+    b.lua.execute("""
+        local npcs = { [1] = { 'Boorand Plainswind', 'Innkeeper', 'H', 52, 30 }, [2] = { 'Far Inn', 'Innkeeper', 'H', 60, 80 }, [3] = { 'Their Inn', 'Innkeeper', 'A', 52, 30.2 },
+            [4] = { 'Uzzek', 'Warrior Trainer', 'H', 55, 40 }, [5] = { 'Jahan', 'Mage Trainer', 'H', 53, 31 }, [6] = { 'Traugh', 'Weaponsmith', 'H', 51, 29 } }
+        for i = 7, 1500 do npcs[i] = { 'Beast ' .. i } end
+        local fields = { name = 1, subName = 2, friendlyToFaction = 3 }
+        LibQuestieDB.Npc = setmetatable({ GetAllIds = function() local out = {} for i in pairs(npcs) do out[#out + 1] = i end return out end },
+            { __index = function(_, field) return function(id)
+                local n = npcs[id]
+                if n and field == 'spawns' and n[4] then return { [17] = { { n[4], n[5] } } } end
+                return n and fields[field] and n[fields[field]] or nil
+            end end })
+        STUB.entrances[1413] = { { name = 'Wailing Caverns', position = { x = 0.46, y = 0.36 }, atlasName = 'Dungeon' } }
+        C_Map.GetMapChildrenInfo = function(map) return map == 1414 and { { mapID = 1413, name = 'The Barrens' } } or {} end
+        UnitClass = function() return 'Mage', 'MAGE', 8 end
+        UnitFactionGroup = function() return 'Horde' end
+    """)
+    b.ns.FindAPlace()
+    box = [f for f in b.stub.frames.values() if f.kind == "EditBox"][-1]
+    b.frames(6)
+    typed = lambda text: (setattr(box, "text", text), box.scripts["OnTextChanged"](box), [(o.name, o.kind) for o in b.ns.FindState().list.values()])[2]
+    usual = typed("")
+    assert ("Boorand Plainswind", "Innkeeper") in usual and ("Jahan", "Mage Trainer") in usual and ("Traugh", "Weaponsmith") in usual, usual
+    assert [n for n, _ in typed("innkeeper")] == ["Boorand Plainswind", "Far Inn"], typed("innkeeper")
+    assert typed("repair")[0][0] == "Traugh" and typed("trainer")[0][0] == "Jahan" and typed("warr tr")[0][0] == "Uzzek"
+    assert typed("wailing")[0] == ("Wailing Caverns", "Dungeon"), typed("wailing")
+    assert typed("raptor thi")[0] == ("Raptor Thieves", "Your Quest"), typed("raptor thi")
+    assert typed("barens")[0][0] == "The Barrens" and typed("ashenvlae")[0][0] == "Ashenvale" and not typed("zzzzzz"), (typed("barens"), typed("ashenvlae"))
+    typed("bar")
+    first = [o.name for o in b.ns.FindState().list.values()]
+    box.scripts["OnArrowPressed"](box, "DOWN")
+    box.scripts["OnEnterPressed"](box)
+    b.frames(60)
+    assert b.ns.FindState().found.name == first[1], "Down and Enter did not go to the second"
+    b.ns.FindAPlace()
+    assert b.ns.FindState().list[1].name == first[1], "what was found last is not offered"
+    assert not list(b.problems()), list(b.problems())
+    step("cycle 12, Go To: your next stop, your inn, the last places and the views by name come first, zones with their levels")
+    b = globe_shot.Game()
+    b.open()
+    b.lua.execute("STUB.bind = 'Ratchet'")
+    def menu():
+        menu_key(b.ns, "goto")
+        return [(re.sub(r"[|]c\w{8}|[|]r", "", k.text), k) for k in b.stub.menu.kids.values()]
+    top = [t for t, _ in menu()]
+    assert top[0] == "Where I Am" and top[1].startswith("Next Stop: Raptor Thieves  ") and top[1].endswith(" yards south"), top
+    assert top[2].startswith("Hearthstone: Ratchet  ") and top[3:6] == ["Ways From Here", "Find A Place", "Save This View"] and top[7] == "Kalimdor", top
+    zones = [k for t, k in menu() if t == "Kalimdor"][0]
+    levels = {re.sub(r"[|]c\w{8}|[|]r", "", k.text): k for k in zones.kids.values()}
+    assert "Mulgore  1-10" in levels and "Tanaris  40-50" in levels, list(levels)
+    levels["Tanaris  40-50"].click()
+    b.frames(90)
+    b.ns.GlobeKey("save2")
+    dict(menu())[top[1]].click()
+    b.frames(90)
+    after = dict(menu())
+    assert "Tanaris" in after and "2: Tanaris" in after, list(after)
+    far = b.ns.G.look.lat
+    after["Tanaris"].click()
+    b.frames(90)
+    assert abs(b.ns.G.look.lat - far) > 0.05, "the last place was not gone to"
+    b.ns.GlobeKey("me")
+    b.frames(90)
+    after["2: Tanaris"].click()
+    b.frames(90)
+    assert b.ns.G.Hover() and b.ns.G.ZoneName(b.ns.G.Hover().zone) == "Tanaris", "the saved view was not gone to"
+    assert not list(b.problems()), list(b.problems())
+    step("cycle 13, from looking to going: one card for any place, with how far, how long, and what to do about it")
+    b = globe_shot.Game()
+    b.open()
+    lead_at, view = lambda: b.ns.CardState(), b.ns.G.Frames()[1]
+    def press():
+        """A click a little beside the middle of the picture."""
+        b.stub.cursor[1], b.stub.cursor[2] = 682.67 + 100, 386
+        view.scripts["OnMouseDown"](view, "LeftButton")
+        view.scripts["OnMouseUp"](view, "LeftButton")
+    b.go(-1100, -2600, 700)
+    press()
+    assert not lead_at(), "a click that goes to a zone opened a card"
+    b.frames(90)
+    b.go(-1100, -2600, 1900)
+    press()
+    assert lead_at() and lead_at().shown, "a click on the ground of a zone in view opened none"
+    c = lead_at()
+    assert "The Barrens" in c.name + c.what and "yards south-east" in c.far and "on foot" in c.far and not c.lit, (c.name, c.what, c.far)
+    assert set(c.buttons) == {"lead", "route", "share"}, list(c.buttons)
+    c.buttons.lead.scripts["OnClick"](c.buttons.lead)
+    c = lead_at()
+    assert b.stub.pin and b.stub.tracked is True and c.buttons.lead.text == "Stop Leading Me" and c.buttons.clear, "it did not lead there"
+    n = len(b.ns.Base.MyRoute.Entries(b.ns.Base.MyRoute))
+    c.buttons.route.scripts["OnClick"](c.buttons.route)
+    assert len(b.ns.Base.MyRoute.Entries(b.ns.Base.MyRoute)) == n + 1, "it did not go in the route"
+    c.buttons.share.scripts["OnClick"](c.buttons.share)
+    assert [k.text for k in b.stub.menu.kids.values()] == ["Link It In Chat"], "a ping is offered with no group"
+    c.buttons.clear.scripts["OnClick"](c.buttons.clear)
+    assert b.stub.pin is None and lead_at()
+    # (it stays with its place, goes when that is out of view and comes back with it; and never leaves the picture)
+    look = b.ns.G.look
+    look.lat = look.lat + 0.9
+    b.ns.G.Changed()
+    b.frames(2)
+    assert lead_at() and not lead_at().shown
+    look.lat = look.lat - 0.9
+    b.ns.G.Changed()
+    b.frames(2)
+    assert lead_at().shown
+    b.ns.GlobeKey("back")
+    assert not lead_at(), "Step Out did not put it away first"
+    # (a mark that does nothing else; by keys the same press again leads there)
+    m = [m for m in b.ns.Marks.Shown().values() if m.source == "flights" and m.sx is not None][0]
+    b.go(m.x, m.y, 1900)
+    b.lua.execute("GetBindingKey = function(a) return a == 'PATCHWERKFOREVER_GLOBE_FIT' and 'F' or nil end")
+    b.ns.GlobeKey("fit")
+    c = lead_at()
+    assert c and c.name == m.name and c.what.startswith("Flight Point") and c.lit == "lead", (c and c.name, m.name)
+    b.ns.GlobeKey("fit")
+    assert b.stub.tracked is True and b.stub.pin, "the same press again did not lead there"
+    b.ns.GlobeKey("back")
+    b.ns.GoToPlace(b.lua.table_from({"name": "Ratchet", "kind": "Place", "p": b.ns.Marks.Where(1, -977, -3788), "reach": 0.012}))
+    b.frames(90)
+    assert lead_at().name == "Ratchet" and lead_at().shown, "a place gone to by name has no card"
+    assert not list(b.problems()), list(b.problems())
+    step("cycle 14, what is here: the zone's scroll opens one list of what the zone has for you, and it stays from zone to zone")
+    b = globe_shot.Game()
+    b.lua.execute("""
+        SHOT.npcs[3001] = { name = 'Kargal Battlescar', spawns = { [17] = { { 51, 30 } } } }
+        SHOT.quests[951] = { name = 'Counterattack', questLevel = 15, requiredLevel = 10, startedBy = { { 3001 } } }
+        SHOT.quests[952] = { name = 'Much Later', questLevel = 24, requiredLevel = 22, startedBy = { { 3001 } } }
+        STUB.entrances[1413] = { { name = 'Wailing Caverns', position = { x = 0.46, y = 0.36 }, atlasName = 'Dungeon' } }
+        C_Map.GetMapChildrenInfo = function(map) return map == 1414 and { { mapID = 1413, name = 'The Barrens' } } or {} end
+    """)
+    b.open()
+    b.go(-1100, -2600, 1900)
+    here = lambda: b.ns.HereState()
+    assert not here().shown
+    scroll = [f for f in b.stub.frames.values() if f.here is not None and f.north is not None][0]
+    assert scroll.here.text == "What Is Here"
+    scroll.scripts["OnMouseUp"](scroll, "LeftButton")
+    b.stub.time += 3
+    b.frames(30)
+    bare = lambda s: re.sub(r"[|]c\w{8}|[|]r", "", s)
+    said = {bare(l.text): l for l in here().lines.values()}
+    assert here().shown and scroll.here.text == "Hide What Is Here" and bare(here().levels) == "Levels 10-25, right for you", bare(here().levels)
+    assert {"Plainstrider Menace, to hand in", "10 of your quests", "Camp Taurajo", "Ratchet, not yours yet", "Wailing Caverns, dungeon"} <= set(said), list(said)
+    assert "1 quest to pick up, 1 later" in said, list(said)
+    assert said["Camp Taurajo"].far.startswith("2,100 yards ")
+    said["Camp Taurajo"].row.scripts["OnClick"](said["Camp Taurajo"].row)
+    b.frames(90)
+    assert b.ns.CardState().name == "Camp Taurajo", "a line does not go to its place"
+    b.go(300, -4200, 2600)
+    b.frames(60)
+    assert here().shown and "10 of your quests" not in [bare(l.text) for l in here().lines.values()], "it did not follow to the next zone"
+    b.ns.PhotoMode()
+    b.frames(3)
+    assert here().panel.alpha == 0, "the list is in the photo"
+    b.frames(300)
+    assert here().panel.alpha == 1, "the list did not come back after the photo"
+    here().panel.close.scripts["OnClick"](here().panel.close)
+    b.frames(2)
+    assert not here().shown and not b.ns.Kept().here
+    assert not list(b.problems()), list(b.problems())
+    step("cycle 15, where next: zoomed out, the same list is the zones for your level, the best first, with why; Go To has them")
+    b = globe_shot.Game()
+    b.lua.execute("""
+        SHOT.npcs[3001] = { name = 'Someone', spawns = { [17] = { { 51, 30 } } } }
+        for i = 1, 9 do SHOT.quests[960 + i] = { name = 'Quest ' .. i, questLevel = 15, requiredLevel = 10, startedBy = { { 3001 } } } end
+        UnitFactionGroup = function() return 'Horde' end
+    """)
+    b.open()
+    b.ns.GlobeFull(True)
+    b.go(-1100, -2600, 500)
+    b.ns.HereToggle()
+    b.stub.time += 3
+    b.frames(30)
+    first = here().lines[1]
+    assert here().panel.title.text == "Zones For Level 16" and bare(first.text) == "1  The Barrens  10-25" and first.far == "9 quests", (here().title, bare(first.text), first.far)
+    assert not any("Westfall" in l.text or "Winterspring" in l.text for l in here().lines.values()), "a zone of the other side, or far above you, is offered"
+    zones = [k for t, k in menu() if t == "Zones For Your Level"][0]
+    assert bare(zones.kids[1].text) == "The Barrens  10-25  9 quests", bare(zones.kids[1].text)
+    first.row.scripts["OnClick"](first.row)
+    b.frames(120)
+    assert here().panel.title.text != "Zones For Level 16" and any("9 quests to pick up" in l.text for l in here().lines.values()), "it did not turn into what is there"
+    # (without QuestieDB: by levels alone)
+    b.lua.eval("function(ns) ns.Base.QuestDB:SetEnabled(false) ns.QuestsLeft = nil end")(b.ns)
+    best = [bare(k.name) for k in b.ns.ZonesForMe().values()]
+    assert "Stonetalon Mountains" in best and "Hillsbrad Foothills" not in best, best
+    assert not list(b.problems()), list(b.problems())
+    step("cycle 16, the quest book: by what to do, the nearest first; what to do now under the title; what to do with it")
+    b = globe_shot.Game()
+    b.open()
+    b.go(-1100, -2600, 1900)
+    b.ns.Set("globeQuestLog", True)
+    b.frames(90)
+    ql = b.ns.QuestLogState()
+    rows = list(ql.rows.values())
+    heads = [r.text for r in rows if r.kind == "heading"]
+    assert heads == ["Ready To Hand In", "Near You", "Further Away"], heads
+    named = [(r.text, r.right) for r in rows if r.kind == "quest"]
+    assert {n for n, _ in named[:2]} == {"Plainstrider Menace", "Stolen Booty"} and all(re.fullmatch(r"[\d,]+ yards [NESW]{1,2}", far) for _, far in named), named
+    yards = [int(far.split()[0].replace(",", "")) for _, far in named[2:]]
+    assert yards == sorted(yards) and len(yards) == 10, yards
+    b.ns.QuestDetails([r.id for r in rows if r.text == "Plainstrider Menace"][0])
+    b.frames(60)
+    ql = b.ns.QuestLogState()
+    assert ql.now.startswith("Hand it in") and ql.now.endswith("40 yards east"), ql.now
+    b.ns.QuestDetails([r.id for r in rows if r.text == "Raptor Thieves"][0])
+    b.frames(60)
+    ql = b.ns.QuestLogState()
+    assert ql.now == "Raptor Head: 4/12, 520 yards south", ql.now
+    ql.order.scripts["OnClick"](ql.order)
+    b.frames(2)
+    ql = b.ns.QuestLogState()
+    assert [r.text for r in ql.rows.values() if r.kind == "heading"] == ["The Barrens"] and ql.order.text.text == "By Zone", "the game's order is gone"
+    assert b.ns.Kept().questsByZone, "the order is not kept"
+    assert not list(b.problems()), list(b.problems())
+    step("cycle 17, quest areas with a full log: yours in gold, the others a line and a number; where several lie, all are named")
+    b = globe_shot.Game()
+    b.open()
+    b.go(-1100, -2600, 1900)
+    seen = list(b.ns.QuestAreasState().areas.values())
+    assert len(seen) > 12 and {a.title for a in seen if a.picked} == {"Raptor Thieves"}, len(seen)
+    assert all((a.alpha > 0.3) == a.picked and a.quiet != a.picked for a in seen), "the others are shaded as strongly as yours"
+    numbered = {a.title: a.number for a in seen if a.number}
+    assert numbered["The Zhevra"] == 3 and "Raptor Thieves" not in numbered and [a for a in seen if a.title == "The Zhevra" and not a.number], numbered
+    # (pointed at: all of that quest's areas light up)
+    zhevra = [a for a in seen if a.title == "The Zhevra" and a.number][0]
+    b.point(zhevra.wx, zhevra.wy)
+    b.frames(4)
+    lit = [a for a in b.ns.QuestAreasState().areas.values() if a.alpha > 0.4]
+    assert {a.title for a in lit} == {"The Zhevra"} and len(lit) == len([a for a in seen if a.title == "The Zhevra"]), [(a.title, a.alpha) for a in lit]
+    # (another quest's area over it: both are named, and a click asks which)
+    b.lua.execute("""
+        local was, harpies, zhevra = PatchwerkForever.QuestDB.Spots, nil, nil
+        for i = 1, C_QuestLog.GetNumQuestLogEntries() do
+            local o = C_QuestLog.GetInfo(i)
+            if o.title == 'The Zhevra' then zhevra = o.questID elseif o.title == 'Harpy Raiders' then harpies = o.questID end
+        end
+        PatchwerkForever.QuestDB.Spots = function(id, ...) return was(id == harpies and zhevra or id, ...) end
+    """)
+    b.lua.eval("function(ns) ns.Set('globeQuestAreasOf', 'tracked') ns.Set('globeQuestAreasOf', 'all') end")(b.ns)
+    b.frames(6)
+    tip = [bare(l) for l in b.stub.tip.lines.values()]
+    assert b.stub.tip.shown and len([l for l in tip if l.startswith("Also here: ")]) == 1 and any("choose which quest" in l for l in tip), tip
+    x, y, _ = b.ns.GlobeWhere(1, zhevra.wx, zhevra.wy)
+    assert b.ns.QuestAreaPress("LeftButton", x, y, False)
+    asked = [k.text for k in b.stub.menu.kids.values()]
+    assert sorted(asked) == ["Harpy Raiders", "The Zhevra"], asked
+    assert not list(b.problems()), list(b.problems())
+    step("cycle 18, between book and globe: Show On Globe and back again in one step, the view and the page kept")
+    b = globe_shot.Game()
+    b.open()
+    b.go(-1100, -2600, 1900)
+    was = b.ns.GlobeState().look
+    was = (was.lat, was.lon, was.r)
+    b.ns.Set("globeQuestLog", True)
+    b.frames(90)
+    b.ns.QuestDetails([a.quest for a in b.ns.QuestAreasState().areas.values() if a.title == "Harpy Raiders"][0])
+    b.frames(5)
+    page = b.ns.QuestLogState().detail
+    for how in ("click", "key", "right"):
+        show = b.ns.QuestLogState().buttons.show
+        show.scripts["OnClick"](show)
+        b.frames(120)
+        s = b.ns.SlipState()
+        assert s and s.shown and s.words.startswith("Back To Its Page: Harpy Raiders") and not b.ns.QuestLogState().open, (how, s and s.words)
+        look = b.ns.GlobeState().look
+        assert math.dist((look.lat, look.lon), was[:2]) > 0.005, "the globe did not go to the quest"
+        if how == "click":
+            s.frame.scripts["OnClick"](s.frame)
+        elif how == "key":
+            b.ns.GlobeKey("back")
+        else:
+            b.stub.over = True
+            b.view.scripts["OnMouseDown"](b.view, "RightButton")
+            b.view.scripts["OnMouseUp"](b.view, "RightButton")
+        b.frames(150)
+        look = b.ns.GlobeState().look
+        assert b.ns.QuestLogState().open and b.ns.QuestLogState().detail == page, (how, "not back at the page")
+        assert math.dist((look.lat, look.lon, look.r / 1e4), (was[0], was[1], was[2] / 1e4)) < 0.002, (how, look.lat, look.lon, look.r, was)
+        assert b.ns.SlipState() is None
+    # (turned away from the quest, the slip goes; so does it with the globe)
+    show = b.ns.QuestLogState().buttons.show
+    show.scripts["OnClick"](show)
+    b.frames(120)
+    b.go(-9000, 100, 1900)
+    b.frames(60)
+    assert b.ns.SlipState() is None, "the slip stayed after the quest was out of view"
+    assert not list(b.problems()), list(b.problems())
+    step("cycle 19, travel: every way to get about from here in one list; what is not yours yet; the panel goes back to What Is Here")
+    b = globe_shot.Game()
+    b.open()
+    globe_shot.ways(b)
+    here = b.ns.HereState()
+    lines = [(bare(l.text), bare(l.far or "")) for l in here.lines.values()]
+    assert here.title == "Ways From Here" and lines[0] == ("Hearthstone: Orgrimmar", "ready in 50 min"), lines[:2]
+    assert lines[1][0] == "Fly from The Crossroads" and [l[0] for l in lines[2:5]] == ["Camp Taurajo", "Thunder Bluff", "Orgrimmar"], lines
+    assert lines[4][1] == "2 min" and ("Ratchet, boat to Booty Bay", "1,400 yards south-east") in lines, lines
+    assert not [l for l in lines if "Theramore" in l[0] or "Auberdine" in l[0]], ("the other side's boats are listed", lines)
+    assert [l[0] for l in lines if "not yours yet" in l[0]] == ["Ratchet, not yours yet", "Sun Rock Retreat, not yours yet"], lines
+    # (a click shows it on the globe; the list stays, and tells of a flight point found)
+    row = [l.row for l in here.lines.values() if bare(l.text) == "Thunder Bluff"][0]
+    row.scripts["OnClick"](row)
+    b.frames(150)
+    x, y, _ = b.ns.GlobeWhere(1, -1196.8, 26.1)
+    assert abs(x) < 2 and abs(y) < 2 and b.ns.HereState().title == "Ways From Here", (x, y)
+    # (closed, it is gone, and What Is Here was not switched on by it; from What Is Here, its last line opens it)
+    cross = b.ns.HereState().panel.close
+    cross.scripts["OnClick"](cross)
+    b.frames(5)
+    assert not b.ns.HereState().shown and not b.ns.HereOn()
+    b.go(-1100, -2600, 1900)
+    b.frames(60)
+    b.ns.HereToggle()
+    b.frames(60)
+    last = list(b.ns.HereState().lines.values())[-1]
+    assert bare(last.text) == "Ways From Here", last.text
+    last.row.scripts["OnClick"](last.row)
+    b.frames(5)
+    assert b.ns.HereState().title == "Ways From Here"
+    cross.scripts["OnClick"](cross)
+    b.frames(5)
+    assert b.ns.HereState().title == "What Is Here", "closing the ways did not go back to What Is Here"
+    # (the zone's scroll, with the ways open, puts What Is Here in their place)
+    b.ns.HereToggle()
+    b.ns.WaysFromHere()
+    b.frames(5)
+    b.ns.HereToggle()
+    b.frames(5)
+    assert b.ns.HereState().title == "What Is Here", "the zone's scroll closed the panel instead of showing What Is Here"
+    # (without Routes there are still the hearthstone and the game's own flight points)
+    b.lua.execute("PatchwerkForever.Trails.Has = function() return false end PatchwerkForever.Trails:Changed()")
+    b.ns.WaysFromHere()
+    b.frames(5)
+    lines = [bare(l.text) for l in b.ns.HereState().lines.values()]
+    assert lines[:2] == ["Hearthstone: Orgrimmar", "Flight point: The Crossroads"] and not [l for l in lines if "boat" in l], lines
+    assert not list(b.problems()), list(b.problems())
+    step("cycle 20, your group: a button while you are in one, where each is, pings without Alt, pointers to those out of view")
+    b = globe_shot.Game()
+    b.open()
+    globe_shot.group(b)
+    point = b.ns.NextState().pointers
+    assert not (point.group1 and point.group1.shown) and not point.group3 and point.group2.shown and point.group2.name == "Mira, Tovek", list(point)
+    assert point.group2.words.endswith(" yards north-east"), point.group2.words
+    point.group2.scripts["OnClick"](point.group2)
+    b.frames(120)
+    assert not point.group2.shown and point.group1.shown and point.group1.name == "Kargal", "the pointer stayed with them in view"
+    b.ns.GlobeTools()
+    menu = [k for k in b.stub.menu.kids.values() if k.text == "Your Group"][0]
+    said = [bare(k.text) for k in menu.kids.values()]
+    assert [w.split("  ")[0] for w in said[:4]] == ["Kargal", "Mira", "Tovek", "Dessa"], said
+    assert said[0].endswith(" yards south-west, The Barrens") and said[3] == "Dessa  place not known", said
+    assert said[4:8] == ["Ping A Place", "Ping Where I Am", "Share My Route", "Share This View"], said
+    # (Ping A Place: the next click pings, and only that one)
+    n = len(b.stub.sent)
+    menu.kids[5].click()
+    b.stub.over = True
+    b.point(-900, -2300)
+    for _ in range(2):
+        b.stub.time += 2
+        b.view.scripts["OnMouseDown"](b.view, "LeftButton")
+        b.view.scripts["OnMouseUp"](b.view, "LeftButton")
+    b.stub.over = False
+    b.ns.CardClose()
+    assert [m[:2] for m in list(b.stub.sent.values())[n:]] == ["P:"], list(b.stub.sent.values())[n:]
+    # (on a mark too: it pings there, and the mark's own click is left for the next one)
+    b.go(-700, -2600, 3200)
+    b.frames(60)
+    mark = [m for m in b.ns.Marks.Shown().values() if m.source == "quests" and not m.under and m.name][0]
+    b.stub.sent = b.lua.table()
+    menu.kids[5].click()
+    L, B, R, T = b.lua.globals().SHOT.Rect(b.view)
+    b.stub.cursor[1], b.stub.cursor[2] = (L + R) / 2 + mark.sx, (B + T) / 2 + mark.sy + b.ns.GlobeState().lift
+    b.stub.time += 2
+    b.stub.over = True
+    b.view.scripts["OnMouseDown"](b.view, "LeftButton")
+    b.view.scripts["OnMouseUp"](b.view, "LeftButton")
+    b.stub.over = False
+    assert [m[:2] for m in b.stub.sent.values()] == ["P:"] and b.ns.CardState() is None, "Ping A Place on a mark did not ping"
+    # (someone's ping out of view has a pointer, for as long as it shows)
+    b.go(-4000, -2300, 3200)
+    b.stub.Fire("CHAT_MSG_ADDON", "PWFGlobe", "P:1:6500:500", "PARTY", "Kargal-Realm")
+    b.frames(3)
+    assert point.ping and point.ping.shown and point.ping.name == "Kargal pinged", point.ping and point.ping.name
+    b.frames(260)
+    assert not point.ping.shown, "the ping's pointer stayed"
+    # (a raid: no ring of pointers; no group: no button, no pointers)
+    b.lua.execute("STUB.raid = true")
+    b.frames(30)
+    assert not [k for k in ("group1", "group2", "group3", "group4") if point[k] and point[k].shown]
+    b.lua.execute("STUB.raid, STUB.group = false, {}")
+    b.stub.Fire("GROUP_ROSTER_UPDATE")
+    b.frames(5)
+    b.ns.GlobeTools()
+    assert "Your Group" not in [k.text for k in b.stub.menu.kids.values()]
+    assert not list(b.problems()), list(b.problems())
+    step("cycle 21, the board tells you something: a letter for each quest to hand in, the hearthstone lit when it is ready")
+    b = globe_shot.Game()
+    b.open()
+    globe_shot.board(b)
+    told = b.ns.TelltalesState()
+    ready = [q.name for q in b.ns.QuestPlaces().values() if q.done]
+    assert len(ready) == 2 and told.letters.shown and told.letters.words == "2 quests to hand in", (ready, told.letters and told.letters.words)
+    assert [bool(p.shown) for p in told.letters.pics.values()] == [True, True, False], "not one letter for each"
+    assert told.hearthstone.shown and told.hearthstone.words == "Ratchet\nReady" and told.hearthstone.pics[2].shown, told.hearthstone.words
+    # (in the board's own field: clear of the scenes above and below, and of the mat)
+    scenes = b.ns.ThingsState().scenes
+    for name, one in told.items():
+        fx, fy = b.ns.BoardField("left" if name == "letters" else "right")[:2]
+        L, B, R, T = b.lua.globals().SHOT.Rect(one.frame)
+        vl, vb, vr, vt = b.lua.globals().SHOT.Rect(b.view)
+        assert abs((L + R) / 2 - vl - fx) < 2 and vt - T > fy, (name, L, R, fx)
+    # (pointed at, the quests by name; a click goes to the nearest)
+    f = told.letters.frame
+    f.scripts["OnEnter"](f)
+    f.scripts["OnLeave"](f)
+    r0 = b.ns.G.look.r
+    f.scripts["OnClick"](f)
+    b.frames(200)
+    assert b.ns.G.look.r > r0 * 2, "a click on the letters did not go to a quest"
+    assert not told.letters.frame.shown and not told.hearthstone.frame.shown, "they stayed over the map after leaning in"
+    # (not ready: dull, with how long; and it comes round by itself, with the globe at rest)
+    for _ in range(4):
+        b.ns.GlobeKey("back")
+        b.frames(150)
+    b.lua.execute("C_Container.GetItemCooldown = function() return GetTime() - 1, 1501 end")
+    b.frames(200)
+    told = b.ns.TelltalesState()
+    assert told.hearthstone.shown and told.hearthstone.words == "Ratchet\nReady in 25 min" and not told.hearthstone.pics[2].shown, told.hearthstone.words
+    # (a panel with its home there has the field to itself; the letters come back when it is closed)
+    b.ns.HereToggle()
+    b.frames(30)
+    assert not b.ns.TelltalesState().letters.shown and b.ns.TelltalesState().hearthstone.shown, "the letters lie under the panel"
+    b.ns.HereToggle()
+    b.frames(30)
+    assert b.ns.TelltalesState().letters.shown, "the letters did not come back"
+    # (nothing to hand in: no letter; the board off: neither)
+    b.ns.Set("globeThings", False)
+    b.frames(30)
+    told = b.ns.TelltalesState()
+    assert not told.letters.shown and not told.hearthstone.shown, "they stayed with the board off"
+    assert not list(b.problems()), list(b.problems())
+    step("cycle 22, motion: a glide as long as its way, one that goes on from the last; with Reduce Motion nothing turns; the book does not make you wait")
+    b = globe_shot.Game()
+    b.open()
+    b.go(-1500, -2600, 3200)
+    b.frames(60)
+    G, look = b.ns.G, b.ns.G.look
+
+    FRAME = 0.016                                # (what the stand-in says a frame took)
+
+    def secs(wx, wy, r):
+        """How long a glide to a place takes, and the look at each of its frames."""
+        p = G.WorldOnGlobe(G.continents[1], wx, wy)
+        G.GlideTo(p, r)
+        at = [(look.lat, look.lon, look.r)]
+        while G.Gliding():
+            b.frames(1)
+            at.append((look.lat, look.lon, look.r))
+        return (len(at) - 1) * FRAME, at
+
+    near, _ = secs(-1450, -2650, 3200)
+    zone, _ = secs(-1000, -4500, 3200)
+    far, _ = secs(9000, 1000, 3200)
+    out, _ = secs(9000, 1000, 330)
+    assert near <= 0.32 < zone < far <= 1.12 and out > 0.6, ("a glide does not take as long as its way", near, zone, far, out)
+    # (another begun half way: it goes on at the speed it had, and still ends where it should)
+    b.go(-1500, -2600, 3200)
+    b.frames(60)
+    G.GlideTo(G.WorldOnGlobe(G.continents[1], -1000, -4500), 3200)
+    b.frames(12, 0.02)
+    lon0 = look.lon
+    b.frames(1, 0.02)
+    speed = (look.lon - lon0) / FRAME
+    _, at = secs(-1000, -5500, 3200)
+    first = (at[1][1] - at[0][1]) / FRAME
+    assert abs(speed) > 0.01 and 0.6 < first / speed < 1.4, ("the next glide began from a standstill", speed, first)
+    end = G.WorldOnGlobe(G.continents[1], -1000, -5500)
+    assert abs(look.lon - math.atan2(end[2], end[1])) < 1e-6 and abs(look.r - 3200) < 0.1
+    # (Reduce Motion: there at once, coming up from faint; cut short, the picture is whole again; no coasting)
+    b.ns.Set("globeStill", True)
+    canvas = b.ns.G.Frames()[2]
+    _, at = secs(-1500, -2600, 2000)
+    assert at[1] == at[-1] and canvas.alpha in (None, 1), ("with Reduce Motion the globe still slides", at[:3], canvas.alpha)
+    G.GlideTo(G.WorldOnGlobe(G.continents[1], -1000, -4500), 3200)
+    b.frames(1, 0.05)
+    assert canvas.alpha < 0.9
+    b.view.scripts["OnMouseWheel"](b.view, 1)
+    b.frames(1, 0.05)
+    assert canvas.alpha == 1, "cut short, the picture stayed faint"
+    b.frames(30)
+    b.stub.cursor[1], b.stub.cursor[2] = 600, 400
+    b.stub.over = True
+    b.view.scripts["OnMouseDown"](b.view, "LeftButton")
+    for n in range(6):
+        b.stub.cursor[1] = 600 + 15 * n
+        b.frames(1, 0.02)
+    b.view.scripts["OnMouseUp"](b.view, "LeftButton")
+    b.stub.over = False
+    lon0 = look.lon
+    b.frames(20)
+    assert look.lon == lon0, "with Reduce Motion the globe turned on after a drag"
+    # (opened: where it was left, with no turning into place)
+    b.ns.Toggle(False)
+    b.frames(30)
+    b.ns.Toggle(True)
+    b.frames(1, 0.02)
+    assert look.lon == lon0, "with Reduce Motion the globe turned into place as it opened"
+    b.ns.Set("globeStill", False)
+    # (the book: open in well under a second, at once when it is touched; shutting, the globe is free again)
+    b.frames(30)
+    b.ns.Set("globeQuestLog", True)
+    b.frames(1, 0.02)
+    book = b.ns.QuestLogState()
+    assert book.phase < 1
+    book.book.scripts["OnMouseUp"](book.book, "LeftButton")
+    assert b.ns.QuestLogState().phase == 1, "a click on the opening book did not hurry it"
+    b.ns.Set("globeQuestLog", False)
+    assert book.dim.shown and not b.ns.GlobeCovered() and book.dim.mouse is False, "the shutting book holds the globe"
+    b.frames(30)
+    b.ns.Set("globeQuestLog", True)
+    b.frames(40)
+    assert b.ns.QuestLogState().phase == 1, "the book takes longer than it should"
+    assert not list(b.problems()), list(b.problems())
+    step("cycle 23, every size of window: nothing on anything else and nothing cut off, from the smallest window to a wide screen, at three text sizes")
+    for (sw, sh), size in (((1920, 1080), (340, 384)), ((1920, 1080), (500, 460)), ((1920, 1080), None), ((1280, 960), "full"), ((3440, 1440), "full")):
+        for text in (70, 100, 160):
+            b = globe_shot.Game(sw, sh)
+            b.ns.Set("globeTextSize", text)
+            b.open()
+            window = b.ns.G.Frames()[0]
+            if size == "full":
+                b.ns.GlobeFull(True)
+            elif size:
+                window.SetSize(window, *size)
+                window.scripts["OnSizeChanged"](window, *size)
+            for zoom in (0, 1900):
+                if zoom:
+                    b.go(-700, -2600, zoom)
+                b.frames(80)
+                rect = b.lua.globals().SHOT.Rect
+                boxes = {}
+                # (the gold frame is as large as the window, sized by its corner too)
+                sides = b.ns.FitState().sides
+                assert not sides or all(rect(s)[2] <= rect(window)[2] + 1 and rect(s)[1] >= rect(window)[1] - 1 for s in sides.values()), "the frame stands out"
+                for name, one in b.ns.BarState().buttons.items():
+                    if one.frame.shown:
+                        boxes[name] = one.frame
+                        words = b.ns.TextWide(one.frame.GetFontString(one.frame))
+                        assert words <= one.frame.width - 10, ("a button's word does not fit", name, words, one.frame.width)
+                chart = b.ns.ChartState()
+                boxes.update({name: one for name, one in (("scroll", chart.scroll), ("scale", chart.scale), ("coordinates", b.ns.FitState().plate)) if one})
+                where = (sw, size, text, zoom)
+                at = {name: tuple(rect(one)) for name, one in boxes.items()}
+                L, B, R, T = rect(window)
+                for name, (l, bo, r, t) in at.items():
+                    assert l >= L and r <= R and bo >= B and t <= T, ("out of the window", where, name)
+                names = sorted(at)
+                for i, one in enumerate(names):
+                    for other in names[i + 1:]:
+                        p, q = at[one], at[other]
+                        assert min(p[2], q[2]) <= max(p[0], q[0]) or min(p[3], q[3]) <= max(p[1], q[1]), ("one on the other", where, one, other)
+                # (the scroll leaves the map at least half the picture's width)
+                if "scroll" in at:
+                    vl, _, vr, _ = rect(b.view)
+                    assert at["scroll"][2] - at["scroll"][0] <= (vr - vl) * 0.65, ("the scroll covers the map", where)
+                # (no letter of a name along the globe on another's)
+                letters = [(n, l.x, l.y, l.w or 10) for n, s in b.ns.NamesState().items() if s.letters for l in s.letters.values() if l.x and l.ch != " "]
+                on = {(a[0], c[0]) for i, a in enumerate(letters) for c in letters[i + 1:]
+                      if a[0] != c[0] and abs(a[1] - c[1]) < (a[3] + c[3]) * 0.4 and abs(a[2] - c[2]) < 7 * text / 100}
+                assert not on, ("names on each other", where, on)
+            assert not list(b.problems()), list(b.problems())
+    step("cycle 24, everyone's hands: each of the ten questions answered with a gamepad alone, then with keys alone, no menu of the game's opened")
+    b = globe_shot.Game()
+    b.lua.execute("STUB.group = { party1 = { name = 'Kargal', class = 'WARRIOR', x = -500, y = -2700, map = 1 } }")
+    b.stub.Fire("GROUP_ROSTER_UPDATE")
+    globe_shot.folk(b)
+    b.open()
+    G, look = b.ns.G, b.ns.G.look
+    catcher = b.ns.PadState().catcher
+
+    def pad(button, n=6):
+        catcher.scripts["OnGamePadButtonDown"](catcher, button)
+        catcher.scripts["OnGamePadButtonUp"](catcher, button)
+        b.frames(n)
+
+    def key(what):
+        b.ns.GlobeKey(what)
+        b.ns.GlobeKey(what, False)
+        b.frames(6)
+
+    def pick(words, down=lambda: pad("PADDDOWN"), press=lambda: pad("PAD1")):
+        """Step to the line with these words, and press it: how many presses that took."""
+        seen = []
+        for n in range(60):
+            line = b.ns.ListState().line
+            if line and words in line.text:
+                rows = [r for r in b.ns.HereState().panel.rows.values() if r.shown and r.light and r.light.shown]
+                assert len(rows) == 1 and words in rows[0].text.text, "the line stepped to is not the one lit"
+                press()
+                return n + 1
+            seen.append(line and line.text)
+            down()
+        raise AssertionError((words, "is not reached", seen))
+
+    b.stub.menu = None
+    at = lambda: (look.lat, look.lon)
+    for hands in ("gamepad", "keys"):
+        go = pick if hands == "gamepad" else lambda w: pick(w, lambda: key("down"), lambda: key("fit"))
+        menu = (lambda: pad("PADDDOWN")) if hands == "gamepad" else (lambda: key("menu"))
+        back = (lambda: pad("PAD2")) if hands == "gamepad" else (lambda: key("back"))
+        away = lambda: (b.go(6000, 600, 3200), b.frames(10))
+        # 1 where am I, 2 where next, 6 how to get there (its card, by the same list)
+        away()
+        menu()
+        assert b.ns.ListState().title == "Globe" and b.ns.ListState().line, ("no list", hands)
+        go("Go To")
+        assert b.ns.ListState().deep == 2 and b.ns.ListState().title == "Go To"
+        p = at()
+        go("Where I Am")
+        b.frames(120)
+        assert at() != p and not b.ns.ListState().open, ("where I am", hands)
+        assert b.ns.InPicture(G.MyPlace()[1])
+        away()
+        menu()
+        go("Go To")
+        go("Next Stop")
+        b.frames(120)
+        assert b.ns.NextState().seen, "the next stop"
+        menu()
+        go("Nearest Innkeeper")
+        b.frames(60)
+        go("Innkeeper")
+        b.frames(120)
+        assert b.ns.CardState() and b.ns.CardState().shown, "no card at the inn"
+        menu()
+        go("Take Me There" if hands == "gamepad" else "Stop Leading Me")
+        # (the second button shuts the card, and goes back a list at a time)
+        back()
+        assert not b.ns.CardState() or not b.ns.CardState().shown
+        menu()
+        go("Go To")
+        back()
+        assert b.ns.ListState().deep == 1 and "Go To" in b.ns.ListState().line.text, "back did not return to the line left"
+        back()
+        assert not b.ns.ListState().open
+        # 4 which zone, by its continent; 3 what is here
+        menu()
+        go("Go To")
+        go("Kalimdor")
+        go("Ashenvale")
+        b.frames(120)
+        assert G.ZoneName(b.ns.ZoneInView(look.r)) == "Ashenvale", hands
+        # 5 the nearest innkeeper, 6 the ways from here
+        menu()
+        go("Nearest Innkeeper")
+        b.frames(60)
+        assert b.ns.ListState().title == "Nearest"
+        back()
+        back()
+        menu()
+        go("Ways From Here")
+        assert b.ns.HereShowing() and not b.ns.ListState().open and b.ns.HereLine(), "the ways cannot be stepped through"
+        b.ns.HereShow(None)
+        b.frames(10)
+        # 7 the quests: from one to the next, the page's buttons, and shown on the globe
+        menu()
+        go("Quest Log")
+        b.frames(60)
+        turn = (lambda w: pad("PADD" + w.upper())) if hands == "gamepad" else key
+        one = b.ns.QuestLogState().picked
+        turn("down")
+        two = b.ns.QuestLogState().picked
+        turn("up")
+        assert two != one, "the book cannot be paged"
+        p = at()
+        lit = []
+        for _ in range(8):
+            turn("right")
+            lit.append(b.ns.QuestLogState().book.lit.text)
+        assert len({t if isinstance(t, str) else t.text for t in lit}) == 8, ("not every button of the page is reached", lit)
+        assert at() == p, "the globe turned behind the book"
+        (lambda: pad("PAD1") if hands == "gamepad" else key("fit"))()
+        b.frames(120)
+        assert not b.ns.GlobeCovered() and b.ns.SlipState().back, "show on globe was not pressed"
+        back()
+        assert b.ns.GlobeCovered()
+        back()
+        b.frames(60)
+        # 8 the group
+        menu()
+        go("Your Group")
+        go("Kargal")
+        b.frames(120)
+        assert b.ns.InPicture(b.ns.GroupPeople()[1].p), "not turned to the group"
+        back()
+        # 9 and 10: what is shown
+        menu()
+        go("Show")
+        go("Exploring")
+        assert b.ns.Get("globeDiscover") and not b.ns.Get("globeQuests") and b.ns.ListState().open, "a look cannot be chosen, or shut the list"
+        go("Questing")
+        assert b.ns.Get("globeQuests")
+        back()
+        back()
+        assert not b.ns.ListState().open
+    assert b.stub.menu is None, "a menu of the game's was opened for one who has no pointer"
+    # (the stick turns the globe all the while, and puts the light out)
+    pad("PADDDOWN")
+    b.ns.PadState().holder.scripts["OnGamePadStick"](b.ns.PadState().holder, "Left", 1, 0)
+    b.frames(3)
+    assert not b.ns.HereLine()
+    b.ns.PadState().holder.scripts["OnGamePadStick"](b.ns.PadState().holder, "Left", 0, 0)
+    # (the mouse has the game's menus as before)
+    b.ns.HereShow(None)
+    b.view.scripts["OnMouseWheel"](b.view, 1)
+    b.frames(3)
+    assert b.ns.Using() == "mouse"
+    b.ns.GoToMenu(b.view)
+    assert b.stub.menu and not b.ns.ListState().open, "the mouse lost its menu"
+    # (in the smallest window the list is wholly in the picture, and stepping on brings the rest)
+    b = globe_shot.Game()
+    b.open()
+    window, view = b.ns.G.Frames()[0], b.view
+    window.SetSize(window, 340, 384)
+    window.scripts["OnSizeChanged"](window, 340, 384)
+    b.frames(30)
+    b.ns.GlobeKey("menu")
+    b.frames(6)
+    pick("Go To", lambda: key("down"), lambda: key("fit"))
+    pick("The Whole Globe", lambda: key("down"), lambda: None)
+    panel, rect = b.ns.HereState().panel, b.lua.globals().SHOT.Rect
+    p, v = rect(panel), rect(view)
+    assert p[0] >= v[0] and p[1] >= v[1] and p[2] <= v[2] and p[3] <= v[3], ("the list stands out of the picture", tuple(p), tuple(v))
+    assert panel.count.shown and " of " in panel.count.text, "it does not say there is more"
+    assert not list(b.problems()), list(b.problems())
+
+    step("cycle 24, everyone's eyes: what is told by color is told by shape or light too, for one who does not see red and green")
+    eyes(b)
+    step("cycle 25, finish: nothing kept that nothing uses, nothing drawn that did not change, and the nearest innkeeper is the nearest")
+    unused()
+    b = globe_shot.Game()
+    b.open()
+    b.go(-1500, -2600, 3200)
+    b.frames(60)
+    drawn = [0]
+    b.ns.GlobeOn("paint", lambda *_: drawn.__setitem__(0, drawn[0] + 1))
+    # (Reduce Motion: coming up from faint is no reason to draw the globe again each frame)
+    b.ns.Set("globeStill", True)
+    b.frames(5)
+    drawn[0] = 0
+    b.ns.G.GlideTo(b.ns.G.WorldOnGlobe(b.ns.G.continents[1], -1000, -4500), 3200)
+    n = 0
+    while b.ns.G.Gliding():
+        b.frames(1)
+        n += 1
+    assert n > 8 and drawn[0] <= 3, ("drawn over and over while it only comes up", drawn[0], n)
+    b.ns.Set("globeStill", False)
+    b.frames(20)
+    # (the nearest innkeeper asked for while who offers what is only half read: right once it is all read)
+    b.lua.execute("""
+        local npcs = { [1] = { 'Far Inn', 60, 80 }, [900] = { 'Near Inn', 52, 30 } }
+        rawset(LibQuestieDB.Npc, 'GetAllIds', function() local out = {} for i = 1, 900 do out[i] = i end return out end)
+        for i = 1, 900 do
+            local n = npcs[i]
+            SHOT.npcs[i] = n and { name = n[1], subName = 'Innkeeper', friendlyToFaction = 'H', spawns = { [17] = { { n[2], n[3] } } } } or { name = 'Beast' }
+        end
+        UnitFactionGroup = function() return 'Horde' end
+    """)
+    b.ns.ServicesRead()
+    assert [o.name for o in b.ns.ServicesUsual().values()] == ["Far Inn"], "the half is read already"
+    while not b.ns.ServicesRead():
+        pass
+    assert b.ns.ServicesUsual()[1].name == "Near Inn", "the first answer is kept, the nearest is not found"
+    assert not list(b.problems()), list(b.problems())
+    print("Globe (Thread), what is new: all passed.")
+
+
 if __name__ == "__main__":
-    main()
+    import sys
+    # (all five parts; or "new", "hands", "maps", "contrast" or "old" alone, to run them side by side)
+    part = sys.argv[1] if len(sys.argv) > 1 else None
+    if part in (None, "new"):
+        newer()
+    if part in (None, "hands"):
+        import globe_hands
+        globe_hands.main(sys.argv[2:] if part else ())
+    if part in (None, "maps"):
+        import globe_maps
+        globe_maps.main(sys.argv[2:] if part else ())
+    if part in (None, "contrast"):
+        import globe_contrast
+        if globe_contrast.main(sys.argv[2:]):
+            sys.exit(1)
+    if part in (None, "old"):
+        main()

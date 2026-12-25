@@ -17,7 +17,6 @@ if not (ns.linked and ns.G) then return end
 local G = ns.G
 
 local BINDING = 'TOGGLEWORLDMAP'
-local WIDE = 520                      -- the globe's window shows its World Map button from this width up
 
 local owner = CreateFrame('Frame')
 local key = CreateFrame('Button', 'PatchwerkForever_Thread_GlobeMapKey', UIParent)
@@ -81,11 +80,11 @@ local function GameMap()
 	local toggle = rawget(_G, 'ToggleWorldMap')
 	local map = rawget(_G, 'WorldMapFrame')
 	if type(toggle) ~= 'function' then
-		ns.Print('This game client has no world map an addon can open.')
+		ns.Say('This game client has no world map an addon can open.')
 		return
 	end
 	if Fighting() then
-		ns.Print('The world map cannot be opened from here in combat. Use its key.')
+		ns.Say('The world map cannot be opened from here in combat. Use its key.')
 		return
 	end
 	ns.Toggle(false)
@@ -131,25 +130,9 @@ end
 function ns.GlobeGameMap() GameMap() end
 
 ns.GlobeOn('show', function()
-	if worldButton then return end
-	local window = G.Frames()
-	worldButton = CreateFrame('Button', nil, window, 'UIPanelButtonTemplate')
-	worldButton:SetSize(84, 22)
-	worldButton:SetPoint('TOPRIGHT', window, 'TOPRIGHT', -130, -4)     -- (left of Full Screen)
-	worldButton:SetText('World Map')
-	worldButton:SetScript('OnClick', function() ns.Try('the globe', GameMap) end)
-	ns.GlobeFit(worldButton, 'tab')
+	worldButton = worldButton or ns.GlobeButton('world', 'World Map', GameMap, "The game's own world map in place of the globe. Its Globe button comes back here.")
 end)
 
--- (the button has room only in a window wide enough; Go To has the same entry at any width)
-ns.GlobeOn('frame', function()
-	if not worldButton then return end
-	local window = G.Frames()
-	local wide = (window:GetWidth() or 0) >= WIDE
-	if wide ~= worldButton:IsShown() then
-		if wide then worldButton:Show() else worldButton:Hide() end
-	end
-end)
 
 ---------------------------------------------------------------------------
 -- The game's map asked for at a place

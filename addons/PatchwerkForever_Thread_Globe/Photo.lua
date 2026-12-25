@@ -66,7 +66,6 @@ local function Restore()
 	if title then title:Show() end
 	if signature then signature:Hide() end
 	ns.Set('globeCoords', photo.was.coords)
-	ns.Set('globeStats', photo.was.stats)
 	if not photo.was.full then ns.GlobeFull(false) end
 	photo = nil
 end
@@ -74,14 +73,13 @@ end
 function ns.PhotoMode()
 	if photo then return end
 	if InCombatLockdown and InCombatLockdown() then
-		ns.Print('A photo cannot be taken in a fight.')
+		ns.Say('A photo cannot be taken in a fight.')
 		return
 	end
 	ns.Toggle(true)
-	photo = { at = GetTime(), was = { full = G.Full(), coords = ns.Get('globeCoords'), stats = ns.Get('globeStats') } }
+	photo = { at = GetTime(), was = { full = G.Full(), coords = ns.Get('globeCoords') } }
 	ns.GlobeFull(true)
 	ns.Set('globeCoords', false)
-	ns.Set('globeStats', false)
 	photo.hidden = Chrome()
 	for _, f in ipairs(photo.hidden) do f:Hide() end
 	local _, title = G.Back()

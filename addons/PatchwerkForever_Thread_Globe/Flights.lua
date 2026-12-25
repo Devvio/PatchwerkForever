@@ -1,7 +1,7 @@
 -- Globe (Thread): flights.
 --
---   the network     at continent zoom, a faint ink arc joins each two flight points of your side that have a
---                   flight between them: solid where you know both, fainter where you do not. Point at a
+--   the network     at continent zoom, an ink arc joins each two flight points of your side that have a
+--                   flight between them: dashed where you know both, dotted where you do not. Point at a
 --                   flight point and its flights are picked out (Show The Flight Network; the flights come
 --                   from Routes (Thread)'s map data, through the base, for the continents it has loaded)
 --   under way       on a flight, a boat or a zeppelin, the journey is drawn as on an adventurer's map: a bold red
@@ -41,9 +41,19 @@ local function XY(position)
 	return position.x, position.y
 end
 
+-- Kept for KEEP seconds, or until something of it may have changed.
+local KEEP = 20
+local points, pointsAt, flights, flightsAt = nil, 0, nil, 0
+local function Forget() points, flights = nil, nil end
+ns.GlobeOn('show', Forget)
+Marks.On('TAXIMAP_CLOSED', Forget)
+if type(Trails) == 'table' and Trails.OnChange then Trails:OnChange(Forget) end
+
 -- The flight points of your side the game shows on each continent's map: by their number, { p, known, name }.
 local function Points()
+	if points and GetTime() - pointsAt < KEEP then return points end
 	local out = {}
+	points, pointsAt = out, GetTime()
 	local taxi = rawget(_G, 'C_TaxiMap')
 	if not (type(taxi) == 'table' and taxi.GetTaxiNodesForMap and Guides and Guides.WorldOf) then return out end
 	local side = UnitFactionGroup and UnitFactionGroup('player')
@@ -65,10 +75,16 @@ local function Points()
 	return out
 end
 
+ns.FlightPoints = Points
+-- A flight point's name without its zone's, which ends it.
+function ns.FlightName(one) return one.name:match('^([^,]+)') or one.name end
+
 -- The flights Routes (Thread) knows: { [from] = { [to] = seconds } }, both ways.
 local function Flights()
+	if flights and GetTime() - flightsAt < KEEP then return flights end
 	local out = {}
 	if not HasFlights() then return out end
+	flights, flightsAt = out, GetTime()
 	for _, list in pairs(Trails:Flights() or {}) do
 		for _, f in ipairs(type(list) == 'table' and list or {}) do
 			local a, b, secs = f[1], f[2], f[3]
@@ -81,6 +97,63 @@ local function Flights()
 		end
 	end
 	return out
+end
+
+-- How long the flights you have taken took: { ['from>to'] = seconds }.
+local function Times()
+	local db = ns.Kept()
+	if type(db.flightTimes) ~= 'table' then db.flightTimes = {} end
+	return db.flightTimes
+end
+
+-- The quickest way from one flight point to each other on its continent, over the points you know: { [id] = seconds };
+-- only as far as `to`, where given.
+local function Quickest(from, to)
+	local flights, points, times = Flights(), Points(), Times()
+	local map = points[from] and points[from].map
+	local best, done = { [from] = 0 }, {}
+	while true do
+		local at
+		for id, secs in pairs(best) do
+			if not done[id] and (not at or secs < best[at]) then at = id end
+		end
+		if not at or at == to then return best end
+		done[at] = true
+		for id, secs in pairs(flights[at] or {}) do
+			local b = points[id]
+			if b and b.known and b.map == map then
+				local took = times[at .. '>' .. id] or secs
+				if not best[id] or best[at] + took < best[id] then best[id] = best[at] + took end
+			end
+		end
+	end
+end
+
+-- The places it flies to, by their number, and how long each takes (seconds).
+function ns.FlightsFrom(id)
+	local out = Quickest(id)
+	out[id] = nil
+	return out
+end
+
+-- How long it is from you to a place by flight (seconds, the ways to and from the flight points on foot in
+-- it), and the name of the flight point to go to; nil where there is none, or Routes (Thread) has no flights.
+function ns.FlightTo(map, x, y)
+	local c, _, mx, my = G.MyPlace()
+	if not (c and c == G.continents[map]) then return nil end
+	local flights, points = Flights(), Points()
+	local function Off(point, px, py) return sqrt((point.x - px) ^ 2 + (point.y - py) ^ 2) end
+	local from, to, near, far
+	for id, point in pairs(points) do
+		if point.known and point.map == map and flights[id] then
+			local a, b = Off(point, mx, my), Off(point, x, y)
+			if not near or a < near then from, near = id, a end
+			if not far or b < far then to, far = id, b end
+		end
+	end
+	if not from or from == to then return nil end
+	local best = Quickest(from, to)[to]
+	return best and best + select(4, ns.Walk(near + far)) or nil, points[from].name
 end
 
 ---------------------------------------------------------------------------
@@ -106,9 +179,9 @@ Marks.Source('network', {
 				if a < b and pa and pb then
 					local on = lit == a or lit == b
 					local known = pa.known and pb.known
-					-- (smooth, dashed and faded; picked out while its flight point is pointed at)
-					line({ at = { pa.p, pb.p }, arc = true, step = 2, width = on and 4 or 3, dashed = true, dash = 10, gap = 7,
-						colour = on and LIT or { INK[1], INK[2], INK[3], known and 0.42 or 0.18 } })
+					-- (smooth, and in ink: picked out while its flight point is pointed at)
+					line({ at = { pa.p, pb.p }, arc = true, step = 2, width = on and 5 or 4, dashed = true, dash = known and 10 or 3, gap = 7,
+						colour = on and LIT or { INK[1], INK[2], INK[3], known and 0.9 or 0.75 } })
 				end
 			end
 		end
@@ -121,12 +194,6 @@ if type(Trails) == 'table' and Trails.OnChange then Trails:OnChange(function() M
 ---------------------------------------------------------------------------
 local flying                          -- { from, to (flight points), name, dest = { map, x, y, p }, origin = { p }, start, guess }
 local wasOnTaxi = false
-
-local function Times()
-	local db = ns.Kept()
-	if type(db.flightTimes) ~= 'table' then db.flightTimes = {} end
-	return db.flightTimes
-end
 
 local function OnTaxi()
 	if not UnitOnTaxi then return false end
@@ -196,13 +263,15 @@ local function Left()
 	return max(0, flying.secs - (GetTime() - flying.start))
 end
 
-local function Clock(secs)
+function ns.Clock(secs)
 	secs = floor(secs + 0.5)
 	return ('%d:%02d'):format(floor(secs / 60), secs % 60)
 end
+local Clock = ns.Clock
 
 -- The journey you are on: a flight, or a boat or zeppelin (Sky.lua). { kind, name, ahead = { directions }, arc,
 -- left (seconds), learned }; nil on none.
+local drawnAt = 0                     -- when the globe was last drawn for it
 local crumbs = {}                     -- where you have been this journey: directions on the sphere
 local function Journey()
 	if flying and OnTaxi() then
@@ -302,7 +371,11 @@ ns.GlobeOn('frame', function(elapsed)
 		look.lat = look.lat + (lat - look.lat) * k
 		look.lon = look.lon + dlon * k
 	end
-	G.Changed()
+	-- (with Reduce Motion its dashes do not march: a few drawings a second are enough for the way itself)
+	if not ns.Still() or GetTime() - drawnAt > 0.2 then
+		drawnAt = GetTime()
+		G.Changed()
+	end
 end)
 
 -- (the flight ended: its time is kept when it came down where it was going)
@@ -353,10 +426,9 @@ Marks.Source('taxi', {
 				local picked = master.picked == slot
 				local cost = rawget(_G, 'TaxiNodeCost') and select(2, pcall(TaxiNodeCost, slot)) or nil
 				local money = type(cost) == 'number' and cost > 0 and rawget(_G, 'GetCoinTextureString') and GetCoinTextureString(cost) or nil
-				local lines = { picked and 'Click again to fly there.' or 'Click to see the way; click again to fly.' }
-				if type(money) == 'string' then table.insert(lines, 1, money) end
 				mark({ p = one.p, icon = Marks.Icon('flight'), tint = picked and { 1, 0.86, 0.4 } or { 1, 1, 1 }, size = picked and 24 or 18,
-					rank = picked and 99 or 94, keep = picked, name = n.name, lines = lines,
+					rank = picked and 99 or 94, keep = picked, name = n.name, what = 'Flight Point', lines = { type(money) == 'string' and money or nil },
+					does = { picked and 'fly there' or 'see the way; click again to fly' },
 					click = function()
 						if master.picked == slot then
 							if InCombatLockdown and InCombatLockdown() then return end
@@ -370,7 +442,7 @@ Marks.Source('taxi', {
 					line({ at = { here, one.p }, arc = true, dashed = true, colour = { 1, 0.86, 0.45, 0.95 }, width = 4 })
 				end
 			elseif n.state == CURRENT then
-				mark({ p = one.p, icon = Marks.Icon('flight'), size = 20, rank = 98, keep = true, name = n.name, lines = { 'You are here.' } })
+				mark({ p = one.p, icon = Marks.Icon('flight'), size = 20, rank = 98, keep = true, name = n.name, what = 'Flight Point' })
 			end
 		end
 	end,

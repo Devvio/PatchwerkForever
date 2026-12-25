@@ -36,9 +36,7 @@ local function Ask(fn, ...)
 end
 
 -- A value the game lets an addon read (in a fight it may hand over one that can only be passed on).
-local function Plain(v)
-	return v ~= nil and not (issecretvalue and issecretvalue(v))
-end
+local Plain = ns.Plain
 
 local function XY(pos)
 	if not Plain(pos) or type(pos) ~= 'table' then return nil end
@@ -74,6 +72,7 @@ local function Picture(m, info, ours)
 	end
 	return m
 end
+ns.PlacePicture = Picture
 
 -- Where a mark goes, given a place on one of the game's maps (0 to 1 across and down): its place in
 -- the globe's world; or, for a map that is no part of that world (a battleground's), its place on that
@@ -94,11 +93,12 @@ Marks.Source('places', {
 	Shown = function() return ns.Get('globePlaces') end,
 	Key = function(r) return r >= ZONE_FROM and (Marks.ZoneMap()) or 'far' end,
 	Fill = function(mark)
-		if Marks.Zoom() < ZONE_FROM then return end
+		-- (a battleground's own: Battle.lua)
+		if Marks.Zoom() < ZONE_FROM or ns.FieldUp and ns.FieldUp() then return end
 		local zone = Marks.ZoneMap()
 		if not zone then return end
 		-- (the places that are always there, and those of an event going on now)
-		local seen = {}
+		local seen, names = {}, {}
 		for _, list in ipairs({ Ask(poi.GetAreaPOIForMap, zone) or {}, Ask(poi.GetEventsForMap, zone) or {} }) do
 			for _, id in ipairs(type(list) == 'table' and list or {}) do
 				local info = not seen[id] and Ask(poi.GetAreaPOIInfo, zone, id)
@@ -106,19 +106,33 @@ Marks.Source('places', {
 				local x, y = XY(type(info) == 'table' and info.position)
 				if x and type(info.name) == 'string' and info.name ~= '' then
 					local words = type(info.description) == 'string' and info.description ~= '' and { info.description } or nil
-					mark(Picture(At({ size = 18, rank = 24, from = ZONE_FROM, name = info.name, lines = words }, zone, x, y), info, 'place'))
+					mark(Picture(At({ size = 18, rank = 24, from = ZONE_FROM, name = info.name, what = 'Place', lines = words,
+						click = ns.TownPress and ns.TownPress(info.name), does = ns.TownPress and ns.TownPress(info.name) and { 'what is there' } or nil }, zone, x, y), info, 'place'))
+					names[info.name] = true
 				end
 			end
 		end
+		if ns.TownsMarked then ns.TownsMarked(names) end
 		for _, info in ipairs(Ask(journal.GetDungeonEntrancesForMap, zone) or {}) do
 			local x, y = XY(type(info) == 'table' and info.position)
 			if x and type(info.name) == 'string' and info.name ~= '' then
 				local raid = info.atlasName == 'Raid'
 				-- (a click on it opens the dungeon's own map, where the game has the pictures for one: Inside.lua)
 				local inside = ns.InsideNamed and ns.InsideNamed(info.name)
+				seen[inside or info.name] = true
 				mark(Picture(At({ size = 20, rank = 28, from = ZONE_FROM, name = info.name,
-					lines = { raid and Word('RAID', 'Raid') or Word('DUNGEON', 'Dungeon'), inside and 'Click for its map' or nil },
+					what = raid and Word('RAID', 'Raid') or Word('DUNGEON', 'Dungeon'), does = inside and { 'open its map' } or nil,
 					click = inside and function() ns.InsideOpen(inside) end or nil }, zone, x, y), info, 'place'))
+			end
+		end
+		-- (those the journal leaves out: Find.lua)
+		for _, one in ipairs(ns.DungeonDoors()) do
+			if one.old and one.zone == nil then
+				local _, at = ns.G.ZoneAt(one.p)
+				one.zone = at and ns.MapOfZone(at) or false
+			end
+			if one.old and one.zone == zone and not seen[one.dungeon] then
+				mark({ p = one.p, icon = Marks.Icon('door'), size = 20, rank = 28, from = ZONE_FROM, name = one.name, what = one.kind, does = { 'open its map' }, click = function() ns.InsideOpen(one.dungeon) end })
 			end
 		end
 	end,
@@ -146,7 +160,7 @@ Marks.Source('directions', {
 				local x, y = XY(type(info) == 'table' and info.position)
 				if x then
 					local name = type(info.name) == 'string' and info.name ~= '' and info.name or 'Directions'
-					mark(Picture(At({ size = 22, rank = 65, keep = true, name = name }, ui, x, y), info, 'place'))
+					mark(Picture(At({ size = 22, rank = 65, keep = true, name = name, what = 'The Way A Guard Gave You' }, ui, x, y), info, 'place'))
 					return
 				end
 			end
@@ -162,7 +176,6 @@ Marks.On('DYNAMIC_GOSSIP_POI_UPDATED', function() Marks.Changed('directions') en
 -- like are places, above.) Asked once a second while a flat map is up; out of a battleground the game
 -- has none to give.
 local pvp = rawget(_G, 'C_PvP') or {}
-local MOST_FLAGS = 8
 
 Marks.Source('field', {
 	order = 78,
@@ -171,14 +184,7 @@ Marks.Source('field', {
 	Fill = function(mark)
 		local ui = ns.FlatMap()
 		if not ui then return end
-		local count = Ask(rawget(_G, 'GetNumBattlefieldFlagPositions'))
-		for i = 1, Plain(count) and type(count) == 'number' and math.min(count, MOST_FLAGS) or 0 do
-			local x, y, picture = Ask(pvp.GetBattlefieldFlagPosition, i, ui)
-			if Plain(x) and Plain(y) and type(x) == 'number' and type(y) == 'number' and (x ~= 0 or y ~= 0) then
-				local own = Plain(picture) and (type(picture) == 'number' or type(picture) == 'string') and picture ~= 0 and picture ~= ''
-				mark(At({ size = 24, rank = 82, keep = true, name = 'Flag', icon = own and picture or Marks.Icon('place') }, ui, x, y))
-			end
-		end
+		if ns.FlagMarks then ns.FlagMarks(ui, mark) end
 		for _, v in ipairs(Ask(pvp.GetBattlefieldVehicles, ui) or {}) do
 			if type(v) == 'table' and Plain(v.x) and Plain(v.y) and type(v.x) == 'number' and type(v.y) == 'number' then
 				mark(At({ size = 22, rank = 76, keep = true, icon = Marks.Icon('place'),
@@ -214,7 +220,7 @@ Marks.Source('death', {
 				if x and not corpse then
 					local on, wx, wy = Guides.WorldOf(continent, x, y)
 					corpse = { map = on, x = wx, y = wy, icon = Marks.Icon('grave'), size = 24, rank = 90, keep = true,
-						name = Word('CORPSE', 'Corpse') }
+						name = Word('CORPSE', 'Corpse'), lines = { 'Go back to it to live again.' } }
 				end
 				x, y = XY(Ask(death.GetDeathReleasePosition, continent))
 				if x and not healer then
@@ -239,31 +245,71 @@ local function InGroup()
 	return IsInGroup ~= nil and IsInGroup() and true or false
 end
 
+-- The others of your group: { { unit, name, class (its word, or nil), colour (its class's, or nil), dead, off (not online),
+-- party (they are in your own party, in a raid too), map, x, y (the land and place), p (that on the globe), there (the zone
+-- a raid's roster has for them) }, ... };
+-- no place for one the game says nothing of: ns.GroupWhere has what else there is to say.
+function ns.GroupPeople()
+	local out = {}
+	if not InGroup() then return out end
+	local raid = IsInRaid ~= nil and IsInRaid() and true or false
+	local colours = rawget(_G, 'RAID_CLASS_COLORS')
+	local roster = raid and rawget(_G, 'GetRaidRosterInfo')
+	local mine
+	for i = 1, raid and (GetNumGroupMembers and GetNumGroupMembers() or 40) or 4 do
+		local unit = (raid and 'raid' or 'party') .. i
+		if UnitExists(unit) then
+			local party, there
+			if roster then _, _, _, party, _, _, _, there = pcall(roster, i) end
+			if UnitIsUnit(unit, 'player') then
+				mine = party
+			else
+				local name = UnitName(unit)
+				local class, token = UnitClass(unit)
+				local colour = Plain(token) and type(colours) == 'table' and colours[token]
+				local on = UnitIsConnected and UnitIsConnected(unit)
+				local one = { unit = unit, name = Plain(name) and type(name) == 'string' and name ~= '' and name or 'Group member', dead = Dead(unit), party = party, there = there,
+					off = Plain(on) and on == false or false,
+					class = Plain(class) and type(class) == 'string' and class or nil, colour = type(colour) == 'table' and { colour.r, colour.g, colour.b } or nil }
+				one.map, one.x, one.y = ns.UnitGround(unit)
+				one.p = Marks.Where(one.map, one.x, one.y)
+				out[#out + 1] = one
+			end
+		end
+	end
+	for _, one in ipairs(out) do one.party = not raid or mine ~= nil and one.party == mine end
+	return out
+end
+
+-- Where one of them is, in words, and in yards where that is known: how far from you, or what else the game says of them.
+function ns.GroupWhere(one)
+	if one.off then return 'offline', nil end
+	local far, yards, near = ns.Away(one.map, one.x, one.y)
+	if yards then return yards < 20 and 'beside you' or far, yards, yards < 20 and 'beside you' or near end
+	local zone = one.p and select(2, G.ZoneAt(one.p))
+	if zone then return 'in ' .. G.ZoneName(zone), nil end
+	local there = one.there
+	local here = GetRealZoneText and GetRealZoneText()
+	if Plain(there) and type(there) == 'string' and there ~= '' and not (Plain(here) and there == here) then return 'in ' .. there, nil end
+	local within, told = Ask(UnitInRange, one.unit)
+	if Plain(within) and Plain(told) and told and within then return 'within 40 yards', nil end
+	local seen = Ask(UnitIsVisible, one.unit)
+	if Plain(seen) and seen == true then return 'near you', nil end
+	return 'place not known', nil
+end
+
 Marks.Source('people', {
 	order = 80,
 	every = 1,                       -- (they walk)
 	Shown = function() return ns.Get('globePeople') and InGroup() end,
 	Fill = function(mark)
-		local raid = IsInRaid ~= nil and IsInRaid() and true or false
-		local most = raid and (GetNumGroupMembers and GetNumGroupMembers() or 40) or 4
-		local colours = rawget(_G, 'RAID_CLASS_COLORS')
-		for i = 1, most do
-			local unit = (raid and 'raid' or 'party') .. i
-			if UnitExists(unit) and not UnitIsUnit(unit, 'player') then
-				-- (no place is given for one inside a dungeon, and maybe none an addon may read in a fight)
-				local ok, x, y, _, map = pcall(UnitPosition, unit)
-				if ok and Plain(x) and Plain(y) and Plain(map) and type(x) == 'number' and type(y) == 'number' then
-					local name = UnitName(unit)
-					if not (Plain(name) and type(name) == 'string' and name ~= '') then name = 'Group member' end
-					local class, token = UnitClass(unit)
-					local colour = Plain(token) and type(colours) == 'table' and colours[token]
-					local dead = Dead(unit)
-					local words = {}
-					if Plain(class) and type(class) == 'string' then words[#words + 1] = class end
-					if dead then words[#words + 1] = Word('DEAD', 'Dead') end
-					mark({ map = map, x = x, y = y, icon = Marks.Icon('person'), size = 16, rank = 75, name = name, lines = words,
-						tint = dead and GREY or (type(colour) == 'table' and { colour.r, colour.g, colour.b }) or nil })
-				end
+		for _, one in ipairs(ns.GroupPeople()) do
+			if one.map then
+				-- (named on a flat map: those of your party, and in a raid whoever is down)
+				mark({ map = one.map, x = one.x, y = one.y, icon = Marks.Icon(one.dead and 'dead' or 'person'), size = one.dead and not one.p and 24 or 16, rank = one.dead and 76 or 75, name = one.name, unit = one.unit, free = not one.p,
+					words = one.dead and one.name .. ', dead' or one.party and one.name or nil,
+					lines = one.dead and { Word('DEAD', 'Dead') } or {}, what = one.class and (one.class .. ', In Your Group') or 'In Your Group',
+					tint = one.dead and (one.p and GREY or PALE) or one.colour })
 			end
 		end
 	end,
@@ -274,15 +320,19 @@ Marks.On('GROUP_ROSTER_UPDATE', function() Marks.Changed('people') end)
 -- Words: a zone's levels, the smaller place, coordinates
 ---------------------------------------------------------------------------
 -- The point of the sphere pointed at: under the pointer, or with keys at the middle of the picture.
-local function Pointed()
-	if G.ByKeys() then return G.Under(0, -G.Lift()) end
+-- (whether there is one, and where in the picture)
+local function Spot()
+	if G.ByKeys() then return true, 0, -G.Lift() end
 	local _, view = G.Frames()
-	if view and view:IsMouseOver() and not (ns.GlobeCovered and ns.GlobeCovered()) then return G.Under(G.Pointer()) end
-	return nil
+	if view and view:IsMouseOver() and not (ns.GlobeCovered and ns.GlobeCovered()) then return true, G.Pointer() end
+	return false
+end
+local function Pointed()
+	local on, x, y = Spot()
+	return on and G.Under(x, y) or nil
 end
 
 local levels, asked = {}, {}          -- by one of the game's zone maps: { least, most }, or false where the game gives none
-local mapOf, sought = {}, {}          -- by a zone's own number: the game's map of it (false: not to be found)
 
 -- The levels of one of the game's zone maps: { least, most }; false where the game gives none (a city)
 -- or has not answered after being asked TRIES times; nil while it has not answered yet.
@@ -303,26 +353,36 @@ local function MapLevels(ui)
 end
 ns.MapLevels = MapLevels
 
--- The levels of the zone pointed at. Its map among the game's is found at the point pointed at. Right
--- at a border that map can be the next zone's: then nothing is kept, and it is looked for again a
--- little later.
-local function Levels(hover)
-	local id = hover.zone.id
-	local ui = mapOf[id]
-	if ui == nil then
-		sought[id] = (sought[id] or 0) + 1
-		if sought[id] > TRIES or type(C_Map.GetMapLevels) ~= 'function' then
-			mapOf[id] = false
-			return false
+-- The game's own map of a zone, by its name: the zones of each continent's map, and those of Covers.lua.
+local mapOf
+function ns.MapOfZone(zone)
+	if not mapOf then
+		mapOf = {}
+		local function Take(ui, name) if type(ui) == 'number' and type(name) == 'string' then mapOf[name] = mapOf[name] or ui end end
+		local kind = Enum and Enum.UIMapType and Enum.UIMapType.Zone
+		for map in pairs(G.continents) do
+			local ui = G.UiMap(map)
+			for _, one in ipairs(ui and Ask(C_Map.GetMapChildrenInfo, ui, kind) or {}) do Take(one.mapID, one.name) end
 		end
-		local p = Pointed()
-		local zone = p and Marks.ZoneMap(p)
-		local info = zone and Ask(C_Map.GetMapInfo, zone)
-		if not (type(info) == 'table' and info.name == G.ZoneName(hover.zone)) then return nil end
-		mapOf[id], ui = zone, zone
+		for _, entry in pairs(ns.COVERS or {}) do
+			local info = Ask(C_Map.GetMapInfo, entry.ui)
+			if type(info) == 'table' then Take(entry.ui, info.name) end
+		end
 	end
+	return mapOf[G.ZoneName(zone)]
+end
+
+-- The levels of a zone: as MapLevels, and false for one the game has no map of.
+local function Levels(zone)
+	local ui = ns.MapOfZone(zone)
 	if not ui then return false end
 	return MapLevels(ui)
+end
+
+-- A zone's levels: the least, the most; nil where the game does not say.
+function ns.ZoneLevels(zone)
+	local range = Levels(zone)
+	if range then return range[1], range[2] end
 end
 
 -- Your level. (When you gain one the game says so a moment before UnitLevel does: the level it names
@@ -357,8 +417,8 @@ end
 local GAME_BANDS = { { 'impossible', 1, 0.1, 0.1 }, { 'verydifficult', 1, 0.5, 0.25 }, { 'difficult', 1, 0.82, 0 },
 	{ 'standard', 0.25, 0.75, 0.25 }, { 'trivial', 0.5, 0.5, 0.5 } }
 local CLEAR = { { 0.90, 0.30, 0.90 }, { 1, 0.58, 0.12 }, { 1, 0.92, 0.25 }, { 0.20, 0.82, 0.80 }, { 0.40, 0.55, 1 } }
-function ns.LevelTint(r, g, b)
-	if ns.Get('globeLevelColors') ~= 'clear' then return r, g, b end
+-- (which of the five a colour of the game's is)
+function ns.LevelBand(r, g, b)
 	local colours = rawget(_G, 'QuestDifficultyColors')
 	local best, least = 1, nil
 	for i, band in ipairs(GAME_BANDS) do
@@ -368,19 +428,35 @@ function ns.LevelTint(r, g, b)
 		local d = (br - r) ^ 2 + (bg - g) ^ 2 + (bb - b) ^ 2
 		if not least or d < least then best, least = i, d end
 	end
-	local c = CLEAR[best]
+	return best
+end
+function ns.LevelTint(r, g, b)
+	if ns.Get('globeLevelColors') ~= 'clear' then return r, g, b end
+	local c = CLEAR[ns.LevelBand(r, g, b)]
 	return c[1], c[2], c[3]
 end
 ns.LevelColour = function(least, most) return ns.LevelTint(LevelColour(least, most)) end
 
--- The words at the top of the picture for the zone pointed at (Globe.lua asks, and shows them).
-function ns.ZoneWords(hover, name)
-	local range = Levels(hover)
-	if not range then return name end
-	local least, most = range[1], range[2]
+-- A zone's levels in words, in the colour they have for you: '10-25', with before ('Levels ') in the same colour.
+-- (paler where the colour is a dark one, as the red is, so that it is read on the dark panels: globe_contrast.py)
+local PALE = 0.38                     -- how light it is at least, of 1
+-- How light the eye finds a colour, 0 to 1: green the most, blue the least.
+function ns.Light(r, g, b) return 0.2126 * r ^ 2.2 + 0.7152 * g ^ 2.2 + 0.0722 * b ^ 2.2 end
+function ns.LevelsText(least, most, before)
 	local function Part(v) return math.floor(math.max(0, math.min(1, v)) * 255 + 0.5) end
 	local r, g, b = ns.LevelColour(least, most)
-	return ('%s |cff%02x%02x%02x(%s)|r'):format(name, Part(r), Part(g), Part(b), least == most and tostring(most) or (least .. '-' .. most))
+	while ns.Light(r, g, b) < PALE do
+		r, g, b = r + (1 - r) * 0.1, g + (1 - g) * 0.1, b + (1 - b) * 0.1
+	end
+	return ('|cff%02x%02x%02x%s%s|r'):format(Part(r), Part(g), Part(b), before or '', least == most and tostring(most) or (least .. '-' .. most))
+end
+
+-- The words at the top of the picture for the zone pointed at (Globe.lua asks, and shows them).
+function ns.ZoneWords(hover, name)
+	local range = Levels(hover.zone)
+	if not range then return name end
+	local least, most = range[1], range[2]
+	return ('%s %s'):format(name, (ns.LevelsText(least, most, '('):gsub('|r$', ')|r')))
 end
 
 local function AreaName(hover)
@@ -425,8 +501,29 @@ local function OnMap(uiMap, map, wx, wy)
 	return nil
 end
 
+-- On a flat map that is no part of the globe's world, the place at x, y of the picture: on a battleground's in
+-- hundredths, as its players call them out; on a dungeon's, which has no such numbers, how far it is from you.
+local function FlatPointed(x, y)
+	local u, v = ns.FlatSpot(x, y)
+	if u then return ('%.1f, %.1f'):format(u * 100, v * 100) end
+	local north, west = ns.InsidePlace(x, y)
+	local mn, mw = nil, nil
+	if north then mn, mw = ns.InsideMe() end
+	if not mn then return nil end
+	return (ns.AwayBy(north - mn, west - mw))
+end
+
 local function Coordinates()
 	local parts = {}
+	local flat = ns.FlatOn and ns.FlatOn() and ns.FlatNow()
+	if flat and not flat.map then
+		local on, x, y = Spot()
+		local x0, y0 = XY(not flat.inside and Ask(C_Map.GetPlayerMapPosition, flat.ui, 'player') or nil)
+		if x0 and (x0 ~= 0 or y0 ~= 0) then parts[1] = ('Player: %.1f, %.1f'):format(x0 * 100, y0 * 100) end
+		local at = on and FlatPointed(x, y)
+		if at then parts[#parts + 1] = ('%s: %s'):format(G.ByKeys() and 'Middle' or 'Cursor', at) end
+		return table.concat(parts, '    ')
+	end
 	local mine = Ask(C_Map.GetBestMapForUnit, 'player')
 	local x, y = XY(Plain(mine) and mine and Ask(C_Map.GetPlayerMapPosition, mine, 'player'))
 	if x then parts[#parts + 1] = ('Player: %.1f, %.1f'):format(x * 100, y * 100) end
@@ -435,7 +532,9 @@ local function Coordinates()
 		local zone, continent, map, wx, wy = Marks.ZoneMap(p)
 		if zone or continent then
 			x, y = OnMap(zone or continent, map, wx, wy)
-			if x then parts[#parts + 1] = ('%s: %.1f, %.1f'):format(G.ByKeys() and 'Middle' or 'Cursor', x, y) end
+			-- (in a city, its quarter: Quarters.lua)
+			local quarter = flat and ns.QuarterAt and ns.QuarterAt(wx, wy)
+			if x then parts[#parts + 1] = ('%s: %s%.1f, %.1f'):format(G.ByKeys() and 'Middle' or 'Cursor', quarter and quarter .. ', ' or '', x, y) end
 		end
 	end
 	return table.concat(parts, '    ')
@@ -448,7 +547,7 @@ ns.GlobeOn('frame', function(elapsed)
 	if again > 0.25 then
 		again = 0
 		local hover = G.Hover()
-		if hover and not settled[hover.zone.id] and Levels(hover) ~= nil then
+		if hover and not settled[hover.zone.id] and Levels(hover.zone) ~= nil then
 			settled[hover.zone.id] = true
 			G.Changed()
 		end
@@ -482,7 +581,7 @@ end)
 -- For the checks outside the game: what is known of the zones' levels is forgotten (Wash.lua adds
 -- its own part).
 function ns.LevelsForget()
-	levels, asked, mapOf, sought, settled, grown = {}, {}, {}, {}, {}, nil
+	levels, asked, mapOf, settled, grown = {}, {}, nil, {}, nil
 end
 
 -- For the checks outside the game.

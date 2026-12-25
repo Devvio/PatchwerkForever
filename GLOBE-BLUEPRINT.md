@@ -605,6 +605,220 @@ Asked for after 1.12.0 was committed: "the quest log and quest info can be bette
 
 **To try in the game:** whether `SetCreature` takes a QuestieDB creature id on this client and how a model sits in the ring (camera and size); the cover's swing at 60 frames a second; the tiles' sepia on real zone maps; that the mask from `TempPortraitAlphaMask` exists on this client; how the words read on the stand-in pages.
 
+## The 25 cycles (from 2026-12-25, 1.14.0)
+
+The queue, the scores and the choices are in `GLOBE-CYCLES.md`; here is how each was built and why.
+
+**1.** **The globe is the hero.** The ring's painting is redrawn by `slim_ring` in `tools/globe_art.py`: the painted band, studs and points at 0.56 of their size round a hole a third larger, the stretch from stud to stud laid three times more in each quarter so that nothing is drawn out, the joins in the middle of a stud. `Art.lua`'s numbers follow, and with them everything laid by the ring. `Table.lua`: `ROOM` 0.95, `MAT` 1.03, `QUIET` darkens the cloth; `Things.lua`: `DAY` 0.80 is the one number P8 asked for. `ns.FaceMe` (`Globe.lua`) turns the globe once a session. Only `ring.blp` and `ringshadow.blp` were rewritten: no picture more.
+
+**2.** **You, and what is next.** `Next.lua` is new: `ns.Next()` gives the one place you are going to, in a fixed order (what the planner says in `Following`, whose key ends in the place; the tracked pin; the chosen quest; My Route's first stop; the guide's step; the quest the game's arrow is on), looked up at most twice a second. The ring is a mark of its own source under the others; the label and `ns.PointTo` are laid at each drawing after the marks. `ns.PointTo(rank, fn)` and `ns.Away(map, x, y)` are shared: later cycles use them. Three small pictures of ours (`mark_you`, `mark_next`, `mark_point`, `tools/globe_marks.py`), which can now write only the ones named.
+
+**3.** **Marks that lie on each other.** `Marks.lua`: what a drawing keeps is settled first, then drawn. Two marks crowd by their own sizes (`TOUCH`, never nearer than 18 points), and a named one crowded out by another is kept in the winner's `more` when both are of rank 24 or higher (gathering spots, other addons' pins and lifts are thinned without a count, as before). `Fan` draws the open stack round the one pointed at, after 0.12 seconds. A mark within 26 points of your place is drawn beside it. With keys, the mark Next Mark last turned to is the one meant even when it stands a little aside (`aimed`). No more pictures are drawn at rest than before: only the counts.
+
+**4.** **Names.** `Names.lua` is new and runs after the marks and the next stop are laid. Zones' names, the nearest to the middle first, are tried at thirteen places from their own (the one used last first, so they stay put), against the marks, your arrow, the next stop's words and the names already laid; one with no room even so gives way to the others. A curved name is weighed letter by letter with the lines too, only once the globe rests, and moved by tenths of a radian of latitude when that leaves clearly less in its way (`label.north`, read by `Curved.Paint`). The next stop's words take whichever of the ring's four sides has the fewest marks.
+
+**5.** **Words on panels.** `ns.WORDS` and `ns.PanelWords(fs, kind, ground)` in `Globe.lua`: a title of 15, a line of 12, small words of 11, each in a color for dark stone and one for paper; `lua_globe.py` holds each to a contrast of 5 to 1 or better. The map's lettering is kept for names on the globe, the zone's scroll and the ledger's title. The quest log keeps the game's own quest fonts, multiplied by Text Size (`Font`), and `Room` gives its rows, headings and page heads as much more room. A mark's number is dark where its disc is pale (worked out from the tint). This settles P5, P7 and P10 of `GLOBE-TABLE-BLUEPRINT.md`.
+
+**After the five-cycle review.** `Marks.Room` holds what is taken in the picture (marks, your arrow, counts, words): the next stop's words, the way pointers and the names each look there for room and then take it. `minor = true` on a mark says it is small fry (a herb, a lift, a moving ship): crowded out without a count, and names may lie on it; rank only says who wins. The curved names' search runs only once the globe rests, never while it is dragged. My Route's next stop is asked of its own reader, which knows of stops skipped or put first.
+
+**6.** **The first opening.** `Welcome.lua`: a panel of the board (`ns.GlobePanel`, left field, under the level key), shown at the first `show` where `Kept().welcomed` is not set, never in a fight. The five steps are ticked by watching the globe itself: how far it was turned and zoomed by hand (not while it glides), a press on a zone, a step out, a mark pointed at. The words follow what is used (`G.ByKeys`, `ns.PadState`), with the player's own bindings. The old way, a page of help in chat (`/globe help`), stays.
+
+**7.** **The buttons.** `Bar.lua` lays all eight: `ns.GlobeButton(window, id, words, click, tip, key)` makes one, and `ORDER` says which group it is in and where in it. Until now four files each set their own at fixed points. A button is as wide as its word. The scenes on the board repeat eight of them on purpose: the pictures are the shortcut for who knows them and are gone once zoomed in, the buttons are always there and have words. That is settled; nothing was taken away.
+
+**8.** **The Show menu.** `Show.lua`: looks first (`LOOKS`, which set only what is in `LOOKED`: marks, fog and the level wash, never light, table or lettering), then ten groups of at most seven boxes. A look is no setting: the one the settings match is ticked, and a box changed by hand makes it your own choice. What was there before a look is kept in `Kept().own`.
+
+**9.** **The options.** `Core.lua`: the tool's own page is the everyday one; a setting's `page` puts it on another. The Show menu takes its words from the same list (`ns.NameOf`), so the two cannot drift apart. Folded settings (`FOLDED`) are still asked for by their old key: `ns.Get` gives what was saved under it until the player changes the one it went into. `Kept().folded` marks that this was done once.
+
+**10.** **Pointing at things.** `Tip.lua`: `ns.Tip(owner, anchor, { name, what, lines, far, does, byMouse, last })` writes every tooltip of the globe's own; a mark gives `what` and `does` (`{ 'open its map', ctrl =, shift =, right = }`) and no longer writes "Click ..." itself. `ns.Using()` says mouse, keys or pad: `Pad.lua` now notes which of the two turned the globe last. Pins of other addons and the game's own item tooltips stay as they are.
+
+**11.** **Finding who offers what.** `Services.lua` reads the trade written under each creature's name (`subName`) from QuestieDB, 400 a frame while the box is open and never again that session; `ns.ServicesFor(text)` gives the nearest of your side on your continent. The trade's words are used, not the creature's flags, whose numbers differ between versions of the game. In a client that is not in English the trades are found by their own words there; the short names (repair, bank) are English only. Slips: one letter wrong, missing, too many or two changed about, two from seven letters on, and only where nothing is found by the letters as typed.
+
+**12.** **Go To.** The menu has moved out of `Globe.lua` to `GoTo.lua` (`ns.GoToMenu(owner)`), and the `goto` hook is gone: its one user was Find A Place. `ns.GoToPlace(one, plain)` turns the globe to a named place and keeps it among the last five of the character, which Find A Place lists too. A saved view keeps only where it looks; its name is worked out when the menu opens, so views saved before have one as well. `ns.MapOfZone(zone)` gives the game's own map of a zone.
+
+**13.** **A place's card.** `Card.lua`: `ns.Card({ name, what, p or map, x, y, lines, ring, pin })`. `Marks.lua` offers it a press after everything that has a use for one: a mark without `click`, then the ground, both only where `G.Fitted(p)` says a click would not move the globe. The pin is set through `Travel.lua` (`ns.PinAt`, `PinIsAt`, `PinTrack`, `PinClear`, `PinLink`), pings through `ns.PingAt`. `ns.FlightTo(map, x, y)` finds the quickest flights over the points you know from Routes (Thread)'s network and your own kept times, with the ways to and from them on foot. Quests keep their own page on a click.
+
+**14.** **What is here.** `Here.lua` asks each part for its own: `ns.QuestsLeft(zone)` (QuestLights.lua now counts by zone as it reads QuestieDB, and reads it when the list is open even with the lights off), `ns.FlightPoints()`, `ns.DungeonDoors()`, `ns.ExploreCount(ui)`, `ns.PeopleIn(zone)`. It is a panel like the others (`ns.GlobePanel`), looked at again every two seconds while shown, and not at all while closed.
+
+**15.** **Where next.** `ns.ZonesForMe()` in Here.lua ranks the zones whose levels (one either side allowed) hold yours: fit up to 10, quests to pick up now up to 6.7, your own quests up to 3, your continent 3. Where QuestieDB says a zone has nothing for you and you have no quest there, it is left out. The zones only the other side starts in are a short list by map number (`THEIRS`).
+
+**16.** **The quest book.** `Mine()` in QuestLog.lua reads the log once with each quest's place and distance; `Read()` puts it in one of two orders (`ns.Kept().questsByZone`). Near is 800 yards, worth doing together 300 between two quests' places. **The review of 11 to 15** left these shared: `ns.QuestPlaces()` (Quests.lua), `ns.FlightPoints()` kept for 20 seconds, `ns.ZonePlace(c, zone)`, `ns.MapOfZone(zone)` and `ns.LevelsText` (Places.lua), `ns.AwayFrom(p)`, `ns.StonePanel(above, onClose)`; and two hooks, `rest` (a click nothing else took) and `leave` (the globe goes somewhere by itself).
+
+**17.** **Quest areas.** An area is picked (gold), hot (its quest is pointed at: all its areas), quiet (a line only: while any is picked or hot, or there are more than 12 areas) or plain. Quiet ones take no pictures for their inside, so a full log now draws fewer than before. The numbers are those of `ns.QuestPlaces()`, up to 40, written where `Marks.Room` has room.
+
+**18.** **The slip (`Slip.lua`).** `ns.QuestSlip(id, name, p, view)` puts the button there; `view` (from `ns.ViewNow()`) is given only when the book brought you, and only then does Step Out go back to it. It goes once the quest has been in view and is no longer. Going back from it is a `back` hook (cycle 20).
+
+**19.** **Ways From Here (`Ways.lua`).** What Is Here's panel can hold another list: `ns.HereShow({ title, Lines })`, not saved. The data are shared with the marks: `ns.Docks()` (Travel.lua), `ns.FlightPoints()` and `ns.FlightsFrom(id)` (Flights.lua, the search `ns.FlightTo` uses), `ns.Sails(c, index)` (Sky.lua, the Dock Board's own times), `ns.HearthLeft()`.
+
+**20.** **Your group (`Group.lua`) and the pointers.** `ns.PointTo(rank, fn)` (Next.lua) registers what is pointed to when out of the picture; all are laid in one pass, by rank (next stop, ping 2, party 3), and a later one beside an earlier one is its arrow alone. `ns.GroupPeople()` (Places.lua) is the one walk of the group. **Going back.** `ns.GlobeBack` is Step Out for the right-click and the key: the quest log, the card, the `back` hooks, a flat map, the globe. `ns.GlobeNextPress(fn)` gives the next click on the globe to a function, before marks and places.
+
+**21.** **The first tell-tales (`Telltales.lua`).** Two things lie in the board's own fields, between the scenes: the letters (`ns.QuestPlaces()`, those done) and the hearthstone (`ns.HearthReady()`). They are asked every two seconds while they are there, take their light and fading from the scene above them, and give way to a panel (`ns.BoardField(side)`, Panels.lua). The letter is the post scene's own piece; `tools/globe_table.py` writes `Art/Table/hearthstone.blp` (88 KB).
+
+**22.** **Motion.** A glide's time is `MOVES.HOP + MOVES.MORE * (ln(1 + the pictures' widths it goes past) + MOVES.ZOOMS * |ln of the zoom|)`, at most `GLIDE` (1.1 s); 0.3 s for a mark near by, 0.4 across a zone, 0.7 from the whole globe to a zone. One begun on the move (a glide or a drag's coast) starts at that speed, which dies away over its course, at most a quarter of the picture out of its way. With Reduce Motion the globe is there at the first frame and the canvas comes up from 0.35 in 0.25 s. The book: 0.6 s to open, 0.3 to shut (`GlobeCovered` is false from the start of shutting), 0.3 a page; steps in haste skip the page's turn.
+
+**23.** **Every size.** `Bar.lua`: what of the first group finds no room at the top goes to the lower left (`Room`), and the words shrink by a tenth at a time where even that is too narrow. A gold button's font is one object for each size (`Fittings.lua`, `ns.ButtonWords`, `ns.ButtonFit` for a button of a fixed width), 0.85 to 1.3 of the game's by Text Size. The scroll is as large as Text Size but at most 0.48 of the picture's width (0.64 with lore), its words then no larger than it (`ns.TextMost`), and is not drawn where that would be under 0.85. A name along the globe is moved by what is really seen of a step north (it was reckoned, and was 25 points out by the globe's side), and one that still lies on another gives way at rest. The check goes through five windows, three text sizes and two zooms, and compares every box with every other.
+
+**24.** **Hands.** The game's menus take a pointer, so with a gamepad `G.Menu` hands the same builder a root of ours (`Lists.lua`: titles, buttons, tick boxes, submenus) and lays its lines in the panel of What Is Here (`Here.lua`: `HereStep`, `HerePress`, a window of lines over a long list). So each menu is still written once, and a new one is in reach of a gamepad with nothing done for it. `ns.ListStep` is the one way in: the D-pad always, the keys that turn the globe while a line is lit, Fit and Step Out. In the open book the same presses go to `ns.QuestStep`, and the zoom to `ns.QuestPull`. **Eyes.** Pictures that differed by color only differ in light and dark now (`tools/globe_marks.py`: `flightoff`, `pinoff`, and `dead`, new); the lights of `Sky.lua` have a second color each (`ns.NightLights.Tint`). The check sees all of them through the two kinds of eye without red or green.
+
+**25.** **Finish.** What a drawing costs, outside the game, at the start of the run and now, turning at noon in full screen: the whole globe 432 pieces and 5.2 ms, now 577 and 5.6 (a ball of 252 points against 191); a continent 394 pieces both times, 7.8 ms and 6.9; a zone 152 both times, 3.1 ms both; close in 126 both times, 4.0 ms and 3.4. Still, at most 0.4 ms against 0.7. Left out since: a drawing for each frame of a fade (`glide.there`), or of a flight with Reduce Motion (five a second); a button dressed in the font it wears (`button.worn`), or fitted again to a width, a text and a Text Size it was fitted to (`b.fits`); the scale's words measured again (`b.said`); the board's two asked about while leaned in or under the book. `Here.lua` is told what to light when it opens a list (`ns.HereShow(list, light)`) and is split in `Lay` (what is in it) and `Draw` (which lines are seen). The open book takes the globe's own turning and zooming, held keys and sticks alike, in one place (`Update`). `unused()` in `tools/lua_globe.py` fails for a setting nothing reads, a function of ours nothing calls, or a picture nothing shows.
+
+## Cycles 26 to 50 (from 2026-12-25, 1.15.0)
+
+The queue, the measure and the choices are in `GLOBE-CYCLES-2.md`; here is how each was built and why.
+
+**26.** **Keys.** `Keys.lua`: a frame that hears every key and says of each, by `SetPropagateKeyboardInput`, whether the game may have it too. The other way was default bindings in `Bindings.xml`: they hold for as long as the game runs, not only while the globe is open, and would take the arrows from who walks by them. A key is the globe's only while the globe is plainly meant (full screen, the pointer over it, or keys used last), and Enter, Tab and Space only in the last case, since they open the chat, target and jump. A key's release goes where its press went, or a runner would run on. Moving the pointer 24 points over the globe hands it back to the mouse (`MOVES.TAKEN`). `ns.GlobeKeyName` gives the globe's own key where none is bound, so tooltips, the welcome and the card name it.
+
+**27.** **What each button does now.** `Hints.lua` asks the parts instead of keeping a list of its own: `ns.TipDoes` (Tip.lua: the words of the tooltip last put up in the picture), `ns.CardPress`, `ns.ListBack`, `ns.QuestLit`, `ns.PinMiddle`, `ns.SlipBack`, `ns.HereLine().does`. So a new kind of mark or list line says itself there. It looks eight times a second and is laid anew only when its words or its room changed. Room is what the foot's buttons leave (`ns.BarFoot`); the last are left out first, and in a narrow window the first one's words are cut rather than nothing said. Button names come from the game's own text, else from the gamepad's label style (`GetDeviceMappedState().labelStyle`), else "Button 1".
+
+**28.** **Hold to go on.** One place does it (`ns.ListHold`, Lists.lua): a step, then more by the frame clock while it is held (0.36 s, then every 0.11, after eight every 0.05; pages every 0.32). A held step does not go round, a tapped one does: held, going round is only ever overshooting. Page Up and Page Down keep zooming on the globe and scrolling in the quest log, where they do the same thing as a stick. The shoulders are taken only while a list is stepped through.
+
+**29.** **The cross.** `Cross.lua` draws it: four pale bars on darker, larger ones, so it needs no ground of its own. `Marks.Pace` gives the turning half its speed within 20 points of a mark, and `Marks.Settle`, called as the turning is let go of, glides to one within 30 (as aim is helped with a gamepad in most games). Never to the mark it set out from: else no pin could be set beside a flight master. Its size follows Text Size, since who wants larger words wants a larger pointer.
+
+**30.** **Back and forth.** In Marks.lua beside Next Mark. How far off a mark is counts across plus 2.2 times up or down, so it is the one a person would call "the next to the right". A trail of up to 30 is kept, each with the way it was left by: the opposite way pops it, since by distance alone left after right would often go elsewhere. Kept by the marks' keys and places, so it works for one that has gone out of the picture.
+
+**31.** **A card you can press.** The card keeps a number of the lit button; `ns.CardStep` is asked by `ns.ListStep` before the lists, so one press has one way through (list, card, globe). Steering puts the light out (`ns.CardLight(nil)`), or the press would mean the card while the cross is on something else. The frame (`ns.ButtonLit`, Fittings.lua) is four white bars on dark ones: the game's own highlight is a shine, which on a gold plate is no answer to "where am I". `ns.MenuAsList` was for a gamepad alone; it is now for all but the mouse, and a click on the window's buttons says it is the mouse (`ns.GlobeByMouse`).
+
+**32.** **One press away.** Only buttons that did nothing are used: the D-pad's left and right while no list or card is stepped through, and the sticks pressed. Start and Select stay the game's (its menu, its map). A stick is easily pressed while it is pushed, hence there and back (`ns.JumpTo`, GoTo.lua): it goes back only while the globe is still where the first press took it.
+
+**33.** **Letters.** `Letters.lua`. The game's own on-screen keyboard is for its chat only. A grid in the alphabet's order was taken over a wheel: found by eye with no learning, and the same thing for a mouse. After each letter the names are asked which letters come next at the start of a name or of a word in it; the rest cannot be reached, which makes most places three or four letters. A dash or an apostrophe writes itself. With a gamepad the box does not take the keyboard. The list is now cut to what the picture has room for.
+
+**34.** **Sticks.** The dead middle is a round now, not a cross: by each axis alone, a stick pushed nearly straight lost its slant. Speed goes with the way out to the power 1.8 up to 1.9 times a held key's 420 points a second. Drift: a stick held within 0.02 for four seconds, less than a third of the way out, is at its rest; a thumb is never that still (the check holds one with a hundredth's tremble). It is forgotten when the stick is seen at its true middle. A key's speed goes from 0.45 to 1.8 in under a second. `MOVES` holds the numbers.
+
+**35.** **One button.** `Knobs.lua`. In the foot and not at the picture's edges, as the queue had it: there they would lie on the map or come and go with the pointer, and something that comes and goes is no help to who aims slowly. The foot's middle was empty with the mouse, since Hints.lua's line is for other hands. A press shorter than a quarter second is a step (a glide), a longer one steers through `ns.GlobeSteer`, the same way as a held key, but without making keys the hand in use. What Back goes back from is `ns.BackSays`, which the hint line uses too.
+
+**36.** **Easier to hit.** `ns.Reach` widens what the pointer hits without making the thing larger to look at; lines of lists are truly higher, since neighbours cannot reach over each other. A press was a click only under 0.4 seconds and while the whole way the pointer went stayed under 5 points: a tremble adds up. Now it is how far from where it was made, 8 points, with no clock; and nothing turns before that. `hands` 36 walks every frame that can be clicked in seven scenes and measures it, so a later small button fails there.
+
+**37.** **Escape.** `Escape.lua`. The game hides every frame in `UISpecialFrames` at one press, so the window is no longer in it: an empty frame is, and its being hidden is the press. It is told from the interface being hidden by `IsShown`, which stays true then. Each thing that can be open is noted with when it was first seen open; the latest is closed. What can be opened over the globe in a later version needs a line in `things`.
+
+**38.** **Said on the globe.** `ns.Say` (Say.lua) in place of `ns.Print` for every answer to a press; `ns.Print` stays for what is only ever asked for in the chat (the help, the numbers, the probe) and for faults. Time: 4 seconds and 0.075 for each letter, at most 15. That is about 13 letters a second, near half as fast as most people read, since the eye has to find it first. **After four readers** of cycles 26 to 38: what can be open over the globe, how it closes and what Back says stood in three lists that no longer agreed (with a card open and a line lit, the foot said one thing and Back did another; Escape did nothing on Ways From Here); it is one table in Escape.lua now. A mark's nearest is found by one function, a key is written once, the plate and the knobs are laid only when something changed. Left as they are: the routing of a press through list, card and book (it works, and one more stepped panel is not planned), and the two passes over the names at a letter pressed.
+
+**39.** **Undo.** `Undo.lua`. What was done is kept as how to take it back, by the stop's own key, not as a copy of the whole list: a quest handed in meanwhile stays out. `ns.Did(words, what, back)` says it with the button. A jump calls `ns.UndoLook` before it, silently. What can be taken back is not written in the chat while the globe is open: setting a pin said nothing there before, and it is seen.
+
+**40.** **Easy To Read.** `Easy.lua`. No setting of its own: it is on while the twelve it sets are at least so, as a look in Show is. What they were is kept in the saved variables (`easy`), and each is put back only where it is still as Easy To Read left it. Night is off in it, and with it the quest lights: white names on a dark half and dark lines on a pale one cannot both be read well.
+
+**41.** **Contrast.** `tools/globe_contrast.py` (`python lua_globe.py contrast`) draws eighteen scenes and measures each word and line as it is drawn, against what lies there already: 4.5 to 1 for a word, 3 to 1 for a line, by the web's rule (WCAG 2). An outline counts as a word's ground; what three quarters of the ground gives is what counts. Not measured: a word more than half faded, which is how a button or letter that cannot be used now looks, and pictures. It measures our own pictures in the stand-in, not the game's screen. Quest levels are darkened by how light the eye finds them (`LevelInk`), not by their brightest part.
+
+**42.** **The tooltip is ours.** `Tip.lua` makes a frame of its own in place of the game's `GameTooltip`: that one's size belongs to the whole interface, its words cannot follow Text Size without changing every other tooltip, and `ANCHOR_CURSOR` lays it over what is pointed at. Ours asks for a side and takes the next that has room (`ORDER`). The game's own is still used for items, for other addons' pins and in the game's menus, where only it knows the words. What other addons add to the game's tooltip is not added to ours; the globe's words are its own, so nothing is known to be missed.
+
+**43.** **Lists.** `ns.RowLit(row, how)` and `ns.Rail(panel, by)` in `Panels.lua` serve every list on a stone panel. A line of a list says what it is: `head` (a heading), `apart` (it follows a divider), else it belongs to the heading over it and is set in. A menu's dividers, lost in its list until now, are these.
+
+**44.** **The quest log's words and shapes** are in `Page.lua`. The tick and the bars are drawn from plain textures: the game's own check mark is yellow, and its letters have none. How hard a quest is goes by the color the game gives it (`ns.LevelBand`), so the word and the color cannot disagree. Nothing is said of a quest at your level: a word on every line would be read on none.
+
+**45.** **Which way** (`Next.lua`, `ns.WhichWay`): one of eight words, from the game's own coordinates (north is x, west is y). `ns.Away` gives the words, the yards, and short words for a narrow column. The words are kept by distance and way, so that telling them again makes no new ones.
+
+**46.** **The voice** (`Aloud.lua`) looks ten times a second at what is told of now: the letters, the tooltip, the book, the list's line, the card, or the zone under the cross, in that order, each asked of its own file. What has stayed the same for three tenths of a second is read, once. A long page is read by whole sentences, the next when the game says the one before has ended; the game's number for each keeps a late "ended" of one that was cut off from ending the next. Whether to read by itself is the game's own option (`textToSpeech`) until it is chosen in Tools, which is kept with the character's other choices of what is open, and is no setting.
+
+**47.** **The page of controls** (`Controls.lua`) is one more list of the panel at the side, so stepping, paging, larger words and the voice are the list's own. The keys are asked for as it is built; the check goes through every binding of the globe's and every button it takes, and fails where one is told of nowhere. A gamepad's Back button is taken only where `GetBindingAction` says that nothing is on it.
+
+**48.** **A fight** (`Hints.lua`): what is in your hands as it begins is kept until it ends (`IsUsingGamepad` where the globe has not been touched yet). Nothing of the game's is asked for or set while it lasts; the line, the cross and the tooltip are the globe's own frames. It is said at the foot and read out, and never written in the chat: fights are many.
+
+**49.** **The lists of settings** (`Settings.lua`) are built from the same table as the game's pages (`ns.settings`), so a setting added there is in both; the check goes through every one. While a line that has something to say is lit, its tooltip stands and what is under the cross waits (`ns.TipLine`).
+
+**50.** **The measure** is a check now (`hands 50`): each question is asked of each pair of hands with real presses and its answer looked for in what is shown, so a menu that grows cannot lengthen the way to it unseen. What the four readers found was put right in one place each: a bound key in words (`ns.BoundKeys`), a color on paper, whose the buttons are in a fight (`ns.Fighting`, Pad.lua).
+
+## Cycles 51 to 100 (from 2026-12-25, 1.16.0)
+
+The queue, the measure and the choices are in `GLOBE-CYCLES-3.md`; here is how each was built and why.
+
+**51.** **The scroll on every map** (`Dungeons.lua`, `Chart.lua`). A flat map says what it is through one function, `ns.FlatPage`, and the globe's own scroll lays it out, so size, text size and the setting that turns it off are the same everywhere. Levels: `C_LFGList.GetActivityInfoTable` gives `mapID` and suggested levels on this client's interface source; the old world's table is the fallback and says so. The buttons of a flat map hang under the scroll (`ns.FlatPlace`), above the canvas the rooms are on: in the window they had been under it.
+
+**52.** **The scale on flat maps.** `ns.FlatYard` gives points a yard: a pieced-together map's own zoom, or the picture's width over the yards `GetWorldPosFromMapPos` says lie between its edges, which works for a battleground too though its world is not on the globe. `Spot` in `Places.lua` is where the pointer (or, by keys, the middle) is in the picture, and each kind of map turns it into its own words.
+
+**53.** **Ink and paper.** The ground of a dungeon is drawn in one of four looks (`FAINT`), chosen by whether the dungeon lies under the open sky: its rooms then cover less than four tenths of what its map opens on. The hard edge is hidden by strips of the paper's own color laid over the ground's ends, which go from all to nothing over 110 yards; fading the pieces themselves was tried first and failed at corners and in Zul'Farrak, where one piece is half the city.
+
+**54.** **Floors.** The pictures' heights come in up to 21 steps. Steps that lie over less than three tenths of the floor under them are the same floor (`Floors.lua`), and that share rises until a model has eight or fewer. The one picked goes on a layer over the others instead of taking the higher ones off: taking floors off could never show a low room without losing the way to it.
+
+**55.** **Parts.** `Parts.lua` holds what is known of single dungeons: which model is which wing, and what a map opens on. The names of the Monastery's four models were set by where each wing's way in lies, which falls on the model of that name in all four. A map is now fitted to the box its rooms fill (not to a square), in the free part of the picture. Marks can stand in a dungeon (`on = 'inside:189'`, yards north and west), and carry words on a plate (`Plaques.lua`): the ways in, rooms' names, bosses and marks of your own use the same.
+
+**56.** **Ways in.** 33 places, from knowledge of the old world, each checked against the rooms: all but the four raids and dungeons under the open sky fall on a room's own picture, and each wing's on that wing.
+
+**57.** **A room by its name.** `ns.RoomName` is GetSubZoneText or the minimap's words, whichever is not the dungeon's own name; `rooms[map][name] = { north, west, n }` in the saved data. `ns.GlobeNextPress(fn, says)` now says what the press does, for the hints and for Back. `d.near`: opened or brought to such a room, and not moved by hand since; only then does the map follow from room to room.
+
+**58.** Source `rooms` in Indoors.lua: a dot with `words` (Plaques.lua finds the room for them), `minor`, so that anything else goes first. `d.unplaced` is set as the map is made and not at its first drawing: the marks are listed before the map is laid.
+
+**59.** Been.lua looks once a second while you are in an instance, and only then: `mine.been = { id, at, rooms = { [index * 4096 + picture] = true }, n }`. The key is the one a room is drawn under, so drawing asks one table. `ns.InsideAgain()` draws the rooms again where nothing moved: a plain repaint leaves them as they lie.
+
+**60.** OwnMarks.lua: `marks[map] = { { kind, name, north, west } }` in the saved data; every change goes through `Change(was, one)`, so one function puts in, alters, takes off and takes back. Names are asked for in Find A Place's own box (`ns.FindAPlace{ hint, names, about, Done }`): the box, the letters for a gamepad and Back were there already.
+
+**61.** DungeonHere.lua. Which quests are a dungeon's: the heading the game's log has them under, else QuestieDB's area of the quest, else where what it asks for stands (`ns.DungeonOfArea`, by the name of each area that QuestieDB lists as a dungeon). Those to pick up are gathered by the same reading of all quests that counts them for the zones (`ns.QuestsInto`). `ns.HereBox()` tells the map what the list takes of the corner; a fitted map is fitted again when that changes.
+
+**62.** Fallen.lua. Who the bosses are: `C_EncounterJournal.GetInstanceForGameMap`, `EJ_GetEncounterInfoByIndex` and `GetEncountersOnMap` (in the game's files for this build; whether it has the old dungeons in it is not known, and each call may answer nothing), `GetSavedInstanceInfo` and its encounters, `BOSS_KILL` and `ENCOUNTER_END`, and the player's own boss marks. Fallen this visit is kept in `Mine().been.fallen`, and goes with the visit (Been.lua). A place from the journal more than 40 yards from every room is not used.
+
+**63.** Fallen.lua `Learn`; kept in `Kept().fell[map][name]`, as a place that each kill makes truer, or as the name of a room, whose place is looked up when it is known. The readers' work: `ns.Plain`, `ns.BareName` and `ns.KeptFor` once in Core.lua; `ns.DungeonChanged` in place of naming each other's marks; `LOOKS` in Inside.lua, one table for rooms and ground; `Stay` for a map moved by hand; `ns.InsideSpot`. Not done yet, for the cycles they belong to: one kind of place for every flat map (66), a list each flat map brings along (88), zoom and drag for all of them (86).
+
+**64.** WhichDungeon.lua, a list in the stone panel as Ways From Here is one. `ns.QuestsByDungeon()` reads the quest log once for all of them; `ns.SavedTo(id)` and `ns.DungeonDoor(id)` answer for one.
+
+**65.** `ns.DungeonDoor(id)` and `ns.ToDungeonDoor(id)` in Find.lua. The list of doors is the journal's, and of the dungeons it leaves out QuestieDB's (`ns.DungeonSpots`, in QuestLights.lua), so Find A Place, the zone's What Is Here and the marks have those too. A place gone to may carry `dungeon`, which gives its card the button.
+
+**66.** A place is a land's number with x, y there, on every map: `ns.FlatFrom(land, x, y)` puts it on the flat map that is up, `ns.UnitGround(unit)` tells someone's, `ns.Away` measures it in a dungeon and on a battleground too, and a mark given `map, x, y` is drawn on whichever map shows that land. `ns.GroupWhere(one)` says where a member is. `free` marks leave no other out.
+
+**67.** `ns.PlaceUnder(x, y)`, `ns.PlaceSeen(land, x, y)`, `ns.ShowPlace(land, x, y, name, kind)` and `ns.LandName(land)` in Flat.lua work on every map. A ping's message is as it was (`P:land:x:y`), so an older globe leaves out what it has no map for. Alt-click pings before a mark gets the press.
+
+**68.** GroupMarks.lua. A mark goes as `M:number:of:land:x:y:kind:name`. `ns.GroupSend` keeps back what the game will not take at once and sends it in order a second later: a long shared route lost its later stops there, by what the game's own files say of its limit. On a battleground and in a group the game put together, all of it goes by INSTANCE_CHAT.
+
+**69.** A line of a mark source may be given `land` and its places there (`line({ land, at = { { x, y }, ... } })`) and is drawn on the map of that land. `ns.MeasureArm()` says what to do and works for whatever is in the hands.
+
+**70.** ThatWay.lua: `ns.WalkTo({ map, x, y, name, unit })`, `ns.WalkStop()`, `ns.WalkLine(root, map, x, y, name)` for a menu. `ns.PointTo` takes a place `{ land, x, y }` too, and the arrows are drawn on flat maps.
+
+**71.** A building's map has the same looks as a dungeon's (LOOKS in Inside.lua); `beside` is another house's.
+
+**72.** FloorNow.lua, `ns.FloorNow(d)`: the floor, and whether it is certain. It looks twice a second while you are indoors, with the globe closed too, and does nothing while you stand still.
+
+**73.** House.lua, `ns.HouseName(land, index)`, `ns.HouseFolk(land, index)`; `ns.Workers(land)` is everyone of your side with a trade on a land. `ns.HereFlat(fn)`: a flat map brings its own What Is Here list (Here.lua).
+
+**74.** `ns.InsideHouse(index)` makes the building's map that is up another house's; the marks and the press are the 'houses' source in House.lua.
+
+**75.** `d.aim` in Inside.lua: what the wheel eases toward, with the place held under the pointer. Closed, the globe is set to the map's own middle and size (Flat.lua's Close) and glides out from there.
+
+**76.** The land from close up is a flat map of kind 'ground' (`d.kind`: dungeon has none, 'house', 'town', 'ground'). `MOVES.Closer(x, y)` in Globe.lua is the one way from the globe into it.
+
+**77.** Houses.lua draws the rooms of the buildings on the globe itself (ARTWORK sublevel 1, under the fog): three places a house, at most 260 rooms, a room keeps its texture while it is in the picture.
+
+**78.** A map of the land follows by `d.follow`; `Enter(d, index)` in Inside.lua makes the map that is up a house's or the ground's; which house you are in is FloorNow.lua's (`ns.HouseNow`).
+
+**79.** House.lua's mark source 'houses' serves the globe (from VIEW x 24) and the ground's map alike; seven new pictures in Media, drawn by globe_marks.py.
+
+**80.** Kinds.lua says which models are caves and the like; WaysIn.lua marks them and keeps the ways in you walk through (`ns.Kept().ways`). `place.town` in Inside.lua is now what tells a town built as one from a building.
+
+**81.** Towns.lua writes the smaller places' names (Hearth.lua's list) in the 'paint' hook, after marks and zone names, by `Marks.Room`; what counts as a town is what is lit at night (Lights.lua).
+
+**82.** Beyond.lua gives Next.lua's pointers the zones found along the picture's edges (rank 5, after your next stop, the way and your group); a pointer can now have a press of its own (`go`).
+
+**83.** Explore.lua knows which piece a named place lies in (by COVER_POINTS): `ns.PlaceMissed(name)`, `ns.PartsMissed(ui)`; what is discovered is read again in the 'frame' hook, whatever the style.
+
+**84.** Beyond.lua finds a zone's neighbours by looking across its outline, once (`Borders`); keys floorup/floordown go north/south on the globe, zoneleft/zoneright are new. Outline (Globe.lua) takes a zone's middle and reach from its largest ring and what is within half a tile of it.
+
+**85.** TownPage.lua: `ns.TownPage(name)`, the source 'towns' (dots; none where the game marks the place itself), a press on a name (Towns.lua's `ns.TownNameAt`). QuestLights.lua keeps the quests left by the smaller place they start in (`ns.QuestsFrom(area)`). A mark may be `quiet`: crowded out without a count.
+
+**86.** Flat.lua has a camera (flat.z, cu, cv, aim, follow) for the game's own maps, and `ns.FlatWheel/Drag/Keys` hand on to Inside.lua's for the others. All pictures of flat maps lie on `ns.FlatFloor()`, a frame of their own under the canvas, so that they are cut off at the picture's edge.
+
+**87.** Quarters.lua keeps, by city, squares of 20 yards with the name heard in each (`quarters` in the saved data); six squares make a quarter. Towns.lua writes them as it writes towns.
+
+**88.** City.lua makes the list and the marks; Met.lua keeps those you deal with (`met`, by land) from PLAYER_INTERACTION_MANAGER_FRAME_SHOW. What shows who works where registers with `ns.WorkersFor(wanted, changed)`; Services.lua alone reads them.
+
+**89.** Gates.lua: `ns.WaysOut(d)` for the city's map; Quarters.lua tells it (`ns.CityLeft`) where you were last in the city you left.
+
+**90.** Inside.lua: the drawing of ground and rooms is `ns.RoomsLay(d, view, canvas, vw, vh)`, shared by a dungeon, a house and a city's map (Flat.lua gives it `flat.above`).
+
+**91.** Battle.lua: `ns.FieldPlaces(d)` reads the game's own places of a battleground; whose one is comes from the number of its picture.
+
+**92.** Score.lua reads the score from the game's own lines at the top of the screen (C_UIWidgetManager), so it is what the game shows and nothing else.
+
+**93.** Turn.lua: `ns.TurnsIn(one)`; it learns how long a place takes from one seen through (`turns` in the saved data).
+
+**94.** Flags.lua: `ns.FlagMarks(ui, mark)` for the map (called by Places.lua), `ns.FlagLines` for What Is Here. Nothing is shown of the other side that the game does not show itself.
+
+**95.** Before.lua: `ns.BeforeLines(d, add)`; the places are kept from the last time you were in (`fields` in the saved data).
+
+**96.** Atlas.lua; the last maps are kept as `atlas` in the saved data. `ns.FlatMenu` and `ns.InsideMenu` are gone.
+
+**97.** Signs.lua: a new picture of a mark needs its words there (a check fails without them).
+
+**98.** A mark on a flat map has no place on the sphere: what draws marks asks for `m.on` first.
+
+**99.** tools/globe_maps.py c99 has the limits, in thousands of Lua's steps a frame. A house's own map moves its edges with the picture, so what is kept is yards, not a place across and down.
+
+**100.** A place of a battleground is known by its name, not its number: the game may have another number for each state it is in. A list's lines may have a `key`, by which the lit one is found again (Here.lua). `ns.Ask`, `ns.TextOf`, `ns.NumberOf` (Core.lua), `ns.XY`, `ns.MapName` (Flat.lua) are for all.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

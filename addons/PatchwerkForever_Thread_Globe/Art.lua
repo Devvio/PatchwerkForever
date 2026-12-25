@@ -78,4 +78,4 @@ ns.ART = {
 
 -- the brass ring round the ball, and its stand where the picture has one: in parts of the picture's side, the middle of its hole (across
 -- and down), the hole's radius, and the top and bottom of what is drawn
-ns.RING = { file = 'Interface\\AddOns\\' .. ADDON .. '\\Art\\ring', cx = 0.5, cy = 0.4625, inner = 0.2887, top = 0.0078, bottom = 0.9668 }
+ns.RING = { file = 'Interface\\AddOns\\' .. ADDON .. '\\Art\\ring', cx = 0.5, cy = 0.4859, inner = 0.3850, top = 0.0078, bottom = 0.9922 }

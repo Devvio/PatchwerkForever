@@ -20,7 +20,7 @@
 -- reading is done, and without QuestieDB, the cities and towns are lit instead (Sky.lua draws both).
 local ADDON, ns = ...
 if not (ns.linked and ns.G and ns.Marks) then return end
-local Marks = ns.Marks
+local G, Marks = ns.G, ns.Marks
 local db = ns.Base and ns.Base.QuestDB
 local Guides = ns.Base and ns.Base.Guides
 
@@ -52,10 +52,15 @@ local lights                          -- the lights as last read: { p, kind, cou
 local stale = true                    -- they are to be read again
 local scan                            -- a reading under way: { ids, at, me, cells }
 
-local function Ready()
-	return ns.Get('globeQuestLights') and type(db) == 'table' and type(db.Ready) == 'function' and db:Ready()
+local asked = false                   -- the quests left in each zone are wanted (ns.QuestsLeft), lights or not
+local left, leftInto, leftIn          -- those, as last read: by zone, { now, later }; by the dungeon they are done in; and by the smaller place they start in
+local zoneOf = setmetatable({}, { __mode = 'k' })     -- the zone each spot lies in (false: none), kept: many quests share one
+
+local function Can()
+	return type(db) == 'table' and type(db.Ready) == 'function' and db:Ready()
 		and type(db.Get) == 'function' and type(db.NpcSpots) == 'function' and Guides ~= nil
 end
+local function Ready() return ns.Get('globeQuestLights') and Can() end
 
 local function Band(a, b)
 	local band = bit and bit.band
@@ -129,20 +134,55 @@ end
 
 -- The areas that are dungeons and raids, by QuestieDB's list of them (the game's tag for a quest is not
 -- always there to ask: it comes with the quest's text, which the game may not have fetched yet).
-local dungeons
+local dungeons                        -- by area: which dungeon of ours it is (Inside.lua's number for it), or true where it is none
+local triedAt
+local NONE = {}
+local entries = {}                    -- (the list itself: { [area] = { name, other areas, its zone, { { area, across, down }, ... } } })
 local function Dungeons()
 	if dungeons then return dungeons end
+	if triedAt and GetTime() - triedAt < 5 then return NONE end
 	dungeons = {}
 	local lib = rawget(_G, 'LibQuestieDB')
 	local zones = type(lib) == 'table' and type(lib.Support) == 'table' and Ask(lib.Support.Get, 'ZoneDB')
 	local list = type(zones) == 'table' and type(zones.private) == 'table' and zones.private.dungeons
 	for area, entry in pairs(type(list) == 'table' and list or {}) do
-		dungeons[area] = true
+		local id = type(entry) == 'table' and ns.InsideNamed and ns.InsideNamed(entry[1]) or nil
+		dungeons[area] = id or true
 		for _, other in ipairs(type(entry) == 'table' and type(entry[2]) == 'table' and entry[2] or {}) do
-			dungeons[other] = true
+			dungeons[other] = id or true
 		end
 	end
+	-- (QuestieDB has it a moment after it loads: asked again until then)
+	if type(list) ~= 'table' then
+		dungeons, triedAt = nil, GetTime()
+		return NONE
+	end
+	entries = list
 	return dungeons
+end
+
+-- The dungeon an area of QuestieDB's is, by the game's number for its map; nil for any other area.
+function ns.DungeonOfArea(area)
+	local id = Dungeons()[area or 0]
+	return id ~= true and id or nil
+end
+
+-- A place as QuestieDB has it (an area, and percent across and down its map; below 0: none known), in the world: map, x, y.
+local function Spot(area, x, y)
+	if type(x) == 'number' and type(y) == 'number' and x >= 0 and y >= 0 then return Guides.WorldOf(db.MapOfArea(area), x / 100, y / 100) end
+end
+-- Where the dungeons' doors are by that list: { { name, map, x, y (yards) }, ... }; nil while it is not there to ask.
+function ns.DungeonSpots()
+	Dungeons()
+	if not (dungeons and db and db.MapOfArea and Ready()) then return nil end
+	local out = {}
+	for _, entry in pairs(entries) do
+		for _, at in ipairs(type(entry) == 'table' and type(entry[4]) == 'table' and entry[4] or {}) do
+			local map, wx, wy = Spot(at[1], at[2], at[3])
+			if map and type(entry[1]) == 'string' then out[#out + 1] = { name = entry[1], map = map, x = wx, y = wy } end
+		end
+	end
+	return out
 end
 
 -- The kind of a quest: by the game's own tag for it where it has one, else by what QuestieDB says.
@@ -184,11 +224,8 @@ local function ObjectSpots(id)
 	if type(db.MapOfArea) == 'function' then
 		for area, points in pairs(db.Get('Object', id, 'spawns') or {}) do
 			for _, point in ipairs(type(points) == 'table' and points or {}) do
-				local x, y = point[1], point[2]
-				if type(x) == 'number' and type(y) == 'number' and x >= 0 and y >= 0 then
-					local map, wx, wy = Guides.WorldOf(db.MapOfArea(area), x / 100, y / 100)
-					if map then list[#list + 1] = { map, wx, wy } end
-				end
+				local map, wx, wy = Spot(area, point[1], point[2])
+				if map then list[#list + 1] = { map, wx, wy } end
 			end
 		end
 	end
@@ -212,11 +249,49 @@ local function Starts(id, me)
 	return out
 end
 
-local function Read(id, me, cells)
+local areaOf = setmetatable({}, { __mode = 'k' })     -- the smaller place each spot lies in (false: none), kept
+local function Read(id, me, cells, zones)
 	local counts = Left(id, me)
 	if not counts then return end
 	local spots = Starts(id, me)
 	if #spots == 0 then return end
+	local into = ns.DungeonOfArea(db.Get('Quest', id, 'zoneOrSort'))
+	if into then
+		local list = scan.into[into] or {}
+		scan.into[into] = list
+		list[#list + 1] = { id = id, spot = spots[1], now = counts == 1 }
+	end
+	-- (counted once for each zone it starts in)
+	local seen = {}
+	for _, spot in ipairs(spots) do
+		local zone = zoneOf[spot]
+		if zone == nil then
+			local p = Marks.Where(spot[1], spot[2], spot[3])
+			local _, area = nil, nil
+			if p then _, zone, area = G.ZoneAt(p) end
+			zone = zone or false
+			zoneOf[spot], areaOf[spot] = zone, area or false
+		end
+		local area = areaOf[spot]
+		if area and not seen[area] then
+			seen[area] = true
+			local there = scan.areas[area]
+			if not there then
+				there = { later = 0 }
+				scan.areas[area] = there
+			end
+			if counts == 1 then there[#there + 1] = { id, spot } else there.later = there.later + 1 end
+		end
+		if zone and not seen[zone] then
+			seen[zone] = true
+			local n = zones[zone]
+			if not n then
+				n = { now = 0, later = 0 }
+				zones[zone] = n
+			end
+			if counts == 1 then n.now = n.now + 1 else n.later = n.later + 1 end
+		end
+	end
 	local kind = Kind(id)
 	local part = 1 / #spots
 	for _, spot in ipairs(spots) do
@@ -255,29 +330,33 @@ end
 local function Start()
 	local lib = rawget(_G, 'LibQuestieDB')
 	local ids = type(lib) == 'table' and type(lib.Quest) == 'table' and Ask(lib.Quest.GetAllIds)
-	stale = false
+	stale, asked = false, false          -- (who shows them asks again)
 	if type(ids) ~= 'table' then
 		lights = {}
 		return
 	end
-	scan = { ids = ids, at = 0, me = Me(), cells = {} }
+	triedAt = nil                         -- (the dungeons are asked for anew, should they be there by now)
+	scan = { ids = ids, at = 0, me = Me(), cells = {}, zones = {}, into = {}, areas = {} }
 end
 
 ns.GlobeOn('frame', function()
 	if not scan then
-		if stale and Ready() then Start() end
+		if stale and (Ready() or asked and Can()) then Start() end
 		return
 	end
 	local ids, me, cells = scan.ids, scan.me, scan.cells
 	local upto = min(#ids, scan.at + SLICE)
 	for i = scan.at + 1, upto do
-		if type(ids[i]) == 'number' then ns.Try('the quest lights', Read, ids[i], me, cells) end
+		if type(ids[i]) == 'number' then ns.Try('the quest lights', Read, ids[i], me, cells, scan.zones) end
 	end
 	scan.at = upto
 	if upto >= #ids then
+		left, leftInto, leftIn = scan.zones, scan.into, scan.areas
+		if ns.HereStale then ns.HereStale() end
 		scan = nil
 		lights = Finish(cells)
 		Marks.Changed('lamps')
+		Marks.Changed('places')           -- (the doors only QuestieDB has: Places.lua)
 	end
 end)
 
@@ -286,6 +365,37 @@ end)
 function ns.QuestLights()
 	if not Ready() then return nil end
 	return lights
+end
+
+-- The quests left for you in a zone: { now (to take now), later }, or nil until they are read (a second or two
+-- after they are first asked for) or without QuestieDB.
+function ns.QuestsLeft(zone)
+	asked = true
+	return left and (left[zone] or { now = 0, later = 0 }) or nil
+end
+
+-- The quests left for you in one of the smaller places (its area's number): { { name, p (where it starts) }, ... } for those you
+-- can take now, by name, and how many there are for later. None until they are read, as above.
+function ns.QuestsFrom(area)
+	asked = true
+	local there = leftIn and leftIn[area]
+	if not there then return {}, 0 end
+	local out = {}
+	for i, one in ipairs(there) do
+		out[i] = { name = db.Get('Quest', one[1], 'name') or 'Quest', p = Marks.Where(one[2][1], one[2][2], one[2][3]) }
+	end
+	table.sort(out, function(a, b) return a.name < b.name end)
+	return out, there.later
+end
+
+-- The quests left for you that are done in a dungeon: { { id, spot = where it starts, now }, ... } and how many of them you
+-- can take now; or nil as above.
+function ns.QuestsInto(dungeon)
+	asked = true
+	if not leftInto then return nil end
+	local list, now = leftInto[dungeon] or {}, 0
+	for _, one in ipairs(list) do if one.now then now = now + 1 end end
+	return list, now
 end
 
 local function Again()
