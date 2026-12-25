@@ -53,6 +53,7 @@ Better maps, indoors and out.
 - The places you miss: what you have not discovered in a zone is now told by name. Its places are gray on the land with a question mark after them, the marks of Places To Discover carry their names, and What Is Here lists them: a click goes there. The zone's scroll says how much is found, in fewer words, so it fits.
 - Zone to zone: Ctrl with an arrow key goes to the zone that borders this one on that side. The Zones Around lists them with their levels and which way each lies: the last line of What Is Here, or up on a gamepad's D-pad.
 - A zone with a strip of coast beyond another zone (Westfall, Darkshore) is now in the middle of its own picture when the globe goes to it, and larger.
+- A place's own page: press a town's dot, or the name of any place on the land, for what is there: the way there, a look from close by, its flight point, your quests there and those to pick up, and who works there (with QuestieDB). Each line goes to what it names. By keys or gamepad: with the cross on it. The card of a place found by name has it as What Is There.
 
 ### All maps
 

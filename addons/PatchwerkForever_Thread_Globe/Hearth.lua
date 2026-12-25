@@ -83,7 +83,7 @@ function ns.NamedPlaces()
 		if name then
 			local was = byName[name]
 			if not was or place.n > was.n then
-				byName[name] = { name = name, p = place.p, map = place.map, n = place.n }
+				byName[name] = { id = id, name = name, p = place.p, map = place.map, n = place.n }
 			end
 		end
 	end

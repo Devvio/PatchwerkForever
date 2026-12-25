@@ -53,7 +53,7 @@ local stale = true                    -- they are to be read again
 local scan                            -- a reading under way: { ids, at, me, cells }
 
 local asked = false                   -- the quests left in each zone are wanted (ns.QuestsLeft), lights or not
-local left, leftInto                  -- those, as last read: by zone, { now, later }; and by the dungeon they are done in
+local left, leftInto, leftIn          -- those, as last read: by zone, { now, later }; by the dungeon they are done in; and by the smaller place they start in
 local zoneOf = setmetatable({}, { __mode = 'k' })     -- the zone each spot lies in (false: none), kept: many quests share one
 
 local function Can()
@@ -249,6 +249,7 @@ local function Starts(id, me)
 	return out
 end
 
+local areaOf = setmetatable({}, { __mode = 'k' })     -- the smaller place each spot lies in (false: none), kept
 local function Read(id, me, cells, zones)
 	local counts = Left(id, me)
 	if not counts then return end
@@ -266,8 +267,20 @@ local function Read(id, me, cells, zones)
 		local zone = zoneOf[spot]
 		if zone == nil then
 			local p = Marks.Where(spot[1], spot[2], spot[3])
-			zone = p and select(2, G.ZoneAt(p)) or false
-			zoneOf[spot] = zone
+			local _, area = nil, nil
+			if p then _, zone, area = G.ZoneAt(p) end
+			zone = zone or false
+			zoneOf[spot], areaOf[spot] = zone, area or false
+		end
+		local area = areaOf[spot]
+		if area and not seen[area] then
+			seen[area] = true
+			local there = scan.areas[area]
+			if not there then
+				there = { later = 0 }
+				scan.areas[area] = there
+			end
+			if counts == 1 then there[#there + 1] = { id, spot } else there.later = there.later + 1 end
 		end
 		if zone and not seen[zone] then
 			seen[zone] = true
@@ -323,7 +336,7 @@ local function Start()
 		return
 	end
 	triedAt = nil                         -- (the dungeons are asked for anew, should they be there by now)
-	scan = { ids = ids, at = 0, me = Me(), cells = {}, zones = {}, into = {} }
+	scan = { ids = ids, at = 0, me = Me(), cells = {}, zones = {}, into = {}, areas = {} }
 end
 
 ns.GlobeOn('frame', function()
@@ -338,7 +351,7 @@ ns.GlobeOn('frame', function()
 	end
 	scan.at = upto
 	if upto >= #ids then
-		left, leftInto = scan.zones, scan.into
+		left, leftInto, leftIn = scan.zones, scan.into, scan.areas
 		if ns.HereStale then ns.HereStale() end
 		scan = nil
 		lights = Finish(cells)
@@ -359,6 +372,20 @@ end
 function ns.QuestsLeft(zone)
 	asked = true
 	return left and (left[zone] or { now = 0, later = 0 }) or nil
+end
+
+-- The quests left for you in one of the smaller places (its area's number): { { name, p (where it starts) }, ... } for those you
+-- can take now, by name, and how many there are for later. None until they are read, as above.
+function ns.QuestsFrom(area)
+	asked = true
+	local there = leftIn and leftIn[area]
+	if not there then return {}, 0 end
+	local out = {}
+	for i, one in ipairs(there) do
+		out[i] = { name = db.Get('Quest', one[1], 'name') or 'Quest', p = Marks.Where(one[2][1], one[2][2], one[2][3]) }
+	end
+	table.sort(out, function(a, b) return a.name < b.name end)
+	return out, there.later
 end
 
 -- The quests left for you that are done in a dungeon: { { id, spot = where it starts, now }, ... } and how many of them you

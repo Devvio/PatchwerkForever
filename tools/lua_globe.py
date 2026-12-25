@@ -1775,7 +1775,7 @@ def main():
     go(-1005.6, -3841.6, 4000)
     ms = marks()
     port = [m for m in ms if m.name == "Ratchet"]
-    assert sorted(m.source for m in port) == ["crossings", "flights"], "closer in, the two marks at Ratchet are not both shown"
+    assert sorted(m.source for m in port if m.source != "towns") == ["crossings", "flights"], "closer in, the two marks at Ratchet are not both shown"
     flight = [m for m in port if m.source == "flights"][0]
     assert not flight.atlas and flight.icon.endswith("mark_flightoff"), flight.icon
     assert tip_says(flight.mark) == ["Flight Point", "Not discovered yet: speak to the flight master there."]
@@ -2364,7 +2364,7 @@ def main():
     at(town, -442, -2598)
     assert town.icon == "Interface\\Minimap\\POIIcons" and not town.atlas, town.icon
     assert list(town.mark.coords.values()) == [5 / 16, 6 / 16, 0.25, 0.3125], "not the town's piece of the game's sheet of icons"
-    assert tip_says(town.mark) == ["Place", "Horde town"]
+    assert tip_says(town.mark)[:2] == ["Place", "Horde town"]
     hold = named(ms, "Northwatch Hold")
     assert hold.atlas and hold.icon == "poi-town", "the game's own named picture was not used"
     assert named(ms, "Camp Taurajo").icon.endswith("mark_place"), "a picture this game lacks was not replaced by ours"

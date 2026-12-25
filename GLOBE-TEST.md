@@ -299,3 +299,4 @@ Cycles 51 to 100 (`GLOBE-CYCLES-3.md`), built and checked outside the game and *
 | 83 | On a zone you have not finished, open What Is Here and press the line of parts not discovered; go to one of them | The list has their names; the place is gray with a question mark on the globe, and turns to an ordinary name once discovered |
 | 84 | Go to a zone; press Ctrl with the arrows a few times. With a gamepad: D-pad up, choose a zone, choose another | Each press goes to the neighbour on that side; the list follows to the zone chosen |
 | 84 | Click Westfall and Darkshore from further out | The zone is in the middle and fills the picture |
+| 85 | Press Goldshire's dot or name; press a line of its page; press the name again | The page lists the way there, flight point, quests and folk of that town; a line goes to it; the same press puts the page away |

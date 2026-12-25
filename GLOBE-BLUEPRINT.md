@@ -787,6 +787,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-3.md`; here is how e
 
 **84.** Beyond.lua finds a zone's neighbours by looking across its outline, once (`Borders`); keys floorup/floordown go north/south on the globe, zoneleft/zoneright are new. Outline (Globe.lua) takes a zone's middle and reach from its largest ring and what is within half a tile of it.
 
+**85.** TownPage.lua: `ns.TownPage(name)`, the source 'towns' (dots; none where the game marks the place itself), a press on a name (Towns.lua's `ns.TownNameAt`). QuestLights.lua keeps the quests left by the smaller place they start in (`ns.QuestsFrom(area)`). A mark may be `quiet`: crowded out without a count.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

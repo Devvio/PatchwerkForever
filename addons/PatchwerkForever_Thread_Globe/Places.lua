@@ -96,7 +96,7 @@ Marks.Source('places', {
 		local zone = Marks.ZoneMap()
 		if not zone then return end
 		-- (the places that are always there, and those of an event going on now)
-		local seen = {}
+		local seen, names = {}, {}
 		for _, list in ipairs({ Ask(poi.GetAreaPOIForMap, zone) or {}, Ask(poi.GetEventsForMap, zone) or {} }) do
 			for _, id in ipairs(type(list) == 'table' and list or {}) do
 				local info = not seen[id] and Ask(poi.GetAreaPOIInfo, zone, id)
@@ -104,10 +104,13 @@ Marks.Source('places', {
 				local x, y = XY(type(info) == 'table' and info.position)
 				if x and type(info.name) == 'string' and info.name ~= '' then
 					local words = type(info.description) == 'string' and info.description ~= '' and { info.description } or nil
-					mark(Picture(At({ size = 18, rank = 24, from = ZONE_FROM, name = info.name, what = 'Place', lines = words }, zone, x, y), info, 'place'))
+					mark(Picture(At({ size = 18, rank = 24, from = ZONE_FROM, name = info.name, what = 'Place', lines = words,
+						click = ns.TownPress and ns.TownPress(info.name), does = ns.TownPress and ns.TownPress(info.name) and { 'what is there' } or nil }, zone, x, y), info, 'place'))
+					names[info.name] = true
 				end
 			end
 		end
+		if ns.TownsMarked then ns.TownsMarked(names) end
 		for _, info in ipairs(Ask(journal.GetDungeonEntrancesForMap, zone) or {}) do
 			local x, y = XY(type(info) == 'table' and info.position)
 			if x and type(info.name) == 'string' and info.name ~= '' then

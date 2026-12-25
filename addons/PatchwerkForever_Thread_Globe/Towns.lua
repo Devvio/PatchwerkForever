@@ -10,10 +10,10 @@ if not (ns.linked and ns.G and ns.Marks and ns.NamedPlaces) then return end
 local G, Marks = ns.G, ns.Marks
 local min, max, abs, sqrt = math.min, math.max, math.abs, math.sqrt
 
+local CLOSE = G.VIEW * 2               -- not from further than a few zones across
 local CHUNK = 100 / 3                 -- yards across one of the squares the places are told by
 local FROM, FULL = 62, 88             -- points a place is wide when its name comes in, and when it is all there
 local GONE = 4000                     -- wider than this you are in the midst of it, and the scroll says where that is
-local CLOSE = G.VIEW * 2               -- not from further than a few zones across
 local MOST = 26                       -- names at once
 local TRIES = { 0, 1.15, -1.15, 2.2, -2.2 }     -- where a name is tried, in its own heights up from its place
 local COLOUR, TOWN = { 1, 0.88, 0.66 }, { 1, 0.97, 0.88 }
@@ -41,7 +41,8 @@ local function Places()
 		local _, zone = G.ZoneAt(one.p)
 		if not (seas[one.name] or zone and G.ZoneName(zone) == one.name) then
 			local town = towns[one.name] or false
-			places[#places + 1] = { name = one.name, p = one.p, town = town, wide = CHUNK * sqrt(one.n) * (town and BEFORE or 1) }
+			local wide = CHUNK * sqrt(one.n) * (town and BEFORE or 1)
+			places[#places + 1] = { id = one.id, name = one.name, p = one.p, map = one.map, town = town, wide = wide, from = max(CLOSE, FROM / wide * G.RW * (G.EYE - 1) / G.EYE) }
 		end
 	end
 	table.sort(places, function(a, b)
@@ -50,6 +51,18 @@ local function Places()
 	end)
 	return places
 end
+
+-- The same for others (TownPage.lua): each { name, p, map, town, wide, from (the globe's zoom its name comes in at) }; and one by its name.
+function ns.TownPlaces() return Places() end
+local byName
+function ns.TownNamed(name)
+	if not byName then
+		byName = {}
+		for _, one in ipairs(Places()) do byName[one.name] = one end
+	end
+	return byName[name]
+end
+ns.TOWN_GONE = G.VIEW * 24            -- the zoom from which a town's houses stand for it (House.lua)
 
 local texts, used = {}, 0
 local function Text(i, canvas)
@@ -108,6 +121,7 @@ ns.GlobeOn('paint', function(r)
 					end
 					local colour = missed and MISSED or one.town and TOWN or COLOUR
 					t:SetTextColor(colour[1], colour[2], colour[3])
+					t.colour, t.lit = colour, false
 					local words = missed and one.name .. ' ?' or one.name
 					t:SetText(words)
 					t.w, t.h = ns.TextWide(t, words) / 2 + 2, (select(2, t:GetFont()) or 12) / 2 + 2
@@ -137,6 +151,26 @@ ns.GlobeOn('paint', function(r)
 	end
 	for i = used + 1, max(before, used + 1) do if texts[i] then texts[i]:Hide() end end
 end)
+
+-- The name written at a point of the picture, or within `slack` points of it.
+function ns.TownNameAt(x, y, slack)
+	for i = 1, used do
+		local t = texts[i]
+		if abs(x - t.x) < t.w + slack and abs(y - t.y) < t.h + slack then return t.of.name end
+	end
+end
+
+-- One name lit (nil: none).
+function ns.TownLight(name)
+	for i = 1, used do
+		local t = texts[i]
+		if t.lit or t.of.name == name then
+			t.lit = t.of.name == name
+			local c = t.lit and { 1, 1, 1 } or t.colour
+			t:SetTextColor(c[1], c[2], c[3])
+		end
+	end
+end
 
 -- For the checks outside the game.
 function ns.TownsState()

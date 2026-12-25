@@ -2129,7 +2129,7 @@ def c80():
     # pressed: its own map, whole, by its name, with the way in about where it is taken to be
     m = signs()["Jangolode Mine"]
     g.click(m.sx, m.sy)
-    g.frames(40)
+    g.frames(150)
     assert g.ns.FlatNow().index == index and g.scroll()[0] == "Jangolode Mine", g.scroll()
     door = signs()["The Way In"]
     at = g.ns.InsidePlace(door.sx, door.sy)
@@ -2358,6 +2358,71 @@ def c84():
     assert not g.ns.AroundHere()
     key("floorup", 5)
     assert g.ns.FloorsState().picked
+
+
+def c85():
+    """a place's own page: a press on a town's dot, or on any place's name, lists what is there: the way, the flight point, quests, who works there; each line goes to it; the same press puts it away; from the card, and by keys"""
+    g = Maps()
+    g.stub.player.map = 0
+    g.lua.execute(WORKS % f"""{{ 'Innkeeper Farley', 'Innkeeper', 'H', 0, {INN[1]}, {INN[2]} }}, {{ 'Tomas', 'Cook', 'H', 0, {INN[1] + 2}, {INN[2] - 10} }},
+        {{ 'Far Smith', 'Blacksmith', 'H', 0, -10500, 1050 }}""")
+    g.go(-9440.0, 60.0, 600 * 9, 0)
+    g.frames(30)
+    dots = names(g, "towns")
+    assert "Goldshire" in dots and "The Stonefield Farm" not in dots, dots.keys()
+    m = dots["Goldshire"]
+    g.click(m.sx, m.sy)
+    g.frames(150)
+    st = g.ns.HereState()
+    lines = here(g)
+    words = [w for w, _, _ in lines]
+    assert st.title == "Goldshire" and "Take Me There" in words and "Innkeeper Farley" in words and "Tomas" in words and "Far Smith" not in words, (st.title, lines)
+    line = lambda what: [l for l in g.ns.HereState().lines.values() if l.text == what][0].row.line
+    assert "Who Works There" in words and dict((w, f) for w, f, _ in lines)["Innkeeper Farley"] == "Innkeeper"
+    line("Take Me There").click()
+    g.frames(3)
+    assert g.ns.PinIsAt(*g.ns.Marks.Place(m.p)), "no pin"
+    line("Innkeeper Farley").click()
+    g.frames(120)
+    assert g.ns.CardShown() and "Innkeeper Farley" in g.ns.CardWords()
+    # the same press again puts it away; a name with no dot has its page too
+    g.go(-9440.0, 60.0, 600 * 12, 0)
+    g.frames(20)
+    t = [t for t in g.ns.TownsState().values() if t.name == "Goldshire"][0]
+    g.click(t.x, t.y)
+    g.frames(3)
+    assert not g.ns.HereState().shown or g.ns.HereState().title != "Goldshire"
+    t = [t for t in g.ns.TownsState().values() if not t.town][0]
+    g.click(t.x, t.y)
+    g.frames(3)
+    assert g.ns.HereState().title == t.name, (t.name, g.ns.HereState().title)
+    # pointed at, a name says so
+    g.ns.HereShow(None)
+    t = [t for t in g.ns.TownsState().values() if not t.town][0]
+    g.mouse(t.x, t.y)
+    g.frames(3)
+    assert g.ns.TownsLit() == t.name
+    g.mouse(t.x, t.y + 60)
+    g.frames(3)
+    assert g.ns.TownsLit() != t.name
+    # from the card of a place gone to by name
+    g.ns.HereShow(None)
+    town = g.ns.TownNamed("Goldshire")
+    g.ns.GoToPlace(g.lua.table_from({"name": "Goldshire", "kind": "Place", "p": town.p, "reach": 0.002}))
+    g.frames(150)
+    b = g.ns.CardState().buttons.page
+    assert b and b.GetText(b) == "What Is There"
+    b.scripts["OnClick"](b)
+    g.frames(5)
+    assert g.ns.HereState().title == "Goldshire"
+    g.ns.HereShow(None)
+    # by keys: with the cross on it
+    _, n, w = g.ns.Marks.Place(g.ns.TownNamed("Sentinel Hill").p)
+    g.go(n, w, 600 * 12, 0)
+    g.frames(5)
+    g.ns.GlobeKey("fit")
+    g.frames(5)
+    assert g.ns.HereState().title == "Sentinel Hill" and g.ns.HereLine(), g.ns.HereState().title
 
 
 def main(only=()):

@@ -19,6 +19,7 @@
 --                 nofar = true,             -- (optional) how far it is from you is not said
 --                 rank = 30,                -- where marks crowd, the higher rank is kept
 --                 minor = true,             -- (optional) small fry (a herb, a lift): crowded out without a count, and names may lie on it
+--                 quiet = true,             -- (optional) crowded out without a count too, but names keep off it
 --                 keep = true,              -- never left out for crowding
 --                 free = true,              -- the same, and it leaves out no other (one of your group among a dungeon's marks)
 --                 from =, upto =,           -- shown between these zooms (the globe's radius, points)
@@ -791,7 +792,7 @@ local function Paint(r)
 			end
 		end
 		if crowded then
-			if m.name and crowded.name and not (m.minor or crowded.minor) then
+			if m.name and crowded.name and not (m.minor or crowded.minor or m.quiet or crowded.quiet) then
 				crowded.more = crowded.more or {}
 				crowded.more[#crowded.more + 1] = m
 			end

@@ -214,8 +214,9 @@ Used where a cycle turns out not to be worth doing, or as the review says.
 | 81 | done | A zone in the picture shows its towns, camps and landmarks by name, towns first and larger, more of them as you come closer | `73d55ed` |
 | 82 | done | With a zone in the picture, the zones beyond its edges are pointed to by name and levels; a press goes there | `2d014ce` |
 | 83 | done | The parts of a zone you have not discovered are told by name: gray on the land with a question mark, and in a list to go down | `7eb675c` |
-| 84 | done | Ctrl with an arrow goes to the zone on that side; The Zones Around lists the neighbours with levels and direction (D-pad up, What Is Here) | (cycle 84) |
-| 85 to 100 | to do | | |
+| 84 | done | Ctrl with an arrow goes to the zone on that side; The Zones Around lists the neighbours with levels and direction (D-pad up, What Is Here) | `d2272d6` |
+| 85 | done | A press on a town's dot, or on any place's name, lists what is there: the way, flight point, quests, who works there | (cycle 85) |
+| 86 to 100 | to do | | |
 
 ### Reviews
 
@@ -230,6 +231,7 @@ Written every fifth cycle.
 - **After 75.** A building's map was a picture of rooms with no name; now it says what the house is, which floor you are on and who is in it, and the one beside it is a press away. The five needed little drawing and much knowing: what the game says over the minimap, and who QuestieDB has standing where. The best of it is the last: with the globe and the map of a house meeting at the same size, the map is no longer another screen but the globe seen from closer, which is what 76 to 80 need. Found on the way: the house's name on the scroll was the zone's when it was opened by zooming in; and on parchment such a map kept the minimap's colors. What Is Here can now be brought by any flat map (`ns.HereFlat`), so 88 and 91 have less to do. Seen and left: a dungeon's map keeps all its floors, as there they show where you have been; the names by trade are English, like the addon. The queue stays as it is.
 - **The readers at 76** (four of them, over everything since 63). Taken: who works where is placed a few at a time after it is read, and each is put in their house once, where every house asked went through everyone; a house pointed at is lit by itself, without a new drawing; your group's distances are written again without making a dungeon's whole list anew; the way to a place is drawn again only as you move; one way to ask where someone stands (`ns.UnitGround`) in place of four; each map of the land says what kind it is (`d.kind`). Kept for their cycles: one map for a land with the house as part of it (78), one camera for every flat map (86), what a map says and lists by its kind (85, 88), where you stand worked out in one place (78).
 - **After 80.** 76 to 80 made the land from close up a map of its own: the ground itself, towns with their houses, a map that goes with you, signs for who works where and for the caves. Pictures looked at again: town, ground, inn, mine, a zone's caves. What is still hard: from zone height the globe says a zone's name and little else, so 81 (towns by name) and 82 (what is over there) come next as queued; a town's services are found by looking about, not by a list, which 85 (a place's own page) has to bring; a cave you have not been to has its way in only about right. The order stays. To see first in the game: whether the signs of caves stand at their mouths, and whether the rooms on the globe lie where the painted map has them.
+- **After 85.** The world between the zone and the house was empty; now it has names, neighbours, the places missed and a page for each place. What was looked at over again: a zone's middle (a strip of coast beyond another zone pulled Westfall and Darkshore out of their own pictures), the scroll's words ("Discovered 7 of 13" did not fit), the read of what is discovered (it waited for the fog's own drawing, so with minimap pictures it was never read). Next, 86 to 88 are the same for a city; first the one camera for all flat maps is looked at, since a city's map cannot be moved yet.
 
 ## Choices taken
 
@@ -266,6 +268,7 @@ Each is one that could have gone another way. The cycle's commit can be turned b
 - **82.** A zone whose name is in the picture is not pointed to; at most six, those with most of the edge first; with Names On The Globe.
 - **83.** Gray alone would be hard to tell apart, so a question mark stands after the name; the line in What Is Here lists the parts, and the switch for their marks is at the foot of that list.
 - **84.** Ctrl with the up and down arrows were already the floors of a dungeon: the same keys go north and south on the globe; a city gives way to a zone lying nearly as much on that side.
+- **85.** Dots for towns only; the page is a list in What Is Here's panel, not a window of its own; bare ground still opens the card.
 
 ## End
 

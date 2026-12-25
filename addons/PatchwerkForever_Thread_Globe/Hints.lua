@@ -54,6 +54,8 @@ local function Pressed()
 	local does = ns.TipDoes and ns.TipDoes()
 	if does then return does end
 	if ns.FlatOn and ns.FlatOn() then return nil end
+	local town = ns.TownNameAt and ns.TownNameAt(0, -G.Lift(), 10)
+	if town then return 'What is in ' .. town end
 	local p = G.Under(0, -G.Lift())
 	local _, zone = nil, nil
 	if p then _, zone = G.ZoneAt(p) end

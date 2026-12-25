@@ -84,6 +84,8 @@ local BUTTONS = {
 		tip = 'Sets your map pin there and leads you to it.' },
 	{ id = 'route', words = 'Add To Route', click = Route, tip = 'Puts it at the end of My Route.', on = function() return type(MyRoute) == 'table' and MyRoute.Add end },
 	{ id = 'map', words = 'Its Map', click = function() ns.InsideOpen(at.inside) end, tip = "Opens the map of the dungeon that is behind this door.", on = function() return at.inside ~= nil end },
+	{ id = 'page', words = 'What Is There', click = function() ns.TownPage(at.name, lit and true or nil) end, tip = 'Lists what is in this place, and who works there.',
+		on = function() return at.what == 'Place' and not at.flat and ns.TownNamed ~= nil and ns.TownNamed(at.name) ~= nil end },
 	{ id = 'share', words = 'Share', click = Share, tip = 'Ping it on the globes of your group, or link it in chat.' },
 	{ id = 'clear', words = 'Remove Pin', click = function() ns.PinClear() if at and at.pin then Close() else Lay() end end, on = function() return (Pinned()) end },
 }

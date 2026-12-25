@@ -108,6 +108,8 @@ local function Trade(trade)
 	for _, word in ipairs(SELLS) do if low:find(word, 1, true) then return 'Shop', 'shop' end end
 	return trade .. "'s House", nil
 end
+-- The picture for a trade: one of somebody where there is none for it.
+function ns.TradeIcon(trade) return select(2, Trade(trade)) or 'person' end
 -- And all who work in one: by whose trade comes first in IS, then a trainer's, then a shop.
 local function ByWork(list)
 	for _, is in ipairs(IS) do
@@ -177,7 +179,7 @@ local function Lines(id, index)
 	local list, whole = ns.HouseFolk(id, index)
 	for i, one in ipairs(list) do
 		if i == 1 then out[#out + 1] = { head = true, text = 'Who Works Here' } end
-		out[#out + 1] = { icon = 'person', text = one.name, tip = { one.trade }, far = one.trade, does = 'show it on the map', click = function() ns.InsideGo(one.n, one.w, 40) end }
+		out[#out + 1] = { icon = ns.TradeIcon(one.trade), text = one.name, tip = { one.trade }, far = one.trade, does = 'show it on the map', click = function() ns.InsideGo(one.n, one.w, 40) end }
 	end
 	if #out == 0 then out[1] = { text = GREY:format(not ns.Workers and 'With QuestieDB: who works in here.' or whole and 'Nothing here is known.' or 'Looking who works here ...') } end
 	return out

@@ -678,6 +678,8 @@ end)
 
 -- A click on an area opens its quest's details beside the globe (Marks.lua asks here after its marks, so a
 -- mark on an area takes the click first; a Shift-click is the zone's quests' own, ZoneQuests.lua).
+-- Whether a quest's area is pointed at.
+function ns.QuestAreaOver() return over ~= nil end
 function ns.QuestAreaPress(button, x, y, byKey)
 	if button ~= 'LeftButton' or not ns.QuestDetails or not Ready() then return false end
 	if not byKey and IsShiftKeyDown and IsShiftKeyDown() then return false end
