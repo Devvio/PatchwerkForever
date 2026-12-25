@@ -17,6 +17,7 @@ Better maps, indoors and out.
 - A dungeon's map fills the picture as well as its shape allows, clear of the scroll and the floors, and is fitted again when you go from the window to the full screen.
 - The ways in are marked with a door, on 26 dungeons and raids, by name where there is more than one: Stratholme's main gate and service entrance, Gnomeregan's train depot, each wing of the Scarlet Monastery and Dire Maul. Where the game does not give your place, Where I Am goes to the way in; again, and it shows the whole.
 - I Am Here: the game does not give your place in most dungeons, but it has a name for the room you are in. Press I Am Here, then that room on the map, and the map knows it from then on: it marks it, opens round it, and goes with you from one such room to the next. The scroll says the room's name.
+- Rooms by name: every room the map has learned has its name on it, in the dungeon or looked at from outside. Press one to go closer, to say it is somewhere else, or to take it off; Undo brings it back.
 
 ### Buildings and caves
 

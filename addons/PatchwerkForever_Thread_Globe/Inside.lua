@@ -231,28 +231,41 @@ local function InPart(part, north, west)
 	return north > box[1] and north < box[2] and west > box[3] and west < box[4] and (not part.Has or part.Has(north, west))
 end
 
+-- Where the game says you are, when that is in this map's dungeon: north, west, true. Nil, nil, false
+-- while you are in that dungeon and the game does not say where; nothing while you are somewhere else.
+local function Here(mp)
+	local ok, north, west, _, map = pcall(UnitPosition, 'player')
+	if ok and Plain(north) and Plain(west) and type(north) == 'number' and type(west) == 'number' and map == mp.id then
+		return north, west, true
+	end
+	if IsInInstance and IsInInstance() and GetInstanceInfo then
+		local got = select(8, GetInstanceInfo())
+		if Plain(got) and got == mp.id then return nil, nil, false end
+	end
+	return nil
+end
+
 -- A dungeon's, with where you are in it (north, west) where the game says: the map then keeps you in
 -- its middle (d.follow), and a large dungeon is opened round you and not whole.
 local function Dungeon(id, north, west)
 	local mp = Map(id)
 	if not (mp and mp.fit) or G.continents[id] then return nil end
 	local d = { ui = 'inside:' .. id, inside = mp, name = mp.name, parts = mp.parts, fit = mp.fit }
+	d.unplaced = select(3, Here(mp)) == false
 	if north and Within(mp, north, west) then
 		d.follow, d.north, d.west = true, north, west
+	else
+		-- (not said, but you showed the map which room you are in: opened round it)
+		north, west = nil, nil
+		if ns.RoomNow then north, west = ns.RoomNow(mp) end
+		d.near = north ~= nil
+	end
+	if north then
 		-- (in a part of it: that part's map, as large as it would be were it all there is)
 		for _, part in ipairs(mp.parts or {}) do
 			if not d.part and InPart(part, north, west) then d.part, d.fit = part, part.fit end
 		end
 		if d.fit[3] > AROUND then d.cn, d.cw, d.k, d.span = north, west, nil, AROUND end
-	end
-	if not d.follow and ns.RoomNow then
-		-- (not said, but you showed the map which room that is: opened round it)
-		north, west = ns.RoomNow(mp)
-		if north then
-			d.near = true
-			for _, part in ipairs(mp.parts or {}) do if InPart(part, north, west) then d.part, d.fit = part, part.fit end end
-			if d.fit[3] > AROUND then d.cn, d.cw, d.k, d.span = north, west, nil, AROUND end
-		end
 	end
 	d.floors = Many(mp, nil, d.part)
 	return d
@@ -647,20 +660,6 @@ function ns.InsideUnit(d, unit)
 	local ok, north, west, _, map = pcall(UnitPosition, unit)
 	if not (ok and Plain(north) and Plain(west) and type(north) == 'number' and type(west) == 'number' and map == d.inside.id) then return nil end
 	return ns.InsidePoint(d, north, west)
-end
-
--- Where the game says you are, when that is in this map's dungeon: north, west, true. Nil, nil, false
--- while you are in that dungeon and the game does not say where; nothing while you are somewhere else.
-local function Here(mp)
-	local ok, north, west, _, map = pcall(UnitPosition, 'player')
-	if ok and Plain(north) and Plain(west) and type(north) == 'number' and type(west) == 'number' and map == mp.id then
-		return north, west, true
-	end
-	if IsInInstance and IsInInstance() and GetInstanceInfo then
-		local got = select(8, GetInstanceInfo())
-		if Plain(got) and got == mp.id then return nil, nil, false end
-	end
-	return nil
 end
 
 -- The place at x, y of the picture (north, west), and where you are, on such a map.

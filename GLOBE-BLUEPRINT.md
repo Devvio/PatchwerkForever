@@ -733,6 +733,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-3.md`; here is how e
 
 **57.** **A room by its name.** `ns.RoomName` is GetSubZoneText or the minimap's words, whichever is not the dungeon's own name; `rooms[map][name] = { north, west, n }` in the saved data. `ns.GlobeNextPress(fn, says)` now says what the press does, for the hints and for Back. `d.near`: opened or brought to such a room, and not moved by hand since; only then does the map follow from room to room.
 
+**58.** Source `rooms` in Indoors.lua: a dot with `words` (Plaques.lua finds the room for them), `minor`, so that anything else goes first. `d.unplaced` is set as the map is made and not at its first drawing: the marks are listed before the map is laid.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

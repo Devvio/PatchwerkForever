@@ -418,6 +418,8 @@ def c56():
     g.frames(40)
     assert abs(g.ns.FlatNow().k - whole) < 1e-6
     # by key, found with Next Mark; two ways in are told apart; the parts' names have the room on the whole
+    g.mouse(300, 200)
+    g.key("UP", n=2)
     g.key("TAB")
     assert g.ns.Marks.Hot() and g.ns.Marks.Hot().name == "Way in"
     g.ns.InsideOpen(329)
@@ -465,7 +467,7 @@ def c57():
     off = next((x, y) for x in range(-800, 801, 40) for y in range(-400, 401, 40)
         if not g.lua.eval("function(ns, x, y) local n, w = ns.InsidePlace(x, y) return ns.InsideRoomAt(ns.FlatNow().inside, n, w, 8) ~= nil end")(g.ns, x, y))
     g.click(*off)
-    assert g.lua.eval("function(ns) return (ns.NextPressWaits()) end")(g.ns) and not [m for m in g.ns.Marks.Shown().values() if m.source == "youin"]
+    assert g.ns.NextPressWaits() and not [m for m in g.ns.Marks.Shown().values() if m.source == "youin"]
     on = next((x, y) for x in range(100, 801, 20) for y in range(60, 401, 20)
         if g.lua.eval("function(ns, x, y) local n, w = ns.InsidePlace(x, y) return ns.InsideRoomAt(ns.FlatNow().inside, n, w, 0) ~= nil end")(g.ns, x, y))
     north, west = g.lua.eval("function(ns, x, y) local n, w = ns.InsidePlace(x, y) return { n, w } end")(g.ns, *on).values()
@@ -483,7 +485,7 @@ def c57():
     g.up("DOWN")
     for _ in range(30):
         g.key("ENTER", n=2)
-        if not g.lua.eval("function(ns) return (ns.NextPressWaits()) end")(g.ns):
+        if not g.ns.NextPressWaits():
             break
         g.down("DOWN")
         g.frames(6)
@@ -514,7 +516,7 @@ def c57():
     # Back, while a press is waited for, only ends that
     g.ns.IAmHere()
     g.key("BACKSPACE")
-    assert g.flat and not g.lua.eval("function(ns) return (ns.NextPressWaits()) end")(g.ns)
+    assert g.flat and not g.ns.NextPressWaits()
     assert "I Am Here" in g.menu("tools"), g.menu("tools")
     # where the game gives your place, it learns by itself
     s.noPlace = False
@@ -529,6 +531,75 @@ def c57():
     g.ns.CenterOnMe()
     g.frames(40)
     assert "You: The Lyceum" in g.words() and not button(), (g.words(), button() is not None, g.scroll())
+
+
+def names(g, source="rooms"):
+    return {m.name: m for m in g.ns.Marks.Shown().values() if m.source == source}
+
+
+def c58():
+    """the rooms the map has learned are written on it, on any visit; the one you are in says You; pressed, one is put somewhere else, taken off, and brought back; by keys too"""
+    before = """PatchwerkForever_Thread_GlobeDB = PatchwerkForever_Thread_GlobeDB or {}
+        PatchwerkForever_Thread_GlobeDB.rooms = { [230] = { ['The Grim Guzzler'] = { 865, -200, 0 }, ['Shadowforge City'] = { 700, -120, 0 }, ['The Lyceum'] = { 1020, -190, 14 } },
+            [189] = { ["Huntsman's Cloister"] = { 200, -260, 0 } } }"""
+    g = Maps(before=before)
+    g.ns.InsideOpen(230)
+    g.frames(5)
+    assert sorted(names(g)) == ["Shadowforge City", "The Grim Guzzler", "The Lyceum"], "looked at from outside, the rooms have no names"
+    assert set(names(g)) <= set(g.words()), g.words()
+    for a in g.ns.PlaquesState().values():
+        for b in g.ns.PlaquesState().values():
+            assert a.words == b.words or abs(a.x - b.x) >= a.w + b.w or abs(a.y - b.y) >= a.h + b.h, ("written on each other", a.words, b.words)
+    m = names(g)["The Lyceum"]
+    g.mouse(m.sx, m.sy)
+    g.frames(5)
+    assert "The Lyceum" in g.tip() and "put it right" in g.tip(), g.tip()
+    def press(name, what):
+        m = names(g)[name]
+        g.stub.menu = None
+        g.click(m.sx, m.sy)
+        [k for k in g.stub.menu.kids.values() if k.text and what in k.text][0].click()
+        g.frames(3)
+    press("The Lyceum", "Take It Off")
+    assert "The Lyceum" not in names(g)
+    g.ns.Undo()
+    g.frames(3)
+    assert "The Lyceum" in names(g)
+    press("The Lyceum", "Somewhere Else")
+    m = names(g)["Shadowforge City"]
+    g.click(m.sx + 30, m.sy + 4, n=4)
+    at = names(g)["The Lyceum"]
+    assert abs(at.sx - m.sx - 30) < 1 and abs(at.sy - m.sy - 4) < 1, (at.sx, m.sx)
+    whole = g.ns.FlatNow().k
+    press("The Grim Guzzler", "Closer")
+    g.frames(40)
+    assert g.ns.FlatNow().k > whole and abs(g.ns.FlatNow().cn - 865) < 50
+    # by keys: stepped to
+    g.key("UP", n=2)
+    seen = set()
+    for _ in range(12):
+        g.key("TAB", n=4)
+        seen.add(g.ns.Marks.Hot() and g.ns.Marks.Hot().name)
+    assert "The Grim Guzzler" in seen, seen
+    # in it, the room you are in says You and not twice
+    g.ns.FlatClose()
+    g.enter(230)
+    g.stub.minimapZone = "Shadowforge City"
+    g.ns.Toggle(False)
+    g.ns.Toggle(True)
+    g.frames(10)
+    assert "You: Shadowforge City" in g.words() and "Shadowforge City" not in names(g) and "The Grim Guzzler" in names(g), (g.words(), list(names(g)), g.scroll(), g.ns.FlatNow() and g.ns.FlatNow().ui)
+    # Places off: the names go, you stay; on the whole of a dungeon in parts, the parts have the room
+    g.set("globePlaces", False)
+    g.frames(3)
+    assert not names(g) and names(g, "youin")
+    g.set("globePlaces", True)
+    g.ns.InsideOpen(189)
+    g.frames(4)
+    assert "Huntsman's Cloister" not in g.words()
+    g.ns.InsidePart(g.ns.FlatNow().parts[3])
+    g.frames(40)
+    assert "Huntsman's Cloister" in g.words()
 
 
 def main(only=()):

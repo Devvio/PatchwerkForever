@@ -576,7 +576,8 @@ function ns.GlobeOn(what, fn) hooks[what][#hooks[what] + 1] = fn end
 -- The next click on the globe is this function's (button, x, y, byKey), before any mark or place gets it.
 -- says: what that press does, in words.
 function ns.GlobeNextPress(fn, says) hooks.once, hooks.says = fn, fn and says or nil end
-function ns.NextPressWaits() return hooks.once ~= nil, hooks.says end
+function ns.NextPressWaits() return hooks.once ~= nil end
+function ns.NextPressSays() return hooks.once and (hooks.says or 'This place') or nil end
 local function Fire(what, ...)
 	if what == 'press' and hooks.once then
 		local once = hooks.once

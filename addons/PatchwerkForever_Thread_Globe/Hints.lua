@@ -47,8 +47,8 @@ local function Said(words) return words and (words:gsub('^%l', string.upper)) en
 
 -- What the first button (Enter) does on the globe.
 local function Pressed()
-	local waits, says = ns.NextPressWaits()
-	if waits then return says or 'This place' end
+	local says = ns.NextPressSays()
+	if says then return says end
 	local card = ns.CardPress()
 	if card then return card end
 	local does = ns.TipDoes and ns.TipDoes()
