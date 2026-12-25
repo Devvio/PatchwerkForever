@@ -68,7 +68,7 @@ local function QuestLines(m)
 	local lines = {}
 	for _, o in ipairs(Ask(log.GetQuestObjectives, m.quest) or {}) do
 		if type(o) == 'table' and type(o.text) == 'string' and o.text ~= '' then
-			lines[#lines + 1] = o.finished and ('|cff808080' .. o.text .. '|r') or o.text
+			lines[#lines + 1] = ns.LineSays(o)
 		end
 	end
 	if m.done then lines[#lines + 1] = 'Ready to turn in' end
@@ -213,7 +213,7 @@ local function Words(step)
 	local out = {}
 	for _, line in ipairs(type(step.lines) == 'table' and step.lines or {}) do
 		if type(line) == 'table' and type(line.text) == 'string' and line.text ~= '' and #out < 4 then
-			out[#out + 1] = line.done and ('|cff808080' .. line.text .. '|r') or line.text
+			out[#out + 1] = ns.LineSays(line)
 		end
 	end
 	return out

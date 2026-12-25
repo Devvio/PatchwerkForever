@@ -31,6 +31,7 @@ Cross.lua
 Travel.lua
 Quests.lua
 QuestAreas.lua
+Page.lua
 QuestLog.lua
 Slip.lua
 Next.lua

@@ -9,6 +9,7 @@ key goes to the globe's own frame and is passed on, or not, as the game would; a
 import math
 import multiprocessing
 import os
+import re
 import sys
 import time
 import traceback
@@ -904,7 +905,7 @@ def c36():
         g.frames(10)
         n = 0
         for words, w, h in pressable(g):
-            if words.startswith("- "):       # (an objective, under its quest: the same press as the quest's line)
+            if words.startswith("- ") or re.search(r": \d+/\d+$", words):       # (an objective, under its quest: the same press as the quest's line)
                 continue
             n += 1
             assert w >= 21.9 and h >= 21.9, (scene, words, round(w, 1), round(h, 1))
@@ -1462,6 +1463,60 @@ def c43():
     ns.HereShow(g.lua.table(title="Short", Lines=g.lua.eval("function() return { { text = 'One' } } end")))
     g.frames(6)
     assert not rail.IsShown(rail)
+
+
+def c44():
+    """The quest log says in words and shapes what it said by colour: how hard, how far done, done; and that there is more below, a click away"""
+    g = Hands(full=True)
+    ns = g.ns
+    g.set("globeQuestLog", True)
+    g.frames(60)
+    rows = lambda: list(ns.QuestLogState().rows.values())
+    by = {r.text: r for r in rows() if r.kind == "quest"}
+    assert "(easy)" in by["Raptor Thieves"].words and "(hard)" in by["Tribes at War"].words and "(" not in by["Centaur Bracers"].words, {k: r.words for k, r in by.items()}
+    lit = lambda t: t is not None and bool(t.IsShown(t))
+    seen = {"tick": 0, "bar": 0}
+    for r in rows():
+        if r.kind != "line":
+            if r.marks:
+                assert not lit(r.marks.short) and not lit(r.marks.rim), ("a mark left on a line that is none", r.text)
+            continue
+        n = re.search(r"(\d+)/(\d+)", r.text)
+        have, need = (int(n[1]), int(n[2])) if n else (0, 0)
+        done = have >= need > 0
+        assert lit(r.marks.short) == lit(r.marks.long) == done, ("no tick before what is done", r.text)
+        assert lit(r.marks.rim) == (need > 1 and not done), ("no bar for what is begun", r.text)
+        if lit(r.marks.rim):
+            assert abs(r.marks.part - have / need) < 1e-6 and lit(r.marks.full) == (have > 0), r.text
+        seen["tick"] += done
+        seen["bar"] += lit(r.marks.rim)
+    assert seen["tick"] >= 2 and seen["bar"] >= 4, seen
+    # its page: the level in a word, the objective's bar
+    ns.QuestDetails(by["Tribes at War"].id)
+    g.frames(40)
+    assert "Level 19, hard" in ns.QuestLogState().kinds, ns.QuestLogState().kinds
+    # more below: said, a click turns to it, and at the end back to the top
+    state = ns.QuestLogState()
+    for foot, scroll in ((state.feet[1], state.scroll), (state.feet[2], state.dscroll)):
+        top = scroll.GetVerticalScroll(scroll)
+        scroll.SetVerticalScroll(scroll, 0)
+        g.frames(2)
+        assert lit(foot) and "elow" in foot.words.text, "it does not say that there is more below"
+        for _ in range(12):
+            foot.scripts["OnClick"](foot, "LeftButton")
+            if foot.up:
+                break
+        assert foot.up and foot.words.text == "Back to the top" and abs(scroll.GetVerticalScroll(scroll) - scroll.GetVerticalScrollRange(scroll)) < 2
+        foot.scripts["OnClick"](foot, "LeftButton")
+        assert scroll.GetVerticalScroll(scroll) == 0 and not foot.up, "it does not go back to the top"
+    n = len([r for r in rows() if r.kind == "quest"])
+    below = int(re.match(r"\d+", state.feet[1].words.text)[0])
+    assert 0 < below < n, (below, n)
+    # said without colour where it is told
+    ns.Set("globeQuestLog", False)
+    g.frames(40)
+    lines = ns.LineSays(g.lua.table(text="Plainstrider Beak: 7/7", done=True))
+    assert lines.endswith(", done|r") and ns.LineSays(g.lua.table(text="Zhevra Hooves: 1/4")) == "Zhevra Hooves: 1/4"
 
 
 def run(name):

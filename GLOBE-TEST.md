@@ -210,3 +210,5 @@ Cycles 26 to 50 (`GLOBE-CYCLES-2.md`), built and checked outside the game and **
 | 42 | Point at another addon's pin, and at a reward in the quest log | Their own game tooltips as before |
 | 43 | Open Go To by gamepad or keys, step through it, open Kalimdor | Headings, the gold bar and the rail; the bar stays in view as the list moves |
 | 43 | With the mouse only, click the rail under and over its gold piece | A page on, a page back, to the list's ends |
+| 44 | Open the quest log with quests above and below your level, one half done and one ready | The words, the bar and the tick are where they belong, also with Text Size at 150 |
+| 44 | Click "more below" on both pages until the end | The page moves on, then back to the top; the wheel and the scroll bar still work |

@@ -122,8 +122,9 @@ As in `GLOBE-CYCLES.md`, and:
 | 40 | done | Easy To Read: larger words and marks, plates behind names, a plain ground and nothing moving, set with one click and put back with another; offered at the first opening | `14d87c8` |
 | 41 | done | Every word on the globe and its panels stands out from its ground by 4.5 to 1 and every line that tells something by 3 to 1, by day and by night: seas' names, quest areas, boats and zeppelins, flights, quest levels and lit list lines were too faint; measured from now on by a check | `eb3b120` |
 | 42 | done | What is said of a thing you point at is as large as Text Size says, lies beside the thing and never over it, and moves with it; numbers no longer outgrow their marks | `7fe855f` |
-| 43 | done | Lists have a shape: headings with room and a line, the chosen line marked by a gold bar and not by shade alone, and a rail that shows how far down a long list you are and turns its pages by a click | (cycle 43) |
-| 44 to 50 | to do | | |
+| 43 | done | Lists have a shape: headings with room and a line, the chosen line marked by a gold bar and not by shade alone, and a rail that shows how far down a long list you are and turns its pages by a click | `e8b0cd8` |
+| 44 | done | The quest log says in words and shapes what only color said: how hard a quest is, how far an objective is, what is done; and a page says when there is more below, a click away | (cycle 44) |
+| 45 to 50 | to do | | |
 
 (One row a cycle as each is done: done, swapped for something else, or taken back out.)
 
@@ -163,5 +164,7 @@ As in `GLOBE-CYCLES.md`, and:
 - **41.** Quest areas' outlines are 4.8 points wide and boats' courses 7.75, nearly twice what they were: their dark edges are what is seen on pale land, and thinner than this they blur away.
 - **42.** The tooltip is a plain dark box with a thin gold edge, no rounded stone: words on a quiet ground come first there.
 - **43.** The count ("1 to 13 of 26") stays beside the rail: the rail is seen, the count can be read out.
+- **44.** Yellow quests, those at your level, have no word: only what differs is said.
+- **44.** The bar is left out for an objective of one (0/1): the numbers say it all.
 
 ## End

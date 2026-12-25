@@ -701,6 +701,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-2.md`; here is how e
 
 **43.** **Lists.** `ns.RowLit(row, how)` and `ns.Rail(panel, by)` in `Panels.lua` serve every list on a stone panel. A line of a list says what it is: `head` (a heading), `apart` (it follows a divider), else it belongs to the heading over it and is set in. A menu's dividers, lost in its list until now, are these.
 
+**44.** **The quest log's words and shapes** are in `Page.lua`. The tick and the bars are drawn from plain textures: the game's own check mark is yellow, and its letters have none. How hard a quest is goes by the color the game gives it (`ns.LevelBand`), so the word and the color cannot disagree. Nothing is said of a quest at your level: a word on every line would be read on none.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

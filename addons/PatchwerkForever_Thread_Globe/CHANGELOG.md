@@ -26,6 +26,7 @@ Worked by any hands, read by any eyes.
 - **A press takes as long as you need.** One held longer than a moment did nothing before; now it is a click however long you hold it. A hand that trembles no longer turns the globe instead of clicking: it turns only once the pointer has clearly gone somewhere.
 - **Escape closes one thing.** It used to shut the whole globe, whatever you had open on it. Now it closes what you opened last (a list, a card, Find A Place, the quest log, the ledger, a measure) and the globe only when nothing is left. The mouse's back button does the same over the globe, and steps out where nothing is open.
 - A long list is paged by clicking its rail: no wheel needed.
+- The quest log's pages say when there is more below; a click there turns to it, and at the end goes back to the top.
 
 ### Easier to read
 
@@ -40,6 +41,7 @@ Worked by any hands, read by any eyes.
 - The quests' numbers have room on their marks at every Text Size.
 - **Lists with a shape.** Headings stand apart, with a line after them; the line you have stepped to has a gold bar at its left; and a list longer than its panel has a rail that shows how far down you are.
 - The red of zones far above your level is paler on the dark panels, where it was hard to read.
+- **A quest log that reads easily.** A quest that is not at your level says so in a word (easy, hard, too hard), an objective you have begun has a bar, one that is done has a tick, and nothing is grey on yellow paper any more.
 
 ### Heard and helped
 

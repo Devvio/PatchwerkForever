@@ -2105,7 +2105,7 @@ def main():
     assert ql.phase == 1 and not ql.cover.shown and ql.buttons.close.shown and ql.left.alpha == 1 and ql.right.alpha == 1, "the book did not open"
     rows = [(r.kind, r.text, r.right) for r in ql.rows.values()]
     assert rows == [("heading", "The Barrens", ""), ("quest", "The Forgotten Pools", ""), ("line", "- Explore the pools", ""),
-                    ("line", "- Find the fissure", ""), ("quest", "A Quest With No Place", ""), ("quest", "Disrupt the Attacks", ""),
+                    ("line", "Find the fissure", ""), ("quest", "A Quest With No Place", ""), ("quest", "Disrupt the Attacks", ""),
                     ("quest", "Plainstrider Menace", "Complete")], rows
     assert ql.count == "4/25", ql.count
     # (a quest's name in ink, its level apart in the colour of its difficulty; a zone's heading with the game's
@@ -5121,7 +5121,7 @@ def main():
     ql = ns.QuestLogState()
     assert ql.title == "Raptor Thieves" and "Suggested Players: [3]" in ql.kinds, (ql.title, ql.kinds)
     texts = list(ql.texts.values())
-    assert texts == ["Quest Objectives", "Slay the Sunscale raptors.", "- " + LASH, "- " + SCREECH, "Close by, worth doing with it: Not In QuestieDB",
+    assert texts == ["Quest Objectives", "Slay the Sunscale raptors.", "- " + LASH, SCREECH, "Close by, worth doing with it: Not In QuestieDB",
                      "Description", "The raptors have taken our supplies.", "Rewards", "You will be able to choose one of these rewards:",
                      "You will also receive:", "12345c", "Experience: 1450"], texts
     # (the overview: the zone's own map round the quest's areas, each shaded and outlined, with the spots in them; the

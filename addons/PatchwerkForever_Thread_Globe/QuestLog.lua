@@ -385,10 +385,10 @@ local function Enter(self)
 	local quest = list[self.quest] or row
 	local lines = {}
 	for _, line in ipairs(quest.kind == 'quest' and quest.lines or {}) do
-		lines[#lines + 1] = line.done and ('|cff808080' .. line.text .. '|r') or line.text
+		lines[#lines + 1] = ns.LineSays(line)
 	end
 	if quest.kind == 'quest' and quest.done then lines[#lines + 1] = 'Ready to turn in' end
-	ns.Tip(self, 'ANCHOR_LEFT', { name = quest.text, lines = lines, what = quest.kind == 'quest' and 'Quest' or 'Dungeon Journal',
+	ns.Tip(self, 'ANCHOR_LEFT', { name = quest.text, lines = lines, what = quest.kind ~= 'quest' and 'Dungeon Journal' or quest.level and ('Quest, level %d, %s'):format(quest.level, ns.HowHard(quest.level) or 'right for you') or 'Quest',
 		does = quest.kind == 'quest' and { 'read it', right = 'what you can do with it' } or { 'show it on the globe', right = 'follow this list' } })
 end
 
@@ -553,6 +553,9 @@ local function DrawList()
 			indent = INDENT
 			if row.level then
 				level, from = Coloured(LevelInk(row.level), ('[%d]'):format(row.level)), 9 + Room(LEVEL_W)
+				-- (how hard, where it is not as it should be: not by the number's colour alone)
+				local hard = ns.HowHard(row.level)
+				if hard then text = text .. Coloured(INK_SOFT, '  (' .. hard .. ')') end
 			end
 			if row.failed then
 				right, colour, rightColour = 'Failed', INK_RED, INK_RED
@@ -563,8 +566,9 @@ local function DrawList()
 			end
 		elseif row.kind == 'line' then
 			h, indent, font, fallback, scale = Room(LINE), INDENT * 2 + Room(LEVEL_W), 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1
-			colour = row.done and INK_FADED or INK_SOFT
-			text = '- ' .. row.text
+			colour = INK_SOFT
+			text = row.done and row.text or '- ' .. row.text
+			if row.done then from = from + ns.TickRoom() end
 		else
 			indent = INDENT
 			colour = { 0.08, 0.30, 0.27 }
@@ -582,7 +586,8 @@ local function DrawList()
 		-- (room at the right only for a line that has a word there: a title runs on to the edge otherwise)
 		r.text:ClearAllPoints()
 		r.text:SetPoint('LEFT', r, 'LEFT', from, heading and 3 or 0)
-		r.text:SetPoint('RIGHT', r, 'RIGHT', right ~= '' and -Room(RIGHT_ROOM) or -2, 0)
+		local bar = ns.LineMarks(r.text, r, row.kind == 'line' and { text = row.text, done = row.done, middle = h / 2 } or nil, 2)
+		r.text:SetPoint('RIGHT', r, 'RIGHT', right ~= '' and -Room(RIGHT_ROOM) or bar and -ns.LineRoom() or -2, 0)
 		r.roomy = right == ''
 		Font(r.right, 'GameFontNormalSmall', 'GameFontNormalSmall', 1.08)
 		Ink(r.right, rightColour)
@@ -615,6 +620,7 @@ local function DrawList()
 		r.row = nil
 		Font(r.text, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1)
 		r.level:SetText('')
+		ns.LineMarks(r.text, r, nil, 2)
 		r.fold:Hide()
 		for _, t in ipairs(r.rules) do t:Hide() end
 		r.text:SetText('No quests.')
@@ -718,7 +724,7 @@ local function Gather(id)
 		level = Level(info), done = Done(id), failed = Ask(log.IsFailed, id) and true or false, lines = Objectives(id),
 		choices = {}, items = {} }
 	local words = {}
-	if d.level then words[#words + 1] = Coloured(LevelInk(d.level), Word('LEVEL', 'Level') .. ' ' .. d.level) end
+	if d.level then words[#words + 1] = Coloured(LevelInk(d.level), Word('LEVEL', 'Level') .. ' ' .. d.level .. ', ' .. (ns.HowHard(d.level) or 'right for you')) end
 	local tag = Ask(log.GetQuestTagInfo, id)
 	if type(tag) == 'table' and type(tag.tagName) == 'string' and tag.tagName ~= '' then words[#words + 1] = tag.tagName end
 	if info.frequency == 1 then words[#words + 1] = Word('DAILY', 'Daily') elseif info.frequency == 2 then words[#words + 1] = Word('WEEKLY', 'Weekly') end
@@ -1218,18 +1224,20 @@ local function DrawDetails()
 	-- the rest, in the part that scrolls
 	local width = dchild:GetWidth()
 	local y, t, p = 2, 0, 0
-	local function Put(text, font, fallback, colour, gap)
+	local function Put(text, font, fallback, colour, gap, line)
 		t = t + 1
 		local fs = Text(t)
 		-- (headings in the game's quest title font as it is; what is read at length a little larger)
 		Font(fs, font, fallback, font == 'QuestTitleFont' and 1 or BODY)
-		fs:SetWidth(width - 8)
+		local tick = line and line.done and ns.TickRoom() or 0
+		fs:SetWidth(width - 8 - tick - (line and ns.LineRoom() or 0))
 		fs:SetWordWrap(true)
 		fs:SetText(text)
 		Ink(fs, colour)
 		fs:ClearAllPoints()
-		fs:SetPoint('TOPLEFT', dchild, 'TOPLEFT', 4, -y)
+		fs:SetPoint('TOPLEFT', dchild, 'TOPLEFT', 4 + tick, -y)
 		fs:Show()
+		ns.LineMarks(fs, dchild, line, 4)
 		y = y + (tonumber(fs.GetStringHeight and fs:GetStringHeight()) or 14) + (gap or 4)
 	end
 	local function Prizes(items)
@@ -1259,7 +1267,10 @@ local function DrawDetails()
 	end
 	Put(Word('QUEST_OBJECTIVES', 'Quest Objectives'), 'QuestTitleFont', 'GameFontNormal', RUBRIC)
 	if d.aim and d.aim ~= '' then Put(d.aim, 'QuestFont', 'GameFontHighlight', INK, 6) end
-	for _, line in ipairs(d.lines) do Put('- ' .. line.text, 'QuestFontNormalSmall', 'GameFontHighlightSmall', (line.done or d.done) and INK_FADED or INK_SOFT, 2) end
+	for _, line in ipairs(d.lines) do
+		local done = line.done or d.done
+		Put(done and line.text or '- ' .. line.text, 'QuestFontNormalSmall', 'GameFontHighlightSmall', INK_SOFT, 2, { text = line.text, done = done, middle = y + Room(7) })
+	end
 	if others then Put('Close by, worth doing with it: ' .. others, 'QuestFontNormalSmall', 'GameFontHighlightSmall', INK_GREEN, 2) end
 	if d.cost > 0 then
 		Put(Word('REQUIRED_MONEY', 'Required Money:') .. ' ' .. Money(d.cost), 'QuestFontNormalSmall', 'GameFontHighlightSmall',
@@ -1286,7 +1297,10 @@ local function DrawDetails()
 		end
 		if (d.xp or 0) > 0 then Put(Word('EXPERIENCE_COLON', 'Experience:') .. ' ' .. tostring(d.xp), 'QuestFont', 'GameFontHighlight', INK) end
 	end
-	for i = t + 1, #texts do texts[i]:Hide() end
+	for i = t + 1, #texts do
+		texts[i]:Hide()
+		ns.LineMarks(texts[i], dchild, nil, 4)
+	end
 	for i = p + 1, #prizes do
 		prizes[i].prize = nil
 		prizes[i]:Hide()
@@ -1574,6 +1588,7 @@ local function Layout()
 	rule:SetPoint('TOPLEFT', left, 'TOPLEFT', 0, -Room(26))
 	rule:SetPoint('TOPRIGHT', left, 'TOPRIGHT', 0, -Room(26))
 	scroll:SetPoint('TOPLEFT', left, 'TOPLEFT', 0, -Room(32))
+	scroll:SetPoint('BOTTOMRIGHT', left, 'BOTTOMRIGHT', -20, ns.PageFootHigh() + 2)
 	kinds:SetPoint('TOPLEFT', right, 'TOPLEFT', 0, -Room(26))
 	local rim = W * RIM
 	local pw, ph = W / 2 - rim, H - 2 * rim
@@ -1623,7 +1638,7 @@ local function Layout()
 	portrait.under:SetWidth(side)
 	dscroll:ClearAllPoints()
 	dscroll:SetPoint('TOPLEFT', overview, 'BOTTOMLEFT', 0, -Room(24))
-	dscroll:SetPoint('BOTTOMRIGHT', right, 'BOTTOMRIGHT', -20, 2 * BUTTON_H + 22)
+	dscroll:SetPoint('BOTTOMRIGHT', right, 'BOTTOMRIGHT', -20, 2 * BUTTON_H + 22 + ns.PageFootHigh())
 	dchild:SetWidth(max(1, lw - 22))
 	local third = (lw - 8) / 3
 	for _, b in ipairs({ routeButton, mineButton, showButton, abandonButton, trackButton, shareButton }) do b:SetSize(third, BUTTON_H) end
@@ -1793,11 +1808,17 @@ local function Build()
 	rule:SetVertexColor(INK[1], INK[2], INK[3], 0.45)
 	rule:SetHeight(1)
 	scroll = CreateFrame('ScrollFrame', nil, left, 'UIPanelScrollFrameTemplate')
-	scroll:SetPoint('BOTTOMRIGHT', left, 'BOTTOMRIGHT', -20, 0)
 	child = CreateFrame('Frame', nil, scroll)
 	child:SetSize(200, 1)
 	scroll:SetScrollChild(child)
 	ns.GlobeFit(scroll, 'scroll')
+	left.foot = ns.PageFoot(scroll, function(foot)
+		local n = 0
+		for _, r in ipairs(rows) do
+			if r:IsShown() and r.row and (r.row.kind == 'quest' or r.row.kind == 'stop') and r.top + r.high > foot + 2 then n = n + 1 end
+		end
+		return n > 0 and ('%d more below'):format(n) or nil
+	end)
 	-- the right page
 	right = CreateFrame('Frame', nil, book)
 	head = right:CreateFontString(nil, 'OVERLAY', 'GameFontNormalLarge')
@@ -1887,6 +1908,7 @@ local function Build()
 	dchild:SetSize(200, 1)
 	dscroll:SetScrollChild(dchild)
 	ns.GlobeFit(dscroll, 'scroll')
+	right.foot = ns.PageFoot(dscroll, function() end)
 	BuildButtons()
 	BuildLines()
 	DETAIL_PARTS = { head, kinds, right.now, overview, overview.caption, portrait, portrait.turnin, dscroll, routeButton, mineButton, showButton,
@@ -2175,7 +2197,7 @@ function ns.QuestLogState()
 		detail = Open() and shown and shown.id or nil, asking = asking or false, texts = {}, prizes = {},
 		title = head and head:IsShown() and head.text or nil, order = left and left.order, now = right and right.now:IsShown() and right.now.text or nil, kinds = kinds and kinds:IsShown() and kinds.text or nil,
 		empty = emptyText and emptyText:IsShown() or false, ask = askText and askText:IsShown() and askText.text or nil,
-		size = { laid.W, laid.H }, depth = depth, cover = cover, sheet = sheet, left = left, right = right, boardL = boardL, pageL = pageL,
+		size = { laid.W, laid.H }, feet = left and { left.foot, right.foot }, dscroll = dscroll, depth = depth, cover = cover, sheet = sheet, left = left, right = right, boardL = boardL, pageL = pageL,
 		overview = { frame = overview, zone = ov.zone, you = ov.you, turnin = ov.turnin, counts = ov.counts, region = ov.region,
 			box = ov.box, none = overview and overview.none:IsShown() or false },
 		portrait = portrait and { frame = portrait, shown = portrait:IsShown(), name = portrait.name.text, under = portrait.under.text,
@@ -2184,7 +2206,7 @@ function ns.QuestLogState()
 			track = trackButton, share = shareButton, yes = yesButton, no = noButton } }
 	for _, r in ipairs(rows) do
 		if not r:IsShown() then break end
-		out.rows[#out.rows + 1] = { frame = r, kind = r.row and r.row.kind, text = r.text.text, right = r.right.text, level = r.level.text,
+		out.rows[#out.rows + 1] = { frame = r, kind = r.row and r.row.kind, text = r.row and r.row.kind == 'quest' and r.row.text or r.text.text, words = r.text.text, marks = r.text.marks, right = r.right.text, level = r.level.text,
 			picked = r.back:IsShown(), routed = r.dot:IsShown(), id = r.row and (r.row.id or r.row.quest) }
 	end
 	for _, fs in ipairs(texts) do
