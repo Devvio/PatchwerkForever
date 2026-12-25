@@ -73,3 +73,9 @@ Written as the 25 cycles go (`GLOBE-CYCLES.md`). All of it is built and checked 
 | 19 | Click a line | The globe shows that place; the list stays |
 | 19 | Close it with its cross, once with What Is Here open before and once without | What Is Here comes back only if it was open |
 | 19 | Routes (Thread) turned off | The hearthstone and the flight points are still listed |
+| 20 | Join a party | A Group button comes beside Quest Log; it goes when you leave the party |
+| 20 | Open it with a member far away and one in a dungeon | The nearest is first, with how far and the zone; the one in the dungeon has no place and cannot be clicked |
+| 20 | Zoom in where a member is out of the picture | An arrow at the edge in their class's color, with name and distance; two who stand together share one |
+| 20 | Group > Ping A Place, then click on a mark | It pings there; the other player (with the globe) sees the rings, or an arrow to them |
+| 20 | In a raid | No arrows for members, only the list |
+| 20 | Click a place so that its card opens, then right-click twice | The first closes the card, the second steps out |

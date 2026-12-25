@@ -76,6 +76,8 @@ local function Points()
 end
 
 ns.FlightPoints = Points
+-- A flight point's name without its zone's, which ends it.
+function ns.FlightName(one) return one.name:match('^([^,]+)') or one.name end
 
 -- The flights Routes (Thread) knows: { [from] = { [to] = seconds } }, both ways.
 local function Flights()

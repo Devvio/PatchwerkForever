@@ -165,8 +165,7 @@ function Lay()
 		local b = c.buttons[i]
 		if not one.on or one.on() then
 			b:SetText(type(one.words) == 'function' and one.words() or one.words)
-			local fs = b.GetFontString and b:GetFontString()
-			local w = max(54, floor((fs and ns.TextWide(fs) or 6.5 * #b:GetText()) + 20.5))
+			local w = ns.ButtonWide(b, 54, 20)
 			if x > 0 and x + w > wide then x, y = 0, y + 22 + GAP end
 			b:SetSize(w, 22)
 			b:ClearAllPoints()
@@ -273,11 +272,7 @@ end
 
 -- (a click that nothing else took: Globe.lua)
 ns.GlobeOn('rest', Ground)
--- (stepping back out, and the globe going anywhere by itself)
-ns.GlobeOn('press', function(button)
-	if button == 'RightButton' then Close() end
-	return false
-end)
+-- (the globe going anywhere by itself; Step Out closes it too: Globe.lua)
 ns.GlobeOn('leave', function() Close() end)
 ns.GlobeOn('hide', function() Close() end)      -- (what it returns would stop the hooks after it)
 ns.GlobeOn('frame', function()

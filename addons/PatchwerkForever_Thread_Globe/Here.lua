@@ -91,7 +91,7 @@ local function Lines(zone, ui)
 		for _, one in ipairs(here) do each(one) end
 	end
 	Near(ns.FlightPoints and ns.FlightPoints() or {}, function(one)
-		local name = one.name:match('^([^,]+)') or one.name                -- (its name ends with the zone's)
+		local name = ns.FlightName(one)
 		add({ icon = one.known and 'flight' or 'flightoff', text = one.known and name or name .. GREY:format(', not yours yet'), name = name,
 			kind = 'Flight Point', p = one.p })
 	end)
@@ -197,8 +197,8 @@ end
 -- The panel
 ---------------------------------------------------------------------------
 local panel
-local shown                           -- what it was last laid for: { zone, lines, at, made, stale }
-local want                            -- the zone in the picture at the last drawing
+local shown                           -- what it was last laid for: { what, lines, at, made, stale }
+local want                            -- what is wanted in it at the last drawing: the zone in the picture, false for the zones for your level, or another list
 
 -- Something of it changed: it is worked out again soon (else only how far things are).
 function ns.HereStale() if shown then shown.stale = true end end
@@ -241,30 +241,27 @@ local function Row(i)
 end
 
 local list                            -- another list laid in the panel in place of What Is Here (Ways.lua): { title, Lines }
-local function Set(on)
-	if not list then ns.Kept().here = on and true or nil end
-	list, shown = nil, nil
-	G.Changed()
-end
--- Another list in the panel (nil: What Is Here again, if it was open); the one there; and all of it laid anew.
+-- Another list in the panel, or none (What Is Here again, if it was open): laid anew; and the one there.
 function ns.HereShow(one)
 	list, shown = one, nil
 	G.Changed()
 end
 function ns.HereShowing() return list end
-function ns.HereAgain()
-	shown = nil
-	G.Changed()
-end
+-- What Is Here opened or closed; from another list, it takes its place.
 function ns.HereToggle()
-	if list then return ns.HereShow(nil) end
-	Set(not On())
+	ns.Kept().here = (list or not On()) and true or nil
+	ns.HereShow(nil)
 end
 function ns.HereOn() return On() end
+-- (its cross: the list that is there goes)
+local function Shut()
+	if not list then ns.Kept().here = nil end
+	ns.HereShow(nil)
+end
 
 local function Panel()
 	if panel then return panel end
-	panel = ns.StonePanel(7, function() Set(false) end)
+	panel = ns.StonePanel(7, Shut)
 	ns.GlobePanel(panel, 'here', { side = 'left', rank = 3, name = 'What Is Here',
 		corner = function(w, h) return 10 + w / 2, (ns.CartoucheHigh() or 0) + 12 + h / 2 end })
 	panel.levels = panel:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
@@ -273,13 +270,13 @@ local function Panel()
 	return panel
 end
 
--- (zone: false for the zones for your level)
-local function Lay(zone)
+local function Lay(what)
+	local zone = what ~= list and what
 	local p = Panel()
 	local s = ns.TextScale()
 	local ui = zone and ns.MapOfZone(zone)
 	local lines = list and list.Lines() or zone and Lines(zone, ui) or Next()
-	shown = { zone = zone, lines = lines, at = GetTime(), made = GetTime() }
+	shown = { what = what, lines = lines, at = GetTime(), made = GetTime() }
 	if list then
 		p.title:SetText(list.title)
 	elseif not zone then
@@ -334,14 +331,13 @@ local function Lay(zone)
 end
 
 ns.GlobeOn('paint', function(r)
-	local zone
 	local on = (On() or list) and not (ns.FlatOn and ns.FlatOn()) and not (ns.GlobeCovered and ns.GlobeCovered())
-	if on then zone = ns.ZoneInView(r) or false else
+	if not on then
 		if panel then panel:Hide() end
 		return
 	end
-	want = zone
-	if not shown then Lay(zone) end
+	want = list or ns.ZoneInView(r) or false
+	if not shown then Lay(want) end
 	if not panel:IsShown() then
 		panel:Show()
 		ns.GlobePanelsPlace()
@@ -351,9 +347,9 @@ end)
 ns.GlobeOn('frame', function()
 	-- (on the way over other zones the list stays as it is until the globe comes to rest)
 	if not (shown and panel:IsShown()) or G.Turning() or G.Gliding() then return end
-	if shown.zone ~= want then return Lay(want) end
+	if shown.what ~= want then return Lay(want) end
 	if GetTime() - shown.at < EVERY then return end
-	if shown.stale or GetTime() - shown.made > AGAIN then return Lay(shown.zone) end
+	if shown.stale or GetTime() - shown.made > AGAIN then return Lay(want) end
 	shown.at = GetTime()
 	for i, line in ipairs(shown.lines) do
 		if line.p and not line.far then panel.rows[i].far:SetText((ns.AwayFrom(line.p))) end

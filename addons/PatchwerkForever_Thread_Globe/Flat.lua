@@ -235,47 +235,34 @@ local function PaintMe()
 end
 
 -- Your group, on a map that is not part of the globe's world (there the marks layer shows them).
+local DEAD, ALIVE = { 0.6, 0.6, 0.6 }, { 1, 1, 1 }
 local function PaintGroup()
 	local n = 0
-	if not flat.map and ns.Get('globePeople') and IsInGroup and IsInGroup() then
+	if not flat.map and ns.Get('globePeople') then
 		local _, _, canvas = G.Frames()
-		local raid = IsInRaid and IsInRaid() and true or false
-		local most = raid and (GetNumGroupMembers and GetNumGroupMembers() or 40) or 4
-		local colours = rawget(_G, 'RAID_CLASS_COLORS')
-		for i = 1, most do
-			local unit = (raid and 'raid' or 'party') .. i
-			if UnitExists(unit) and not UnitIsUnit(unit, 'player') then
-				local x, y
-				if flat.inside then
-					x, y = ns.InsideUnit(flat, unit)
-				else
-					local u, v = XY(Ask(C_Map.GetPlayerMapPosition, flat.ui, unit))
-					if u and u >= 0 and u <= 1 and v >= 0 and v <= 1 then x, y = Points(u, v) end
+		for _, one in ipairs(ns.GroupPeople()) do
+			local x, y
+			if flat.inside then
+				x, y = ns.InsideUnit(flat, one.unit)
+			else
+				local u, v = XY(Ask(C_Map.GetPlayerMapPosition, flat.ui, one.unit))
+				if u and u >= 0 and u <= 1 and v >= 0 and v <= 1 then x, y = Points(u, v) end
+			end
+			if x then
+				n = n + 1
+				local t = people[n]
+				if not t then
+					t = canvas:CreateTexture(nil, 'OVERLAY')
+					t:SetDrawLayer('OVERLAY', 0)
+					t:SetSize(16, 16)
+					t:SetTexture(Marks.Icon('person'))
+					people[n] = t
 				end
-				if x then
-					n = n + 1
-					local t = people[n]
-					if not t then
-						t = canvas:CreateTexture(nil, 'OVERLAY')
-						t:SetDrawLayer('OVERLAY', 0)
-						t:SetSize(16, 16)
-						t:SetTexture(Marks.Icon('person'))
-						people[n] = t
-					end
-					local _, token = UnitClass(unit)
-					local colour = Plain(token) and type(colours) == 'table' and colours[token]
-					local dead = UnitIsDeadOrGhost and UnitIsDeadOrGhost(unit)
-					if Plain(dead) and dead then
-						t:SetVertexColor(0.6, 0.6, 0.6, 1)
-					elseif type(colour) == 'table' then
-						t:SetVertexColor(colour.r, colour.g, colour.b, 1)
-					else
-						t:SetVertexColor(1, 1, 1, 1)
-					end
-					t:ClearAllPoints()
-					t:SetPoint('CENTER', canvas, 'CENTER', x, y)
-					t:Show()
-				end
+				local c = one.dead and DEAD or one.colour or ALIVE
+				t:SetVertexColor(c[1], c[2], c[3], 1)
+				t:ClearAllPoints()
+				t:SetPoint('CENTER', canvas, 'CENTER', x, y)
+				t:Show()
 			end
 		end
 	end

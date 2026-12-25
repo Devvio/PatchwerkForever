@@ -8,7 +8,7 @@
 --   out of view     a gold arrowhead at the picture's edge, pointing the way to it, with the same words.
 --                   A click on it turns the globe there
 --
--- ns.WayPointer and ns.Away are for any other place that should be pointed to or told as far away
+-- ns.PointTo and ns.Away are for any other place that should be pointed to or told as far away
 -- (your group: Together.lua).
 local ADDON, ns = ...
 if not (ns.linked and ns.G and ns.Marks) then return end
@@ -106,15 +106,15 @@ for _, event in ipairs({ 'QUEST_LOG_UPDATE', 'SUPER_TRACKING_CHANGED', 'USER_WAY
 -- How far away
 ---------------------------------------------------------------------------
 -- The way from you to a place in a straight line, in words, and in yards; '' and nil from another continent.
-local said = {}                       -- the last distance put in words
+local said = {}                       -- distances put in words, by the number
 function ns.Away(map, x, y)
 	local c, _, wx, wy = G.MyPlace()
 	if not c or c ~= G.continents[map] then return '', nil end
 	local yards = sqrt((x - wx) ^ 2 + (y - wy) ^ 2)
 	if yards < 20 then return 'you are there', yards end
 	local n = yards < 1000 and floor(yards / 10 + 0.5) * 10 or floor(yards / 100 + 0.5) * 100
-	if n ~= said.n then said.n, said.words = n, ns.Grouped(n) .. ' yards' end
-	return said.words, yards
+	said[n] = said[n] or ns.Grouped(n) .. ' yards'
+	return said[n], yards
 end
 -- The same for a point of the sphere.
 function ns.AwayFrom(p)
@@ -141,7 +141,7 @@ local function Pointer(id)
 	ns.GlobeText(b.text, 'Fonts\\FRIZQT__.TTF', 12, 'always')
 	b:SetScript('OnClick', function(self) if self.p then G.GlideTo(self.p, max(G.look.r, TURN_TO)) end end)
 	b:SetScript('OnEnter', function(self)
-		ns.Tip(self, 'ANCHOR_CURSOR', { name = self.name, does = { 'turn the globe there' } })
+		ns.Tip(self, 'ANCHOR_CURSOR', { name = self.name, lines = self.words, does = { 'turn the globe there' } })
 	end)
 	b:SetScript('OnLeave', ns.TipOff)
 	b:Hide()
@@ -155,17 +155,26 @@ local function InView(p)
 	local xm, low, high = G.Edges()
 	return z > G.SEEN + 0.02 and abs(x) < xm - 6 and y > low + 6 and y < high - 6, x, y
 end
+ns.InPicture = InView
 
--- The pointer `id` set toward a place (put away where it is in view, or with no place). colour: { r, g, b }.
-function ns.WayPointer(id, p, name, words, colour)
-	local flat = ns.FlatOn and ns.FlatOn()
-	if not p or flat or InView(p) then
-		if pointers[id] then pointers[id]:Hide() end
-		return false
-	end
+-- What is pointed to when it is out of the picture: fn is given a function to call with each place there is,
+-- add(id, p, name, words, colour). They are laid in the order of their rank (1 is the next stop), before the
+-- names on the map: where two are side by side, the later one is its arrow alone.
+local givers = {}
+function ns.PointTo(rank, fn)
+	givers[#givers + 1] = { rank = rank, fn = fn }
+	table.sort(givers, function(a, b) return a.rank < b.rank end)
+end
+local laidOut = {}                    -- the room the words of this drawing's pointers take: { left, right, low, high }
+local drawing = 0                     -- and the drawing's number
+
+-- The pointer `id` set toward a place, if it is out of view. colour: { r, g, b }.
+local function Point(id, p, name, words, colour)
+	if InView(p) then return false end
 	local b = Pointer(id)
 	local s = G.Basis()
-	if not s then b:Hide() return false end
+	if not s then return false end
+	b.drawn = drawing
 	local dx, dy = p[1] * s[4] + p[2] * s[5] + p[3] * s[6], p[1] * s[7] + p[2] * s[8] + p[3] * s[9]
 	local d = sqrt(dx * dx + dy * dy)
 	if d < 1e-6 then dx, d = 1, 1 end
@@ -182,16 +191,17 @@ function ns.WayPointer(id, p, name, words, colour)
 	b:SetPoint('CENTER', canvas, 'CENTER', x, y)
 	b.tex:SetRotation(atan2(dy, dx) - math.pi / 2)
 	colour = colour or GOLD
-	b.tex:SetVertexColor(1, 1, 1)
-	if colour ~= GOLD then
-		if b.tex.SetDesaturated then b.tex:SetDesaturated(true) end
-		b.tex:SetVertexColor(colour[1], colour[2], colour[3])
+	if b.colour ~= colour then
+		b.colour = colour
+		if b.tex.SetDesaturated then b.tex:SetDesaturated(colour ~= GOLD) end
+		if colour == GOLD then b.tex:SetVertexColor(1, 1, 1) else b.tex:SetVertexColor(colour[1], colour[2], colour[3]) end
+		b.text:SetTextColor(colour[1], colour[2], colour[3])
 	end
-	if b.said ~= words or b.of ~= name then
-		b.said, b.of = words, name
+	if b.words ~= words or b.of ~= name or b.scale ~= ns.TextScale() then
+		b.words, b.of, b.scale = words, name, ns.TextScale()
 		b.text:SetText(words and words ~= '' and (name .. '\n' .. words) or name)
+		b.wide, b.high = ns.TextWide(b.text) + 6, ns.TextHigh(b.text)
 	end
-	b.text:SetTextColor(colour[1], colour[2], colour[3])
 	b.text:ClearAllPoints()
 	-- (its words on the side toward the picture's middle)
 	if abs(dx) > 0.7 then
@@ -203,12 +213,24 @@ function ns.WayPointer(id, p, name, words, colour)
 	end
 	b:Show()
 	-- (the names keep off it and its words)
-	local wide, high = ns.TextWide(b.text) + 6, ns.TextHigh(b.text)
-	Marks.Room.Take(x - 15, x + 15, y - 15, y + 15)
+	local wide, high = b.wide, b.high
+	local l, r, low2, high2
 	if abs(dx) > 0.7 then
-		Marks.Room.Take(dx > 0 and x - 15 - wide or x + 15, dx > 0 and x - 15 or x + 15 + wide, y - high / 2, y + high / 2)
+		l, r, low2, high2 = dx > 0 and x - 15 - wide or x + 15, dx > 0 and x - 15 or x + 15 + wide, y - high / 2, y + high / 2
 	else
-		Marks.Room.Take(x - wide / 2, x + wide / 2, dy > 0 and y - 15 - high or y + 15, dy > 0 and y - 15 or y + 15 + high)
+		l, r, low2, high2 = x - wide / 2, x + wide / 2, dy > 0 and y - 15 - high or y + 15, dy > 0 and y - 15 or y + 15 + high
+	end
+	-- (where another's words are there already, the arrow alone: pointed at, it says whose it is)
+	local room = true
+	for _, box in ipairs(laidOut) do
+		if box[1] < r and box[2] > l and box[3] < high2 and box[4] > low2 then room = false end
+	end
+	if room then b.text:Show() else b.text:Hide() end
+	Marks.Room.Take(x - 15, x + 15, y - 15, y + 15)
+	laidOut[#laidOut + 1] = { x - 15, x + 15, y - 15, y + 15 }
+	if room then
+		Marks.Room.Take(l, r, low2, high2)
+		laidOut[#laidOut + 1] = { l, r, low2, high2 }
 	end
 	return true
 end
@@ -236,7 +258,17 @@ ns.GlobeOn('paint', function()
 	local at = ns.Get('globeRoute') and ns.Next() or nil
 	state.at, state.seen, state.box = at, nil, nil
 	local words = at and ns.Away(at.map, at.x, at.y) or ''
-	state.pointing = ns.WayPointer('next', at and at.p, at and ('Next: ' .. at.name), words)
+	-- (the pointers, all in one go)
+	drawing = drawing + 1
+	for i = #laidOut, 1, -1 do laidOut[i] = nil end
+	state.pointing = false
+	if not (ns.FlatOn and ns.FlatOn()) then
+		if at then state.pointing = Point('next', at.p, 'Next: ' .. at.name, words) end
+		for _, giver in ipairs(givers) do ns.Try('the globe', giver.fn, Point) end
+	end
+	for _, b in pairs(pointers) do
+		if b.drawn ~= drawing then b:Hide() end
+	end
 	local ring
 	if at and not state.pointing then
 		for _, m in ipairs(Marks.Shown()) do if m.source == 'next' then ring = m end end
@@ -281,5 +313,5 @@ ns.OnSetting(function(key) if key == 'globeTextSize' then state.words = nil end 
 -- For the checks outside the game. box: the room its words take (left, right, bottom, top).
 function ns.NextState()
 	return { at = state.at, seen = state.seen, box = state.box, pointing = state.pointing, label = label and label:IsShown() and label:GetText() or nil,
-		pointer = pointers.next and pointers.next:IsShown() and pointers.next or nil }
+		pointer = pointers.next and pointers.next:IsShown() and pointers.next or nil, pointers = pointers }
 end

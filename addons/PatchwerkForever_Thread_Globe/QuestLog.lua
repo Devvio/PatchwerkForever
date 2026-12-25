@@ -51,7 +51,7 @@ local ROW, LINE = 20, 16              -- a quest's or stop's row, and an objecti
 local HEAD, GAP = 28, 8               -- a zone's heading, and the room left above it after the zone before
 local LEVEL_W = 30                    -- the room for a quest's level, before its name
 local INDENT = 10                     -- a quest under its heading; its objectives further in
-local RIGHT_ROOM = 72                 -- kept free at a row's right for its word there (Complete, Failed, Next)
+local RIGHT_ROOM = 72                 -- kept free at a row's right for its word there (Complete, Failed, Next, or how far)
 local JOURNAL = 'fdj'                 -- Dungeon Journal (Stitch)'s reader, in the base's Guides
 local AHEAD = 30                      -- how many of the journal's stops are read after the first
 local NEAR, TOGETHER = 800, 300       -- yards: a quest near you, and two worth doing in one go
@@ -232,21 +232,13 @@ local function Read()
 			end
 		end
 	end
-	return out, #quests
+	return out
 end
 
 ---------------------------------------------------------------------------
 -- What the buttons and clicks do
 ---------------------------------------------------------------------------
 local Refresh, Select, CloseBook
-
--- Turn the globe to a place (a continent's map number, world x, y); false when the globe has no such place.
-local function TurnTo(map, x, y)
-	local p = map and Marks.Where(map, x, y)
-	if not p then return false end
-	G.GlideTo(p, max(G.look.r, TURN_TO))
-	return true
-end
 
 -- The globe turned to where a quest is done, all of its areas in the picture and its mark picked out (the book,
 -- if open, closes first), with the way back to its page (Slip.lua).
@@ -273,7 +265,8 @@ local function ShowStop(row)
 	picked = row.key
 	Marks.Changed('quests')
 	if Open() then CloseBook() end
-	TurnTo(row.map, row.x, row.y)
+	local p = row.map and Marks.Where(row.map, row.x, row.y)
+	if p then G.GlideTo(p, max(G.look.r, TURN_TO)) end
 	Refresh()
 end
 
@@ -434,10 +427,7 @@ local function LevelInk(level)
 	return INK_SOFT
 end
 
--- Words in a colour of their own, inside a line in ink.
-local function Coloured(c, text)
-	return ('|cff%02x%02x%02x%s|r'):format(floor(c[1] * 255 + 0.5), floor(c[2] * 255 + 0.5), floor(c[3] * 255 + 0.5), text)
-end
+local Coloured = ns.Coloured
 
 ---------------------------------------------------------------------------
 -- The left page: your quests
@@ -510,7 +500,8 @@ local function Row(i)
 end
 
 local function DrawList()
-	local out, count = Read()
+	local out = Read()
+	local count = #quests
 	list = out
 	-- (a pick that is gone from your log is let go)
 	local still = false
@@ -985,11 +976,6 @@ local function DrawOverview(d)
 	HideFrom(ov.dots, dotsUsed)
 	ov.counts = { tiles = tilesUsed, fills = fillsUsed, lines = linesUsed, dots = dotsUsed }
 	f.caption:SetText(ov.zone or '')
-end
-
--- The book closed and the globe turned to the middle of the overview.
-local function OverviewToGlobe()
-	if shown and ov.region then ShowQuest(shown.id) end
 end
 
 ---------------------------------------------------------------------------
@@ -1824,7 +1810,7 @@ local function Build()
 	overview.you:SetVertexColor(INK_RED[1], INK_RED[2], INK_RED[3], 1)
 	overview.caption = right:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
 	overview.caption:SetPoint('TOPLEFT', overview, 'BOTTOMLEFT', 0, -3)
-	overview:SetScript('OnClick', OverviewToGlobe)
+	overview:SetScript('OnClick', function() if shown and ov.region then ShowQuest(shown.id) end end)
 	overview:SetScript('OnEnter', function(self)
 		ns.Tip(self, 'ANCHOR_RIGHT', { name = ov.zone or 'Show On Globe', does = { 'close the quest log and show it on the globe' },
 			lines = { ov.turnin and '|cffdb9e0d?|r  Where it is turned in' or '', ov.you and '|cffc02010*|r  Where you are' or '' } })
@@ -1957,7 +1943,7 @@ local function Apply()
 				picked = ns.QuestPicked and ns.QuestPicked() or nil
 				if not (picked and Ask(log.GetLogIndexForQuestID, picked)) then
 					picked = nil
-					for _, row in ipairs((Read())) do
+					for _, row in ipairs(Read()) do
 						if row.kind == 'quest' then
 							picked = row.id
 							break
@@ -2072,17 +2058,17 @@ ns.GlobeOn('key', function(what)
 		return true
 	elseif what == 'nextquest' then
 		local out = Read()
-		local quests, at = {}, nil
+		local ids, at = {}, nil
 		for _, row in ipairs(out) do
 			if row.kind == 'quest' then
-				quests[#quests + 1] = row.id
-				if row.id == picked then at = #quests end
+				ids[#ids + 1] = row.id
+				if row.id == picked then at = #ids end
 			end
 		end
-		if #quests == 0 then
+		if #ids == 0 then
 			ns.Print('No quests.')
 		else
-			local id = quests[at and (at % #quests + 1) or 1]
+			local id = ids[at and (at % #ids + 1) or 1]
 			if Open() then Select(id) else ShowQuest(id) end
 		end
 		return true

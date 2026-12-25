@@ -1,7 +1,8 @@
 -- Globe (Thread): the window's buttons, in one place.
 --
 -- Three groups, each with one purpose, laid by how much room there is:
---   go      Where I Am, Go To, Route, Quest Log     at the upper left: where you are and where you go
+--   go      Where I Am, Go To, Route, Quest Log     at the upper left: where you are and where you go (and Group,
+--                                                   while you are in one)
 --   set     Show, Tools                             what is on the globe, and what can be done with it
 --   window  World Map, Full Screen                  at the upper right, by the close button: the window itself
 -- `set` lies left of `window`; in a window too narrow for that, at the lower right. World Map gives way first
@@ -15,7 +16,7 @@ if not ns.linked then return end
 local max, floor = math.max, math.floor
 local HIGH, GAP, APART = 22, 4, 16    -- a button's height, between two, and between two groups (points)
 local LEFT, RIGHT, TOP = 8, 30, 4     -- from the window's edges (the close button is at the right)
-local ORDER = { go = { 'me', 'goto', 'route', 'questlog' }, set = { 'show', 'tools' }, window = { 'world', 'full' } }
+local ORDER = { go = { 'me', 'goto', 'route', 'questlog', 'group' }, set = { 'show', 'tools' }, window = { 'world', 'full' } }
 
 local buttons = {}                    -- by id: { frame, words, tip, key }
 local window
@@ -34,10 +35,15 @@ end
 -- The same for an action of the globe's (its name in Bindings.xml, without the head).
 function ns.GlobeKeyName(action) return ns.BindingName('PATCHWERKFOREVER_GLOBE_' .. action) end
 
+-- How wide a button is to be for its words: `pad` more than they are, and `least` at least.
+function ns.ButtonWide(b, least, pad)
+	local fs = b.GetFontString and b:GetFontString()
+	return max(least, floor((fs and ns.TextWide(fs) or 6.5 * #(b:GetText() or '')) + pad + 0.5))
+end
+
 local function Wide(id)
 	local b = buttons[id]
-	local fs = b.frame.GetFontString and b.frame:GetFontString()
-	return max(54, floor((fs and ns.TextWide(fs) or 6.5 * #b.words) + 24.5))
+	return ns.ButtonWide(b.frame, 54, 24)
 end
 
 local function Lay()
@@ -47,7 +53,7 @@ local function Lay()
 	for group, ids in pairs(ORDER) do
 		wide[group] = 0
 		for _, id in ipairs(ids) do
-			if buttons[id] then wide[group] = wide[group] + Wide(id) + GAP end
+			if buttons[id] and not buttons[id].off then wide[group] = wide[group] + Wide(id) + GAP end
 		end
 	end
 	laid.forWorld = LEFT + wide.go + APART + wide.window + RIGHT
@@ -60,7 +66,7 @@ local function Lay()
 			local id = ids[away < 0 and #ids + 1 - i or i]
 			local b = buttons[id]
 			if b then
-				local on = id ~= 'world' or world
+				local on = not b.off and (id ~= 'world' or world)
 				if on then
 					local w = Wide(id)
 					b.frame:SetSize(w, HIGH)
@@ -84,6 +90,14 @@ local function Enter(self)
 	local b = self.bar
 	local key = b.key and ns.GlobeKeyName(b.key)
 	ns.Tip(self, 'ANCHOR_BOTTOM', { name = self:GetText() or b.words, lines = b.tip, far = key and ('Key: ' .. key) or nil })
+end
+
+-- Whether a button is there at all just now.
+function ns.GlobeButtonOn(id, on)
+	local b = buttons[id]
+	if not b or (not b.off) == (on and true or false) then return end
+	b.off = not on
+	Lay()
 end
 
 -- One of the window's buttons: its id (its place is by that: ORDER), its word, what a click does (told the

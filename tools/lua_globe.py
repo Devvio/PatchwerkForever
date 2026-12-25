@@ -1245,6 +1245,9 @@ def main():
     CROSSROADS, RAZOR_HILL = (-442.0, -2598.0), (300.0, -4700.0)
     kalimdor_zones = ns.ZONES[1]
     assert len(list(kalimdor_zones.zones.values())) >= 20, "Kalimdor's zones are not there"
+    was = look.r
+    click("RightButton")
+    assert ns.CardState() is None and look.r == was, "a right-click did not close the open card first, and it alone"
     click("RightButton")
     whole = fit_radius(kalimdor_zones.reach * TILE / 19000)
     assert abs(look.r / whole - 1) < 0.01, ("not the whole continent", look.r, whole)
@@ -1319,7 +1322,8 @@ def main():
     click()
     assert look.r == r0 and look.lat == lat0, "a click closer in moved the globe"
 
-    step("right-clicks step out: the continent, then the whole globe")
+    step("right-clicks step out: the open card, the continent, then the whole globe")
+    click("RightButton")
     click("RightButton")
     assert abs(look.r / whole - 1) < 0.01, ("not the whole continent", look.r, whole)
     click("RightButton")
@@ -3919,9 +3923,10 @@ def main():
     assert abs(ns.G.look.lat - 0.2) < 1e-3 and abs(ns.G.look.lon + 1) < 1e-3
     ns.GlobeTools()
     tools = [k.text for k in stub.menu.kids.values()]
-    assert "Share My Route With Your Group" in tools and "Take A Photo" in tools and "Explorer's Ledger" in tools, tools
+    group = [k for k in stub.menu.kids.values() if k.text == "Your Group"][0]
+    assert "Share My Route" in [k.text for k in group.kids.values()] and "Take A Photo" in tools and "Explorer's Ledger" in tools, tools
     n = len(stub.sent)
-    [k for k in stub.menu.kids.values() if k.text == "Share This View With Your Group"][0].click()
+    [k for k in group.kids.values() if k.text == "Share This View"][0].click()
     assert len(stub.sent) == n + 1 and list(stub.sent.values())[-1].startswith("V:")
     lua.execute("STUB.group = {}")
     stub.Fire("GROUP_ROSTER_UPDATE")
@@ -6453,7 +6458,7 @@ def newer():
     globe_shot.ways(b)
     here = b.ns.HereState()
     lines = [(bare(l.text), bare(l.far or "")) for l in here.lines.values()]
-    assert here.title == "Ways From Here" and lines[0] == ("Hearthstone: Orgrimmar", "50 min"), lines[:2]
+    assert here.title == "Ways From Here" and lines[0] == ("Hearthstone: Orgrimmar", "ready in 50 min"), lines[:2]
     assert lines[1][0] == "Fly from The Crossroads" and [l[0] for l in lines[2:5]] == ["Camp Taurajo", "Thunder Bluff", "Orgrimmar"], lines
     assert lines[4][1] == "2 min" and ("Ratchet, boat to Booty Bay", "1,400 yards") in lines, lines
     assert not [l for l in lines if "Theramore" in l[0] or "Auberdine" in l[0]], ("the other side's boats are listed", lines)
@@ -6465,7 +6470,8 @@ def newer():
     x, y, _ = b.ns.GlobeWhere(1, -1196.8, 26.1)
     assert abs(x) < 2 and abs(y) < 2 and b.ns.HereState().title == "Ways From Here", (x, y)
     # (closed, it is gone, and What Is Here was not switched on by it; from What Is Here, its last line opens it)
-    b.ns.HereToggle()
+    cross = b.ns.HereState().panel.close
+    cross.scripts["OnClick"](cross)
     b.frames(5)
     assert not b.ns.HereState().shown and not b.ns.HereOn()
     b.go(-1100, -2600, 1900)
@@ -6477,15 +6483,81 @@ def newer():
     last.row.scripts["OnClick"](last.row)
     b.frames(5)
     assert b.ns.HereState().title == "Ways From Here"
-    b.ns.HereToggle()
+    cross.scripts["OnClick"](cross)
     b.frames(5)
     assert b.ns.HereState().title == "What Is Here", "closing the ways did not go back to What Is Here"
+    # (the zone's scroll, with the ways open, puts What Is Here in their place)
+    b.ns.HereToggle()
+    b.ns.WaysFromHere()
+    b.frames(5)
+    b.ns.HereToggle()
+    b.frames(5)
+    assert b.ns.HereState().title == "What Is Here", "the zone's scroll closed the panel instead of showing What Is Here"
     # (without Routes there are still the hearthstone and the game's own flight points)
     b.lua.execute("PatchwerkForever.Trails.Has = function() return false end PatchwerkForever.Trails:Changed()")
     b.ns.WaysFromHere()
     b.frames(5)
     lines = [bare(l.text) for l in b.ns.HereState().lines.values()]
     assert lines[:2] == ["Hearthstone: Orgrimmar", "Flight point: The Crossroads"] and not [l for l in lines if "boat" in l], lines
+    assert not list(b.problems()), list(b.problems())
+    step("cycle 20, your group: a button while you are in one, where each is, pings without Alt, pointers to those out of view")
+    b = globe_shot.Game()
+    b.open()
+    globe_shot.group(b)
+    point = b.ns.NextState().pointers
+    assert not (point.group1 and point.group1.shown) and not point.group3 and point.group2.shown and point.group2.name == "Mira, Tovek", list(point)
+    assert point.group2.words.endswith(" yards"), point.group2.words
+    point.group2.scripts["OnClick"](point.group2)
+    b.frames(120)
+    assert not point.group2.shown and point.group1.shown and point.group1.name == "Kargal", "the pointer stayed with them in view"
+    b.ns.GlobeTools()
+    menu = [k for k in b.stub.menu.kids.values() if k.text == "Your Group"][0]
+    said = [bare(k.text) for k in menu.kids.values()]
+    assert [w.split("  ")[0] for w in said[:4]] == ["Kargal", "Mira", "Tovek", "Dessa"], said
+    assert said[0].endswith(" yards, The Barrens") and said[3] == "Dessa  place not known", said
+    assert said[4:8] == ["Ping A Place", "Ping Where I Am", "Share My Route", "Share This View"], said
+    # (Ping A Place: the next click pings, and only that one)
+    n = len(b.stub.sent)
+    menu.kids[5].click()
+    b.stub.over = True
+    b.point(-900, -2300)
+    for _ in range(2):
+        b.stub.time += 2
+        b.view.scripts["OnMouseDown"](b.view, "LeftButton")
+        b.view.scripts["OnMouseUp"](b.view, "LeftButton")
+    b.stub.over = False
+    b.ns.CardClose()
+    assert [m[:2] for m in list(b.stub.sent.values())[n:]] == ["P:"], list(b.stub.sent.values())[n:]
+    # (on a mark too: it pings there, and the mark's own click is left for the next one)
+    b.go(-700, -2600, 3200)
+    b.frames(60)
+    mark = [m for m in b.ns.Marks.Shown().values() if m.source == "quests" and not m.under and m.name][0]
+    b.stub.sent = b.lua.table()
+    menu.kids[5].click()
+    L, B, R, T = b.lua.globals().SHOT.Rect(b.view)
+    b.stub.cursor[1], b.stub.cursor[2] = (L + R) / 2 + mark.sx, (B + T) / 2 + mark.sy + b.ns.GlobeState().lift
+    b.stub.time += 2
+    b.stub.over = True
+    b.view.scripts["OnMouseDown"](b.view, "LeftButton")
+    b.view.scripts["OnMouseUp"](b.view, "LeftButton")
+    b.stub.over = False
+    assert [m[:2] for m in b.stub.sent.values()] == ["P:"] and b.ns.CardState() is None, "Ping A Place on a mark did not ping"
+    # (someone's ping out of view has a pointer, for as long as it shows)
+    b.go(-4000, -2300, 3200)
+    b.stub.Fire("CHAT_MSG_ADDON", "PWFGlobe", "P:1:6500:500", "PARTY", "Kargal-Realm")
+    b.frames(3)
+    assert point.ping and point.ping.shown and point.ping.name == "Kargal pinged", point.ping and point.ping.name
+    b.frames(260)
+    assert not point.ping.shown, "the ping's pointer stayed"
+    # (a raid: no ring of pointers; no group: no button, no pointers)
+    b.lua.execute("STUB.raid = true")
+    b.frames(30)
+    assert not [k for k in ("group1", "group2", "group3", "group4") if point[k] and point[k].shown]
+    b.lua.execute("STUB.raid, STUB.group = false, {}")
+    b.stub.Fire("GROUP_ROSTER_UPDATE")
+    b.frames(5)
+    b.ns.GlobeTools()
+    assert "Your Group" not in [k.text for k in b.stub.menu.kids.values()]
     assert not list(b.problems()), list(b.problems())
     print("Globe (Thread), what is new: all passed.")
 

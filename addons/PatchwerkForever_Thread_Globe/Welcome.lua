@@ -157,20 +157,14 @@ ns.GlobeOn('tools', function(root) root:CreateButton('How To Use The Globe', fun
 
 ns.GlobeOn('press', function(button, x, y)
 	if not on then return false end
-	if button == 'RightButton' then
-		Tick('back')
-	else
+	if button ~= 'RightButton' then
 		local p = G.Under(x, y)
 		if p and select(2, G.ZoneAt(p)) then Tick('go') end
 	end
 	return false
 end)
 
--- (Step Out by a key or a gamepad's button)
-ns.GlobeOn('key', function(what)
-	if what == 'back' then Tick('back') end
-	return false
-end)
+ns.WelcomeTick = Tick                  -- (Step Out: Globe.lua)
 
 ns.GlobeOn('frame', function()
 	if not on then return end

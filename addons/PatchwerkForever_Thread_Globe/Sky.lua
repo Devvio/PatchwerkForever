@@ -33,7 +33,6 @@ local NIGHT_GONE = { VIEW * 2.0, VIEW * 4.0 }     -- zooming in, it fades out be
 local DARK = pi / 2 - 0.12            -- a place nearer than this to the middle of the night is lit
 local TILT = 0.36                     -- the sun's furthest north and south over the year (radians)
 local MOVE = 0.01                     -- the night is drawn again once its middle has moved this far
-local SIDES = { Alliance = 'A', Horde = 'H' }
 local INK = { 0.30, 0.22, 0.14 }
 
 local function On(key) return ns.Get(key) and true or false end
@@ -363,11 +362,9 @@ Marks.Source('ships', {
 	every = 1,
 	Shown = function() return On('globeShips') and On('globeCrossings') and HasTrails() end,
 	Fill = function(mark)
-		local side = SIDES[UnitFactionGroup and UnitFactionGroup('player') or '']
-		for _, c in ipairs(Trails:Crossings()) do
+		for _, c in ipairs(ns.Crossings()) do
 			local ride = c.rides and c.rides[1]
-			local mine = not side or type(c.sides) ~= 'string' or c.sides:find(side, 1, true)
-			if mine and c.kind ~= 'tram' and ride and type(ride.secs) == 'number' and ride.secs > 0 then
+			if c.kind ~= 'tram' and ride and type(ride.secs) == 'number' and ride.secs > 0 then
 				local key = CrossingKey(c)
 				if ways[key] == nil then ways[key] = Way(ride) or false end
 				local way = ways[key]
@@ -468,7 +465,7 @@ end
 -- When the next boat or zeppelin of a crossing leaves its stop of that number: seconds, and whether that is known
 -- (one was seen to leave) and not a guess.
 function ns.Sails(c, index)
-	if not (On('globeDock') and c.kind ~= 'tram') then return nil end
+	if c.kind == 'tram' then return nil end
 	local t, cycle, there, _, wait, learned = Round(c)
 	local ride = c.rides and c.rides[1]
 	if not (t and ride) then return nil end
@@ -477,10 +474,8 @@ end
 
 -- The stop of your side's crossings you are standing at: { c, index, stop, p }.
 local function AtDock(me)
-	local side = SIDES[UnitFactionGroup and UnitFactionGroup('player') or '']
-	for _, c in ipairs(Trails:Crossings()) do
-		local mine = not side or type(c.sides) ~= 'string' or c.sides:find(side, 1, true)
-		if mine and c.kind ~= 'tram' then
+	for _, c in ipairs(ns.Crossings()) do
+		if c.kind ~= 'tram' then
 			for i, stop in ipairs(c.stops or {}) do
 				local p = Marks.Where(stop.map, stop.x, stop.y)
 				if p and Yards(p, me) < AT_DOCK then return { c = c, index = i, stop = stop, p = p } end
@@ -547,13 +542,13 @@ ns.GlobeOn('frame', function(elapsed)
 		return
 	end
 	local c, i = at.c, at.index
-	local t, cycle, there, home, wait, learned = Round(c)
+	local t, cycle, there, home = Round(c)
 	local ride = c.rides and c.rides[1]
 	if not (t and ride) then return end
 	local to = c.stops[i == ride.from and ride.to or ride.from]
 	local kind = c.kind == 'zeppelin' and 'Zeppelin to %s' or 'Boat to %s'
 	local lines = { ('Ride: %s'):format(Minutes(i == ride.from and there or home)) }
-	local after = ns.Sails(c, i)
+	local after, learned = ns.Sails(c, i)
 	lines[2] = learned and ('Next leaves in %s'):format(Minutes(after)) or ('Next leaves within %s (guessed)'):format(Minutes(cycle))
 	local b = Board()
 	local wide, high = LayBoard(b, kind:format(to and to.name or '?'), table.concat(lines, '\n'))

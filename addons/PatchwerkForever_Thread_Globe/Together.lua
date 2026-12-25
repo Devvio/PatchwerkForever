@@ -1,11 +1,11 @@
 -- Globe (Thread): the globe with your group.
 --
---   pings          Alt-click a place on the globe: everyone in your party or raid who has the globe sees rings
+--   pings          Alt-click a place on the globe (or Ping A Place in the Group menu): everyone in your party or raid who has the globe sees rings
 --                  spread there for a while, in your class's colour, and a line in chat says where. Yours show
 --                  to you too (Show Pings From Your Group)
---   your route     Share My Route With Your Group (Tools menu): the stops of My Route show on their globes,
+--   your route     Share My Route (Group menu): the stops of My Route show on their globes,
 --                  numbered, in your class's colour; a click on one has Copy To My Route
---   a view         Share This View With Your Group (Tools menu): a line in their chat names the place, and
+--   a view         Share This View (Group menu): a line in their chat names the place, and
 --                  /globe shared turns their globe to it
 --
 -- Only players with the globe see any of it: it goes by addon messages to your party or raid, and nothing is
@@ -43,30 +43,23 @@ local function Short(name)
 	return (name:match('^([^%-]+)')) or name
 end
 
--- A member's class colour, by their name; grey for one not found.
-local function Colour(name)
-	local short = Short(name)
-	local units = {}
-	if IsInRaid and IsInRaid() then
-		for i = 1, 40 do units[#units + 1] = 'raid' .. i end
-	else
-		units[1] = 'player'
-		for i = 1, 4 do units[#units + 1] = 'party' .. i end
-	end
-	for _, unit in ipairs(units) do
-		local ok, n = pcall(UnitName, unit)
-		if ok and n == short then
-			local _, class = UnitClass(unit)
-			local c = class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
-			if c then return { c.r, c.g, c.b } end
-		end
-	end
-	return { 0.7, 0.7, 0.7 }
-end
-
 local function Me()
 	local ok, n = pcall(UnitName, 'player')
 	return ok and n or nil
+end
+
+-- A member's class colour, by their name; grey for one not found.
+local function Colour(name)
+	local short = Short(name)
+	if short == Me() then
+		local _, class = UnitClass('player')
+		local c = class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
+		if c then return { c.r, c.g, c.b } end
+	end
+	for _, one in ipairs(ns.GroupPeople()) do
+		if one.name == short and one.colour then return one.colour end
+	end
+	return { 0.7, 0.7, 0.7 }
 end
 
 -- The name of the zone at a place, or of its continent.
@@ -300,12 +293,39 @@ Marks.On('GROUP_ROSTER_UPDATE', function()
 	end
 end)
 
+-- What the group can be shown, for the group's menu (Group.lua).
+function ns.GroupMenu(root)
+	root:CreateButton('Ping A Place', function()
+		if G.ByKeys() then                 -- (the middle of the picture is the pointer)
+			local p = G.Under(0, -G.Lift())
+			if p then ns.PingAt(p) end
+			return
+		end
+		ns.GlobeNextPress(function(button, x, y)
+			local p = button == 'LeftButton' and not (ns.FlatOn and ns.FlatOn()) and G.Under(x, y)
+			if p then ns.PingAt(p) end
+			return true
+		end)
+		ns.Print('Click a place on the globe to ping it for your group. Alt-click does it at any time.')
+	end)
+	root:CreateButton('Ping Where I Am', function()
+		local _, me = G.MyPlace()
+		if me then ns.PingAt(me) end
+	end)
+	root:CreateButton('Share My Route', ShareRoute)
+	root:CreateButton('Share This View', ShareView)
+end
 ns.GlobeOn('tools', function(root)
-	if Channel() then
-		root:CreateButton('Share My Route With Your Group', ShareRoute)
-		root:CreateButton('Share This View With Your Group', ShareView)
-	end
 	if view then root:CreateButton('See The View Shared With You', ns.SeeSharedView) end
+end)
+
+-- The last ping, while it shows: pointed to when it is out of the picture.
+ns.PointTo(2, function(add)
+	local one = On('globePings') and pings[#pings]
+	if one and GetTime() - one.at <= PING_FOR then
+		if not one.map then one.map, one.x, one.y = Marks.Place(one.p) end
+		add('ping', one.p, Short(one.from) .. ' pinged', one.map and ns.Away(one.map, one.x, one.y) or '', one.colour)
+	end
 end)
 
 -- For the checks outside the game.

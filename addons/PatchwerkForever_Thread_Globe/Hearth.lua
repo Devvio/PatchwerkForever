@@ -131,7 +131,11 @@ function ns.HearthPlace()
 end
 
 ns.HearthName = Bound
-ns.HearthLeft = Cooldown               -- (seconds until your hearthstone is ready; 0 when it is, nil where that is not known)
+-- When your hearthstone is ready, in words; nil where that is not known.
+function ns.HearthReady()
+	local left = Cooldown()
+	return left and (left <= 0 and 'Ready' or ('Ready in %d min'):format(math.ceil(left / 60))) or nil
+end
 
 Marks.Source('hearth', {
 	order = 55,
@@ -142,10 +146,8 @@ Marks.Source('hearth', {
 		if not inn then return end
 		mark({ p = p, icon = FX .. 'hearth', size = 20, rank = 60, name = inn, what = 'Your Hearthstone',
 			lines = function()
-				local left = Cooldown()
-				if left == nil then return nil end
-				if left <= 0 then return { 'Ready' } end
-				return { ('Ready in %d min'):format(math.ceil(left / 60)) }
+				local words = ns.HearthReady()
+				return words and { words } or nil
 			end })
 	end,
 })

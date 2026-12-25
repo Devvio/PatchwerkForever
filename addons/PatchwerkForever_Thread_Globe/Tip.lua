@@ -15,6 +15,11 @@ local G = ns.G
 local BLUE, GREY = { 0.4, 0.76, 1 }, { 0.65, 0.65, 0.65 }
 local WAYS = { { 1, 'Click' }, { 'ctrl', 'Ctrl-click' }, { 'shift', 'Shift-click' }, { 'right', 'Right-click' }, { 'drag', 'Drag' } }
 
+-- Words in a colour of their own ({ r, g, b }).
+function ns.Coloured(c, text)
+	return ('|cff%02x%02x%02x%s|r'):format(math.floor(c[1] * 255 + 0.5), math.floor(c[2] * 255 + 0.5), math.floor(c[3] * 255 + 0.5), text)
+end
+
 -- What is being used just now: 'mouse', 'keys' or 'pad'.
 function ns.Using()
 	if not G.ByKeys() then return 'mouse' end

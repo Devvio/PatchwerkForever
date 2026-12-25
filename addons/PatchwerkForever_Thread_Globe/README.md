@@ -133,11 +133,13 @@ Kept for each character from the time this version is installed:
 
 ## With your group
 
-Only players with the globe see these: they go by addon messages to your party or raid.
+While you are in a party or raid there is a **Group** button beside Quest Log (and **Your Group** in Tools). It lists everyone with how far away they are and in which zone, the nearest first, and a click turns the globe there. A member whose place the game does not give (inside a dungeon) is listed without one. In a party, whoever is out of the picture has an arrow at its edge, in their class's colour, with how far; click it to go there.
 
-- **Pings**: Alt-click a place, and rings spread there on the globes of your group, in your class's colour, with a line in chat (**Pings From Your Group**).
-- **Share My Route With Your Group** (Tools): the stops of My Route show on their globes, numbered; a click on one has Copy To My Route.
-- **Share This View With Your Group** (Tools): a line in their chat names the place, and `/globe shared` turns their globe to it.
+The Group menu also has these. Only players with the globe see them: they go by addon messages to your party or raid.
+
+- **Ping A Place**, then click on the globe (or Alt-click at any time; with keys or a gamepad it pings the middle of the picture): rings spread there on the globes of your group, in your class's colour, with a line in chat, and an arrow for whoever has that place out of view (**Pings From Your Group**). **Ping Where I Am** pings you.
+- **Share My Route**: the stops of My Route show on their globes, numbered; a click on one has Copy To My Route.
+- **Share This View**: a line in their chat names the place, and `/globe shared` turns their globe to it.
 - **Guild members and friends** within three levels of you are named as near your level, and a Ctrl-click on their mark opens a whisper to one of them.
 
 ## Showing it off

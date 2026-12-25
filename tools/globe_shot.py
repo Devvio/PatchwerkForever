@@ -999,6 +999,18 @@ def ways(g):
     g.frames(120)
 
 
+def group(g):
+    """In a party: one member in view, two out of it, together."""
+    g.lua.execute("""
+        STUB.group = { party1 = { name = 'Kargal', x = -900, y = -2300, map = 1 }, party2 = { name = 'Mira', x = 1600, y = -4300, map = 1 },
+            party3 = { name = 'Tovek', x = 1650, y = -4350, map = 1 }, party4 = { name = 'Dessa' } }
+    """)
+    g.stub.Fire("GROUP_ROSTER_UPDATE")
+    zone(g)
+    g.go(-1300, -2600, 3200)
+    g.frames(90)
+
+
 def wherenext(g):
     """The zones for your level, a continent in view."""
     continent(g)
@@ -1035,7 +1047,7 @@ SHOTS = {"first": (first, "the first opening, full screen"), "firstwindow": (fir
          "whole": (whole, "the whole globe, full screen, by day"), "night": (night, "the same by night"),
          "window": (window, "as it first opens, in its window"), "continent": (continent, "a continent, full screen"),
          "zone": (zone, "a zone with a full quest log, full screen"), "close": (close, "close in on where you stand, in the window"),
-         "crowd": (crowd, "marks on each other, one stack open"), "find": (find, "Find A Place, nothing typed yet"), "card": (card, "the card of a place"), "here": (here, "what is here, in a zone"), "slip": (slip, "a quest shown from the book"), "ways": (ways, "every way to get about from here"), "wherenext": (wherenext, "the zones for your level"), "book": (book, "the quest log's book, full screen")}
+         "crowd": (crowd, "marks on each other, one stack open"), "find": (find, "Find A Place, nothing typed yet"), "card": (card, "the card of a place"), "here": (here, "what is here, in a zone"), "slip": (slip, "a quest shown from the book"), "ways": (ways, "every way to get about from here"), "group": (group, "your group, in the picture and out of it"), "wherenext": (wherenext, "the zones for your level"), "book": (book, "the quest log's book, full screen")}
 
 
 def take(job):

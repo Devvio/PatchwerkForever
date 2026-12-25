@@ -450,10 +450,11 @@ local window, view, canvas, ocean, halo, dot, arrow, statsText, zoneText, ring, 
 -- the globe at this drawing, each with G.Draw), 'input' (something was done to the globe by hand: a
 -- press, the wheel, a key), 'drag' (what, x, y: 'start', 'move' or 'stop' of a press that moves, with Alt
 -- held; a function returning true at its start takes the whole drag, and the globe is not turned),
--- 'tools' (root: entries for the Tools menu).
+-- 'tools' (root: entries for the Tools menu), 'back' (Step Out, by a right-click or its key: a function
+-- returning true had something of its own to go back from).
 -- A place with a flat map of its own (a city, a battleground) is shown by Flat.lua in the same picture:
 -- while it is (ns.FlatOn), the globe draws nothing of its own and is not turned or zoomed.
-local hooks = { paint = {}, frame = {}, press = {}, rest = {}, leave = {}, key = {}, show = {}, hide = {}, place = {}, pictures = {}, input = {},
+local hooks = { paint = {}, frame = {}, press = {}, rest = {}, leave = {}, key = {}, back = {}, show = {}, hide = {}, place = {}, pictures = {}, input = {},
 	drag = {}, tools = {} }
 
 -- A text on the globe: its font, and how it is set off from the map under it. The game's fonts come
@@ -557,7 +558,14 @@ function ns.MarkScale() return max(0.6, min(2, (tonumber(ns.Get('globeMarkSize')
 -- Reduce Motion: the light steady, nothing turning or drifting, no inking in, and glides short.
 function ns.Still() return ns.Get('globeStill') and true or false end
 function ns.GlobeOn(what, fn) hooks[what][#hooks[what] + 1] = fn end
+-- The next click on the globe is this function's (button, x, y, byKey), before any mark or place gets it.
+function ns.GlobeNextPress(fn) hooks.once = fn end
 local function Fire(what, ...)
+	if what == 'press' and hooks.once then
+		local once = hooks.once
+		hooks.once = nil
+		if ns.Try('the globe', once, ...) then return true end
+	end
 	for _, fn in ipairs(hooks[what]) do
 		local ok, dealt = pcall(fn, ...)
 		if not ok then
@@ -1949,10 +1957,19 @@ local function MouseDown(_, button)
 	glide, coast = nil, nil
 end
 
+-- Step Out: whatever was opened last closes first (the quest log, a place's card, what 'back' has), then a flat
+-- map, then the globe steps out.
+function ns.GlobeBack(byKey)
+	if ns.WelcomeTick then ns.WelcomeTick('back') end
+	if ns.QuestLogClose and ns.QuestLogClose() or ns.CardClose and ns.CardClose() or Fire('back') then return end
+	if byKey and ns.FlatOn and ns.FlatOn() and Fire('press', 'RightButton', 0, 0, true) then return end
+	StepOut()
+end
+
 local function MouseUp(_, button)
 	if button == 'RightButton' then
 		local x, y = Pointer()
-		if not Fire('press', 'RightButton', x, y) then StepOut() end
+		if not Fire('press', 'RightButton', x, y) then ns.GlobeBack() end
 		return
 	end
 	if not drag then return end
@@ -2231,10 +2248,7 @@ function ns.GlobeKey(what, down)
 			aim.r, aim.p = min(RMAX, aim.r * 1.6), nil
 		end
 	elseif what == 'back' then
-		if ns.QuestLogClose and ns.QuestLogClose() then return end      -- (the quest journal closes first, then a place's card)
-		if ns.CardClose and ns.CardClose() then return end
-		if Fire('key', what) then return Changed() end
-		if not (ns.FlatOn and ns.FlatOn() and Fire('press', 'RightButton', 0, 0, true)) then StepOut() end
+		ns.GlobeBack(true)
 	elseif what == 'full' then
 		Full()
 	elseif what == 'goto' then

@@ -53,26 +53,34 @@ local function HasTrails() return type(Trails) == 'table' and Trails.Has and Tra
 ---------------------------------------------------------------------------
 -- Boats, zeppelins and the tram
 ---------------------------------------------------------------------------
--- Where boats, zeppelins and trams your side may take put in: { { map, x, y, name, look, to (names), wait,
--- ways = { { c, index, to } } }, ... }.
+-- The crossings your side may take, as Routes (Thread) gives them (none without it).
+function ns.Crossings()
+	local side, out = SIDES[UnitFactionGroup and UnitFactionGroup('player') or ''], {}
+	for _, c in ipairs(HasTrails() and Trails:Crossings() or {}) do
+		if not side or type(c.sides) ~= 'string' or c.sides:find(side, 1, true) then out[#out + 1] = c end
+	end
+	return out
+end
+
+-- Where boats, zeppelins and trams your side may take put in: { { map, x, y, name, look, to (names), waits (words,
+-- or nil), ways = { { c, index, to } } }, ... }.
 function ns.Docks()
-	local stops, list = {}, {}
-	if not HasTrails() then return list end
-	local side = SIDES[UnitFactionGroup and UnitFactionGroup('player') or '']
-	for _, c in ipairs(Trails:Crossings()) do
-		for _, ride in ipairs((not side or type(c.sides) ~= 'string' or c.sides:find(side, 1, true)) and c.rides or {}) do
+	local stops, seen, list = {}, {}, {}
+	for _, c in ipairs(ns.Crossings()) do
+		for _, ride in ipairs(c.rides or {}) do
 			local from, to = c.stops[ride.from], c.stops[ride.to]
 			if from and to then
 				-- (a town's dock and its tram station are two stops, though both have the town's name)
 				local key = from.map .. ':' .. tostring(c.kind) .. ':' .. from.name
 				local stop = stops[key]
 				if not stop then
-					stop = { map = from.map, x = from.x, y = from.y, name = from.name, look = KINDS[c.kind] or KINDS.boat, to = {}, ways = {}, seen = {}, wait = c.wait }
+					stop = { map = from.map, x = from.x, y = from.y, name = from.name, look = KINDS[c.kind] or KINDS.boat, to = {}, ways = {},
+						waits = type(c.wait) == 'number' and c.wait > 0 and ('Wait: about %d min'):format(ceil(c.wait / 60)) or nil }
 					stops[key] = stop
 					list[#list + 1] = stop
 				end
-				if not stop.seen[to.name] then
-					stop.seen[to.name] = true
+				if not seen[key .. '>' .. to.name] then
+					seen[key .. '>' .. to.name] = true
 					stop.to[#stop.to + 1] = to.name
 					stop.ways[#stop.ways + 1] = { c = c, index = ride.from, to = to.name }
 				end
@@ -87,10 +95,9 @@ Marks.Source('crossings', {
 	order = 20,
 	Shown = function() return ns.Get('globeCrossings') and HasTrails() end,
 	Fill = function(mark, line)
-		local side = SIDES[UnitFactionGroup and UnitFactionGroup('player') or '']
-		for _, c in ipairs(Trails:Crossings()) do
+		for _, c in ipairs(ns.Crossings()) do
 			-- (one of its two ways is drawn: there and back are near enough the same)
-			local ride = (not side or type(c.sides) ~= 'string' or c.sides:find(side, 1, true)) and c.rides and c.rides[1]
+			local ride = c.rides and c.rides[1]
 			if ride then
 				local at = {}
 				for _, leg in ipairs(ride.legs or {}) do
@@ -107,10 +114,7 @@ Marks.Source('crossings', {
 				name = lift.name or 'Lift', what = lift.name and 'Lift' or nil })
 		end
 		for _, stop in ipairs(ns.Docks()) do
-			local lines = { stop.look.words:format(table.concat(stop.to, ', ')) }
-			if type(stop.wait) == 'number' and stop.wait > 0 then
-				lines[2] = ('Wait: about %d min'):format(ceil(stop.wait / 60))
-			end
+			local lines = { stop.look.words:format(table.concat(stop.to, ', ')), stop.waits }
 			mark({ map = stop.map, x = stop.x, y = stop.y, icon = Marks.Icon(stop.look.icon), size = 18, rank = 40,
 				name = stop.name, what = stop.look.what, lines = lines })
 		end

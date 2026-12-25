@@ -57,7 +57,7 @@ local FEW = 12                        -- with more areas than this they are not 
 local NUMBERS, NUMBER_ROOM = 40, 11   -- numbers written in areas at most; and how far one must reach on the screen (points)
 local FILL, FILL_PICKED, FILL_HOT = 0.20, 0.34, 0.42
 local EDGE, EDGE_PICKED, EDGE_QUIET = 0.80, 1.00, 0.85
-local WIDTH, WIDTH_PICKED, WIDTH_QUIET = 2.5, 3.5, 2.5
+local WIDTH, WIDTH_PICKED = 2.5, 3.5
 
 local log = rawget(_G, 'C_QuestLog') or {}
 
@@ -486,7 +486,7 @@ local function Draw(area, r, b, Project, strength, picked, hot, quiet)
 		local i, j, l = fan[k], fan[k + 1], fan[k + 2]
 		Fill(mx, my, sx[i], sy[i], sx[j], sy[j], sx[l], sy[l], fill)
 	end
-	local width = (picked or hot) and WIDTH_PICKED or quiet and WIDTH_QUIET or WIDTH
+	local width = (picked or hot) and WIDTH_PICKED or WIDTH
 	local edge = ((picked or hot) and EDGE_PICKED or quiet and EDGE_QUIET or EDGE) * strength
 	local px, py = sx[1], sy[1]
 	for i = 2, n + 1 do
@@ -496,7 +496,7 @@ local function Draw(area, r, b, Project, strength, picked, hot, quiet)
 			px, py = x, y
 		end
 	end
-	area.mx, area.my, area.alpha, area.picked, area.hot, area.quiet, area.edge = mx, my, fill, picked, hot, quiet, edge
+	area.mx, area.my, area.alpha, area.picked, area.quiet, area.edge = mx, my, fill, picked, quiet, edge
 	shown[#shown + 1] = area
 end
 
@@ -528,6 +528,27 @@ local function Number(area, n)
 	Marks.Room.Take(x - w, x + w, y - h, y + h)
 end
 
+-- Which of the areas drawn get one.
+local nth, nthOf = {}, nil            -- each quest with its number and its place, by its id; and the list they are from
+local function Numbers(r, Project)
+	local places = ns.QuestPlaces and ns.QuestPlaces()
+	if not places then return end
+	if places ~= nthOf then
+		nth, nthOf = {}, places
+		for n, one in ipairs(places) do nth[one.id] = { n = n, one = one } end
+	end
+	local least = Project and 0 or NUMBER_ROOM / Marks.PointsAYard(r)
+	for _, area in ipairs(shown) do
+		area.number = nil
+		local at = not area.picked and area.reach >= least and nth[area.quest]
+		if at then
+			local one = at.one
+			local marked = one.map == area.map and (one.x - area.x) ^ 2 + (one.y - area.y) ^ 2 <= area.reach ^ 2
+			if not marked then Number(area, at.n) end
+		end
+	end
+end
+
 local function Paint(r)
 	local beforeNumbers = numbersUsed
 	numbersUsed = 0
@@ -546,20 +567,8 @@ local function Paint(r)
 			for _, area in ipairs(list) do
 				local id = area.quest
 				Draw(area, r, b, Project, strength, id == first or id == second, id == pointed, quiet)
-				area.number = nil
 			end
-			local places = strength > 0.5 and #shown > 0 and ns.QuestPlaces and ns.QuestPlaces() or {}
-			local at = {}
-			for n, one in ipairs(places) do
-				one.n = n
-				at[one.id] = one
-			end
-			local yard = Marks.PointsAYard(r)
-			for _, area in ipairs(shown) do
-				local one = at[area.quest]
-				local marked = one and one.map == area.map and (one.x - area.x) ^ 2 + (one.y - area.y) ^ 2 <= area.reach ^ 2
-				if one and not marked and not area.picked and (Project or area.reach * yard >= NUMBER_ROOM) then Number(area, one.n) end
-			end
+			if strength > 0.5 and #shown > 0 then Numbers(r, Project) end
 		end
 	end
 	for i = fillsUsed + 1, beforeFills do
@@ -579,9 +588,10 @@ ns.GlobeOn('paint', Paint)
 ---------------------------------------------------------------------------
 -- The area drawn at x, y (points from the globe's middle): the smallest of those round that point; and the
 -- others there, of other quests, one for each.
+local NONE, there = {}, {}
 local function At(x, y)
 	local best
-	local there = {}
+	for i = #there, 1, -1 do there[i] = nil end
 	for _, area in ipairs(shown) do
 		local sx, sy = area.sx, area.sy
 		local n = #area.ring
@@ -596,7 +606,7 @@ local function At(x, y)
 			if not best or area.reach < best.reach then best = area end
 		end
 	end
-	if #there < 2 then return best, {} end
+	if #there < 2 then return best, NONE end
 	local rest, seen = {}, { [best.quest] = true }
 	for _, area in ipairs(there) do
 		if not seen[area.quest] then
@@ -640,7 +650,7 @@ ns.GlobeOn('frame', function()
 		hotQuest = quest
 		if Ready() then G.Changed() end
 	end
-	local now, rest = nil, nil
+	local now, rest = nil, NONE
 	if hot then
 		tipUp = false                 -- (a mark is pointed at: the tooltip is its own now)
 	elseif #shown > 0 and not G.Turning() and not (ns.GlobeCovered and ns.GlobeCovered()) then
@@ -654,15 +664,15 @@ ns.GlobeOn('frame', function()
 		if x then now, rest = At(x, y) end
 	end
 	-- (worked out again, an area is another table: the one pointed at is then found anew, here)
-	if now ~= over or #(rest or {}) ~= #others then
-		over, others = now, rest or {}
+	if now ~= over or #rest ~= #others then
+		over, others = now, rest
 		Tip(now)
 		G.Changed()
 	end
 end)
 
 ns.GlobeOn('hide', function()
-	over, others = nil, {}
+	over, others = nil, NONE
 	Tip(nil)
 end)
 

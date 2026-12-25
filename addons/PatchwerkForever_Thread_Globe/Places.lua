@@ -239,31 +239,42 @@ local function InGroup()
 	return IsInGroup ~= nil and IsInGroup() and true or false
 end
 
+-- The others of your group: { { unit, name, class (its word, or nil), colour (its class's, or nil), dead, map, x, y, p }, ... };
+-- no place for one inside a dungeon, and maybe none an addon may read in a fight.
+function ns.GroupPeople()
+	local out = {}
+	if not InGroup() then return out end
+	local raid = IsInRaid ~= nil and IsInRaid() and true or false
+	local colours = rawget(_G, 'RAID_CLASS_COLORS')
+	for i = 1, raid and (GetNumGroupMembers and GetNumGroupMembers() or 40) or 4 do
+		local unit = (raid and 'raid' or 'party') .. i
+		if UnitExists(unit) and not UnitIsUnit(unit, 'player') then
+			local name = UnitName(unit)
+			local class, token = UnitClass(unit)
+			local colour = Plain(token) and type(colours) == 'table' and colours[token]
+			local one = { unit = unit, name = Plain(name) and type(name) == 'string' and name ~= '' and name or 'Group member', dead = Dead(unit),
+				class = Plain(class) and type(class) == 'string' and class or nil, colour = type(colour) == 'table' and { colour.r, colour.g, colour.b } or nil }
+			local ok, x, y, _, map = pcall(UnitPosition, unit)
+			if ok and Plain(x) and Plain(y) and Plain(map) and type(x) == 'number' and type(y) == 'number' then
+				one.p = Marks.Where(map, x, y)
+				if one.p then one.map, one.x, one.y = map, x, y end
+			end
+			out[#out + 1] = one
+		end
+	end
+	return out
+end
+
 Marks.Source('people', {
 	order = 80,
 	every = 1,                       -- (they walk)
 	Shown = function() return ns.Get('globePeople') and InGroup() end,
 	Fill = function(mark)
-		local raid = IsInRaid ~= nil and IsInRaid() and true or false
-		local most = raid and (GetNumGroupMembers and GetNumGroupMembers() or 40) or 4
-		local colours = rawget(_G, 'RAID_CLASS_COLORS')
-		for i = 1, most do
-			local unit = (raid and 'raid' or 'party') .. i
-			if UnitExists(unit) and not UnitIsUnit(unit, 'player') then
-				-- (no place is given for one inside a dungeon, and maybe none an addon may read in a fight)
-				local ok, x, y, _, map = pcall(UnitPosition, unit)
-				if ok and Plain(x) and Plain(y) and Plain(map) and type(x) == 'number' and type(y) == 'number' then
-					local name = UnitName(unit)
-					if not (Plain(name) and type(name) == 'string' and name ~= '') then name = 'Group member' end
-					local class, token = UnitClass(unit)
-					local colour = Plain(token) and type(colours) == 'table' and colours[token]
-					local dead = Dead(unit)
-					local words = {}
-					if dead then words[#words + 1] = Word('DEAD', 'Dead') end
-					mark({ map = map, x = x, y = y, icon = Marks.Icon('person'), size = 16, rank = 75, name = name, lines = words,
-						what = Plain(class) and type(class) == 'string' and (class .. ', In Your Group') or 'In Your Group',
-						tint = dead and GREY or (type(colour) == 'table' and { colour.r, colour.g, colour.b }) or nil })
-				end
+		for _, one in ipairs(ns.GroupPeople()) do
+			if one.p then
+				mark({ map = one.map, x = one.x, y = one.y, icon = Marks.Icon('person'), size = 16, rank = 75, name = one.name,
+					lines = one.dead and { Word('DEAD', 'Dead') } or {}, what = one.class and (one.class .. ', In Your Group') or 'In Your Group',
+					tint = one.dead and GREY or one.colour })
 			end
 		end
 	end,

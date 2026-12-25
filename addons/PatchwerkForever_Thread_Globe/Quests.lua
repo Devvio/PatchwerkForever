@@ -97,10 +97,7 @@ local function Route(id)
 		end
 	end
 end
-local function QuestClick(_, m)
-	Route(m.quest)
-	if ns.QuestSlip then ns.QuestSlip(Chosen(m.quest) and m.quest or nil, m.name, m.p) end      -- (the way to its page)
-end
+local function QuestClick(_, m) Route(m.quest) end
 -- (for the quest log beside the globe: QuestLog.lua)
 ns.QuestRoute, ns.QuestChosen, ns.QuestPicked, ns.QuestDone = Route, Chosen, Picked, Done
 
@@ -162,11 +159,15 @@ if type(Choice) == 'table' and Choice.OnChange then
 	Choice:OnChange(function(choice)
 		Marks.Changed('quests')
 		Marks.Changed('steps')
+		if ns.QuestSlip and not (type(choice) == 'table' and choice.kind == 'quest') then ns.QuestSlip(nil) end
 		local window = ns.GlobeWindow()
 		if not (window and window:IsShown() and type(choice) == 'table' and choice.kind == 'quest' and Guides and Guides.QuestPlace) then return end
 		local map, x, y = Guides.QuestPlace(choice.id)
 		local p = map and Marks.Where(map, x, y)
-		if p then G.GlideTo(p, math.max(G.look.r, TURN_TO)) end
+		if p then
+			G.GlideTo(p, math.max(G.look.r, TURN_TO))
+			if ns.QuestSlip then ns.QuestSlip(choice.id, Ask(log.GetTitleForQuestID, choice.id), p) end      -- (the way to its page)
+		end
 	end)
 end
 
