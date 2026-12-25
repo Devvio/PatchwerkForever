@@ -159,6 +159,7 @@ local MOVES = {
 	-- a glide takes the first of these at least, and the second more for each picture's width it goes past and
 	-- each time it zooms by e (both on a scale that grows ever more slowly: ln)
 	HOP = 0.28, MORE = 0.34, ZOOMS = 0.6,
+	KEY_FIRST = 0.45, KEY_MORE = 1.7, KEY_MOST = 1.8,      -- a key that turns: how fast at first, how much more a second, at most (of KEY_TURN)
 	TAKEN = 24,                       -- the pointer moved this far (points) after keys were used: the mouse is used again
 }
 
@@ -2083,7 +2084,7 @@ local function Update(_, elapsed)
 		if abs(coast.lat) + abs(coast.lon) < 0.003 then coast = nil end
 		Changed()
 	end
-	local tx, ty, tz = max(-1, min(1, held.x + pad.x)), max(-1, min(1, held.y + pad.y)), max(-1, min(1, held.z + pad.z))
+	local tx, ty, tz = max(-2, min(2, held.x + pad.x)), max(-2, min(2, held.y + pad.y)), max(-2, min(2, held.z + pad.z))
 	if ns.GlobeCovered and ns.GlobeCovered() then      -- (over the open quest log they are its page's)
 		if tz ~= 0 then ns.QuestPull(tz * elapsed) end
 		tx, ty, tz = 0, 0, 0
@@ -2101,8 +2102,10 @@ local function Update(_, elapsed)
 	if tx ~= 0 or ty ~= 0 then
 		glide, coast = nil, nil
 		if not MOVES.steered then ns.CardLight(nil) end
-		local pace = KEY_TURN * ns.Marks.Pace(not MOVES.steered) * elapsed      -- (slower over a mark)
-		MOVES.steered = true
+		-- (slower over a mark; a key begins slowly, so that a tap is a nudge, and quickens while it is held)
+		local pace = KEY_TURN * ns.Marks.Pace(not MOVES.steered) * elapsed
+		if held.x ~= 0 or held.y ~= 0 then pace = pace * min(MOVES.KEY_MOST, MOVES.KEY_FIRST + MOVES.KEY_MORE * (MOVES.steered or 0)) end
+		MOVES.steered = (MOVES.steered or 0) + elapsed
 		Turn(-tx * pace, -ty * pace)
 		Changed()
 	elseif MOVES.steered then
@@ -2150,13 +2153,13 @@ local function Update(_, elapsed)
 	else
 		turning = false
 	end
-	-- (the pointer moved well away from where it lay while keys were used, or a button of the mouse pressed, over the
-	-- globe or not: the mouse is used again, and the keys are your game's: Keys.lua)
-	if byKeys and ns.PadBy and ns.PadBy() == 'keys' then
+	-- (the pointer moved well away from where it lay while keys or a gamepad were used, or with keys a button of the
+	-- mouse pressed, over the globe or not: the mouse is used again, and the keys are your game's: Keys.lua)
+	if byKeys then
 		local x, y = Pointer()
 		if not MOVES.keyX then MOVES.keyX, MOVES.keyY = x, y end
 		local pressed = rawget(_G, 'IsMouseButtonDown')
-		if abs(x - MOVES.keyX) + abs(y - MOVES.keyY) > MOVES.TAKEN or pressed and pressed() then
+		if abs(x - MOVES.keyX) + abs(y - MOVES.keyY) > MOVES.TAKEN or ns.Using() == 'keys' and pressed and pressed() then
 			byKeys = false
 			Changed()
 		end

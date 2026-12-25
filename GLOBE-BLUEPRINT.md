@@ -681,6 +681,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-2.md`; here is how e
 
 **33.** **Letters.** `Letters.lua`. The game's own on-screen keyboard is for its chat only. A grid in the alphabet's order was taken over a wheel: found by eye with no learning, and the same thing for a mouse. After each letter the names are asked which letters come next at the start of a name or of a word in it; the rest cannot be reached, which makes most places three or four letters. A dash or an apostrophe writes itself. With a gamepad the box does not take the keyboard. The list is now cut to what the picture has room for.
 
+**34.** **Sticks.** The dead middle is a round now, not a cross: by each axis alone, a stick pushed nearly straight lost its slant. Speed goes with the way out to the power 1.8 up to 1.9 times a held key's 420 points a second. Drift: a stick held within 0.02 for four seconds, less than a third of the way out, is at its rest; a thumb is never that still (the check holds one with a hundredth's tremble). It is forgotten when the stick is seen at its true middle. A key's speed goes from 0.45 to 1.8 in under a second. `MOVES` holds the numbers.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

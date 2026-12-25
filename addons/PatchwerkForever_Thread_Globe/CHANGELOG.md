@@ -15,10 +15,12 @@ Worked by any hands, read by any eyes.
 - **No menu needs the mouse any more**: Go To, Route, Show and Tools opened by a key open as the list a gamepad has had, not as a menu at the pointer. Clicking a button of the window opens the menu as before.
 - **Every main part one press away.** With a gamepad: left on the D-pad opens the quest log, right What Is Here with its first line lit; the left stick pressed is Where I Am, the right stick pressed the whole globe. With keys: Ctrl-L, Ctrl-H, Home and End. Pressed again there, Where I Am and the whole globe go back to where you were, so a stick pressed by mistake costs nothing. The Whole Globe and What Is Here have key bindings too.
 - **Find a place without a keyboard.** Opened with a gamepad, Find A Place has a grid of letters. Only letters that lead to a name can be pressed, so a few presses are enough; the list beside them narrows as you go. The first button writes, the second takes a letter back, the shoulder buttons choose from the list and the third goes there.
+- **Sticks that are fast and fine.** A little way out, the stick turns the globe slowly enough to aim; at the rim it crosses the screen in under two seconds, twice as fast as before. A slant goes the way you push it. A worn stick that no longer comes back to its middle is noticed after a moment and stops turning the globe. An arrow key tapped is a nudge, and held it quickens.
 
 ### The mouse
 
 - **Letters to click** in Find A Place, at its ABC button, for finding a place with the mouse alone. They stay once turned on.
+- **The mouse takes over at once.** Move it after using a gamepad or keys, and the globe goes by the pointer again, with no click needed.
 
 ### Easier to read
 

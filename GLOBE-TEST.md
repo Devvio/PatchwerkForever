@@ -183,3 +183,6 @@ Cycles 26 to 50 (`GLOBE-CYCLES-2.md`), built and checked outside the game and **
 | 32 | D-pad left, B; D-pad right, up and down, B, D-pad right; the same with Ctrl-L and Ctrl-H | The quest log opens and shuts; What Is Here opens with a line lit, is let go of, and goes |
 | 33 | Go To, Find A Place with a gamepad: write "cros", choose with the shoulder buttons, go with the third button | The faint letters are passed over; The Crossroads is listed; the globe goes there |
 | 33 | Find A Place with the mouse, its ABC button | The same letters, clicked; there again the next time; typing still works |
+| 34 | Turn with the left stick: a little way out, half way, to the rim; zoomed out and close in; zoom with the right stick at the same time | Slow enough to aim, then quick; the same speed on the screen at every zoom; both at once |
+| 34 | With a stick that drifts, if one is at hand: leave the globe open | It turns slowly for four seconds, then stands still; the stick still works |
+| 34 | After using the gamepad, move the mouse over the globe | The cross goes, and what is under the pointer is told |

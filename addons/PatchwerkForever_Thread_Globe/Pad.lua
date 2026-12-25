@@ -22,8 +22,13 @@ local ADDON, ns = ...
 if not (ns.linked and ns.G) then return end
 local G = ns.G
 
-local abs = math.abs
-local DEAD = 0.18                     -- a stick this near its rest is at rest
+local abs, sqrt, min = math.abs, math.sqrt, math.min
+local DEAD = 0.16                     -- a stick this near its rest is at rest
+local BEND = 1.8                      -- how it quickens toward the rim: half way out is a quarter of the way there
+local FAST, ZOOMS_BY = 1.9, 1.4       -- at the rim, in the speeds of a key held (Globe.lua)
+-- (a stick that wears does not come back to its middle: held as still as only a stick alone is, near its rest, that
+-- is its rest)
+local STILL, ALONE, WORN = 0.02, 4, 0.32      -- how still, for how long (seconds), and how far from the middle at most
 local PRESS = { PAD1 = 'fit', PAD2 = 'back', PAD3 = 'next', PAD4 = 'pin' }
 local STEP = { PADDUP = 'up', PADDDOWN = 'down', PADDLEFT = 'left', PADDRIGHT = 'right' }      -- (through a list: Lists.lua)
 local PAGE = { PADLSHOULDER = 'pageup', PADRSHOULDER = 'pagedown' }      -- (while a list is stepped through; else:)
@@ -36,12 +41,25 @@ local ZOOMS = { Camera = true, Right = true }
 
 local catcher                         -- the buttons
 local holder                          -- the sticks
-local zoomStick = 0
 local state = { taken = false, why = 'closed' }      -- (by: 'pad' or 'keys', whichever turned the globe last)
 
-local function Live(v)
-	if type(v) ~= 'number' or abs(v) < DEAD then return 0 end
-	return (v - (v > 0 and DEAD or -DEAD)) / (1 - DEAD)
+local sticks = {}                     -- each by its name: { x, y (as told last), at (since when so), rx, ry (its rest) }
+
+-- How fast a stick at x, y goes, and which way: { across, up }, by how far out it is, whatever its way.
+local function Live(stick, x, y)
+	local one = sticks[stick]
+	if not one then
+		one = { x = 0, y = 0, at = 0, rx = 0, ry = 0 }
+		sticks[stick] = one
+	end
+	x, y = type(x) == 'number' and x or 0, type(y) == 'number' and y or 0
+	if abs(x - one.x) + abs(y - one.y) > STILL then one.x, one.y, one.at = x, y, GetTime() end
+	if x * x + y * y < 0.0025 then one.rx, one.ry = 0, 0 end      -- (back at its middle after all)
+	x, y = x - one.rx, y - one.ry
+	local far = sqrt(x * x + y * y)
+	if far < DEAD then return 0, 0 end
+	local k = min(1, (far - DEAD) / (1 - DEAD)) ^ BEND / far
+	return x * k, y * k
 end
 
 local function Wanted()
@@ -53,17 +71,30 @@ local function Wanted()
 end
 
 local function Stick(_, stick, x, y)
-	if Live(x) ~= 0 or Live(y) ~= 0 then state.by = 'pad' end
 	if TURNS[stick] then
-		ns.GlobePad(Live(x), Live(y), nil)
+		x, y = Live(stick, x, y)
+		if x ~= 0 or y ~= 0 then state.by = 'pad' end
+		ns.GlobePad(x * FAST, y * FAST, nil)
 		return false
 	elseif ZOOMS[stick] then
-		zoomStick = Live(y)
-		ns.GlobePad(nil, nil, zoomStick)
+		-- (straight up and down: pushed aside it does nothing)
+		x, y = Live(stick, 0, y)
+		if y ~= 0 then state.by = 'pad' end
+		ns.GlobePad(nil, nil, y * ZOOMS_BY)
 		return false
 	end
 	return true
 end
+ns.GlobeOn('frame', function()
+	if not state.taken then return end
+	for name, one in pairs(sticks) do
+		local far = sqrt((one.x - one.rx) ^ 2 + (one.y - one.ry) ^ 2)
+		if far >= DEAD and one.x * one.x + one.y * one.y < WORN * WORN and GetTime() - one.at > ALONE then
+			one.rx, one.ry = one.x, one.y
+			Stick(nil, name, one.x, one.y)
+		end
+	end
+end)
 
 -- (a key of the globe's, pressed on a keyboard: the words that name keys go by what is used)
 local Press = ns.GlobeKey
@@ -116,7 +147,6 @@ local function Make()
 	catcher:SetScript('OnGamePadButtonDown', ButtonDown)
 	catcher:SetScript('OnGamePadButtonUp', ButtonUp)
 	catcher:SetScript('OnHide', function()
-		zoomStick = 0
 		ns.GlobePad(0, 0, 0)
 		Press('in', false)
 		Press('out', false)

@@ -382,9 +382,8 @@ def c29():
     assert side() >= 30, side()
 
     def drive(secs, way="RIGHT"):
-        g.down(way)
-        g.frames(max(1, int(secs / 0.016)))
-        g.up(way)
+        g.stick("Left", 0.75 if way == "RIGHT" else -0.75, 0.0, max(1, int(secs / 0.016)))
+        g.stick("Left", 0.0, 0.0, 1)
     # beside a mark: let go of all but on it, it goes to it; a good way off, it stays
     def off(px):
         """the globe turned so that the mark lies px points right of the cross"""
@@ -414,13 +413,13 @@ def c29():
     assert 12 < (lon - look.lon) * look.r < 40, ("back on the mark", (lon - look.lon) * look.r)
     # slower over it: held right past it, the steps are shorter there, and as long again after
     lon = off(70)
-    g.down("RIGHT")
+    g.stick("Left", 0.8, 0.0, 0)
     steps = []
     for _ in range(40):
         a = look.lon
         g.frames(1)
         steps.append(((lon - look.lon) * look.r, look.lon - a))
-    g.up("RIGHT")
+    g.stick("Left", 0.0, 0.0, 0)
     g.frames(60)
     over, before, after = [s for d, s in steps if abs(d) < 8], [s for d, s in steps if d > 35], [s for d, s in steps if d < -35]
     assert over and before and after and max(over) < 0.6 * min(before) and min(after) > 1.6 * max(over), steps
@@ -699,6 +698,83 @@ def c33():
         low = min(rect(r)[1] for r in ns.FindBox().rows.values() if r.one)
         assert low >= rect(g.view)[1] - 1, (h, size, low, rect(g.view)[1])
         assert sum(1 for r in ns.FindBox().rows.values() if r.one) >= 2
+    g.said()
+
+
+def c34():
+    """sticks that are fast and fine: slow near the middle, quick at the rim, one speed on the screen at every zoom, both at once, a worn one kept still; a tapped key a nudge"""
+    g = Hands()
+    ns, look = g.ns, g.look
+    g.set("globeStill", True)
+    for off in ("globeQuests", "globeQuestAreas", "globePlaces", "globeRares", "globeMe"):
+        g.set(off, False)
+
+    def speed(x, y=0.0, n=20):
+        """points a second on the screen, at a place with no mark near"""
+        lat, lon = look.lat, look.lon
+        g.stick("Left", x, y, n)
+        g.stick("Left", 0.0, 0.0, 0)
+        d = __import__("math").hypot((look.lon - lon) * __import__("math").cos(lat), look.lat - lat) * look.r * 4 / 3 / (n * 0.016)      # (seen from four radii off)
+        g.frames(60)
+        return d
+    g.go(0, 6000, 6000)
+    slow, half, full = speed(0.3), speed(0.6), speed(1.0)
+    assert 5 < slow < 0.12 * full and half < 0.5 * full and full > 700, (slow, half, full)
+    # by how far out it is, not by its way: slantwise is no faster, and a hair aside of straight is not swallowed
+    slant = speed(0.7071, 0.7071)
+    assert 0.8 * full < slant < 1.1 * full, (slant, full)
+    lat = look.lat
+    g.stick("Left", 0.9, 0.12, 20)
+    g.stick("Left", 0.0, 0.0, 1)
+    assert look.lat > lat, "a slant of the stick is lost"
+    # the same on the screen at every zoom
+    for r in (900, 12000):
+        g.go(0, 6000, r)
+        there = speed(1.0)
+        assert abs(there / full - 1) < 0.25, (r, there, full)
+    # both at once
+    g.go(0, 6000, 3000)
+    lon, r = look.lon, look.r
+    h = ns.PadState().holder
+    h.scripts["OnGamePadStick"](h, "Left", 0.8, 0.0, 0.8)
+    g.stick("Right", 0.0, 0.8, 20)
+    assert look.lon > lon + 0.02 and look.r > r * 1.1
+    g.stick("Right", 0.0, 0.0, 0)
+    g.stick("Left", 0.0, 0.0, 60)
+    # a worn stick that stands aside at rest: after a moment that is its rest, and from there it still works
+    g.stick("Left", 0.25, 0.0, 280)
+    lon = look.lon
+    g.frames(100)
+    assert abs(look.lon - lon) < 1e-9, "a worn stick turns the globe for ever"
+    g.stick("Left", 1.0, 0.0, 10)
+    assert look.lon > lon
+    # (held a little out by a hand, which is never so still, it goes on)
+    g.stick("Left", 0.0, 0.0, 30)
+    lon = look.lon
+    for i in range(80):
+        g.stick("Left", 0.3 + (0.03 if i % 2 else 0), 0.0, 5)
+    here = look.lon
+    g.stick("Left", 0.33, 0.0, 5)
+    assert look.lon > here > lon, "a stick held by hand was taken for a worn one"
+    g.stick("Left", 0.0, 0.0, 30)
+    # keys: a tap is a nudge; held, it quickens
+    lon = look.lon
+    g.down("RIGHT")
+    g.frames(4)                           # (a tap: a fifteenth of a second)
+    g.up("RIGHT")
+    g.frames(5)
+    nudge = (look.lon - lon) * look.r
+    assert 0 < nudge < 16, nudge
+    g.down("RIGHT")
+    g.frames(5)
+    a = look.lon
+    g.frames(1)
+    first = look.lon - a
+    g.frames(60)
+    a = look.lon
+    g.frames(1)
+    assert look.lon - a > 2.2 * first, (look.lon - a, first)
+    g.up("RIGHT")
     g.said()
 
 
