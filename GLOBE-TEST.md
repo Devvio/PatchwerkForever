@@ -223,3 +223,5 @@ Cycles 26 to 50 (`GLOBE-CYCLES-2.md`), built and checked outside the game and **
 | 48 | Open the globe in full screen, turn it with a gamepad's stick, and get into a fight while you hold it | The globe stops, your character has the stick, the line says so; after the fight the stick turns the globe again |
 | 48 | Open the globe in a fight with a gamepad in hand | The line is there from the first |
 | 48 | Press the key the line names | It closes the globe, in the fight |
+| 49 | By gamepad: the globe's menu, Settings, Text Size; hold right, then press the first button | The words grow as you hold it and stop at 160%; the press puts them back to 100% |
+| 49 | Open the same settings in the game's options afterwards | They show what you chose in the list |

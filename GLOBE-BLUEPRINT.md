@@ -711,6 +711,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-2.md`; here is how e
 
 **48.** **A fight** (`Hints.lua`): what is in your hands as it begins is kept until it ends (`IsUsingGamepad` where the globe has not been touched yet). Nothing of the game's is asked for or set while it lasts; the line, the cross and the tooltip are the globe's own frames. It is said at the foot and read out, and never written in the chat: fights are many.
 
+**49.** **The lists of settings** (`Settings.lua`) are built from the same table as the game's pages (`ns.settings`), so a setting added there is in both; the check goes through every one. While a line that has something to say is lit, its tooltip stands and what is under the cross waits (`ns.TipLine`).
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

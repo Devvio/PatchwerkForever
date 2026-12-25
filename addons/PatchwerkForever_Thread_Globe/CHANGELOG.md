@@ -18,6 +18,7 @@ Worked by any hands, read by any eyes.
 - **Sticks that are fast and fine.** A little way out, the stick turns the globe slowly enough to aim; at the rim it crosses the screen in under two seconds, twice as fast as before. A slant goes the way you push it. A worn stick that no longer comes back to its middle is noticed after a moment and stops turning the globe. An arrow key tapped is a nudge, and held it quickens.
 - **All controls on one page.** F1, the ? at the window's foot, a gamepad's Back button (where your game has nothing on it) or the last line of the globe's menu list everything the globe can be told, for the gamepad, the keys (your own marked as yours) or the mouse, whichever you are using.
 - How To Use The Globe names a gamepad's buttons as they are printed on it, not "the third button".
+- **The settings without a mouse.** With a gamepad or keys, Settings (in the globe's menu) and All Settings (in Show) are lists beside the globe: a press turns one on or off, left and right change a size or a choice while you watch the globe change, and what each does is told beside its line.
 
 ### The mouse
 

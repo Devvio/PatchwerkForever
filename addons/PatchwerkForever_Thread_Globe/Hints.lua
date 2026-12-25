@@ -143,6 +143,7 @@ local function Now(pad)
 	elseif ns.HereLine() then
 		local line = ns.HereLine()
 		Add('PAD1', 'FIT', line.does or 'Choose it')
+		if ns.ListSlides() then out[#out + 1] = { pad and 'D-pad left, right' or ns.KeyText('LEFT') .. ', ' .. ns.KeyText('RIGHT'), 'Change it' } end
 		Add('PAD2', 'BACK', ns.BackSays(pad))
 		if pad then out[#out + 1] = { 'D-pad', 'Up and down the list' } else Turning('Up and down the list') end
 		if ns.HerePages() then out[#out + 1] = { pad and ns.PadName('PADLSHOULDER') .. ', ' .. ns.PadName('PADRSHOULDER') or ns.KeyText('PAGEUP') .. ', ' .. ns.KeyText('PAGEDOWN'), 'A page' } end

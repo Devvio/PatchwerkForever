@@ -117,7 +117,8 @@ function LIST.Lines()
 			out[#out + 1] = { text = one.text, inset = checks and one.kind ~= 'check', far = one.key or (#one.kids > 0 or one.more) and '>' or '',
 				icon = one.kind == 'check' and 'box' or nil, file = one.kind == 'check' and (on and BOX .. 'Check' or BOX .. 'Up') or nil,
 				click = can and function() Click(one) end or nil, does = one.does or one.kind == 'check' and (on and 'turn it off' or 'turn it on') or 'choose it',
-				more = #one.kids > 0 or one.more, apart = one.apart }
+				more = #one.kids > 0 or one.more, apart = one.apart, tip = one.tip, by = can and one.by, slides = one.slides,
+				state = one.kind == 'check' and (on and 'on' or 'off') or one.by and one.key or nil }
 		end
 	end
 	if #stack > 1 then out[#out + 1] = { text = 'Back', inset = checks, apart = true, far = '<', click = Back, does = 'go back' } end
@@ -188,6 +189,7 @@ local function First(root)
 	if ns.GlobeRouteMenu then More('Route', function() ns.GlobeRouteMenu(view) end) end
 	if ns.GlobeShowMenu then More('Show', function() ns.GlobeShowMenu(view) end) end
 	More('Tools', function() ns.GlobeTools(view) end)
+	More('Settings', ns.SettingsOpen)
 	More('Controls', ns.ControlsOpen)
 end
 
@@ -209,6 +211,13 @@ local function Open()
 end
 
 local FAR = { pageup = { -1, 'page' }, pagedown = { 1, 'page' }, first = { -1, 'end' }, last = { 1, 'end' } }
+
+-- The lit line, where left and right change it (a setting: Settings.lua); nil where they do not.
+local function Slides()
+	local line = ns.HereShowing() == LIST and ns.HereLine()
+	return line and line.by and line or nil
+end
+ns.ListSlides = Slides
 
 -- One press: 'up', 'down', 'left', 'right', 'pageup', 'pagedown', 'first', 'last', 'press', 'back', or 'menu' (the
 -- first list, or away with it). held: it is held down, and does not go round from the last line to the first. True
@@ -234,6 +243,8 @@ function ns.ListStep(what, held)
 		if not ns.HereStep(what == 'down' and 1 or -1, held) then Open() end
 	elseif FAR[what] then
 		return ns.HereStep(FAR[what][1], held, FAR[what][2])
+	elseif (what == 'left' or what == 'right') and Slides() then
+		Slides().by(what == 'right' and 1 or -1)
 	elseif what == 'right' then
 		local line = ns.HereLine()
 		if line and line.more then ns.HerePress() end
@@ -253,7 +264,8 @@ local FIRST, THEN, FAST, SOON, PAGES = 0.36, 0.11, 0.05, 8, 0.32      -- seconds
 local GOES = { up = THEN, down = THEN, pageup = PAGES, pagedown = PAGES }
 local hold                            -- { what, left (seconds to the next step), n }
 function ns.ListHold(what)
-	hold = what and GOES[what] and { what = what, left = FIRST, n = 0 } or nil
+	local every = what and (GOES[what] or Slides() and Slides().slides and THEN) or nil
+	hold = every and { what = what, left = FIRST, n = 0, every = every } or nil
 	return what and ns.ListStep(what)
 end
 ns.GlobeOn('frame', function(elapsed)
@@ -262,7 +274,7 @@ ns.GlobeOn('frame', function(elapsed)
 	hold.left = hold.left - (elapsed or 0)
 	if hold.left > 0 then return end
 	hold.n = hold.n + 1
-	hold.left = GOES[hold.what] == THEN and hold.n > SOON and FAST or GOES[hold.what]
+	hold.left = hold.every == THEN and hold.n > SOON and FAST or hold.every
 	ns.ListStep(hold.what, true)
 end)
 

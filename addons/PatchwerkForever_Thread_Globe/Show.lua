@@ -128,7 +128,7 @@ local function ShowMenu(owner)
 			for _, one in ipairs(group[2]) do Box(sub, one) end
 		end
 		Line()
-		root:CreateButton('All Settings', ns.GlobeOptions)
+		root:CreateButton('All Settings', ns.SettingsOpen).more = ns.Using() ~= 'mouse' or nil
 	end)
 end
 

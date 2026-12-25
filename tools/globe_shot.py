@@ -1117,6 +1117,22 @@ def fight(g):
     g.frames(20)
 
 
+def settings(g):
+    """The settings by gamepad, on a size."""
+    zone(g)
+    c = g.ns.PadState().catcher
+    for button in ("PADDDOWN", "PADDUP", "PADDUP", "PAD1"):
+        c.scripts["OnGamePadButtonDown"](c, button)
+        g.frames(5)
+    for _ in range(40):
+        if g.ns.HereLine().text == "Text Size":
+            break
+        c.scripts["OnGamePadButtonDown"](c, "PADDDOWN")
+        c.scripts["OnGamePadButtonUp"](c, "PADDDOWN")
+        g.frames(2)
+    g.frames(20)
+
+
 def tip(g):
     """What is said of a mark, beside it, with Text Size at 135."""
     g.set("globeTextSize", 135)
@@ -1154,7 +1170,7 @@ SHOTS = {"first": (first, "the first opening, full screen"), "firstwindow": (fir
          "whole": (whole, "the whole globe, full screen, by day"), "night": (night, "the same by night"),
          "window": (window, "as it first opens, in its window"), "continent": (continent, "a continent, full screen"),
          "zone": (zone, "a zone with a full quest log, full screen"), "close": (close, "close in on where you stand, in the window"),
-         "crowd": (crowd, "marks on each other, one stack open"), "find": (find, "Find A Place, nothing typed yet"), "card": (card, "the card of a place"), "here": (here, "what is here, in a zone"), "slip": (slip, "a quest shown from the book"), "ways": (ways, "every way to get about from here"), "group": (group, "your group, in the picture and out of it"), "lists": (lists, "Go To as a gamepad has it"), "board": (board, "the board telling of quests to hand in and the hearthstone"), "easy": (easy, "Easy To Read"), "said": (said, "what the globe answers, on it"), "letters": (letters, "Find A Place by gamepad"), "cardkeys": (cardkeys, "a card by gamepad, its first button lit"), "hints": (hints, "what each button does, on a mark"), "wherenext": (wherenext, "the zones for your level"), "long": (long, "a long list by gamepad"), "controls": (controls, "all controls, for a gamepad"), "fight": (fight, "a fight, with a gamepad in hand"), "tip": (tip, "what is said of a mark, with larger words"), "book": (book, "the quest log's book, full screen")}
+         "crowd": (crowd, "marks on each other, one stack open"), "find": (find, "Find A Place, nothing typed yet"), "card": (card, "the card of a place"), "here": (here, "what is here, in a zone"), "slip": (slip, "a quest shown from the book"), "ways": (ways, "every way to get about from here"), "group": (group, "your group, in the picture and out of it"), "lists": (lists, "Go To as a gamepad has it"), "board": (board, "the board telling of quests to hand in and the hearthstone"), "easy": (easy, "Easy To Read"), "said": (said, "what the globe answers, on it"), "letters": (letters, "Find A Place by gamepad"), "cardkeys": (cardkeys, "a card by gamepad, its first button lit"), "hints": (hints, "what each button does, on a mark"), "wherenext": (wherenext, "the zones for your level"), "long": (long, "a long list by gamepad"), "controls": (controls, "all controls, for a gamepad"), "fight": (fight, "a fight, with a gamepad in hand"), "settings": (settings, "the settings by gamepad"), "tip": (tip, "what is said of a mark, with larger words"), "book": (book, "the quest log's book, full screen")}
 
 
 def take(job):

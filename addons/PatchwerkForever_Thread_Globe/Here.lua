@@ -480,7 +480,16 @@ ns.GlobeOn('frame', function()
 		if line.p and not line.far then panel.rows[i].far:SetText((ns.AwayFrom(line.p))) end
 	end
 end)
-ns.GlobeOn('hide', function() shown, sel, wish = nil, nil, nil end)
+-- What there is to say of the line stepped to, beside it, as with the pointer on it.
+local told
+ns.GlobeOn('frame', function()
+	local line = sel and shown and panel:IsShown() and ns.Using() ~= 'mouse' and shown.lines[sel] or nil
+	local key = line and line.tip and ('%s %s %d %s %s'):format(line.text, line.state or '', sel - shown.from, ns.TextScale(), tostring(ns.Fighting())) or nil
+	if key == told then return end
+	told = key
+	ns.TipLine(key and panel.rows[sel - shown.from + 1], key and { name = line.text, lines = line.tip, does = { line.does } })
+end)
+ns.GlobeOn('hide', function() shown, sel, wish, told = nil, nil, nil, nil end)
 for _, event in ipairs({ 'QUEST_LOG_UPDATE', 'QUEST_ACCEPTED', 'QUEST_REMOVED', 'QUEST_TURNED_IN', 'PLAYER_LEVEL_UP', 'MAP_EXPLORATION_UPDATED' }) do
 	Marks.On(event, ns.HereStale)
 end

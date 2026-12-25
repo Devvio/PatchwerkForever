@@ -45,7 +45,7 @@ function ns.CanRead() return Voice() ~= nil end
 local function Plain(words)
 	return (words:gsub('|c%x%x%x%x%x%x%x%x', ''):gsub('|r', ''):gsub('|[TA].-|[ta]', ''):gsub('|n', '. ')
 		:gsub('%[(%d+)%]', 'level %1'):gsub('(%d+)%s*/%s*(%d+)', '%1 of %2'):gsub('(%d),(%d%d%d)', '%1%2')
-		:gsub('(%d)%-(%d)', '%1 to %2'):gsub('[<>&]', ' '):gsub('^%s*%- ', ''):gsub('  +', ', '):gsub('^%s+', ''))
+		:gsub('(%d)%-(%d)', '%1 to %2'):gsub('< (.-) >', '%1'):gsub('[<>&]', ' '):gsub('^%s*%- ', ''):gsub('  +', ', '):gsub('^%s+', ''))
 end
 
 local function Next()
@@ -90,6 +90,7 @@ ns.Marks.On('VOICE_CHAT_TTS_PLAYBACK_FAILED', Ended)
 ---------------------------------------------------------------------------
 -- What is told of now
 ---------------------------------------------------------------------------
+local last, under                     -- what was read last, and the list or card it stood in
 -- What it is (so that a distance that changes as you walk is not news), and the words. Nil with nothing.
 local function Told()
 	if ns.LettersOn() then
@@ -103,8 +104,13 @@ local function Told()
 	end
 	local line = ns.HereLine()
 	if line then
-		local title = ns.HereTitle()
-		return title .. line.text, line.text .. (line.far and line.far ~= '' and ', ' .. line.far or line.p and ', ' .. ns.AwayFrom(line.p) or ''), title
+		local title, state = ns.HereTitle(), line.state
+		local key = title .. line.text
+		-- (a setting changed: only what it is now)
+		if state and last and last ~= key .. state and last:sub(1, #key) == key then return key .. state, state, title end
+		local far = state or line.far ~= '' and line.far or line.p and ns.AwayFrom(line.p)
+		local tip = type(line.tip) == 'table' and ns.Sentences(line.tip) or line.tip
+		return key .. (state or ''), line.text .. (far and ', ' .. far or '') .. (tip and tip ~= '' and '. ' .. tip or ''), title
 	end
 	local press = ns.CardPress()
 	if press then
@@ -131,7 +137,6 @@ local function On()
 	end
 	return mine and ns.CanRead()
 end
-local last, under                     -- what was read last, and the list or card it stood in
 local wait, since, seen = 0, 0, nil   -- until the next look; how long what is told has been the same
 ns.GlobeOn('frame', function(elapsed)
 	elapsed = elapsed or 0

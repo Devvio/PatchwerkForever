@@ -1847,6 +1847,98 @@ def c48():
     assert says() == []
 
 
+def c49():
+    """The settings without a mouse: every one of them in a list beside the globe, a size changed with left and right and seen at once, and what each does told"""
+    g = Hands(full=True)
+    ns, stub = g.ns, g.stub
+    options = []
+    g.lua.globals().OPTIONS = lambda *a: options.append(1) or True
+    g.lua.execute("Settings = Settings or {} Settings.OpenToCategory = OPTIONS")
+    lines = lambda: [l for l in ns.HereState().all.values() if not l.head]
+
+    def to(text):
+        for _ in range(80):
+            if ns.HereLine() and ns.HereLine().text == text:
+                return ns.HereLine()
+            g.pad("PADDDOWN", n=1)
+        raise AssertionError((text, [l.text for l in lines()]))
+    g.pad("PADDDOWN")
+    to("Settings")
+    g.pad("PAD1", n=10)
+    assert ns.HereTitle() == "Settings", ns.HereTitle()
+    # a size: left and right, held it goes on and stops at its end; the globe's words are that size at once
+    line = to("Text Size")
+    assert line.far == "< 100% >" and ns.TextScale() == 1
+    g.pad("PADDRIGHT")
+    assert ns.Get("globeTextSize") == 105 and ns.HereLine().far == "< 105% >" and ns.HereLine().text == "Text Size"
+    assert abs(ns.TextScale() - 1.05) < 1e-6
+    g.pad("PADDLEFT")
+    g.pad("PADDLEFT")
+    assert ns.Get("globeTextSize") == 95
+    g.pad("PADDRIGHT", hold=250)
+    assert ns.Get("globeTextSize") == 160 and ns.HereLine().text == "Text Size", ns.Get("globeTextSize")
+    # what it does is told beside it, and what the buttons do at the foot
+    g.frames(10)
+    name, words = ns.TipWords()
+    assert name == "Text Size" and "written" in words and ": back to 100%" in words, words
+    assert ("D-pad left, right", "Change it") in [(o[1], o[2]) for o in ns.HintsState().all.values()]
+    g.pad("PAD1")
+    assert ns.Get("globeTextSize") == 100
+    # a choice, round and round; a box; and one that hangs on another, only with that on
+    to("Map Style")
+    g.pad("PADDRIGHT")
+    assert ns.Get("globeStyle") == "minimap" and ns.HereLine().far == "< Minimap Pictures >"
+    g.pad("PADDRIGHT")
+    assert ns.Get("globeStyle") == "parchment"
+    to("Reduce Motion")
+    was = ns.Get("globeStill")
+    g.pad("PAD1")
+    assert ns.Get("globeStill") != was and ns.HereLine().text == "Reduce Motion" and ns.HereLine().state == ("off" if was else "on")
+    g.pad("PAD1")
+    # every setting there is, on one page or another, changed there by one press or by left and right
+    keys = {d.name: d.key for d in ns.settings.values() if d.key}
+    pages = ["Settings"] + sorted({d.page[7:] for d in ns.settings.values() if d.page})
+    found = set()
+    for page in pages:
+        if page != "Settings":
+            to(page)
+            g.pad("PAD1", n=10)
+            assert ns.HereTitle() == page, ns.HereTitle()
+        for l in lines():
+            key = keys.get(l.text)
+            if not key:
+                continue
+            found.add(l.text)
+            if l.click is None:
+                parent = [d.parent for d in ns.settings.values() if d.key == key][0]
+                assert parent and not ns.Get(parent), l.text
+        if page != "Settings":
+            g.pad("PAD2", n=10)
+            assert ns.HereTitle() == "Settings" and ns.HereLine().text == page
+    assert found == set(keys), set(keys) - found
+    # read out: the setting, its value and what it does; changed, the value alone
+    g.lua.execute(VOICE)
+    stub.voices = g.lua.eval("{ { voiceID = 3 } }")
+    stub.tts = True
+    to("Mark Size")
+    g.frames(40)
+    said = lambda: list(stub.spoken.values())
+    assert "Mark Size, 100%. How large the marks" in said()[0].replace("< ", "").replace(" >", ""), said()
+    n = len(said())
+    g.pad("PADDRIGHT")
+    g.frames(40)
+    assert [s.strip() for s in said()[n:]] == ["105%"], said()[n:]
+    # the list left: what is under the cross is told of again, and nothing of the line
+    while ns.HereLine():
+        g.pad("PAD2")
+    g.frames(10)
+    assert not ns.TipWords() or ns.TipWords()[0] != "Mark Size"
+    # the mouse: the game's options, as before
+    ns.GlobeByMouse()
+    ns.SettingsOpen()
+    assert ns.HereTitle() != "Settings" or ns.HereShowing() is None
+
+
 def run(name):
     began = time.time()
     try:

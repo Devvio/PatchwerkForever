@@ -76,6 +76,7 @@ Escape.lua
 Say.lua
 Aloud.lua
 Controls.lua
+Settings.lua
 Undo.lua
 Photo.lua
 Table.lua

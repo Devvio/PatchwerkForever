@@ -217,12 +217,20 @@ end
 
 -- The same for a thing in the picture: a mark; or by the pointer, or with keys by the cross in the middle.
 local told                            -- what was said last of a thing in the picture
+local held = false                    -- a line of a list is told of, stepped to: what is in the picture waits
 function ns.TipHere(t)
 	told = t
+	if held then return end
 	local _, view, canvas, cross = G.Frames()
 	local mark = type(t.about) == 'table' and t.about.sx and t.about or nil
 	local keys = G.ByKeys()
 	Up(t, ns.Using(), { owner = mark and canvas or keys and cross or view, mark = mark, cross = keys and cross or nil, pointer = not mark and not keys, side = 'right' })
+end
+-- The line stepped to in a list (Here.lua), for as long as it is lit; nil: no more, and what is in the picture again.
+function ns.TipLine(row, t)
+	held = row ~= nil
+	if row then return ns.Tip(row, 'ANCHOR_RIGHT', t, ns.Using()) end
+	if told then ns.TipHere(told) else tip:Hide() end
 end
 -- (it goes with what it tells of: a mark as the globe turns, the pointer as it moves; and it goes when that does)
 ns.GlobeOn('frame', function()
@@ -258,8 +266,11 @@ end
 
 function ns.TipOff()
 	told = nil
-	tip:Hide()
+	if not held then tip:Hide() end
 end
-ns.GlobeOn('hide', ns.TipOff)
+ns.GlobeOn('hide', function()
+	held = false
+	ns.TipOff()
+end)
 -- For the checks outside the game.
 function ns.TipState() return { frame = tip, side = laid.side, at = at, laid = laid } end
