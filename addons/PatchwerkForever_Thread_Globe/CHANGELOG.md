@@ -25,6 +25,7 @@ Better maps, indoors and out.
 - Where a boss falls is remembered and marked on your next visit: by your spot where the game gives it, else by the name of the room. Press it to say it stands somewhere else, or to forget it.
 - Start Over: Rooms Been In leaves the fallen bosses crossed out.
 - A dungeon's map is lighter on the game while you drag it.
+- Dungeons For Your Level, in Go To: every dungeon and raid with its levels, those that suit you and those you have quests for first, then those for later and those behind you. Point at one for its quests, the parts of it that suit you, whether you are saved to it and how far its door is. A press opens its map.
 
 ### Buildings and caves
 

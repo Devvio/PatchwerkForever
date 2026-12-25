@@ -100,6 +100,18 @@ function ns.QuestsIn(id)
 	end)
 	return out
 end
+-- How many you have for each dungeon: { [id] = { n, done } }.
+function ns.QuestsByDungeon()
+	local out = {}
+	EachOfLog(function(quest, _, _, at)
+		for id in pairs(at) do
+			local one = out[id] or { n = 0, done = 0 }
+			out[id] = one
+			one.n, one.done = one.n + 1, one.done + (Done(quest) and 1 or 0)
+		end
+	end)
+	return out
+end
 
 -- Who has what a quest still asks for, in words: 'Red Silk Bandana: Defias Miner, Defias Overseer'.
 local function Who(quest, id)
@@ -160,10 +172,8 @@ function ns.DungeonLines(id)
 			does = 'open it in the quest log', click = function() ns.QuestDetails(one.id) end }
 	end
 	if #quests > MOST then out[#out + 1] = { inset = true, text = GREY:format(('and %d more'):format(#quests - MOST)) } end
-	local left = ns.QuestsInto and ns.QuestsInto(id)
+	local left, now = ns.QuestsInto(id)
 	if left and #left > 0 then
-		local now = 0
-		for _, one in ipairs(left) do if one.now then now = now + 1 end end
 		out[#out + 1] = { icon = 'bang', text = ns.Count(now, '1 quest to pick up', '%d quests to pick up') .. (#left > now and GREY:format((', %d later'):format(#left - now)) or ''),
 			does = 'list them', click = function() PickUp(id, name) end }
 	end

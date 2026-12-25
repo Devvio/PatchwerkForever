@@ -185,6 +185,7 @@ local function Next()
 			click = function() ns.GoToPlace(ns.ZonePlace(one.c, one.zone), true) end }
 	end
 	if #out == 0 then out[1] = { text = GREY:format('No zone for your level is known yet.') } end
+	if ns.WhichDungeon then out[#out + 1] = { icon = 'door', text = 'Dungeons For Your Level', click = ns.WhichDungeon, does = 'list them, those for you first' } end
 	return out
 end
 

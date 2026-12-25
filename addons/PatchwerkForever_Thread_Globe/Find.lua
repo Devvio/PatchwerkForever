@@ -55,6 +55,18 @@ local function Dungeons()
 	return dungeons
 end
 ns.DungeonDoors = Dungeons
+-- The door of a dungeon with a map of its own, by its number: a place on the globe, or nil where nobody says.
+local doors
+function ns.DungeonDoor(id)
+	if not doors then
+		doors = {}
+		for _, one in ipairs(Dungeons()) do
+			local map = ns.InsideNamed and ns.InsideNamed(one.name)
+			if map and not doors[map] then doors[map] = one.p end
+		end
+	end
+	return doors[id]
+end
 
 -- A zone as a place to go to.
 function ns.ZonePlace(c, zone)

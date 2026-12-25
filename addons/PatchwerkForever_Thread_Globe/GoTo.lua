@@ -104,6 +104,7 @@ local function Build(root)
 		end
 	end
 	for _, land in ipairs(lands) do Continent(root, land) end
+	if ns.WhichDungeon then root:CreateButton('Dungeons For Your Level', function() ns.WhichDungeon() end) end      -- (WhichDungeon.lua)
 
 	Line()
 	if ns.FlatMenu then ns.FlatMenu(root:CreateButton('Maps Of Cities And Dungeons')) end      -- (Flat.lua)

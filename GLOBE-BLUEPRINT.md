@@ -745,6 +745,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-3.md`; here is how e
 
 **63.** Fallen.lua `Learn`; kept in `Kept().fell[map][name]`, as a place that each kill makes truer, or as the name of a room, whose place is looked up when it is known. The readers' work: `ns.Plain`, `ns.BareName` and `ns.KeptFor` once in Core.lua; `ns.DungeonChanged` in place of naming each other's marks; `LOOKS` in Inside.lua, one table for rooms and ground; `Stay` for a map moved by hand; `ns.InsideSpot`. Not done yet, for the cycles they belong to: one kind of place for every flat map (66), a list each flat map brings along (88), zoom and drag for all of them (86).
 
+**64.** WhichDungeon.lua, a list in the stone panel as Ways From Here is one. `ns.QuestsByDungeon()` reads the quest log once for all of them; `ns.SavedTo(id)` and `ns.DungeonDoor(id)` answer for one.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

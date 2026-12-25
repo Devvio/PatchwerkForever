@@ -1060,6 +1060,58 @@ def c63():
     assert (now.cw - now.inside.fit[2] - now.inside.fit[5]) * now.k >= 10 + g.ns.FloorsWide() + st.panel.GetWidth(st.panel) - now.w / 2 - 1, "the rooms lie under the list"
 
 
+def c64():
+    """which dungeon now: those for your level and those you have quests for first, then later, then behind you; saved ones said; pressed, its map; from Go To, from the zones for your level, by keys, and on a flat map too"""
+    g = Maps(43)
+    g.lua.execute(globe_shot.CAVERNS)
+    g.lua.execute(globe_shot.JOURNAL)
+    g.event("QUEST_ACCEPTED")
+    g.ns.JournalForget()
+    g.stub.level = 30
+    g.frames(120)
+    g.ns.WhichDungeon()
+    g.frames(5)
+    st = g.ns.HereState()
+    assert st.title == "Dungeons" and st.shown, st.title
+    every = g.ns.DungeonsForMe()
+    names_ = lambda k: [one.name for one in every[k].values()]
+    # a quest brings one to the top though you are past its levels; the rest by how near their middle is
+    assert names_("now")[0] == "Wailing Caverns" and "Blackfathom Deeps" in names_("now") and "Deadmines" in names_("behind"), names_("now")
+    assert [one.least for one in every.later.values()] == sorted(one.least for one in every.later.values()) and every.later[1].least > 30
+    assert max(one.most for one in every.behind.values()) < 30
+    ids = [one.id for k in ("now", "later", "behind", "other") for one in every[k].values()]
+    assert len(ids) == len(set(ids)) == g.lua.eval("function(ns) local n = 0 for _, mp in pairs(ns.ROOMS.maps) do if mp.fit and (mp.kind == 1 or mp.kind == 2) then n = n + 1 end end return n end")(g.ns)
+    lines = here(g)
+    assert lines[0][0] == "For You Now" and lines[1][0].startswith("Wailing Caverns  17-24") and lines[1][1] == "3 quests", lines[:3]
+    # pointed at: your quests, those to pick up
+    row = next(l.row for l in st.lines.values() if "Wailing" in l.text)
+    row.scripts["OnEnter"](row)
+    assert "You have 3 quests for it, 1 to hand in" in g.tip() and "3 quests to pick up for it" in g.tip(), g.tip()
+    row.scripts["OnLeave"](row)
+    # saved to one: said, and by its icon
+    core = [l for l in g.lua.eval("function(ns) return ns.HereShowing().Lines() end")(g.ns).values() if l.id == 409][0]
+    assert ", saved" in core.text and core.icon == "fallen" and "Saved to it, 1 of 3 fallen" in list(core.tip.values()), list(core.tip.values())
+    # parts of one that are for you
+    g.stub.level = 31
+    lines = g.lua.eval("function(ns) return ns.HereShowing().Lines() end")(g.ns)
+    tip = [l for l in lines.values() if l.id == 189][0].tip
+    assert "For your level: Graveyard, Library" in list(tip.values()), list(tip.values())
+    # pressed, its map is up and the list has gone
+    row = next(l.row for l in g.ns.HereState().lines.values() if "Blackfathom" in l.text)
+    row.scripts["OnClick"](row, "LeftButton")
+    g.frames(10)
+    assert g.ns.FlatNow().name == "Blackfathom Deeps" and g.ns.HereShowing() is None
+    # from Go To; by keys its first dungeon is lit, and Enter opens it
+    assert "Dungeons For Your Level" in g.menu("goto")
+    g.key("UP", n=2)
+    g.ns.WhichDungeon()
+    g.frames(3)
+    assert "Wailing" in g.ns.HereLine().text, g.ns.HereLine().text
+    g.key("ENTER")
+    g.frames(10)
+    assert g.ns.FlatNow().name == "Wailing Caverns"
+
+
 def main(only=()):
     globe_hands.main(only, "globe_maps", "its maps")
 

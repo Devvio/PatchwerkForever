@@ -342,10 +342,14 @@ function ns.QuestsLeft(zone)
 	return left and (left[zone] or { now = 0, later = 0 }) or nil
 end
 
--- The quests left for you that are done in a dungeon: { { id, spot = where it starts, now }, ... }, or nil as above.
+-- The quests left for you that are done in a dungeon: { { id, spot = where it starts, now }, ... } and how many of them you
+-- can take now; or nil as above.
 function ns.QuestsInto(dungeon)
 	asked = true
-	return leftInto and (leftInto[dungeon] or {}) or nil
+	if not leftInto then return nil end
+	local list, now = leftInto[dungeon] or {}, 0
+	for _, one in ipairs(list) do if one.now then now = now + 1 end end
+	return list, now
 end
 
 local function Again()
