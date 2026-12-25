@@ -623,6 +623,8 @@ The queue, the scores and the choices are in `GLOBE-CYCLES.md`; here is how each
 
 **6.** **The first opening.** `Welcome.lua`: a panel of the board (`ns.GlobePanel`, left field, under the level key), shown at the first `show` where `Kept().welcomed` is not set, never in a fight. The five steps are ticked by watching the globe itself: how far it was turned and zoomed by hand (not while it glides), a press on a zone, a step out, a mark pointed at. The words follow what is used (`G.ByKeys`, `ns.PadState`), with the player's own bindings. The old way, a page of help in chat (`/globe help`), stays.
 
+**7.** **The buttons.** `Bar.lua` lays all eight: `ns.GlobeButton(window, id, words, click, tip, key)` makes one, and `ORDER` says which group it is in and where in it. Until now four files each set their own at fixed points. A button is as wide as its word. The scenes on the board repeat eight of them on purpose: the pictures are the shortcut for who knows them and are gone once zoomed in, the buttons are always there and have words. That is settled; nothing was taken away.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

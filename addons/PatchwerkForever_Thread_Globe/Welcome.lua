@@ -18,15 +18,6 @@ local GONE, OFFER = 4, 25             -- seconds it stays once all is ticked; an
 local FADE = 0.6
 local TURNED, ZOOMED = 0.12, 0.25     -- how far the globe is turned (radians) or zoomed (parts) to count
 
-local function KeyFor(action)
-	local get = rawget(_G, 'GetBindingKey')
-	local ok, key = pcall(get, 'PATCHWERKFOREVER_GLOBE_' .. action)
-	if not (ok and type(key) == 'string') then return nil end
-	local name = rawget(_G, 'GetBindingText')
-	local okT, text = pcall(name, key)
-	return okT and type(text) == 'string' and text ~= '' and text or key
-end
-
 -- Each: what is done, and how: by mouse, by key (nil where no key is bound), by gamepad.
 local STEPS = {
 	{ id = 'turn', mouse = 'Drag to turn the globe.', pad = 'Turn the globe with the left stick.', key = 'LEFT', by = 'Turn the globe with %s.' },
@@ -47,7 +38,7 @@ local was = {}                        -- the globe as it was at the last frame
 
 local function Words(step)
 	if how == 'pad' then return step.pad end
-	local key = how == 'keys' and KeyFor(step.key)
+	local key = how == 'keys' and ns.GlobeKeyName(step.key)
 	return key and step.by:format(key) or step.mouse
 end
 

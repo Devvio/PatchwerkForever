@@ -94,14 +94,7 @@ end
 function ns.GlobeShowMenu(owner) ShowMenu(owner) end
 
 ns.GlobeOn('show', function()
-	if button then return end
-	local window = G.Frames()
-	button = CreateFrame('Button', nil, window, 'UIPanelButtonTemplate')
-	button:SetSize(64, 22)
-	button:SetPoint('TOPLEFT', window, 'TOPLEFT', 144, -4)
-	button:SetText('Show')
-	button:SetScript('OnClick', function(self) ns.Try('the globe', ShowMenu, self) end)
-	ns.GlobeFit(button, 'tab')
+	button = button or ns.GlobeButton(G.Frames(), 'show', 'Show', ShowMenu, 'What is shown on the globe: turn any of it on or off.', 'SHOW')
 end)
 
 ns.GlobeOn('key', function(what)

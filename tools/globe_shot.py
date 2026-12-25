@@ -121,8 +121,8 @@ local function Anchors(o)
     end
     o.SetWidth = function(_, w) assert(w >= 0) r.w = w > 0 and w or nil end
     o.SetHeight = function(_, h) assert(h >= 0) r.h = h > 0 and h or nil end
-    o.GetWidth = function() local L, _, R = Rect(o) return L and R - L or 0 end
-    o.GetHeight = function() local L, B, _, T = Rect(o) return L and T - B or 0 end
+    o.GetWidth = function() local L, _, R = Rect(o) return L and R - L or o.rec.w or 0 end
+    o.GetHeight = function() local L, B, _, T = Rect(o) return L and T - B or o.rec.h or 0 end
     o.GetSize = function() return o:GetWidth(), o:GetHeight() end
     o.GetLeft = function() return (Rect(o)) end
     o.GetBottom = function() local _, B = Rect(o) return B end

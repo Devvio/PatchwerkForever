@@ -286,14 +286,8 @@ function ns.GlobeRouteMenu(owner) RouteMenu(owner) end
 local button
 ns.GlobeOn('show', function()
 	local window = ns.GlobeWindow()
-	if not button then
-		button = CreateFrame('Button', nil, window, 'UIPanelButtonTemplate')
-		button:SetSize(64, 22)
-		button:SetPoint('TOPLEFT', window, 'TOPLEFT', 76, -4)
-		button:SetText('Route')
-		button:SetScript('OnClick', function(self) ns.Try('the globe', RouteMenu, self) end)
-		ns.GlobeFit(button, 'tab')
-	end
+	button = button or ns.GlobeButton(window, 'route', 'Route', RouteMenu,
+		'What your route follows: your quests, a guide, My Route, or the map pin.', 'ROUTE')
 end)
 ns.GlobeOn('key', function(what)
 	if what ~= 'route' then return false end

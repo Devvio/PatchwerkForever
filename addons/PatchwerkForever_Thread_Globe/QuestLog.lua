@@ -1928,14 +1928,8 @@ function ns.QuestDetailsShown() return Open() and shown ~= nil end
 local button
 ns.GlobeOn('show', function()
 	local window = ns.GlobeWindow()
-	if not button then
-		button = CreateFrame('Button', nil, window, 'UIPanelButtonTemplate')
-		button:SetSize(80, 22)
-		button:SetPoint('TOPLEFT', window, 'TOPLEFT', 212, -4)       -- (beside Go To, Route and Show)
-		button:SetText('Quest Log')
-		button:SetScript('OnClick', function() ns.Set('globeQuestLog', not ns.Get('globeQuestLog')) end)
-		ns.GlobeFit(button, 'tab')
-	end
+	button = button or ns.GlobeButton(window, 'questlog', 'Quest Log', function() ns.Set('globeQuestLog', not ns.Get('globeQuestLog')) end,
+		'Your quests as a book: read one, see where it is done, and be led there.', 'QUESTLOG')
 	Apply()
 end)
 -- (the globe's window closing shuts the book: it does not open by itself the next time)

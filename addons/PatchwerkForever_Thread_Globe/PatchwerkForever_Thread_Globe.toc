@@ -14,6 +14,7 @@
 
 Link.lua
 Core.lua
+Bar.lua
 Tiles.lua
 Art.lua
 TableArt.lua

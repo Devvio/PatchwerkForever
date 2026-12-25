@@ -20,6 +20,7 @@ The game's continents are separate maps with no sea between them, so where each 
 
 - `/globe` opens or closes it; `/globe me` opens it turned to where you are; `/globe full` fills the screen with it, or goes back to a window; `/globe levels` colours the zones by level, or stops; `/globe quests` opens or closes the quest log; `/globe find` finds a place; `/globe photo` takes a photo; `/globe ledger` opens the Explorer's Ledger; `/globe shared` turns it to a view someone in your group shared.
 - Drag the window's corner to size it. **Full Screen** fills the screen. Escape closes it.
+- The buttons are in three groups: where you are and where you go (**Where I Am**, **Go To**, **Route**, **Quest Log**) at the upper left; what is on the globe and what you can do with it (**Show**, **Tools**), and the window itself (**World Map**, **Full Screen**), at the upper right. Point at one for what it does and the key it is bound to. In a small window Show and Tools move to the lower right.
 - Drag to turn it; it carries on a little after you let go. The mouse wheel zooms toward the pointer, and a double-click zooms in on a spot.
 - **Go To** lists the continents and their zones; picking one turns and fits the globe. It also lists the city and battleground maps, and the game's world map.
 - **Find A Place** (in Go To, and a key) is a box to type in: the zones, towns, camps and landmarks, and the flight points of your side, are listed as you type. Pick one, or press Enter for the first, and the globe turns to it, with a ring there for a while.

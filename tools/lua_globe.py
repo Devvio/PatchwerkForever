@@ -6033,6 +6033,29 @@ def newer():
     wn.Welcome()
     w.frames(5)
     assert wn.WelcomeState().shown and not list(w.problems()), list(w.problems())
+    step("cycle 7, the buttons: in three groups by purpose, none over another at any width, each with its key and what it does")
+    b = globe_shot.Game()
+    b.open()
+    rect = b.lua.globals().SHOT.Rect
+    for wide in (420, 560, 624, 760, 1100):
+        win = b.ns.GlobeWindow()[0]
+        win.SetSize(win, wide, 680)
+        b.frames(5)
+        bar = b.ns.BarState()
+        at = {k: rect(v.frame) for k, v in bar.buttons.items() if v.frame.IsShown(v.frame)}
+        assert set(at) >= {"me", "goto", "route", "questlog", "show", "tools", "full"}, (wide, sorted(at))
+        L, B, R, T = rect(win)
+        for k, (l, bo, r, to) in at.items():
+            assert l >= L and r <= R, (wide, k, "out of the window")
+            for k2, (l2, b2, r2, t2) in at.items():
+                assert k == k2 or r <= l2 or r2 <= l or to <= b2 or t2 <= bo, (wide, k, k2, "lie on each other")
+        assert at["me"][0] < at["goto"][0] < at["route"][0] < at["questlog"][0]
+    assert bar.top and at["show"][1] == at["me"][1], "with room, not in one row"
+    me = bar.buttons.me.frame
+    b.lua.execute("GetBindingKey = function(name) return name == 'PATCHWERKFOREVER_GLOBE_ME' and 'N' or nil end")
+    me.scripts["OnEnter"](me)
+    assert b.stub.tip.title == "Where I Am" and "Key: N" in list(b.stub.tip.lines.values()), list(b.stub.tip.lines.values())
+    assert not list(b.problems()), list(b.problems())
     print("Globe (Thread), what is new: all passed.")
 
 
