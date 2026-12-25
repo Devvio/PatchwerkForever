@@ -100,9 +100,9 @@ ns.GlobeOn('press', function(button, x, y, byKey)
 	return true
 end)
 
--- (for a place's card: a ping there; with no place, whether there is a group to see it)
+-- (for a place's card: whether there is a group to see a ping, and a ping there)
+function ns.PingSeen() return Channel() ~= nil end
 function ns.PingAt(p)
-	if not p then return Channel() ~= nil end
 	local map, wx, wy = Marks.Place(p)
 	if map then Send(('P:%d:%d:%d'):format(map, floor(wx + 0.5), floor(wy + 0.5))) end
 	Ping(p, Me())

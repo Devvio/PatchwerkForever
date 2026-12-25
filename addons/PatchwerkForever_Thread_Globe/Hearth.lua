@@ -123,10 +123,11 @@ local function Bound()
 end
 
 -- The inn your hearthstone is set to: its name, and where it is on the sphere (nil where it is not known).
+local innOf = {}                       -- (the last inn asked for, and its place: { name, place })
 function ns.HearthPlace()
 	local inn = Bound()
-	local place = inn and ns.PlaceNamed(inn)
-	if place then return inn, place.p end
+	if inn and innOf.name ~= inn then innOf.name, innOf.place = inn, ns.PlaceNamed(inn) end
+	if inn and innOf.place then return inn, innOf.place.p end
 end
 
 Marks.Source('hearth', {

@@ -6,14 +6,17 @@
 -- pointing while it is open. Its close knob, a click beside it, a right-click on its pages, Step Out or
 -- the key again close it, the cover swinging shut; the globe's window closing closes it too.
 --
---   the left page      your quests under their headings, as the game's quest log has them: each with its
+--   the left page      your quests by what there is to do: ready to hand in, near you, further away, the nearest
+--                      first, each with how far it is; or under the zones' headings, as the game's quest log has
+--                      them (By Zone, beside the title; it stays as you leave it). Each has its
 --                      level, its objectives, Complete or Failed. A click selects one for the right page
 --                      (the page turns) and picks its mark out on the globe; a right-click is a menu (Show
 --                      On Globe, Route To Quest, Quest Details, Track Quest, Share Quest, Add To My
 --                      Route); a click on a heading folds it. Under them, the stops of Dungeon Journal
 --                      (Stitch)'s list while it runs: a click closes the book and turns the globe there.
 --   the right page     the quest selected, as the game's quest log shows it: title, level, kind, the
---                      players it suggests, Complete or Failed, the time left. Then two things the game's
+--                      players it suggests, Complete or Failed, the time left. Under them what to do now (what is
+--                      left of it, or who takes it) and how far that is; and the quests worth doing with it. Then two things the game's
 --                      has not: an overview of where it is done (the zone's own map, inked, with the
 --                      quest's areas shaded on it, the spots of what it asks for, where you stand and where
 --                      it is turned in: QuestieDB's, through QuestAreas.lua), and a portrait of what it asks
@@ -48,9 +51,10 @@ local ROW, LINE = 20, 16              -- a quest's or stop's row, and an objecti
 local HEAD, GAP = 28, 8               -- a zone's heading, and the room left above it after the zone before
 local LEVEL_W = 30                    -- the room for a quest's level, before its name
 local INDENT = 10                     -- a quest under its heading; its objectives further in
-local RIGHT_ROOM = 64                 -- kept free at a row's right for its word there (Complete, Failed, Next)
+local RIGHT_ROOM = 72                 -- kept free at a row's right for its word there (Complete, Failed, Next)
 local JOURNAL = 'fdj'                 -- Dungeon Journal (Stitch)'s reader, in the base's Guides
 local AHEAD = 30                      -- how many of the journal's stops are read after the first
+local NEAR, TOGETHER = 800, 300       -- yards: a quest near you, and two worth doing in one go
 local EVERY = 3                       -- the book is read again this often while it is open (seconds)
 local TURN_TO = G.VIEW * 2.4          -- a quest shown from further out than this is zoomed in on, to here
 local BUTTON_H = 24                   -- the buttons' height
@@ -91,6 +95,7 @@ local left, right                     -- the two pages' words
 local title, countText, rule, scroll, child
 local rows = {}                       -- the left page's rows, used again for each drawing
 local list = {}                       -- what they show now, in order
+local quests = {}                     -- your quests as last read (Mine's)
 local folded = {}                     -- the headings folded (by their words), until you reload
 local picked                          -- the quest selected (its id), or a journal stop's key
 local asking                          -- true while Abandon asks first
@@ -142,34 +147,71 @@ local function StopWords(step)
 	return 'Dungeon Journal stop'
 end
 
-local function Read()
-	local out, count = {}, 0
-	local heading, pending, current       -- (a heading is listed with the first quest under it)
+-- The two orders of the list: by what there is to do (the way it comes), or under the zones' headings, as the
+-- game's own quest log has it. Kept for all your characters.
+local function ByZone() return ns.Kept().questsByZone == true end
+local WHAT = { 'Ready To Hand In', 'Near You', 'Further Away', 'On Another Continent', 'No Place On The Map', 'Failed' }
+
+-- Your quests in the game's order: { id, zone (its heading), text, level, done, failed, lines, and where it is
+-- to be gone on with, where the game says: map, x, y, yards, away (in words) }.
+local function Mine()
+	local out, zone = {}, nil
 	for i = 1, Ask(log.GetNumQuestLogEntries) or 0 do
 		local info = Ask(log.GetInfo, i)
-		if type(info) == 'table' then
-			if info.isHeader then
-				heading = type(info.title) == 'string' and info.title or 'Other'
-				current = { kind = 'heading', text = heading, key = 'h:' .. heading, count = 0 }
-				pending = current
-			elseif not info.isHidden and type(info.questID) == 'number' then
-				count = count + 1
-				if current then current.count = current.count + 1 end
-				if pending then
-					out[#out + 1] = pending
-					pending = nil
-				end
-				if not (heading and folded['h:' .. heading]) then
-					local id = info.questID
-					local done = Done(id)
-					local name = type(info.title) == 'string' and info.title or Ask(log.GetTitleForQuestID, id) or ('Quest ' .. tostring(id))
-					local lines = Objectives(id)
-					out[#out + 1] = { kind = 'quest', id = id, key = id, text = name, level = Level(info), done = done,
-						failed = Ask(log.IsFailed, id) and true or false, lines = lines }
-					for _, line in ipairs(lines) do
-						out[#out + 1] = { kind = 'line', id = id, key = id, text = line.text, done = line.done or done }
-					end
-				end
+		if type(info) == 'table' and info.isHeader then
+			zone = type(info.title) == 'string' and info.title or 'Other'
+		elseif type(info) == 'table' and not info.isHidden and type(info.questID) == 'number' then
+			local id = info.questID
+			local one = { kind = 'quest', id = id, key = id, zone = zone, level = Level(info), done = Done(id),
+				text = type(info.title) == 'string' and info.title or Ask(log.GetTitleForQuestID, id) or ('Quest ' .. tostring(id)),
+				failed = Ask(log.IsFailed, id) and true or false, lines = Objectives(id) }
+			if Guides and Guides.QuestPlace then one.map, one.x, one.y = Guides.QuestPlace(id) end
+			if one.map then one.away, one.yards = ns.Away(one.map, one.x, one.y) end
+			out[#out + 1] = one
+		end
+	end
+	return out
+end
+
+-- Which of the headings of WHAT a quest is under.
+local function What(one)
+	if one.failed then return 6 end
+	if one.done then return 1 end
+	if not one.map then return 5 end
+	if not one.yards then return 4 end
+	return one.yards <= NEAR and 2 or 3
+end
+
+local function Read()
+	local out = {}
+	quests = Mine()
+	local listed, byZone = {}, ByZone()
+	for i, one in ipairs(quests) do
+		listed[i] = one
+		one.at = i
+		if not byZone then
+			one.group = What(one)
+			one.zone = WHAT[one.group]
+		end
+	end
+	if not byZone then
+		table.sort(listed, function(a, b)
+			if a.group ~= b.group then return a.group < b.group end
+			if a.yards ~= b.yards then return (a.yards or math.huge) < (b.yards or math.huge) end
+			return a.at < b.at
+		end)
+	end
+	local heading
+	for _, one in ipairs(listed) do
+		if one.zone and not (heading and heading.text == one.zone) then
+			heading = { kind = 'heading', text = one.zone, key = 'h:' .. one.zone, count = 0 }
+			out[#out + 1] = heading
+		end
+		if heading then heading.count = heading.count + 1 end
+		if not (heading and folded[heading.key]) then
+			out[#out + 1] = one
+			for _, line in ipairs(one.lines) do
+				out[#out + 1] = { kind = 'line', id = one.id, key = one.id, text = line.text, done = line.done or one.done }
 			end
 		end
 	end
@@ -190,7 +232,7 @@ local function Read()
 			end
 		end
 	end
-	return out, count
+	return out, #quests
 end
 
 ---------------------------------------------------------------------------
@@ -474,6 +516,9 @@ local function DrawList()
 	local following = FollowingList()
 	local room = Ask(log.GetMaxNumQuestsCanAccept)
 	countText:SetText(tonumber(room) and room > 0 and ('%d/%d'):format(count, room) or tostring(count))
+	local by = left.order
+	by.text:SetText(ByZone() and 'By Zone' or 'By What To Do')
+	by:SetSize(ns.TextWide(by.text) + 4, Room(18))
 	local y, quest = 0, nil
 	for i, row in ipairs(out) do
 		local r = Row(i)
@@ -498,8 +543,10 @@ local function DrawList()
 			end
 			if row.failed then
 				right, colour, rightColour = 'Failed', INK_RED, INK_RED
-			elseif row.done then
+			elseif row.done and ByZone() then
 				right, rightColour = 'Complete', INK_GREEN
+			elseif row.yards and not ByZone() then
+				right, rightColour = row.yards < 20 and 'here' or row.away, row.done and INK_GREEN or INK_SOFT
 			end
 		elseif row.kind == 'line' then
 			h, indent, font, fallback, scale = Room(LINE), INDENT * 2 + Room(LEVEL_W), 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1
@@ -1105,6 +1152,35 @@ local function Abandon(id)
 	Refresh()
 end
 
+-- The quest among those last read, and the others not done yet that are close by where it is done.
+local function About(d)
+	local mine, others
+	for _, one in ipairs(quests) do if one.id == d.id then mine = one end end
+	for _, one in ipairs(mine and mine.map and not mine.done and quests or {}) do
+		if one ~= mine and one.map == mine.map and not one.done and not one.failed
+			and (one.x - mine.x) ^ 2 + (one.y - mine.y) ^ 2 <= TOGETHER ^ 2 then
+			others = others and others .. ', ' .. one.text or one.text
+		end
+	end
+	return mine, others
+end
+
+-- What to do now, and how far that is, in one line.
+local function Now(d, mine)
+	if d.failed then return 'Failed: abandon it and take it again.' end
+	local to = 'Hand it in'
+	if d.done then
+		if d.turnin and d.turnin.name then to = to .. ' to ' .. d.turnin.name end
+	else
+		to = nil
+		for _, line in ipairs(d.lines) do if not line.done then to = to or line.text end end
+	end
+	local yards = mine and mine.yards
+	local away = yards and (yards < 20 and 'you are there' or mine.away .. ' away') or mine and mine.map and 'on another continent' or nil
+	if to and away then return to .. ', ' .. away end
+	return to or away or ''
+end
+
 local DETAIL_PARTS
 local function DrawDetails()
 	local d = type(picked) == 'number' and Gather(picked) or nil
@@ -1122,6 +1198,8 @@ local function DrawDetails()
 	Ink(head, INK)
 	local status = d.failed and ('  |cff8c140f' .. Word('FAILED', 'Failed') .. '|r') or d.done and ('  |cff1f6114' .. Word('COMPLETE', 'Complete') .. '|r') or ''
 	kinds:SetText(d.kinds .. status)
+	local mine, others = About(d)
+	right.now:SetText(Now(d, mine))
 	DrawOverview(d)
 	DrawPortrait(d)
 	-- the rest, in the part that scrolls
@@ -1169,6 +1247,7 @@ local function DrawDetails()
 	Put(Word('QUEST_OBJECTIVES', 'Quest Objectives'), 'QuestTitleFont', 'GameFontNormal', RUBRIC)
 	if d.aim and d.aim ~= '' then Put(d.aim, 'QuestFont', 'GameFontHighlight', INK, 6) end
 	for _, line in ipairs(d.lines) do Put('- ' .. line.text, 'QuestFontNormalSmall', 'GameFontHighlightSmall', (line.done or d.done) and INK_FADED or INK_SOFT, 2) end
+	if others then Put('Close by, worth doing with it: ' .. others, 'QuestFontNormalSmall', 'GameFontHighlightSmall', INK_GREEN, 2) end
 	if d.cost > 0 then
 		Put(Word('REQUIRED_MONEY', 'Required Money:') .. ' ' .. Money(d.cost), 'QuestFontNormalSmall', 'GameFontHighlightSmall',
 			d.cost > (tonumber(Ask(rawget(_G, 'GetMoney'))) or 0) and INK_RED or INK_SOFT, 2)
@@ -1514,7 +1593,9 @@ local function Layout()
 	local ovW = floor(lw * 0.6)
 	local ovH = floor(min(lh * 0.34, ovW * 0.72))
 	overview:SetSize(ovW, ovH)
-	overview:SetPoint('TOPLEFT', right, 'TOPLEFT', 0, -Room(48))
+	right.now:SetPoint('TOPLEFT', right, 'TOPLEFT', 0, -Room(43))
+	right.now:SetWidth(lw)
+	overview:SetPoint('TOPLEFT', right, 'TOPLEFT', 0, -Room(66))
 	local side = lw - ovW - 10
 	portrait:SetSize(side, ovH)
 	portrait:SetPoint('TOPLEFT', overview, 'TOPRIGHT', 10, 0)
@@ -1536,6 +1617,30 @@ local function Layout()
 	noButton:SetSize((lw - 4) / 2, BUTTON_H)
 	DepthLayout(W, rim, pw, ph, ring)
 	return true
+end
+
+-- The left page's order, beside its count, and the right page's line of what to do now.
+local function BuildLines()
+	local b = CreateFrame('Button', nil, left)
+	b.text = b:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
+	b.text:SetPoint('RIGHT', b, 'RIGHT', 0, 0)
+	b:SetPoint('RIGHT', countText, 'LEFT', -12, 0)
+	b:SetScript('OnClick', function()
+		ns.Kept().questsByZone = not ByZone() or nil
+		scroll:SetVerticalScroll(0)
+		ns.TipOff()
+		Refresh()
+	end)
+	b:SetScript('OnEnter', function(self)
+		ns.Tip(self, 'ANCHOR_RIGHT', { name = ByZone() and 'By Zone' or 'By What To Do',
+			lines = { ByZone() and "Under the zones' headings, as the game's quest log has them." or 'Ready to hand in first, then near you, then further away.' },
+			does = { ByZone() and 'sort them by what to do, the nearest first' or 'sort them by zone' } })
+	end)
+	b:SetScript('OnLeave', ns.TipOff)
+	left.order = b
+	right.now = right:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
+	right.now:SetJustifyH('LEFT')
+	right.now:SetWordWrap(false)
 end
 
 -- The right page's buttons, and Abandon's question (apart from Build: Lua keeps a function to 60 upvalues).
@@ -1765,7 +1870,8 @@ local function Build()
 	dscroll:SetScrollChild(dchild)
 	ns.GlobeFit(dscroll, 'scroll')
 	BuildButtons()
-	DETAIL_PARTS = { head, kinds, overview, overview.caption, portrait, portrait.turnin, dscroll, routeButton, mineButton, showButton,
+	BuildLines()
+	DETAIL_PARTS = { head, kinds, right.now, overview, overview.caption, portrait, portrait.turnin, dscroll, routeButton, mineButton, showButton,
 		abandonButton, trackButton, shareButton, buttonRule }
 	-- the ribbon, and the leaves that turn: over the pages
 	lid = CreateFrame('Frame', nil, book)
@@ -1801,6 +1907,10 @@ local function Inks()
 	Font(portrait.under, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.08)
 	Font(portrait.turnin, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1)
 	Font(countText, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1)
+	Font(left.order.text, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1)
+	Font(right.now, 'GameFontNormal', 'GameFontNormal', 1.0)
+	Ink(left.order.text, RUBRIC)
+	Ink(right.now, INK)
 	Font(emptyText, 'GameFontHighlight', 'GameFontHighlight', 1.04)
 	Font(overview.none, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1)
 	Font(askText, 'GameFontHighlight', 'GameFontHighlight', 1.04)
@@ -1980,7 +2090,7 @@ function ns.QuestLogState()
 	local out = { dim = dim, book = book, button = button, scroll = scroll, child = child, shown = Shown(), open = Open(),
 		phase = phase, turn = turn, picked = picked, count = countText and countText.text, rows = {},
 		detail = Open() and shown and shown.id or nil, asking = asking or false, texts = {}, prizes = {},
-		title = head and head:IsShown() and head.text or nil, kinds = kinds and kinds:IsShown() and kinds.text or nil,
+		title = head and head:IsShown() and head.text or nil, order = left and left.order, now = right and right.now:IsShown() and right.now.text or nil, kinds = kinds and kinds:IsShown() and kinds.text or nil,
 		empty = emptyText and emptyText:IsShown() or false, ask = askText and askText:IsShown() and askText.text or nil,
 		size = { laid.W, laid.H }, depth = depth, cover = cover, sheet = sheet, left = left, right = right, boardL = boardL, pageL = pageL,
 		overview = { frame = overview, zone = ov.zone, you = ov.you, turnin = ov.turnin, counts = ov.counts, region = ov.region,

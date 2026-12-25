@@ -56,78 +56,67 @@ local function Dungeons()
 end
 ns.DungeonDoors = Dungeons
 
--- { { name, p, reach (how much is fitted in the picture), kind }, ... }: made when the box opens.
+-- A zone as a place to go to.
+function ns.ZonePlace(c, zone)
+	G.Outline(c, zone)
+	return { name = G.ZoneName(zone), kind = 'Zone', p = zone.mid, reach = zone.reach }
+end
+
+-- { { name, p, reach (how much is fitted in the picture), kind }, ... }: made when the box opens; what does not
+-- change (zones, places, dungeons and raids) once a session.
+local fixed
 local function Everything()
-	local out, seen = {}, {}
+	local out, seen
 	local function Add(name, p, reach, kind)
 		if type(name) == 'string' and p and not seen[name .. kind] then
 			seen[name .. kind] = true
 			out[#out + 1] = { name = name, low = name:lower(), p = p, reach = reach, kind = kind }
 		end
 	end
-	for map, data in pairs(ns.ZONES or {}) do
-		local c = G.continents[map]
-		if c then
-			for _, zone in ipairs(data.zones or {}) do
-				G.Outline(c, zone)
-				Add(G.ZoneName(zone), zone.mid, zone.reach, 'Zone')
+	if not fixed then
+		out, seen = {}, {}
+		for map, data in pairs(ns.ZONES or {}) do
+			local c = G.continents[map]
+			for _, zone in ipairs(c and data.zones or {}) do
+				local one = ns.ZonePlace(c, zone)
+				Add(one.name, one.p, one.reach, one.kind)
 			end
 		end
+		for _, place in ipairs(ns.NamedPlaces and ns.NamedPlaces() or {}) do Add(place.name, place.p, SPOT, 'Place') end
+		-- (the ways into dungeons and raids, as each zone's own map tells of them)
+		for _, one in ipairs(Dungeons()) do Add(one.name, one.p, SPOT, one.kind) end
+		fixed = out
 	end
-	if ns.NamedPlaces then
-		for _, place in ipairs(ns.NamedPlaces()) do Add(place.name, place.p, SPOT, 'Place') end
-	end
-	local taxi = rawget(_G, 'C_TaxiMap')
-	if type(taxi) == 'table' and taxi.GetTaxiNodesForMap and Guides and Guides.WorldOf then
-		local side = UnitFactionGroup and UnitFactionGroup('player')
-		local sides = Enum and Enum.FlightPathFaction or {}
-		local horde, alliance = sides.Horde or 1, sides.Alliance or 2
-		for map in pairs(G.continents) do
-			local uiMap = G.UiMap(map)
-			local ok, nodes = pcall(taxi.GetTaxiNodesForMap, uiMap or 0)
-			for _, node in ipairs(uiMap and ok and type(nodes) == 'table' and nodes or {}) do
-				local theirs = (node.faction == horde and side ~= 'Horde') or (node.faction == alliance and side ~= 'Alliance')
-				local x, y = XY(node.position)
-				if not theirs and x then
-					local m, wx, wy = Guides.WorldOf(uiMap, x, y)
-					Add(node.name, m and Marks.Where(m, wx, wy), SPOT, 'Flight Point')
-				end
-			end
-		end
-	end
+	out, seen = {}, {}
+	for i, one in ipairs(fixed) do out[i] = one end
+	for _, one in pairs(ns.FlightPoints and ns.FlightPoints() or {}) do Add(one.name, one.p, SPOT, 'Flight Point') end
 	-- your quests: where the next thing to do for each is
-	local log = rawget(_G, 'C_QuestLog') or {}
-	for i = 1, Ask(log.GetNumQuestLogEntries) or 0 do
-		local info = Ask(log.GetInfo, i)
-		if type(info) == 'table' and not info.isHeader and not info.isHidden and type(info.questID) == 'number' and Guides and Guides.QuestPlace then
-			local map, x, y = Guides.QuestPlace(info.questID)
-			Add(info.title, map and x and Marks.Where(map, x, y), SPOT, 'Your Quest')
-		end
-	end
-	-- the ways into dungeons and raids, as each zone's own map tells of them
-	for _, one in ipairs(Dungeons()) do Add(one.name, one.p, SPOT, one.kind) end
+	for _, one in ipairs(ns.QuestPlaces and ns.QuestPlaces() or {}) do Add(one.name, one.p, SPOT, 'Your Quest') end
 	return out
 end
 
 -- How many slips (a letter wrong, left out, put in, or two changed about) are between what was typed and the
 -- beginning of a name, or of a word in it; nil for more than is forgiven.
+local lines = { {}, {}, {} }           -- (three lines of the reckoning, used again for each word)
 local function Slips(name, want)
 	local forgiven = #want >= 7 and 2 or 1
 	local least
 	local from = 1
 	while from do
 		local part = name:sub(from, from + #want + 1)
-		local before, last = nil, {}
+		local before, last, row = nil, lines[1], lines[2]
 		for j = 0, #part do last[j] = j end
 		for i = 1, #want do
-			local row = { [0] = i }
+			local letter, best = want:byte(i), i
+			row[0] = i
 			for j = 1, #part do
-				local same = want:byte(i) == part:byte(j)
-				local d = min(last[j] + 1, row[j - 1] + 1, last[j - 1] + (same and 0 or 1))
-				if before and j > 1 and want:byte(i) == part:byte(j - 1) and want:byte(i - 1) == part:byte(j) then d = min(d, before[j - 2] + 1) end
+				local d = min(last[j] + 1, row[j - 1] + 1, last[j - 1] + (letter == part:byte(j) and 0 or 1))
+				if before and j > 1 and letter == part:byte(j - 1) and want:byte(i - 1) == part:byte(j) then d = min(d, before[j - 2] + 1) end
 				row[j] = d
+				if d < best then best = d end
 			end
-			before, last = last, row
+			before, last, row = last, row, before or lines[3]
+			if best > forgiven + 1 then break end          -- (too far off already: two changed about may still save one)
 		end
 		for j = 0, #part do
 			if last[j] <= forgiven and (not least or last[j] < least) then least = last[j] end
@@ -142,14 +131,16 @@ end
 local function Last()
 	local mine = ns.Mine()
 	if type(mine.found) ~= 'table' then mine.found = {} end
+	for i = #mine.found, 1, -1 do
+		local one = mine.found[i]
+		if not (type(one) == 'table' and type(one.p) == 'table' and type(one.name) == 'string') then table.remove(mine.found, i) end
+	end
 	return mine.found
 end
 
 local function Usual()
 	local out = {}
-	for _, one in ipairs(Last()) do
-		if type(one) == 'table' and type(one.p) == 'table' and type(one.name) == 'string' then out[#out + 1] = one end
-	end
+	for i, one in ipairs(Last()) do out[i] = one end
 	for _, one in ipairs(ns.ServicesUsual and ns.ServicesUsual() or {}) do out[#out + 1] = one end
 	return out
 end
@@ -212,22 +203,21 @@ Marks.Source('found', {
 local function Go(one, plain)
 	found = not plain and { name = one.name, p = one.p, at = GetTime(), kind = one.kind } or nil
 	Marks.Changed('found')
-	if ns.FlatLeave then ns.FlatLeave() end
 	G.GlideTo(one.p, G.FitRadius(one.reach or SPOT))
+	if one.kind == 'Next Stop' then return end           -- (it is another tomorrow, and has a ring and a tooltip of its own)
 	local last = Last()
 	for i = #last, 1, -1 do
 		if i >= LAST or (last[i].name == one.name and last[i].kind == one.kind) then table.remove(last, i) end
 	end
 	table.insert(last, 1, { name = one.name, kind = one.kind, p = { one.p[1], one.p[2], one.p[3] }, reach = one.reach })
-	if one.kind ~= 'Zone' and one.kind ~= 'Next Stop' and ns.Card then ns.Card({ name = one.name, what = one.kind, p = one.p, ring = plain }) end
+	if one.kind ~= 'Zone' and ns.Card then ns.Card({ name = one.name, what = one.kind, p = one.p, ring = plain }) end
 end
 ns.GoToPlace, ns.LastPlaces = Go, Last
 
 -- What a listed one is, and how far from you.
 local function About(one)
 	if one.kind == 'Zone' then return one.kind end
-	local map, x, y = Marks.Place(one.p)
-	local far = map and ns.Away and ns.Away(map, x, y) or ''
+	local far = ns.AwayFrom(one.p)
 	return far ~= '' and (one.kind .. ', ' .. far) or one.kind
 end
 
@@ -365,7 +355,6 @@ local function Back(i)
 		return
 	end
 	ns.Toggle(true)
-	if ns.FlatLeave then ns.FlatLeave() end
 	G.GlideTo({ cos(v.lat) * cos(v.lon), cos(v.lat) * sin(v.lon), sin(v.lat) }, max(G.Least(), (tonumber(v.zoom) or 1) * G.Least()))
 end
 

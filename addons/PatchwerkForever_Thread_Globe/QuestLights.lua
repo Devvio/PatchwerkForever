@@ -54,6 +54,7 @@ local scan                            -- a reading under way: { ids, at, me, cel
 
 local asked = false                   -- the quests left in each zone are wanted (ns.QuestsLeft), lights or not
 local left                            -- those, as last read: by zone, { now, later }
+local zoneOf = setmetatable({}, { __mode = 'k' })     -- the zone each spot lies in (false: none), kept: many quests share one
 
 local function Can()
 	return type(db) == 'table' and type(db.Ready) == 'function' and db:Ready()
@@ -224,8 +225,12 @@ local function Read(id, me, cells, zones)
 	-- (counted once for each zone it starts in)
 	local seen = {}
 	for _, spot in ipairs(spots) do
-		local p = Marks.Where(spot[1], spot[2], spot[3])
-		local zone = p and select(2, G.ZoneAt(p))
+		local zone = zoneOf[spot]
+		if zone == nil then
+			local p = Marks.Where(spot[1], spot[2], spot[3])
+			zone = p and select(2, G.ZoneAt(p)) or false
+			zoneOf[spot] = zone
+		end
 		if zone and not seen[zone] then
 			seen[zone] = true
 			local n = zones[zone]
@@ -274,7 +279,7 @@ end
 local function Start()
 	local lib = rawget(_G, 'LibQuestieDB')
 	local ids = type(lib) == 'table' and type(lib.Quest) == 'table' and Ask(lib.Quest.GetAllIds)
-	stale = false
+	stale, asked = false, false          -- (who shows them asks again)
 	if type(ids) ~= 'table' then
 		lights = {}
 		return
@@ -295,6 +300,7 @@ ns.GlobeOn('frame', function()
 	scan.at = upto
 	if upto >= #ids then
 		left = scan.zones
+		if ns.HereStale then ns.HereStale() end
 		scan = nil
 		lights = Finish(cells)
 		Marks.Changed('lamps')

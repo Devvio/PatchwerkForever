@@ -282,7 +282,6 @@ local function Pointed()
 end
 
 local levels, asked = {}, {}          -- by one of the game's zone maps: { least, most }, or false where the game gives none
-local mapOf, sought = {}, {}          -- by a zone's own number: the game's map of it (false: not to be found)
 
 -- The levels of one of the game's zone maps: { least, most }; false where the game gives none (a city)
 -- or has not answered after being asked TRIES times; nil while it has not answered yet.
@@ -303,24 +302,28 @@ local function MapLevels(ui)
 end
 ns.MapLevels = MapLevels
 
--- The levels of the zone pointed at. Its map among the game's is found at the point pointed at. Right
--- at a border that map can be the next zone's: then nothing is kept, and it is looked for again a
--- little later.
-local function Levels(hover)
-	local id = hover.zone.id
-	local ui = mapOf[id]
-	if ui == nil then
-		sought[id] = (sought[id] or 0) + 1
-		if sought[id] > TRIES or type(C_Map.GetMapLevels) ~= 'function' then
-			mapOf[id] = false
-			return false
+-- The game's own map of a zone, by its name: the zones of each continent's map, and those of Covers.lua.
+local mapOf
+function ns.MapOfZone(zone)
+	if not mapOf then
+		mapOf = {}
+		local function Take(ui, name) if type(ui) == 'number' and type(name) == 'string' then mapOf[name] = mapOf[name] or ui end end
+		local kind = Enum and Enum.UIMapType and Enum.UIMapType.Zone
+		for map in pairs(G.continents) do
+			local ui = G.UiMap(map)
+			for _, one in ipairs(ui and Ask(C_Map.GetMapChildrenInfo, ui, kind) or {}) do Take(one.mapID, one.name) end
 		end
-		local p = Pointed()
-		local zone = p and Marks.ZoneMap(p)
-		local info = zone and Ask(C_Map.GetMapInfo, zone)
-		if not (type(info) == 'table' and info.name == G.ZoneName(hover.zone)) then return nil end
-		mapOf[id], ui = zone, zone
+		for _, entry in pairs(ns.COVERS or {}) do
+			local info = Ask(C_Map.GetMapInfo, entry.ui)
+			if type(info) == 'table' then Take(entry.ui, info.name) end
+		end
 	end
+	return mapOf[G.ZoneName(zone)]
+end
+
+-- The levels of a zone: as MapLevels, and false for one the game has no map of.
+local function Levels(zone)
+	local ui = ns.MapOfZone(zone)
 	if not ui then return false end
 	return MapLevels(ui)
 end
@@ -373,14 +376,19 @@ function ns.LevelTint(r, g, b)
 end
 ns.LevelColour = function(least, most) return ns.LevelTint(LevelColour(least, most)) end
 
--- The words at the top of the picture for the zone pointed at (Globe.lua asks, and shows them).
-function ns.ZoneWords(hover, name)
-	local range = Levels(hover)
-	if not range then return name end
-	local least, most = range[1], range[2]
+-- A zone's levels in words, in the colour they have for you: '10-25', with before ('Levels ') in the same colour.
+function ns.LevelsText(least, most, before)
 	local function Part(v) return math.floor(math.max(0, math.min(1, v)) * 255 + 0.5) end
 	local r, g, b = ns.LevelColour(least, most)
-	return ('%s |cff%02x%02x%02x(%s)|r'):format(name, Part(r), Part(g), Part(b), least == most and tostring(most) or (least .. '-' .. most))
+	return ('|cff%02x%02x%02x%s%s|r'):format(Part(r), Part(g), Part(b), before or '', least == most and tostring(most) or (least .. '-' .. most))
+end
+
+-- The words at the top of the picture for the zone pointed at (Globe.lua asks, and shows them).
+function ns.ZoneWords(hover, name)
+	local range = Levels(hover.zone)
+	if not range then return name end
+	local least, most = range[1], range[2]
+	return ('%s %s'):format(name, (ns.LevelsText(least, most, '('):gsub('|r$', ')|r')))
 end
 
 local function AreaName(hover)
@@ -448,7 +456,7 @@ ns.GlobeOn('frame', function(elapsed)
 	if again > 0.25 then
 		again = 0
 		local hover = G.Hover()
-		if hover and not settled[hover.zone.id] and Levels(hover) ~= nil then
+		if hover and not settled[hover.zone.id] and Levels(hover.zone) ~= nil then
 			settled[hover.zone.id] = true
 			G.Changed()
 		end
@@ -482,7 +490,7 @@ end)
 -- For the checks outside the game: what is known of the zones' levels is forgotten (Wash.lua adds
 -- its own part).
 function ns.LevelsForget()
-	levels, asked, mapOf, sought, settled, grown = {}, {}, {}, {}, {}, nil
+	levels, asked, mapOf, settled, grown = {}, {}, nil, {}, nil
 end
 
 -- For the checks outside the game.

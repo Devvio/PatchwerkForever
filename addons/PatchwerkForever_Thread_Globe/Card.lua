@@ -68,7 +68,7 @@ end
 local function Share(self)
 	G.Menu(self, function(root)
 		root:CreateTitle('Share')
-		if ns.PingAt and ns.PingAt() then root:CreateButton('Ping It For Your Group', function() if at then ns.PingAt(at.p) end end) end
+		if ns.PingSeen and ns.PingSeen() then root:CreateButton('Ping It For Your Group', function() if at then ns.PingAt(at.p) end end) end
 		root:CreateButton('Link It In Chat', function()
 			if at and (Pinned() or ns.PinAt(at.map, at.x, at.y)) then ns.PinLink() end
 			if at then Lay() end
@@ -89,28 +89,14 @@ local BUTTONS = {
 ---------------------------------------------------------------------------
 local function Card()
 	if card then return card end
-	local _, view = G.Frames()
-	card = CreateFrame('Frame', nil, view)
-	card:SetFrameLevel(view:GetFrameLevel() + 12)
-	card:EnableMouse(true)
-	local back = card:CreateTexture(nil, 'BACKGROUND')
-	back:SetAllPoints(card)
-	back:SetColorTexture(0.09, 0.06, 0.03, 0.94)
-	ns.GlobeFit(card, 'panel', { hide = { back }, corner = 14 })
+	card = ns.StonePanel(12, Close)
 	local function Words(kind, font)
 		local fs = card:CreateFontString(nil, 'OVERLAY', font)
 		fs:SetJustifyH('LEFT')
 		ns.PanelWords(fs, kind, 'stone')
 		return fs
 	end
-	card.title, card.what, card.far, card.again = Words('title', 'GameFontNormal'), Words('small', 'GameFontDisableSmall'),
-		Words('line', 'GameFontHighlightSmall'), Words('small', 'GameFontDisableSmall')
-	local close = CreateFrame('Button', nil, card, 'UIPanelCloseButton')
-	close:SetSize(20, 20)
-	close:SetPoint('TOPRIGHT', card, 'TOPRIGHT', 1, 1)
-	close:SetScript('OnClick', Close)
-	ns.GlobeFit(close, 'knob')
-	card.close = close
+	card.what, card.far, card.again = Words('small', 'GameFontDisableSmall'), Words('line', 'GameFontHighlightSmall'), Words('small', 'GameFontDisableSmall')
 	card.buttons = {}
 	for i, one in ipairs(BUTTONS) do
 		local b = CreateFrame('Button', nil, card, 'UIPanelButtonTemplate')
@@ -125,7 +111,6 @@ local function Card()
 		ns.GlobeFit(b, 'tab')
 		card.buttons[i] = b
 	end
-	card:Hide()
 	return card
 end
 
@@ -276,8 +261,7 @@ function ns.CardMark(m, byKey)
 end
 
 -- A click on the ground, where it would not move the globe. (With keys that press goes closer in.)
-local function Ground(x, y, byKey)
-	if byKey or Held() then return false end
+local function Ground(x, y)
 	local p = G.Under(x, y)
 	if not (p and Marks.Place(p) and G.Fitted(p)) then
 		Close()
@@ -287,15 +271,17 @@ local function Ground(x, y, byKey)
 	return ns.Card({ name = area and ns.AreaName and ns.AreaName(area) or G.ZoneName(zone), what = 'Place', p = p, ring = true })
 end
 
--- (this file is after those that open a city's map: the ground is asked for last)
-ns.GlobeOn('press', function(button, x, y, byKey)
-	if button == 'LeftButton' then return Ground(x, y, byKey) end
-	Close()
+-- (a click that nothing else took: Globe.lua)
+ns.GlobeOn('rest', Ground)
+-- (stepping back out, and the globe going anywhere by itself)
+ns.GlobeOn('press', function(button)
+	if button == 'RightButton' then Close() end
 	return false
 end)
-ns.GlobeOn('hide', Close)
+ns.GlobeOn('leave', function() Close() end)
+ns.GlobeOn('hide', function() Close() end)      -- (what it returns would stop the hooks after it)
 ns.GlobeOn('frame', function()
-	if at and GetTime() - toldAt > AGAIN then Lay() end
+	if at and card:IsShown() and GetTime() - toldAt > AGAIN then Lay() end
 end)
 
 -- For the checks outside the game.

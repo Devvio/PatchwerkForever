@@ -53,35 +53,49 @@ function ns.ServicesRead()
 	return ready
 end
 
+-- Where those of a trade stand, of your side: { { id, map, x, y }, ... }, worked out once.
+local function Stands(trade)
+	if trade.stands then return trade.stands end
+	trade.stands = {}
+	for _, id in ipairs(trade.npcs) do
+		if not db.Friendly or db.Friendly(id) then
+			for _, spot in ipairs(db.NpcSpots(id)) do trade.stands[#trade.stands + 1] = { id, spot[1], spot[2], spot[3] } end
+		end
+	end
+	return trade.stands
+end
+
 -- The nearest of a trade, of your side and on your continent: { { name, kind, p, reach, yards }, ... }.
 local function Nearest(trade, most)
 	local c, _, x, y = G.MyPlace()
 	if not c then return {} end
-	local out = {}
-	for _, id in ipairs(trade.npcs) do
-		if not db.Friendly or db.Friendly(id) then
-			local best
-			for _, spot in ipairs(db.NpcSpots(id)) do
-				if G.continents[spot[1]] == c then
-					local yards = sqrt((spot[2] - x) ^ 2 + (spot[3] - y) ^ 2)
-					if not best or yards < best.yards then best = { yards = yards, spot = spot } end
-				end
-			end
-			if best then
-				out[#out + 1] = { name = db.Get('Npc', id, 'name') or trade.name, kind = trade.name, yards = best.yards,
-					p = Marks.Where(best.spot[1], best.spot[2], best.spot[3]), reach = CLOSE }
+	local best, near = {}, {}             -- (each one's nearest spot; and them all)
+	for _, stand in ipairs(Stands(trade)) do
+		if G.continents[stand[2]] == c then
+			local far = (stand[3] - x) ^ 2 + (stand[4] - y) ^ 2
+			local one = best[stand[1]]
+			if not one then
+				one = { far = far, stand = stand }
+				best[stand[1]], near[#near + 1] = one, one
+			elseif far < one.far then
+				one.far, one.stand = far, stand
 			end
 		end
 	end
-	table.sort(out, function(a, b) return a.yards < b.yards end)
-	for i = #out, most + 1, -1 do out[i] = nil end
+	table.sort(near, function(a, b) return a.far < b.far end)
+	local out = {}
+	for i = 1, min(most, #near) do
+		local s = near[i].stand
+		out[i] = { name = db.Get('Npc', s[1], 'name') or trade.name, kind = trade.name, yards = sqrt(near[i].far), p = Marks.Where(s[2], s[3], s[4]), reach = CLOSE }
+	end
 	return out
 end
 
--- Whether every word typed begins a word of the trade.
-local function Fits(trade, want)
-	for word in want:gmatch('%S+') do
-		if not (' ' .. trade):find('[%s%p]' .. word:gsub('%p', '%%%0')) then return false end
+-- Whether every word typed (as patterns) begins a word of the trade.
+local function Fits(trade, words)
+	trade = ' ' .. trade
+	for _, word in ipairs(words) do
+		if not trade:find(word) then return false end
 	end
 	return true
 end
@@ -93,10 +107,19 @@ function ns.ServicesFor(want)
 	local asked = CALLED[want]
 	local mine = UnitClass and select(1, UnitClass('player'))
 	mine = type(mine) == 'string' and mine:lower() or nil
-	for low, trade in pairs(trades) do
-		local fits = not asked and Fits(low, want)
-		for _, name in ipairs(asked or {}) do fits = fits or low == name end
-		if fits then found[#found + 1] = { trade = trade, rank = low == want and 0 or (mine and low:find(mine, 1, true)) and 1 or 2 } end
+	local function Offer(low, trade)
+		found[#found + 1] = { trade = trade, rank = low == want and 0 or (mine and low:find(mine, 1, true)) and 1 or 2 }
+	end
+	if asked then
+		for _, low in ipairs(asked) do
+			if trades[low] then Offer(low, trades[low]) end
+		end
+	else
+		local words = {}
+		for word in want:gmatch('%S+') do words[#words + 1] = '[%s%p]' .. word:gsub('%p', '%%%0') end
+		for low, trade in pairs(trades) do
+			if Fits(low, words) then Offer(low, trade) end
+		end
 	end
 	local out = {}
 	for _, one in ipairs(found) do

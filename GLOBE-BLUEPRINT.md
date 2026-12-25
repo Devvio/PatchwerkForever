@@ -641,6 +641,8 @@ The queue, the scores and the choices are in `GLOBE-CYCLES.md`; here is how each
 
 **15.** **Where next.** `ns.ZonesForMe()` in Here.lua ranks the zones whose levels (one either side allowed) hold yours: fit up to 10, quests to pick up now up to 6.7, your own quests up to 3, your continent 3. Where QuestieDB says a zone has nothing for you and you have no quest there, it is left out. The zones only the other side starts in are a short list by map number (`THEIRS`).
 
+**16.** **The quest book.** `Mine()` in QuestLog.lua reads the log once with each quest's place and distance; `Read()` puts it in one of two orders (`ns.Kept().questsByZone`). Near is 800 yards, worth doing together 300 between two quests' places. **The review of 11 to 15** left these shared: `ns.QuestPlaces()` (Quests.lua), `ns.FlightPoints()` kept for 20 seconds, `ns.ZonePlace(c, zone)`, `ns.MapOfZone(zone)` and `ns.LevelsText` (Places.lua), `ns.AwayFrom(p)`, `ns.StonePanel(above, onClose)`; and two hooks, `rest` (a click nothing else took) and `leave` (the globe goes somewhere by itself).
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

@@ -348,6 +348,7 @@ Marks.Source('social', {
 	Fill = function(mark)
 		filledAt, pending = GetTime(), false
 		gathered = Gather()
+		if ns.HereStale then ns.HereStale() end
 		for _, at in ipairs(gathered) do
 			local name = G.ZoneName(at.zone)
 			G.Outline(at.c, at.zone)                -- (the zone's middle, for one whose name is not written)

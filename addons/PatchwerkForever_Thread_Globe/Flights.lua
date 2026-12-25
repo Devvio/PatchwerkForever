@@ -41,9 +41,19 @@ local function XY(position)
 	return position.x, position.y
 end
 
+-- Kept for KEEP seconds, or until something of it may have changed.
+local KEEP = 20
+local points, pointsAt, flights, flightsAt = nil, 0, nil, 0
+local function Forget() points, flights = nil, nil end
+ns.GlobeOn('show', Forget)
+Marks.On('TAXIMAP_CLOSED', Forget)
+if type(Trails) == 'table' and Trails.OnChange then Trails:OnChange(Forget) end
+
 -- The flight points of your side the game shows on each continent's map: by their number, { p, known, name }.
 local function Points()
+	if points and GetTime() - pointsAt < KEEP then return points end
 	local out = {}
+	points, pointsAt = out, GetTime()
 	local taxi = rawget(_G, 'C_TaxiMap')
 	if not (type(taxi) == 'table' and taxi.GetTaxiNodesForMap and Guides and Guides.WorldOf) then return out end
 	local side = UnitFactionGroup and UnitFactionGroup('player')
@@ -69,8 +79,10 @@ ns.FlightPoints = Points
 
 -- The flights Routes (Thread) knows: { [from] = { [to] = seconds } }, both ways.
 local function Flights()
+	if flights and GetTime() - flightsAt < KEEP then return flights end
 	local out = {}
 	if not HasFlights() then return out end
+	flights, flightsAt = out, GetTime()
 	for _, list in pairs(Trails:Flights() or {}) do
 		for _, f in ipairs(type(list) == 'table' and list or {}) do
 			local a, b, secs = f[1], f[2], f[3]
@@ -85,15 +97,19 @@ local function Flights()
 	return out
 end
 
+-- How long the flights you have taken took: { ['from>to'] = seconds }.
+local function Times()
+	local db = ns.Kept()
+	if type(db.flightTimes) ~= 'table' then db.flightTimes = {} end
+	return db.flightTimes
+end
+
 -- How long it is from you to a place by flight (seconds, the ways to and from the flight points on foot in
 -- it), and the name of the flight point to go to; nil where there is none, or Routes (Thread) has no flights.
-local FOOT = 7                        -- yards a second
-local Times
 function ns.FlightTo(map, x, y)
 	local c, _, mx, my = G.MyPlace()
 	if not (c and c == G.continents[map]) then return nil end
-	local flights, points = Flights(), Points()
-	if not next(flights) then return nil end
+	local flights, points, times = Flights(), Points(), Times()
 	local function Off(point, px, py) return sqrt((point.x - px) ^ 2 + (point.y - py) ^ 2) end
 	local from, to, near, far
 	for id, point in pairs(points) do
@@ -115,14 +131,14 @@ function ns.FlightTo(map, x, y)
 		if at == to then break end
 		done[at] = true
 		for id, secs in pairs(flights[at] or {}) do
-			local a, b = points[at], points[id]
+			local b = points[id]
 			if b and b.known and b.map == map then
-				local took = Times()[at .. '>' .. id] or tonumber(secs) or Off(a, b.x, b.y) / AIR + 20
+				local took = times[at .. '>' .. id] or secs
 				if not best[id] or best[at] + took < best[id] then best[id] = best[at] + took end
 			end
 		end
 	end
-	return best[to] + (near + far) / FOOT, points[from].name
+	return best[to] + select(4, ns.Walk(near + far)), points[from].name
 end
 
 ---------------------------------------------------------------------------
@@ -163,12 +179,6 @@ if type(Trails) == 'table' and Trails.OnChange then Trails:OnChange(function() M
 ---------------------------------------------------------------------------
 local flying                          -- { from, to (flight points), name, dest = { map, x, y, p }, origin = { p }, start, guess }
 local wasOnTaxi = false
-
-function Times()
-	local db = ns.Kept()
-	if type(db.flightTimes) ~= 'table' then db.flightTimes = {} end
-	return db.flightTimes
-end
 
 local function OnTaxi()
 	if not UnitOnTaxi then return false end

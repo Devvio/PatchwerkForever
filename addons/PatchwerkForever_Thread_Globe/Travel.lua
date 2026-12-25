@@ -314,9 +314,9 @@ function ns.TrackedPin()
 end
 
 -- Set the pin at a place in the world: on the zone's own map where the game knows one there, else on the
--- continent's. True when it was set; false when the game takes none there; nil where there is no asking.
+-- continent's. Whether it was set: the game takes none in some places.
 local function PinAt(map, wx, wy)
-	if not (map and C_Map and C_Map.SetUserWaypoint and C_Map.GetMapPosFromWorldPos) then return nil end
+	if not (map and C_Map and C_Map.SetUserWaypoint and C_Map.GetMapPosFromWorldPos) then return false end
 	local uiMap, px, py
 	local ok, found, pos = pcall(C_Map.GetMapPosFromWorldPos, map, CreateVector2D(wx, wy))
 	if ok and type(found) == 'number' then
@@ -331,13 +331,8 @@ local function PinAt(map, wx, wy)
 			end
 		end
 	end
-	if not (uiMap and px and CanSet(uiMap)) then
-		return false
-	end
-	local set = pcall(C_Map.SetUserWaypoint, { uiMapID = uiMap, position = CreateVector2D(px, py) })
-	if not set then
-		return false
-	end
+	if not (uiMap and px and CanSet(uiMap)) then return false end
+	if not pcall(C_Map.SetUserWaypoint, { uiMapID = uiMap, position = CreateVector2D(px, py) }) then return false end
 	Track(false)
 	Sound('UI_MAP_WAYPOINT_CONTROL_CLICK')
 	Marks.Changed('pin')
@@ -347,10 +342,11 @@ end
 -- The same at x, y of the picture (points from the globe's middle). True when there was a place there.
 local function SetPin(x, y)
 	local p = G.Under(x, y)
-	if not p then return false end
-	local set = PinAt(Marks.Place(p))
-	if set == false then ns.Print('A map pin cannot be set there.') end
-	return set ~= nil
+	local map, wx, wy
+	if p then map, wx, wy = Marks.Place(p) end
+	if not map then return false end
+	if not PinAt(map, wx, wy) then ns.Print('A map pin cannot be set there.') end
+	return true
 end
 
 local function Link()

@@ -54,24 +54,10 @@ end
 
 local function Panel()
 	if panel then return panel end
-	local _, view = G.Frames()
-	panel = CreateFrame('Frame', nil, view)
-	panel:SetFrameLevel(view:GetFrameLevel() + 8)
+	panel = ns.StonePanel(8, Hide)
 	ns.GlobePanel(panel, 'welcome', { side = 'left', rank = 2, name = 'How To Use The Globe',
 		corner = function(w, h, vw, vh) return 10 + w / 2, vh - 34 - h / 2 end })
-	local back = panel:CreateTexture(nil, 'BACKGROUND')
-	back:SetAllPoints(panel)
-	back:SetColorTexture(0.09, 0.06, 0.03, 0.92)
-	ns.GlobeFit(panel, 'panel', { hide = { back }, corner = 14 })
-	panel.title = panel:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
-	ns.PanelWords(panel.title, 'title', 'stone')
 	panel.title:SetText('How To Use The Globe')
-	local close = CreateFrame('Button', nil, panel, 'UIPanelCloseButton')
-	close:SetSize(20, 20)
-	close:SetPoint('TOPRIGHT', panel, 'TOPRIGHT', 1, 1)
-	close:SetScript('OnClick', Hide)
-	ns.GlobeFit(close, 'knob')
-	panel.close = close
 	panel.rows = {}
 	for i = 1, #STEPS do
 		local row = {}

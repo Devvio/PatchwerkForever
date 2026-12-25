@@ -54,3 +54,9 @@ Written as the 25 cycles go (`GLOBE-CYCLES.md`). All of it is built and checked 
 | 15 | Click the first zone | The globe goes there and the list turns into what is here |
 | 15 | The same without QuestieDB | The zones by level alone, with your own quests counted |
 | 15 | On a character at the highest level | The zones for it, or a line that none is known, and no error |
+| 16 | Open the quest log with ten quests or more | What is ready to hand in comes first, then the nearest; the distances are about right |
+| 16 | Click By What To Do at the top, close the book, open it again | The quests are under their zones, and stay so |
+| 16 | Pick a quest with others in the same field | The page names them as worth doing with it |
+| 16 | Walk toward a quest with the book open | Its distance goes down, and it moves up the list, without the page jumping |
+| 16 | Take a photo with What Is Here open | The list is not in it, and is back after it |
+| 16 | A card open, then Go To > a zone | The card goes away |

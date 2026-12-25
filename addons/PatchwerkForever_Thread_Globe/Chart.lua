@@ -416,7 +416,7 @@ local function Frame()
 end
 
 -- What fills the picture: the zone at its middle once it is about fitted, else the continent once it is.
-local function Filling(r)
+local function Fills(r)
 	local basis = G.Basis()
 	if not basis then return nil end
 	local p = G.Under(0, -G.Lift())
@@ -437,10 +437,20 @@ local function Filling(r)
 	return nil
 end
 
--- The zone that fills the picture (its continent, the zone, the point at the middle): nil further out.
+-- (kept while the globe lies as it did: more than one asks at each drawing)
+local lay = {}
+local function Filling(r)
+	local look, lift = G.look, G.Lift()
+	if lay.lat ~= look.lat or lay.lon ~= look.lon or lay.r ~= r or lay.lift ~= lift then
+		lay.lat, lay.lon, lay.r, lay.lift, lay.what = look.lat, look.lon, r, lift, Fills(r)
+	end
+	return lay.what
+end
+
+-- The zone that fills the picture: nil further out.
 function ns.ZoneInView(r)
 	local what = Filling(r)
-	if what and what.zone then return what.c, what.zone, what.p end
+	return what and what.zone
 end
 
 local function ContinentName(c)
@@ -467,7 +477,7 @@ local function PaintCartouche(r)
 	local ui
 	if what.zone then
 		name = G.ZoneName(what.zone)
-		ui = Marks.ZoneMap(what.p)
+		ui = ns.MapOfZone(what.zone) or Marks.ZoneMap(what.p)
 		local range = ui and ns.MapLevels and ns.MapLevels(ui)
 		if type(range) == 'table' then
 			more[#more + 1] = range[1] == range[2] and ('Level %d'):format(range[1]) or ('Levels %d-%d'):format(range[1], range[2])
@@ -487,7 +497,8 @@ local function PaintCartouche(r)
 	-- the lore, where Spoken Places has it
 	local lore, at = Lore(ui)
 	f.lore, f.loreAt, f.zone = lore, at, what.zone
-	f.here:SetText(not ns.HereOn and '' or what.zone and (ns.HereOn() and 'Hide What Is Here' or 'What Is Here') or ns.HereOn() and 'Hide Zones For You' or 'Zones For You')
+	local list = what.zone and 'What Is Here' or 'Zones For You'
+	f.here:SetText(ns.HereOn and (ns.HereOn() and 'Hide ' .. list or list) or '')
 	local size = lore and LARGE or SMALL
 	local s = FrameScale(size)
 	local w, h = floor(size[1] * s + 0.5), floor(size[2] * s + 0.5)

@@ -26,6 +26,8 @@ Easier to see, easier to find, quicker to use.
 - **How to get there.** Click a place in a zone you are looking at, or a mark such as a flight point, a dock or an inn, and a small card opens beside it: how far it is, how long on foot, riding, or by flight, and three buttons: **Take Me There**, **Add To Route**, **Share**. Until now those were Ctrl-, Shift- and Alt-clicks you had to know; they still work. The map pin opens the same card, and so does any place you go to by name.
 - **What is here.** Click a zone's scroll and one list says what the zone has for you: whether its levels suit you, your quests to hand in and to do, how many there are to pick up, its flight points and which are not yours yet, its dungeons, how much is not discovered, and which friends are there. Click a line to go there. Left open, it follows you from zone to zone. It is in the Tools menu too.
 - **Where next for your level.** Zoomed out, that list is the zones that suit your level, the best first, with their levels and how many quests wait there. Click one to go there, and the list turns into what is in it. **Go To** has them as Zones For Your Level.
+- **The quest book, by what to do.** Your quests are listed as Ready To Hand In, Near You and Further Away, the nearest first, each with how far it is; one click puts them under their zones instead, and it stays that way. Each quest's page now begins with what to do next and how far that is, and names your other quests close by.
+- No panel is in a photo any more, and an open list or card is lighter on your computer.
 
 ## 1.13.1
 

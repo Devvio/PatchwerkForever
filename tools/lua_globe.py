@@ -2036,6 +2036,7 @@ def main():
     ns.Toggle(True)
     frames(3)
     assert stub.docks == 0, "the tracker was moved when the globe closed or opened"
+    ns.Kept().questsByZone = True                  # (under the zones' headings, as the game's log: the other order in what is new)
     step("the quest log: a book over the globe, off as it comes; its cover swings open; your quests under their heading, a click "
          "turns the page to one")
     lua.execute("""
@@ -5098,7 +5099,7 @@ def main():
     ql = ns.QuestLogState()
     assert ql.title == "Raptor Thieves" and "Suggested Players: [3]" in ql.kinds, (ql.title, ql.kinds)
     texts = list(ql.texts.values())
-    assert texts == ["Quest Objectives", "Slay the Sunscale raptors.", "- " + LASH, "- " + SCREECH,
+    assert texts == ["Quest Objectives", "Slay the Sunscale raptors.", "- " + LASH, "- " + SCREECH, "Close by, worth doing with it: Not In QuestieDB",
                      "Description", "The raptors have taken our supplies.", "Rewards", "You will be able to choose one of these rewards:",
                      "You will also receive:", "12345c", "Experience: 1450"], texts
     # (the overview: the zone's own map round the quest's areas, each shaded and outlined, with the spots in them; the
@@ -6253,9 +6254,14 @@ def newer():
     c.buttons.clear.scripts["OnClick"](c.buttons.clear)
     assert b.stub.pin is None and lead_at()
     # (it stays with its place, goes when that is out of view and comes back with it; and never leaves the picture)
-    b.go(9000, -2600, 1900)
+    look = b.ns.G.look
+    look.lat = look.lat + 0.9
+    b.ns.G.Changed()
+    b.frames(2)
     assert lead_at() and not lead_at().shown
-    b.go(-1100, -2600, 1900)
+    look.lat = look.lat - 0.9
+    b.ns.G.Changed()
+    b.frames(2)
     assert lead_at().shown
     b.ns.GlobeKey("back")
     assert not lead_at(), "Step Out did not put it away first"
@@ -6301,7 +6307,13 @@ def newer():
     b.frames(90)
     assert b.ns.CardState().name == "Camp Taurajo", "a line does not go to its place"
     b.go(300, -4200, 2600)
+    b.frames(60)
     assert here().shown and "10 of your quests" not in [bare(l.text) for l in here().lines.values()], "it did not follow to the next zone"
+    b.ns.PhotoMode()
+    b.frames(3)
+    assert here().panel.alpha == 0, "the list is in the photo"
+    b.frames(300)
+    assert here().panel.alpha == 1, "the list did not come back after the photo"
     here().panel.close.scripts["OnClick"](here().panel.close)
     b.frames(2)
     assert not here().shown and not b.ns.Kept().here
@@ -6331,6 +6343,34 @@ def newer():
     b.lua.eval("function(ns) ns.Base.QuestDB:SetEnabled(false) ns.QuestsLeft = nil end")(b.ns)
     best = [bare(k.name) for k in b.ns.ZonesForMe().values()]
     assert "Stonetalon Mountains" in best and "Hillsbrad Foothills" not in best, best
+    assert not list(b.problems()), list(b.problems())
+    step("cycle 16, the quest book: by what to do, the nearest first; what to do now under the title; what to do with it")
+    b = globe_shot.Game()
+    b.open()
+    b.go(-1100, -2600, 1900)
+    b.ns.Set("globeQuestLog", True)
+    b.frames(90)
+    ql = b.ns.QuestLogState()
+    rows = list(ql.rows.values())
+    heads = [r.text for r in rows if r.kind == "heading"]
+    assert heads == ["Ready To Hand In", "Near You", "Further Away"], heads
+    named = [(r.text, r.right) for r in rows if r.kind == "quest"]
+    assert {n for n, _ in named[:2]} == {"Plainstrider Menace", "Stolen Booty"} and all(far.endswith("yards") for _, far in named), named
+    yards = [int(far.split()[0].replace(",", "")) for _, far in named[2:]]
+    assert yards == sorted(yards) and len(yards) == 10, yards
+    b.ns.QuestDetails([r.id for r in rows if r.text == "Plainstrider Menace"][0])
+    b.frames(60)
+    ql = b.ns.QuestLogState()
+    assert ql.now.startswith("Hand it in") and ql.now.endswith("40 yards away"), ql.now
+    b.ns.QuestDetails([r.id for r in rows if r.text == "Raptor Thieves"][0])
+    b.frames(60)
+    ql = b.ns.QuestLogState()
+    assert ql.now == "Raptor Head: 4/12, 520 yards away", ql.now
+    ql.order.scripts["OnClick"](ql.order)
+    b.frames(2)
+    ql = b.ns.QuestLogState()
+    assert [r.text for r in ql.rows.values() if r.kind == "heading"] == ["The Barrens"] and ql.order.text.text == "By Zone", "the game's order is gone"
+    assert b.ns.Kept().questsByZone, "the order is not kept"
     assert not list(b.problems()), list(b.problems())
     print("Globe (Thread), what is new: all passed.")
 

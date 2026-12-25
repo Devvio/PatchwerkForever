@@ -453,7 +453,7 @@ local window, view, canvas, ocean, halo, dot, arrow, statsText, zoneText, ring, 
 -- 'tools' (root: entries for the Tools menu).
 -- A place with a flat map of its own (a city, a battleground) is shown by Flat.lua in the same picture:
 -- while it is (ns.FlatOn), the globe draws nothing of its own and is not turned or zoomed.
-local hooks = { paint = {}, frame = {}, press = {}, key = {}, show = {}, hide = {}, place = {}, pictures = {}, input = {},
+local hooks = { paint = {}, frame = {}, press = {}, rest = {}, leave = {}, key = {}, show = {}, hide = {}, place = {}, pictures = {}, input = {},
 	drag = {}, tools = {} }
 
 -- A text on the globe: its font, and how it is set off from the map under it. The game's fonts come
@@ -1854,6 +1854,7 @@ local function Changed() dirty = true end
 -- Turn and zoom the globe, eased, until the point p is in the middle at radius r: the short way round.
 local function GlideTo(p, r)
 	if ns.FlatLeave then ns.FlatLeave() end        -- (a flat map that is up gives way: the globe is being turned)
+	Fire('leave')
 	local lat = max(-1.45, min(1.45, asin(max(-1, min(1, p[3])))))
 	local lon = atan2(p[2], p[1])
 	local dlon = (lon - look.lon + math.pi) % (2 * math.pi) - math.pi
@@ -1970,7 +1971,7 @@ local function MouseUp(_, button)
 		coast = { lat = drag.vlat, lon = drag.vlon }
 	elseif not drag.second and drag.moved < CLICK and GetTime() - drag.t < 0.4 then
 		-- (a press let go where it was made)
-		if not Fire('press', 'LeftButton', drag.x, drag.y) then Click(drag.x, drag.y) end
+		if not Fire('press', 'LeftButton', drag.x, drag.y) and not Fire('rest', drag.x, drag.y) then Click(drag.x, drag.y) end
 	end
 	drag = nil
 end

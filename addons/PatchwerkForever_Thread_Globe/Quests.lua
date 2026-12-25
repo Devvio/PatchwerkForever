@@ -101,40 +101,54 @@ local function QuestClick(_, m) Route(m.quest) end
 -- (for the quest log beside the globe: QuestLog.lua)
 ns.QuestRoute, ns.QuestChosen, ns.QuestPicked, ns.QuestDone = Route, Chosen, Picked, Done
 
+-- Your quests that have a place on the map, where each is to be gone on with: { { id, name, done, map, x, y, p }, ... },
+-- in the log's order. Kept for a few seconds (the marks, Find A Place and What Is Here all ask).
+local places, placesAt = nil, 0
+function ns.QuestPlaces()
+	if places and GetTime() - placesAt < 3 then return places end
+	places, placesAt = {}, GetTime()
+	for i = 1, Guides and Guides.QuestPlace and Ask(log.GetNumQuestLogEntries) or 0 do
+		local info = Ask(log.GetInfo, i)
+		if type(info) == 'table' and not info.isHeader and not info.isHidden and type(info.questID) == 'number' then
+			local id = info.questID
+			local map, x, y = Guides.QuestPlace(id)
+			local p = map and x and y and Marks.Where(map, x, y)
+			if p then
+				places[#places + 1] = { id = id, done = Done(id), map = map, x = x, y = y, p = p,
+					name = type(info.title) == 'string' and info.title or Ask(log.GetTitleForQuestID, id) or 'Quest' }
+			end
+		end
+	end
+	return places
+end
+
 Marks.Source('quests', {
 	order = 50,
 	every = 5,                       -- (a quest's mark moves to its next objective by itself)
 	Shown = function() return ns.Get('globeQuests') end,
 	Fill = function(mark)
-		if not (Guides and Guides.QuestPlace) then return end
 		local picked = Picked()
 		local shown = ns.QuestLogPicked and ns.QuestLogPicked()       -- (the one picked in the quest log beside the globe)
-		local n = 0
-		for i = 1, Ask(log.GetNumQuestLogEntries) or 0 do
-			local info = Ask(log.GetInfo, i)
-			if type(info) == 'table' and not info.isHeader and not info.isHidden and type(info.questID) == 'number' then
-				local id = info.questID
-				local map, x, y = Guides.QuestPlace(id)
-				if map and x and y then
-					n = n + 1
-					local done, mine = Done(id), id == picked or id == shown
-					local title = type(info.title) == 'string' and info.title or Ask(log.GetTitleForQuestID, id) or 'Quest'
-					-- (the ring stands in for the quest's area: not where QuestAreas.lua shades the area itself)
-					if mine and not done and not (ns.QuestHasArea and ns.QuestHasArea(id)) then
-						mark({ map = map, x = x, y = y, icon = Marks.Icon('ring'), tint = GOLD, alpha = 0.85, yards = RING_YARDS, least = 34,
-							most = 260, from = ZONE_FROM, under = true })
-					end
-					mark({ map = map, x = x, y = y, icon = Marks.Icon(done and 'ask' or 'badge'), tint = (not done) and (mine and GOLD or PLAIN) or nil,
-						size = (done and 22 or 18) + (mine and 8 or 0), text = (not done) and tostring(n) or nil,
-						rank = (mine and 80 or 50) + (done and 3 or 0), keep = mine,
-						name = title, quest = id, done = done, picked = mine, what = 'Quest', lines = QuestLines, does = QuestDoes, click = QuestClick })
-				end
+		for n, one in ipairs(ns.QuestPlaces()) do
+			local id, map, x, y, done = one.id, one.map, one.x, one.y, one.done
+			local mine = id == picked or id == shown
+			-- (the ring stands in for the quest's area: not where QuestAreas.lua shades the area itself)
+			if mine and not done and not (ns.QuestHasArea and ns.QuestHasArea(id)) then
+				mark({ map = map, x = x, y = y, icon = Marks.Icon('ring'), tint = GOLD, alpha = 0.85, yards = RING_YARDS, least = 34,
+					most = 260, from = ZONE_FROM, under = true })
 			end
+			mark({ map = map, x = x, y = y, icon = Marks.Icon(done and 'ask' or 'badge'), tint = (not done) and (mine and GOLD or PLAIN) or nil,
+				size = (done and 22 or 18) + (mine and 8 or 0), text = (not done) and tostring(n) or nil,
+				rank = (mine and 80 or 50) + (done and 3 or 0), keep = mine,
+				name = one.name, quest = id, done = done, picked = mine, what = 'Quest', lines = QuestLines, does = QuestDoes, click = QuestClick })
 		end
 	end,
 })
 for _, event in ipairs({ 'QUEST_LOG_UPDATE', 'QUEST_WATCH_LIST_CHANGED', 'SUPER_TRACKING_CHANGED', 'QUEST_ACCEPTED', 'QUEST_REMOVED', 'QUEST_TURNED_IN' }) do
-	Marks.On(event, function() Marks.Changed('quests') end)
+	Marks.On(event, function()
+		places = nil
+		Marks.Changed('quests')
+	end)
 end
 if type(Following) == 'table' and Following.OnChange then
 	Following:OnChange(function() Marks.Changed('quests') end)

@@ -116,6 +116,12 @@ function ns.Away(map, x, y)
 	if n ~= said.n then said.n, said.words = n, ns.Grouped(n) .. ' yards' end
 	return said.words, yards
 end
+-- The same for a point of the sphere.
+function ns.AwayFrom(p)
+	local map, x, y = Marks.Place(p)
+	if not map then return '', nil end
+	return ns.Away(map, x, y)
+end
 
 ---------------------------------------------------------------------------
 -- A way pointer: at the picture's edge, toward a place out of view

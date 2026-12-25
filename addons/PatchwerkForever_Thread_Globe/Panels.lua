@@ -95,7 +95,13 @@ function ns.GlobePanelsPlace()
 	if not view then return end
 	local vw, vh = G.Size()
 	local homes
+	local photo = ns.PhotoOn and ns.PhotoOn() or false
 	for _, p in ipairs(panels) do
+		-- (none is in a photo)
+		if photo or p.unseen then
+			p.unseen = photo
+			p.frame:SetAlpha(photo and 0 or 1)
+		end
 		if p.frame:IsShown() then
 			local w, h = p.frame:GetWidth() or 0, p.frame:GetHeight() or 0
 			local kept = Kept(p)
@@ -124,6 +130,29 @@ function ns.GlobePanelsPlace()
 			end
 		end
 	end
+end
+
+-- A panel of dark stone in the picture, with its title and a close button: { title, close }.
+function ns.StonePanel(above, onClose)
+	local _, view = G.Frames()
+	local panel = CreateFrame('Frame', nil, view)
+	panel:SetFrameLevel(view:GetFrameLevel() + above)
+	panel:EnableMouse(true)
+	local back = panel:CreateTexture(nil, 'BACKGROUND')
+	back:SetAllPoints(panel)
+	back:SetColorTexture(0.09, 0.06, 0.03, 0.92)
+	ns.GlobeFit(panel, 'panel', { hide = { back }, corner = 14 })
+	panel.title = panel:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
+	panel.title:SetJustifyH('LEFT')
+	ns.PanelWords(panel.title, 'title', 'stone')
+	local close = CreateFrame('Button', nil, panel, 'UIPanelCloseButton')
+	close:SetSize(20, 20)
+	close:SetPoint('TOPRIGHT', panel, 'TOPRIGHT', 1, 1)
+	close:SetScript('OnClick', onClose)
+	ns.GlobeFit(close, 'knob')
+	panel.close = close
+	panel:Hide()
+	return panel
 end
 
 function ns.GlobePanel(frame, id, how)
