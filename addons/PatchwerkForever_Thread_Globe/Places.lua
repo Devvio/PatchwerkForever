@@ -106,7 +106,7 @@ Marks.Source('places', {
 				local x, y = XY(type(info) == 'table' and info.position)
 				if x and type(info.name) == 'string' and info.name ~= '' then
 					local words = type(info.description) == 'string' and info.description ~= '' and { info.description } or nil
-					mark(Picture(At({ size = 18, rank = 24, from = ZONE_FROM, name = info.name, lines = words }, zone, x, y), info, 'place'))
+					mark(Picture(At({ size = 18, rank = 24, from = ZONE_FROM, name = info.name, what = 'Place', lines = words }, zone, x, y), info, 'place'))
 				end
 			end
 		end
@@ -117,7 +117,7 @@ Marks.Source('places', {
 				-- (a click on it opens the dungeon's own map, where the game has the pictures for one: Inside.lua)
 				local inside = ns.InsideNamed and ns.InsideNamed(info.name)
 				mark(Picture(At({ size = 20, rank = 28, from = ZONE_FROM, name = info.name,
-					lines = { raid and Word('RAID', 'Raid') or Word('DUNGEON', 'Dungeon'), inside and 'Click for its map' or nil },
+					what = raid and Word('RAID', 'Raid') or Word('DUNGEON', 'Dungeon'), does = inside and { 'open its map' } or nil,
 					click = inside and function() ns.InsideOpen(inside) end or nil }, zone, x, y), info, 'place'))
 			end
 		end
@@ -146,7 +146,7 @@ Marks.Source('directions', {
 				local x, y = XY(type(info) == 'table' and info.position)
 				if x then
 					local name = type(info.name) == 'string' and info.name ~= '' and info.name or 'Directions'
-					mark(Picture(At({ size = 22, rank = 65, keep = true, name = name }, ui, x, y), info, 'place'))
+					mark(Picture(At({ size = 22, rank = 65, keep = true, name = name, what = 'The Way A Guard Gave You' }, ui, x, y), info, 'place'))
 					return
 				end
 			end
@@ -214,7 +214,7 @@ Marks.Source('death', {
 				if x and not corpse then
 					local on, wx, wy = Guides.WorldOf(continent, x, y)
 					corpse = { map = on, x = wx, y = wy, icon = Marks.Icon('grave'), size = 24, rank = 90, keep = true,
-						name = Word('CORPSE', 'Corpse') }
+						name = Word('CORPSE', 'Corpse'), lines = { 'Go back to it to live again.' } }
 				end
 				x, y = XY(Ask(death.GetDeathReleasePosition, continent))
 				if x and not healer then
@@ -259,9 +259,9 @@ Marks.Source('people', {
 					local colour = Plain(token) and type(colours) == 'table' and colours[token]
 					local dead = Dead(unit)
 					local words = {}
-					if Plain(class) and type(class) == 'string' then words[#words + 1] = class end
 					if dead then words[#words + 1] = Word('DEAD', 'Dead') end
 					mark({ map = map, x = x, y = y, icon = Marks.Icon('person'), size = 16, rank = 75, name = name, lines = words,
+						what = Plain(class) and type(class) == 'string' and (class .. ', In Your Group') or 'In Your Group',
 						tint = dead and GREY or (type(colour) == 'table' and { colour.r, colour.g, colour.b }) or nil })
 				end
 			end

@@ -353,10 +353,9 @@ Marks.Source('taxi', {
 				local picked = master.picked == slot
 				local cost = rawget(_G, 'TaxiNodeCost') and select(2, pcall(TaxiNodeCost, slot)) or nil
 				local money = type(cost) == 'number' and cost > 0 and rawget(_G, 'GetCoinTextureString') and GetCoinTextureString(cost) or nil
-				local lines = { picked and 'Click again to fly there.' or 'Click to see the way; click again to fly.' }
-				if type(money) == 'string' then table.insert(lines, 1, money) end
 				mark({ p = one.p, icon = Marks.Icon('flight'), tint = picked and { 1, 0.86, 0.4 } or { 1, 1, 1 }, size = picked and 24 or 18,
-					rank = picked and 99 or 94, keep = picked, name = n.name, lines = lines,
+					rank = picked and 99 or 94, keep = picked, name = n.name, what = 'Flight Point', lines = { type(money) == 'string' and money or nil },
+					does = { picked and 'fly there' or 'see the way; click again to fly' },
 					click = function()
 						if master.picked == slot then
 							if InCombatLockdown and InCombatLockdown() then return end
@@ -370,7 +369,7 @@ Marks.Source('taxi', {
 					line({ at = { here, one.p }, arc = true, dashed = true, colour = { 1, 0.86, 0.45, 0.95 }, width = 4 })
 				end
 			elseif n.state == CURRENT then
-				mark({ p = one.p, icon = Marks.Icon('flight'), size = 20, rank = 98, keep = true, name = n.name, lines = { 'You are here.' } })
+				mark({ p = one.p, icon = Marks.Icon('flight'), size = 20, rank = 98, keep = true, name = n.name, what = 'Flight Point' })
 			end
 		end
 	end,

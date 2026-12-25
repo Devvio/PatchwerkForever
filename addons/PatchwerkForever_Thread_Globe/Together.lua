@@ -114,7 +114,7 @@ Marks.Source('pings', {
 		end
 		for _, one in ipairs(pings) do
 			mark({ p = one.p, icon = Marks.Icon('dot'), tint = one.colour, size = 10, rank = 98, keep = true,
-				name = ('%s pinged here'):format(Short(one.from)), lines = { Named(one.p) } })
+				name = ('%s pinged here'):format(Short(one.from)), what = 'Ping', lines = { Named(one.p) } })
 		end
 	end,
 })
@@ -178,7 +178,7 @@ Marks.Source('shared', {
 				if p then
 					at[#at + 1] = p
 					mark({ p = p, icon = Marks.Icon('badge'), tint = route.colour, size = 18, text = tostring(i), rank = 65,
-						name = s.name, lines = { ('%s\'s route: stop %d of %d'):format(Short(from), i, #route.stops), 'Click for options.' },
+						name = s.name, what = ('%s\'s Route: Stop %d of %d'):format(Short(from), i, #route.stops), does = { 'see what can be done with it' },
 						click = function()
 							local _, picture = G.Frames()
 							G.Menu(picture, function(root)

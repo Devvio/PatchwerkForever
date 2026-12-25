@@ -155,20 +155,9 @@ function ns.GlobePanel(frame, id, how)
 		ns.GlobePanelsPlace()
 	end)
 	frame:SetScript('OnEnter', function(self)
-		local tip = rawget(_G, 'GameTooltip')
-		if type(tip) ~= 'table' or drag then return end
-		tip:SetOwner(self, 'ANCHOR_TOP')
-		tip:SetText(p.name, 1, 0.82, 0)
-		if tip.AddLine then
-			tip:AddLine('Drag to move it.', 1, 1, 1, true)
-			tip:AddLine('Right-click to put it back.', 1, 1, 1, true)
-		end
-		tip:Show()
+		if not drag then ns.Tip(self, 'ANCHOR_TOP', { name = p.name, does = { drag = 'move it', right = 'put it back' }, byMouse = true }) end
 	end)
-	frame:SetScript('OnLeave', function()
-		local tip = rawget(_G, 'GameTooltip')
-		if type(tip) == 'table' then tip:Hide() end
-	end)
+	frame:SetScript('OnLeave', ns.TipOff)
 	frame:SetScript('OnHide', function()
 		if drag and drag.p == p then drag = nil end
 		p.x, p.y = nil, nil                          -- (set again when it is next shown)

@@ -65,7 +65,7 @@ Marks.Source('rares', {
 					local known = atlas and C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(atlas)
 					local dead = info.isDead and true or false
 					mark({ map = map, x = x, y = y, atlas = atlas, icon = Marks.Icon('place'), size = 22, rank = 60, keep = true,
-						from = FROM, name = info.name, lines = dead and { 'Dead' } or nil,
+						from = FROM, name = info.name, what = 'Rare Or Treasure', lines = dead and { 'Dead' } or nil,
 						tint = dead and GREY or (not known and PALE) or nil })
 				end
 			end

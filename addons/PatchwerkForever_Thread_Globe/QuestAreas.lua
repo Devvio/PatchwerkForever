@@ -544,15 +544,8 @@ local function Tip(area)
 		return
 	end
 	local _, view, _, cross = G.Frames()
-	if G.ByKeys() then
-		tip:SetOwner(cross, 'ANCHOR_BOTTOMRIGHT')
-	else
-		tip:SetOwner(view, 'ANCHOR_CURSOR')
-	end
-	tip:SetText(area.title or 'Quest', 1, 0.82, 0)
-	for _, text in ipairs(area.texts) do tip:AddLine(text, 1, 1, 1, true) end
-	if ns.QuestDetails then tip:AddLine('Click for the quest\'s details.', 0.4, 0.76, 1) end
-	tip:Show()
+	ns.Tip(G.ByKeys() and cross or view, G.ByKeys() and 'ANCHOR_BOTTOMRIGHT' or 'ANCHOR_CURSOR',
+		{ name = area.title or 'Quest', what = 'Quest Area', lines = area.texts, does = ns.QuestDetails and { "open the quest's page" } or nil })
 	tipUp = true
 end
 

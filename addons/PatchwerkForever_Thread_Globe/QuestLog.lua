@@ -317,37 +317,24 @@ local function Click(self, mouse)
 	end
 end
 
-local function Leave()
-	local tip = rawget(_G, 'GameTooltip')
-	if tip then tip:Hide() end
-end
+local Leave = ns.TipOff
 
 local function Enter(self)
 	local row = self.row
-	local tip = rawget(_G, 'GameTooltip')
-	if not (row and tip) then return end
+	if not row then return end
 	if row.kind == 'heading' then
-		tip:SetOwner(self, 'ANCHOR_LEFT')
-		tip:SetText(row.text)
-		tip:AddLine(row.journal and ('%d stops'):format(row.count or 0) or ((row.count == 1) and '1 quest' or ('%d quests'):format(row.count or 0)))
-		tip:AddLine(folded[row.key] and '|cff66c2ffClick to expand.|r' or '|cff66c2ffClick to collapse.|r')
-		tip:Show()
-		return
+		local n = row.count or 0
+		return ns.Tip(self, 'ANCHOR_LEFT', { name = row.text, byMouse = true, does = { folded[row.key] and 'unfold it' or 'fold it' },
+			what = n .. (row.journal and ' stops' or n == 1 and ' quest' or ' quests') })
 	end
 	local quest = list[self.quest] or row
-	tip:SetOwner(self, 'ANCHOR_LEFT')
-	tip:SetText(quest.text)
-	if quest.kind == 'quest' then
-		for _, line in ipairs(quest.lines or {}) do
-			tip:AddLine(line.done and ('|cff808080' .. line.text .. '|r') or line.text)
-		end
-		if quest.done then tip:AddLine('Ready to turn in') end
-		tip:AddLine('|cff66c2ffClick for its details. Right-click for more.|r')
-	else
-		tip:AddLine('Dungeon Journal')
-		tip:AddLine('|cff66c2ffClick to show it on the globe. Right-click to follow this list.|r')
+	local lines = {}
+	for _, line in ipairs(quest.kind == 'quest' and quest.lines or {}) do
+		lines[#lines + 1] = line.done and ('|cff808080' .. line.text .. '|r') or line.text
 	end
-	tip:Show()
+	if quest.kind == 'quest' and quest.done then lines[#lines + 1] = 'Ready to turn in' end
+	ns.Tip(self, 'ANCHOR_LEFT', { name = quest.text, byMouse = true, lines = lines, what = quest.kind == 'quest' and 'Quest' or 'Dungeon Journal',
+		does = quest.kind == 'quest' and { 'read it', right = 'what you can do with it' } or { 'show it on the globe', right = 'follow this list' } })
 end
 
 ---------------------------------------------------------------------------
@@ -1556,13 +1543,9 @@ local function BuildButtons()
 	-- its buttons: the globe's above, the game's own below (Abandon at the far end, in red), under a rule; each
 	-- says what it does when pointed at, and why it cannot be pressed when it cannot
 	local function ButtonTip(self)
-		local tip = rawget(_G, 'GameTooltip')
-		if not (tip and self.tip) then return end
+		if not self.tip then return end
 		local title, line = self.tip(self)
-		tip:SetOwner(self, 'ANCHOR_TOP')
-		tip:SetText(title)
-		if line then tip:AddLine(line, 1, 1, 1, true) end
-		tip:Show()
+		ns.Tip(self, 'ANCHOR_TOP', { name = title, lines = { line } })
 	end
 	local function Button(text, click, tip)
 		local b = CreateFrame('Button', nil, right, 'UIPanelButtonTemplate')
@@ -1733,14 +1716,8 @@ local function Build()
 	overview.caption:SetPoint('TOPLEFT', overview, 'BOTTOMLEFT', 0, -3)
 	overview:SetScript('OnClick', OverviewToGlobe)
 	overview:SetScript('OnEnter', function(self)
-		local tip = rawget(_G, 'GameTooltip')
-		if not tip then return end
-		tip:SetOwner(self, 'ANCHOR_RIGHT')
-		tip:SetText(ov.zone or 'Show On Globe')
-		if ov.turnin then tip:AddLine('|cffdb9e0d?|r  Where it is turned in') end
-		if ov.you then tip:AddLine('|cffc02010*|r  Where you are') end
-		tip:AddLine('|cff66c2ffClick to close the quest log and show it on the globe.|r')
-		tip:Show()
+		ns.Tip(self, 'ANCHOR_RIGHT', { name = ov.zone or 'Show On Globe', byMouse = true, does = { 'close the quest log and show it on the globe' },
+			lines = { ov.turnin and '|cffdb9e0d?|r  Where it is turned in' or '', ov.you and '|cffc02010*|r  Where you are' or '' } })
 	end)
 	overview:SetScript('OnLeave', Leave)
 	-- its portrait

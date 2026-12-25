@@ -360,18 +360,10 @@ local function Frame()
 	frame:SetFrameLevel(view:GetFrameLevel() + 6)
 	frame:EnableMouse(true)
 	frame:SetScript('OnEnter', function(self)
-		local tip = rawget(_G, 'GameTooltip')
-		if not (type(tip) == 'table' and self.lore) then return end
-		tip:SetOwner(self, 'ANCHOR_BOTTOMRIGHT')
-		tip:SetText(self.name:GetText() or '', 1, 0.82, 0)
-		tip:AddLine(self.lore.full or self.lore.short, 1, 1, 1, true)
-		tip:AddLine('From Spoken Places (warcraft.wiki.gg, CC BY-SA 4.0)', 0.6, 0.6, 0.6, true)
-		tip:Show()
+		if not self.lore then return end
+		ns.Tip(self, 'ANCHOR_BOTTOMRIGHT', { name = self.name:GetText(), lines = { self.lore.full or self.lore.short }, far = 'From Spoken Places (warcraft.wiki.gg, CC BY-SA 4.0)' })
 	end)
-	frame:SetScript('OnLeave', function()
-		local tip = rawget(_G, 'GameTooltip')
-		if type(tip) == 'table' then tip:Hide() end
-	end)
+	frame:SetScript('OnLeave', ns.TipOff)
 	local back = frame:CreateTexture(nil, 'BACKGROUND')
 	back:SetAllPoints(frame)
 	back:SetTexture(FX .. 'cartouche')
@@ -535,23 +527,14 @@ local function Dial()
 	dial.hand:SetAllPoints(dial)
 	dial.hand:SetTexture(FX .. 'hand')
 	dial:SetScript('OnEnter', function(self)
-		local tip = rawget(_G, 'GameTooltip')
-		if type(tip) ~= 'table' then return end
 		local h, m = Time()
-		tip:SetOwner(self, 'ANCHOR_BOTTOM')
-		tip:SetText(('Game Time: %02d:%02d'):format(h, m), 1, 0.82, 0)
 		-- (day or night in the game's own word, and the weather where you are: Weather.lua)
 		local day = h >= 6 and h < 20
 		if ns.DayTime then day = ns.DayTime() end
-		tip:AddLine(day and 'Day' or 'Night', 1, 1, 1)
 		local weather = ns.WeatherWords and ns.WeatherWords()
-		if weather then tip:AddLine('Weather here: ' .. weather, 1, 1, 1) end
-		tip:Show()
+		ns.Tip(self, 'ANCHOR_BOTTOM', { name = ('Game Time: %02d:%02d'):format(h, m), what = day and 'Day' or 'Night', lines = { weather and ('Weather here: ' .. weather) or nil } })
 	end)
-	dial:SetScript('OnLeave', function()
-		local tip = rawget(_G, 'GameTooltip')
-		if type(tip) == 'table' then tip:Hide() end
-	end)
+	dial:SetScript('OnLeave', ns.TipOff)
 	return dial
 end
 

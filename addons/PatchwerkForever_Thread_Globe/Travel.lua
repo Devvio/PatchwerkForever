@@ -27,9 +27,9 @@ local NEAR = 14                       -- with keys, the pin this near the middle
 local STOP_TINT = { 0.56, 0.80, 1.0 }
 -- how each kind of crossing looks and reads (one this file does not know looks like a boat)
 local KINDS = {
-	boat = { icon = 'boat', colour = { 0.42, 0.68, 0.90, 0.9 }, words = 'Boat to %s' },
-	zeppelin = { icon = 'zeppelin', colour = { 0.84, 0.64, 0.36, 0.9 }, words = 'Zeppelin to %s' },
-	tram = { icon = 'tram', colour = { 0.82, 0.52, 0.40, 0.9 }, words = 'Tram to %s' },
+	boat = { icon = 'boat', colour = { 0.42, 0.68, 0.90, 0.9 }, words = 'Boat to %s', what = 'Dock' },
+	zeppelin = { icon = 'zeppelin', colour = { 0.84, 0.64, 0.36, 0.9 }, words = 'Zeppelin to %s', what = 'Zeppelin Tower' },
+	tram = { icon = 'tram', colour = { 0.82, 0.52, 0.40, 0.9 }, words = 'Tram to %s', what = 'Tram Station' },
 }
 local SIDES = { Alliance = 'A', Horde = 'H' }
 
@@ -95,7 +95,7 @@ Marks.Source('crossings', {
 		end
 		for _, lift in ipairs(Trails.Lifts and Trails:Lifts() or {}) do
 			mark({ map = lift.map, x = lift.x, y = lift.y, icon = Marks.Icon('lift'), size = 16, rank = 32, minor = true, from = FLIGHTS_FROM,
-				name = lift.name or 'Lift', lines = lift.name and { 'Lift' } or {} })
+				name = lift.name or 'Lift', what = lift.name and 'Lift' or nil })
 		end
 		for _, stop in ipairs(list) do
 			table.sort(stop.to)
@@ -104,7 +104,7 @@ Marks.Source('crossings', {
 				lines[2] = ('Wait: about %d min'):format(ceil(stop.wait / 60))
 			end
 			mark({ map = stop.map, x = stop.x, y = stop.y, icon = Marks.Icon(stop.look.icon), size = 18, rank = 40,
-				name = stop.name, lines = lines })
+				name = stop.name, what = stop.look.what, lines = lines })
 		end
 	end,
 })
@@ -135,7 +135,7 @@ Marks.Source('flights', {
 						icon = Marks.Icon(unknown and 'flightoff' or 'flight'), size = 16, rank = unknown and 28 or 30,
 						from = FLIGHTS_FROM, name = node.name, nodeID = node.nodeID,
 						relight = ns.Get('globeNetwork') and true or nil,      -- (its flights are picked out: Flights.lua)
-						lines = { unknown and 'Flight point, not discovered yet' or 'Flight point' } })
+						what = 'Flight Point', lines = { unknown and 'Not discovered yet: speak to the flight master there.' or nil } })
 				end
 			end
 		end
@@ -252,7 +252,7 @@ Marks.Source('stops', {
 				mark({ map = e.map, x = e.x, y = e.y, icon = Marks.Icon('badge'), tint = STOP_TINT, size = e.index == 1 and 24 or 18,
 					text = tostring(e.index), rank = 70 - math.min(e.index, 20), keep = e.index == 1,
 					name = name, index = e.index, count = #entries,
-					lines = { ('My Route: stop %d of %d'):format(e.index, #entries), e.zone, 'Click for options.' },
+					what = ('My Route: Stop %d of %d'):format(e.index, #entries), lines = { e.zone }, does = { 'go here first, move or remove it' },
 					click = StopMenu })
 			end
 		end
@@ -380,7 +380,8 @@ Marks.Source('pin', {
 		local tracked = Tracked()
 		mark({ map = map, x = x, y = y, icon = Marks.Icon(tracked and 'pin' or 'pinoff'), size = 26, dy = 10, rank = 90, keep = true,
 			name = 'Map Pin', tracked = tracked,
-			lines = { tracked and 'Tracked' or 'Not tracked', 'Click: track it, or stop tracking it', 'Ctrl-click: remove it', 'Shift-click: link it in chat' },
+			lines = { tracked and 'You are being led to it.' or nil },
+			does = { tracked and 'stop being led to it' or 'be led to it', ctrl = 'remove it', shift = 'link it in chat' },
 			click = PinClick })
 	end,
 	Press = function(button, x, y, byKey)

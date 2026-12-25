@@ -79,20 +79,9 @@ local function Lay()
 end
 
 local function Enter(self)
-	local tip, b = rawget(_G, 'GameTooltip'), self.bar
-	if type(tip) ~= 'table' then return end
-	tip:SetOwner(self, 'ANCHOR_BOTTOM')
-	tip:SetText(self:GetText() or b.words, 1, 0.82, 0)
-	local words = b.tip
-	if type(words) == 'function' then words = words() end
-	tip:AddLine(words, 1, 1, 1, true)
+	local b = self.bar
 	local key = b.key and Key(b.key)
-	if key then tip:AddLine('Key: ' .. key, 0.7, 0.7, 0.7) end
-	tip:Show()
-end
-local function Leave()
-	local tip = rawget(_G, 'GameTooltip')
-	if type(tip) == 'table' then tip:Hide() end
+	ns.Tip(self, 'ANCHOR_BOTTOM', { name = self:GetText() or b.words, lines = b.tip, far = key and ('Key: ' .. key) or nil })
 end
 
 -- One of the window's buttons: its id (its place is by that: ORDER), its word, what a click does (told the
@@ -111,11 +100,11 @@ function ns.GlobeButton(into, id, words, click, tip, key)
 	b:SetSize(64, HIGH)
 	b:SetText(words)
 	b:SetScript('OnClick', function(self)
-		Leave()
+		ns.TipOff()
 		ns.Try('the globe', click, self)
 	end)
 	b:SetScript('OnEnter', Enter)
-	b:SetScript('OnLeave', Leave)
+	b:SetScript('OnLeave', ns.TipOff)
 	ns.GlobeFit(b, 'tab')
 	Lay()
 	return b

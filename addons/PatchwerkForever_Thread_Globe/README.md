@@ -30,6 +30,7 @@ The game's continents are separate maps with no sea between them, so where each 
 - **Measure**: Alt-drag from one place to another (or pick Measure in Tools and drag) and a pair of brass dividers is stretched between them, with how far it is in yards and how long that takes on foot and riding. The way is straight: roads, hills and water are not counted. Click the dividers to take them away.
 - **Show** turns each kind of mark off and on (guild members and friends among them), and the names, the coordinates, the fog of war, the zones' colours by level, the aged paper, and the light and movement.
 - Zoomed right out, the whole globe is in view inside its brass ring. Zooming in, the ball grows to fill the window and the ring slides out of it.
+- Point at anything for its name, what it is, how far it is from you, and what a click does. With keys or a gamepad, the middle of the picture points, and the line names your key or button instead.
 - **Show** says what is on the globe. Four looks set it with one click: **Questing**, **Exploring**, **Traveling** and **Clean Map**. What you had chosen yourself is kept as **My Own Choice**. Under the looks is every single thing, in short groups.
 - The options (`/globe config`, or Show → All Settings) are on four pages. The first has what you may want every day: how it opens, sizes, the gamepad, Reduce Motion. The others are **What Is Shown**, **The Map** and **Light And Table**.
 - **Where I Am** glides it to your place, an arrow turned the way you face.

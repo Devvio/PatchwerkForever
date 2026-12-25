@@ -29,7 +29,7 @@ local ZOOMS = { Camera = true, Right = true }
 local catcher                         -- the buttons
 local holder                          -- the sticks
 local zoomStick = 0
-local state = { taken = false, why = 'closed' }
+local state = { taken = false, why = 'closed' }      -- (by: 'pad' or 'keys', whichever turned the globe last)
 
 local function Live(v)
 	if type(v) ~= 'number' or abs(v) < DEAD then return 0 end
@@ -45,6 +45,7 @@ local function Wanted()
 end
 
 local function Stick(_, stick, x, y)
+	if Live(x) ~= 0 or Live(y) ~= 0 then state.by = 'pad' end
 	if TURNS[stick] then
 		ns.GlobePad(Live(x), Live(y), nil)
 		return false
@@ -56,6 +57,16 @@ local function Stick(_, stick, x, y)
 	return true
 end
 
+-- (a key of the globe's, pressed on a keyboard: the words that name keys go by what is used)
+local pressing = false
+do
+	local press = ns.GlobeKey
+	function ns.GlobeKey(...)
+		if not pressing then state.by = 'keys' end
+		return press(...)
+	end
+end
+
 -- A button the globe has no use for goes on to its binding. (Setting that is refused in combat; the
 -- frame is hidden there.)
 local function Pass(self, on)
@@ -63,6 +74,8 @@ local function Pass(self, on)
 end
 
 local function ButtonDown(self, button)
+	state.by = 'pad'
+	pressing = true
 	if PRESS[button] then
 		Pass(self, false)
 		if button == 'PAD2' and G.Whole() then
@@ -76,10 +89,13 @@ local function ButtonDown(self, button)
 	else
 		Pass(self, true)
 	end
+	pressing = false
 end
 
 local function ButtonUp(self, button)
+	pressing = true
 	if HOLD[button] then ns.GlobeKey(HOLD[button], false) end
+	pressing = false
 	Pass(self, false)
 end
 
@@ -167,5 +183,5 @@ end)
 
 -- For the checks outside the game.
 function ns.PadState()
-	return { taken = state.taken, why = state.why, catcher = catcher, holder = holder, listed = listed }
+	return { taken = state.taken, why = state.why, by = state.by, catcher = catcher, holder = holder, listed = listed }
 end

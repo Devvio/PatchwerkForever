@@ -203,8 +203,7 @@ ns.GlobeOn('frame', function()
 	local state = Marks.State()
 	if state and state.hot then Tick('mark') end
 	-- (in the words of what is being used)
-	local pad = ns.PadState and ns.PadState().taken
-	local using = G.ByKeys() and (pad and 'pad' or 'keys') or 'mouse'
+	local using = ns.Using()
 	if using ~= how then how, laid = using, nil end
 	local key = how .. ns.TextScale() .. left .. tostring(ns.Get('globeMapKey'))
 	if key ~= laid then

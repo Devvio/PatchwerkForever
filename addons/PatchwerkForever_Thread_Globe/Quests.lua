@@ -72,8 +72,10 @@ local function QuestLines(m)
 		end
 	end
 	if m.done then lines[#lines + 1] = 'Ready to turn in' end
-	lines[#lines + 1] = Chosen(m.quest) and '|cff66c2ffClick to go back to your main route.|r' or '|cff66c2ffClick to route to this quest.|r'
 	return lines
+end
+local function QuestDoes(m)
+	return { Chosen(m.quest) and 'go back to your main route' or 'route to this quest' }
 end
 
 local arrowed                 -- the quest the game's arrow was put on here
@@ -125,7 +127,7 @@ Marks.Source('quests', {
 					mark({ map = map, x = x, y = y, icon = Marks.Icon(done and 'ask' or 'badge'), tint = (not done) and (mine and GOLD or PLAIN) or nil,
 						size = (done and 22 or 18) + (mine and 8 or 0), text = (not done) and tostring(n) or nil,
 						rank = (mine and 80 or 50) + (done and 3 or 0), keep = mine,
-						name = title, quest = id, done = done, picked = mine, lines = QuestLines, click = QuestClick })
+						name = title, quest = id, done = done, picked = mine, what = 'Quest', lines = QuestLines, does = QuestDoes, click = QuestClick })
 				end
 			end
 		end
@@ -179,7 +181,7 @@ Marks.Source('offers', {
 				local map, wx, wy = Guides.WorldOf(type(offer.startMapID) == 'number' and offer.startMapID > 0 and offer.startMapID or zone, offer.x, offer.y)
 				if not map then map, wx, wy = Guides.WorldOf(zone, offer.x, offer.y) end
 				mark({ map = map, x = wx, y = wy, icon = Marks.Icon('bang'), size = 20, rank = 35, from = ZONE_FROM,
-					name = type(offer.questName) == 'string' and offer.questName or 'Quest', lines = { 'Available quest' } })
+					name = type(offer.questName) == 'string' and offer.questName or 'Quest', what = 'Available Quest' })
 			end
 		end
 	end,
@@ -218,14 +220,12 @@ Marks.Source('steps', {
 						local words = Words(step)
 						local name = words[1] and words[1]:gsub('|c%x%x%x%x%x%x%x%x', ''):gsub('|r', '') or reader
 						if info.side then
-							words[#words + 1] = reader
-							words[#words + 1] = '|cff66c2ffClick to follow this list.|r'
 							mark({ map = step.map, x = step.x, y = step.y, icon = Marks.Icon('bang'), size = n == 1 and 22 or 18, rank = 44 - n,
-								name = name, lines = words, list = info.source, click = ListClick })
+								name = name, what = reader, lines = words, does = { 'follow this list' }, list = info.source, click = ListClick })
 						else
-							table.insert(words, 1, n == 1 and (reader .. ': the step you are on') or (reader .. ': step ' .. tostring(step.index or n)))
 							mark({ map = step.map, x = step.x, y = step.y, icon = Marks.Icon('badge'), tint = GUIDE, size = n == 1 and 24 or 18,
-								text = tostring(n), rank = 66 - n, keep = n == 1, name = name, lines = words })
+								text = tostring(n), rank = 66 - n, keep = n == 1, name = name, lines = words,
+								what = n == 1 and (reader .. ': The Step You Are On') or (reader .. ': Step ' .. tostring(step.index or n)) })
 						end
 					end
 				end

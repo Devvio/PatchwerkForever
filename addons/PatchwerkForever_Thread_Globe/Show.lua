@@ -78,10 +78,12 @@ local function Own()
 	if Look() and type(own) == 'table' then Set(own) end
 end
 
-local function Told(entry, words)
+local function Told(entry, name, words)
 	if type(entry) == 'table' and entry.SetTooltip then
 		entry:SetTooltip(function(tip)
-			if type(tip) == 'table' and tip.AddLine then tip:AddLine(words, 1, 1, 1, true) end
+			if type(tip) ~= 'table' or not tip.AddLine then return end
+			tip:SetText(name, 1, 0.82, 0)
+			tip:AddLine(words, 1, 1, 1, true)
 		end)
 	end
 end
@@ -98,7 +100,7 @@ local function Box(menu, key)
 end
 
 local function Radio(menu, words, is, choose, tip)
-	Told(menu.CreateRadio and menu:CreateRadio(words, is, choose) or menu:CreateButton(words, choose), tip)
+	Told(menu.CreateRadio and menu:CreateRadio(words, is, choose) or menu:CreateButton(words, choose), words, tip)
 end
 
 local button

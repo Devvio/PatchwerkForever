@@ -629,6 +629,8 @@ The queue, the scores and the choices are in `GLOBE-CYCLES.md`; here is how each
 
 **9.** **The options.** `Core.lua`: the tool's own page is the everyday one; a setting's `page` puts it on another. The Show menu takes its words from the same list (`ns.NameOf`), so the two cannot drift apart. Folded settings (`FOLDED`) are still asked for by their old key: `ns.Get` gives what was saved under it until the player changes the one it went into. `Kept().folded` marks that this was done once.
 
+**10.** **Pointing at things.** `Tip.lua`: `ns.Tip(owner, anchor, { name, what, lines, far, does, byMouse, last })` writes every tooltip of the globe's own; a mark gives `what` and `does` (`{ 'open its map', ctrl =, shift =, right = }`) and no longer writes "Click ..." itself. `ns.Using()` says mouse, keys or pad: `Pad.lua` now notes which of the two turned the globe last. Pins of other addons and the game's own item tooltips stay as they are.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

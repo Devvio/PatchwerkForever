@@ -537,8 +537,8 @@ end
 
 -- What its tooltip says.
 function ns.CandleWords()
-	if Wanted() then return 'Click to put it out. It lights itself at night.' end
-	return 'Click to light it. It lights itself at night.'
+	if Wanted() then return 'put it out' end
+	return 'light it'
 end
 
 -- For Effects.lua: how much the candle burns (0 out, 1 lit), so nothing flickers while it is out; nothing

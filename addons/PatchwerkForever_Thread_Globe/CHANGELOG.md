@@ -20,6 +20,7 @@ Easier to see, easier to find, quicker to use.
 - **The options in order.** Seventy settings on one page are now four pages. The first has the twelve you may want every day: how the globe opens, sizes, the gamepad, Reduce Motion. The rest are What Is Shown, The Map, and Light And Table, in the same groups and under the same names as in the Show menu.
 - **Four settings fewer.** Tide Lines went into Chart Lines, Moving Things into Moving Sea, Sky And Candle, and Name Backing into Name Style (Dark Plate). The drawing numbers are now `/globe stats on`. What you had set stays as you had it.
 - **Clearer names.** Brass Buttons is Gold Buttons, Things On The Table is Board And Scenes, Hour Circle is Clock On The Ring, Cartouche is Zone Scroll, and Night Lights Legend is Key To The Quest Lights.
+- **One shape for every tooltip.** Point at a mark, an area, a button or a picture on the board: its name, what it is, what there is to know, how far it is from you, and in blue what a click does, with Ctrl, Shift and right-click where they do something. With keys or a gamepad the blue line names your own key or button instead.
 
 ## 1.13.1
 

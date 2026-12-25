@@ -301,8 +301,6 @@ local function Lines(at)
 	end
 	Group(at.guild, Word('GUILD', 'Guild'))
 	Group(at.friend, Word('FRIENDS', 'Friends'))
-	lines[#lines + 1] = '|cff66c2ffClick to fit this zone in the picture.|r'
-	lines[#lines + 1] = '|cff66c2ffCtrl-click to whisper someone here.|r'
 	return lines
 end
 
@@ -348,7 +346,7 @@ Marks.Source('social', {
 			-- yet near enough that the cross of keys and gamepad, turned to that place, is on the mark)
 			mark({ p = G.NameAt(name) or at.zone.mid, dy = ABOVE, icon = Marks.Icon('badge'), size = 18,
 				tint = (befriended == 0 and GUILD) or (guilded == 0 and FRIEND) or BOTH,
-				text = tostring(guilded + befriended), rank = 46, name = name, lines = Lines(at),
+				text = tostring(guilded + befriended), rank = 46, name = name, lines = Lines(at), does = { 'zoom to this zone', ctrl = 'whisper someone here' },
 				guild = guilded, friends = befriended, c = at.c, zone = at.zone, click = Fit, people = People(at) })
 		end
 	end,

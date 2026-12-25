@@ -71,7 +71,7 @@ Marks.Source('measure', {
 		if l > 1e-6 then
 			local first, second = Words()
 			mark({ p = { mx / l, my / l, mz / l }, icon = FX .. 'dividers', size = 30, rank = 97, keep = true, name = first,
-				lines = { second, 'Click to take the dividers away.' }, click = Clear, measureMiddle = true })
+				nofar = true, lines = { second }, does = { 'take the dividers away' }, click = Clear, measureMiddle = true })
 		end
 	end,
 })

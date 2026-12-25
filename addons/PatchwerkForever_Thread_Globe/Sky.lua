@@ -382,7 +382,7 @@ Marks.Source('ships', {
 					if f and to then
 						local look = c.kind == 'zeppelin' and 'zeppelin' or 'boat'
 						mark({ p = Along(way, f), icon = Marks.Icon(look), tint = INK, alpha = 0.85, size = 15, rank = 3, minor = true,
-							name = (look == 'zeppelin' and 'Zeppelin to %s' or 'Boat to %s'):format(to.name or '?'),
+							name = (look == 'zeppelin' and 'Zeppelin to %s' or 'Boat to %s'):format(to.name or '?'), nofar = true,
 							lines = { learned and 'Where it should be now, by when one was seen to leave.'
 								or 'Where it might be now: the game does not say where its ships are.' } })
 					end

@@ -30,11 +30,12 @@ it, turning and zooming with the map), and Minimap Pictures. How it looks, and h
 """
 import math
 import os
+import re
 
 try:
-    from lupa.lua51 import LuaRuntime
+    from lupa.lua51 import LuaRuntime, lua_type
 except ImportError:
-    from lupa import LuaRuntime
+    from lupa import LuaRuntime, lua_type
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ADDONS = os.path.normpath(os.path.join(HERE, "..", "addons"))
@@ -720,6 +721,15 @@ def toc_files(folder, name):
         line = line.strip()
         if line.endswith(".lua"):
             yield os.path.join(folder, *line.split("\\"))
+
+
+def tip_says(m, does=True):
+    """What a mark's tooltip says of it: what it is, its lines, what a click does."""
+    out = [m.what] if m.what else []
+    for part in (m.lines, m.does) if does else (m.lines,):
+        part = part(m) if lua_type(part) == "function" else part
+        out += [part[k] for k in sorted(part, key=str)] if part else []
+    return out
 
 
 def main():
@@ -1634,7 +1644,7 @@ def main():
     ratchet = named(ms, "Ratchet")
     at(ratchet, -1005.6, -3841.6)
     assert ratchet.icon.endswith("mark_boat") and named(ms, "Orgrimmar").icon.endswith("mark_zeppelin")
-    assert list(ratchet.mark.lines.values()) == ["Boat to Booty Bay", "Wait: about 3 min"], list(ratchet.mark.lines.values())
+    assert tip_says(ratchet.mark) == ["Dock", "Boat to Booty Bay", "Wait: about 3 min"], tip_says(ratchet.mark)
     sea = strokes("crossings")
     assert sea and max(math.hypot(x2 - x1, y2 - y1) for x1, y1, x2, y2 in sea) < 9.5, "the way a boat sails is not dashed"
     # (the boat's way leaves Kalimdor's map and goes on over the sea toward the Eastern Kingdoms, to the east)
@@ -1651,8 +1661,8 @@ def main():
     assert sorted(m.name for m in lifts) == ["Lift", "The Great Lift"], [(m.name, m.icon) for m in marks("crossings")]
     great, plain = named(lifts, "The Great Lift"), named(lifts, "Lift")
     at(great, -4652, -1846)
-    assert list(great.mark.lines.values()) == ["Lift"], list(great.mark.lines.values())
-    assert not list(plain.mark.lines.values()), "a lift with no name says Lift twice"
+    assert tip_says(great.mark) == ["Lift"], tip_says(great.mark)
+    assert not tip_says(plain.mark), "a lift with no name says Lift twice"
     go(-4652, -1846, 700, 1)
     assert not [m for m in marks("crossings") if m.icon.endswith("mark_lift")], "lifts shown from far out"
     # the tram, for the Alliance: a station at each end, apart from Stormwind's dock, and a dashed line between
@@ -1664,9 +1674,9 @@ def main():
     assert sorted(m.name for m in trams) == ["Ironforge", "Stormwind"], [(m.name, m.icon) for m in ms]
     station = [m for m in trams if m.name == "Stormwind"][0]
     at(station, -8346.5, 514, 0, 0)
-    assert list(station.mark.lines.values()) == ["Tram to Ironforge", "Wait: about 1 min"], list(station.mark.lines.values())
+    assert tip_says(station.mark) == ["Tram Station", "Tram to Ironforge", "Wait: about 1 min"], tip_says(station.mark)
     docks = [m for m in ms if m.name == "Stormwind" and m.icon.endswith("mark_boat")]
-    assert len(docks) == 1 and list(docks[0].mark.lines.values())[0] == "Boat to Auberdine", "Stormwind's dock and its tram station were made one stop"
+    assert len(docks) == 1 and tip_says(docks[0].mark)[1] == "Boat to Auberdine", "Stormwind's dock and its tram station were made one stop"
     sx, sy, _z = ns.GlobeWhere(0, -8346, 514)
     ix, iy, _z = ns.GlobeWhere(0, -4840, -1330)
     rail = [t for t in strokes("crossings") if min(sx, ix) - 2 <= t[0] <= max(sx, ix) + 2 and min(sy, iy) - 2 <= t[1] <= max(sy, iy) + 2]
@@ -1682,7 +1692,7 @@ def main():
     step("pointing at a mark names it; with keys, the one at the middle of the picture")
     stub.cursor[1], stub.cursor[2] = ratchet.x, ratchet.y + ns.GlobeState().lift
     frames(2)
-    assert stub.tip.title == "Ratchet" and stub.tip.shown and list(stub.tip.lines.values())[0] == "Boat to Booty Bay", stub.tip.title
+    assert stub.tip.title == "Ratchet" and stub.tip.shown and list(stub.tip.lines.values())[1] == "Boat to Booty Bay", stub.tip.title
     stub.cursor[1], stub.cursor[2] = ratchet.x + 60, ratchet.y + ns.GlobeState().lift
     frames(2)
     assert stub.tip.title is None, "the tooltip stayed after the pointer left the mark"
@@ -1743,7 +1753,7 @@ def main():
     assert sorted(m.source for m in port) == ["crossings", "flights"], "closer in, the two marks at Ratchet are not both shown"
     flight = [m for m in port if m.source == "flights"][0]
     assert not flight.atlas and flight.icon.endswith("mark_flightoff"), flight.icon
-    assert list(flight.mark.lines.values()) == ["Flight point, not discovered yet"]
+    assert tip_says(flight.mark) == ["Flight Point", "Not discovered yet: speak to the flight master there."]
     ns.Set("globeFlights", False)
     assert not marks("flights")
     ns.Set("globeFlights", True)
@@ -1773,7 +1783,7 @@ def main():
     assert sorted(m.text for m in ms) == ["1", "2", "3"], [m.text for m in ms]
     second = [m for m in ms if m.text == "2"][0]
     at(second, -800, -3400)
-    assert second.icon.endswith("mark_badge") and "My Route: stop 2 of 3" in list(second.mark.lines.values())
+    assert second.icon.endswith("mark_badge") and "My Route: Stop 2 of 3" in tip_says(second.mark)
     r = ns.GlobeState().look.r
     point_at(-800.0, -3400.0)
     click()
@@ -1814,7 +1824,7 @@ def main():
     at(pins[0], -1500, -3000, dy=10)
     stub.cursor[1], stub.cursor[2] = pins[0].x, pins[0].y + ns.GlobeState().lift
     frames(2)
-    assert stub.tip.title == "Map Pin" and "Not tracked" in list(stub.tip.lines.values())
+    assert stub.tip.title == "Map Pin" and "Click: be led to it" in list(stub.tip.lines.values()) and "Ctrl-click: remove it" in list(stub.tip.lines.values())
     click()
     assert stub.tracked is True and marks("pin")[0].icon.endswith("mark_pin"), "a click on the pin did not track it"
     stub.shift = True
@@ -1868,8 +1878,8 @@ def main():
     stub.cursor[1], stub.cursor[2] = pools.x, pools.y + ns.GlobeState().lift
     frames(2)
     tip = list(stub.tip.lines.values())
-    assert stub.tip.title == "The Forgotten Pools" and tip[0] == "Explore the pools" and "Find the fissure" in tip[1], tip
-    assert "Click to route to this quest." in tip[-1], tip
+    assert stub.tip.title == "The Forgotten Pools" and tip[0] == "Quest" and tip[1] == "Explore the pools" and "Find the fissure" in tip[2], tip
+    assert tip[-1] == "Click: route to this quest", tip
 
     step("a click chooses the quest: it is picked out, ringed, and turned to; a click on it again goes back")
     Ch = G.PatchwerkForever.Choice
@@ -1885,7 +1895,7 @@ def main():
     at(rings[0], -1100, -2900)
     stub.cursor[1], stub.cursor[2] = pools.x, pools.y + ns.GlobeState().lift
     frames(2)
-    assert "Click to go back to your main route." in list(stub.tip.lines.values())[-1]
+    assert "Click: go back to your main route" == list(stub.tip.lines.values())[-1]
     click()
     assert Ch.Get(Ch) is None and not [m for m in marks("quests") if m.icon.endswith("mark_ring")], "the second click did not go back"
     lua.execute("PatchwerkForever.Following:Set({ kind = 'quest', quest = 871, key = 'q871' })")
@@ -1913,7 +1923,7 @@ def main():
     offers = marks("offers")
     assert stub.offersAsked == 1413 and [m.name for m in offers] == ["Sergra's Task"], [m.name for m in offers]
     at(offers[0], -100, -3000)
-    assert offers[0].icon.endswith("mark_bang") and list(offers[0].mark.lines.values()) == ["Available quest"]
+    assert offers[0].icon.endswith("mark_bang") and tip_says(offers[0].mark) == ["Available Quest"]
     go(-600, -3000, 500)
     assert not marks("offers"), "offers shown with the whole continent in view"
 
@@ -1925,11 +1935,11 @@ def main():
     steps = marks("steps")
     now = named(steps, "Kill 8 Plainstriders")
     at(now, -700, -2700)
-    assert now.text == "1" and now.size == 24 and list(now.mark.lines.values())[0] == "Fake Guide: the step you are on", list(now.mark.lines.values())
+    assert now.text == "1" and now.size == 24 and tip_says(now.mark)[0] == "Fake Guide: The Step You Are On", tip_says(now.mark)
     after = named(steps, "Turn in Plainstrider Menace")
-    assert after.text == "2" and list(after.mark.lines.values())[0] == "Fake Guide: step 5"
+    assert after.text == "2" and tip_says(after.mark)[0] == "Fake Guide: Step 5"
     side = named(steps, "Pick up Leaders of the Fang")
-    assert side.icon.endswith("mark_bang") and "Dungeon Journal" in list(side.mark.lines.values())
+    assert side.icon.endswith("mark_bang") and "Dungeon Journal" in tip_says(side.mark)
     point_at(-1700.0, -3500.0)
     click()
     choice = Ch.Get(Ch)
@@ -2098,7 +2108,7 @@ def main():
     pools = row("The Forgotten Pools")
     pools.frame.scripts["OnEnter"](pools.frame)
     tip = list(stub.tip.lines.values())
-    assert stub.tip.title == "The Forgotten Pools" and tip[0] == "Explore the pools" and "Right-click for more." in tip[-1], tip
+    assert stub.tip.title == "The Forgotten Pools" and tip[1] == "Explore the pools" and tip[-1].startswith("Right-click:"), tip
     pools.frame.scripts["OnLeave"](pools.frame)
     attacks = row("Disrupt the Attacks")
     attacks.frame.scripts["OnClick"](attacks.frame, "LeftButton")
@@ -2181,7 +2191,7 @@ def main():
     folded_row = ns.QuestLogState().rows[1]
     assert folded_row.right == "4" and folded_row.frame.fold.icon.endswith("UI-PlusButton-Up"), "a folded zone does not say how many are in it"
     heading.frame.scripts["OnEnter"](heading.frame)
-    assert stub.tip.title == "The Barrens" and list(stub.tip.lines.values()) == ["4 quests", "|cff66c2ffClick to expand.|r"], list(stub.tip.lines.values())
+    assert stub.tip.title == "The Barrens" and list(stub.tip.lines.values()) == ["4 quests", "Click: unfold it"], list(stub.tip.lines.values())
     heading.frame.scripts["OnLeave"](heading.frame)
     heading.frame.scripts["OnClick"](heading.frame, "LeftButton")
     assert len(ns.QuestLogState().rows) == 7, "the heading did not unfold"
@@ -2322,17 +2332,17 @@ def main():
     at(town, -442, -2598)
     assert town.icon == "Interface\\Minimap\\POIIcons" and not town.atlas, town.icon
     assert list(town.mark.coords.values()) == [5 / 16, 6 / 16, 0.25, 0.3125], "not the town's piece of the game's sheet of icons"
-    assert list(town.mark.lines.values()) == ["Horde town"]
+    assert tip_says(town.mark) == ["Place", "Horde town"]
     hold = named(ms, "Northwatch Hold")
     assert hold.atlas and hold.icon == "poi-town", "the game's own named picture was not used"
     assert named(ms, "Camp Taurajo").icon.endswith("mark_place"), "a picture this game lacks was not replaced by ours"
     cave, raid = named(ms, "Wailing Caverns"), named(ms, "Razorfen Downs")
     at(cave, -740, -2214)
-    assert list(cave.mark.lines.values()) == ["Dungeon", "Click for its map"] and cave.icon.endswith("mark_place")
-    assert list(raid.mark.lines.values()) == ["Raid", "Click for its map"] and raid.icon == "Raid"
+    assert tip_says(cave.mark) == ["Dungeon", "open its map"] and cave.icon.endswith("mark_place")
+    assert tip_says(raid.mark) == ["Raid", "open its map"] and raid.icon == "Raid"
     stub.cursor[1], stub.cursor[2] = cave.x, cave.y + ns.GlobeState().lift
     frames(2)
-    assert stub.tip.title == "Wailing Caverns" and list(stub.tip.lines.values()) == ["Dungeon", "Click for its map"], stub.tip.title
+    assert stub.tip.title == "Wailing Caverns" and list(stub.tip.lines.values())[0] == "Dungeon" and list(stub.tip.lines.values())[-1] == "Click: open its map", stub.tip.title
     # (a click on a dungeon's entrance opens the dungeon's own map; a right-click goes back to the globe as it was)
     before = (ns.G.look.lat, ns.G.look.lon)
     click()
@@ -2364,8 +2374,8 @@ def main():
     tessa, ilse = named(ms, "Tessa"), named(ms, "Ilse")
     at(tessa, -500, -2700)
     assert tessa.icon.endswith("mark_person") and [round(v, 2) for v in tessa.mark.tint.values()] == [0.25, 0.78, 0.92], "not in her class's colour"
-    assert list(tessa.mark.lines.values()) == ["Mage"]
-    assert [round(v, 2) for v in ilse.mark.tint.values()] == [0.6, 0.6, 0.6] and list(ilse.mark.lines.values()) == ["Warrior", "Dead"]
+    assert tip_says(tessa.mark) == ["Mage, In Your Group"]
+    assert [round(v, 2) for v in ilse.mark.tint.values()] == [0.6, 0.6, 0.6] and tip_says(ilse.mark) == ["Warrior, In Your Group", "Dead"]
     town = [m for m in marks("places") if m.name == "The Crossroads"]
     assert not town or min(math.dist((town[0].x, town[0].y), (m.x, m.y)) for m in marks() if m.source != "places") >= 18, "a town kept over the friend standing in it"
     lua.execute("STUB.group.party1.x = -650")
@@ -2436,9 +2446,7 @@ def main():
     assert barrens.text == "2" and durotar.text == "1", (barrens.text, durotar.text)
     at(barrens, NAME_AT[0], NAME_AT[1], 13)
     assert barrens.icon.endswith("mark_badge") and [round(v, 2) for v in barrens.mark.tint.values()] == [0.35, 1, 0.35]
-    assert list(barrens.mark.lines.values()) == ["|cffffd100Guild (2)|r", "Pim, Level 18, near your level", "|cff40c7ebTessa|r, Level 23, near your level",
-                                                 "|cff66c2ffClick to fit this zone in the picture.|r",
-                                                 "|cff66c2ffCtrl-click to whisper someone here.|r"], list(barrens.mark.lines.values())
+    assert tip_says(barrens.mark) == ["|cffffd100Guild (2)|r", "Pim, Level 18, near your level", "|cff40c7ebTessa|r, Level 23, near your level", "zoom to this zone", "whisper someone here"], tip_says(barrens.mark)
     assert ns.SocialState().areasRead, "a town's name was matched without reading which zone it lies in"
     # (Durotar's name is not written on this stand-in's globe: its mark is over the middle of the zone)
     assert ns.G.NameAt("Durotar") is None and ns.G.NameAt("The Barrens") is not None
@@ -2453,23 +2461,19 @@ def main():
     barrens, durotar = named(ms, "The Barrens"), named(ms, "Durotar")
     assert barrens.text == "3" and durotar.text == "3", (barrens.text, durotar.text)
     assert [round(v, 2) for v in barrens.mark.tint.values()] == [1, 0.86, 0.45]
-    assert list(barrens.mark.lines.values()) == ["|cffffd100Guild (2)|r", "Pim, Level 18, near your level",
+    assert tip_says(barrens.mark) == ["|cffffd100Guild (2)|r", "Pim, Level 18, near your level",
                                                  "|cff40c7ebTessa|r, Level 23, near your level",
-                                                 "|cffffd100Friends (1)|r", "|cffc79c6eSam|r, Level 30",
-                                                 "|cff66c2ffClick to fit this zone in the picture.|r",
-                                                 "|cff66c2ffCtrl-click to whisper someone here.|r"], list(barrens.mark.lines.values())
-    assert list(durotar.mark.lines.values()) == ["|cffffd100Guild (1)|r", "|cffc79c6eBrom|r, Level 12",
-                                                 "|cffffd100Friends (2)|r", "Vex", "|cff40c7ebWren|r, Level 14",
-                                                 "|cff66c2ffClick to fit this zone in the picture.|r",
-                                                 "|cff66c2ffCtrl-click to whisper someone here.|r"], list(durotar.mark.lines.values())
+                                                 "|cffffd100Friends (1)|r", "|cffc79c6eSam|r, Level 30", "zoom to this zone", "whisper someone here"], tip_says(barrens.mark)
+    assert tip_says(durotar.mark) == ["|cffffd100Guild (1)|r", "|cffc79c6eBrom|r, Level 12",
+                                                 "|cffffd100Friends (2)|r", "Vex", "|cff40c7ebWren|r, Level 14", "zoom to this zone", "whisper someone here"], tip_says(durotar.mark)
     frames(1000)
     assert stub.friendAsks >= 1, "the friends list was not asked for"
     ns.Set("globeGuild", False)
     ms = marks("social")
     barrens = named(ms, "The Barrens")
     assert barrens.text == "2" and [round(v, 2) for v in barrens.mark.tint.values()] == [0.51, 0.77, 1]
-    assert list(barrens.mark.lines.values())[:3] == ["|cffffd100Friends (2)|r", "|cffc79c6eSam|r, Level 30", "|cff40c7ebTessa|r, Level 23, near your level"], \
-        list(barrens.mark.lines.values())
+    assert tip_says(barrens.mark)[:3] == ["|cffffd100Friends (2)|r", "|cffc79c6eSam|r, Level 30", "|cff40c7ebTessa|r, Level 23, near your level"], \
+        tip_says(barrens.mark)
     n = len(asks())
     frames(1000)
     assert len(asks()) == n, "the roster asked for though guild members are not shown"
@@ -2654,7 +2658,7 @@ def main():
     at(rare, -600, -2900)
     assert rare.atlas and rare.icon == "VignetteKill" and rare.mark.tint is None, "not the game's own picture, untinted"
     assert chest.icon.endswith("mark_place") and chest.mark.tint is not None, "a picture this game lacks was not replaced by ours"
-    assert list(gone.mark.lines.values()) == ["Dead"] and [round(v, 2) for v in gone.mark.tint.values()] == [0.6, 0.6, 0.6]
+    assert tip_says(gone.mark) == ["Rare Or Treasure", "Dead"] and [round(v, 2) for v in gone.mark.tint.values()] == [0.6, 0.6, 0.6]
     go(-9000, -100, 900, 0)
     assert [m.name for m in marks("rares")] == ["Far Rare"], "one on the other continent is not where it is"
     go(-800, -2800, 900)
@@ -3788,7 +3792,7 @@ def main():
     assert window.shown, "the globe did not open at the flight master's"
     taxi = marks("taxi")
     ratchet = named(taxi, "Ratchet, The Barrens")
-    assert "120c" in list(ratchet.mark.lines.values())[0]
+    assert "120c" in tip_says(ratchet.mark)[1]
     ratchet.mark.click("LeftButton", ratchet.mark)
     frames(3)
     assert stub.taken is None and strokes("taxi"), "the first click flew, or showed no way"
@@ -3812,11 +3816,11 @@ def main():
     lua.execute("STUB.bind = 'The Crossroads'; STUB.hearth = { STUB.time - 600, 3600 }")
     ns.Marks.Changed("hearth")
     hearth = marks("hearth")
-    assert len(hearth) == 1 and hearth[0].name == "Hearthstone: The Crossroads", [m.name for m in hearth]
+    assert len(hearth) == 1 and hearth[0].name == "The Crossroads" and hearth[0].mark.what == "Your Hearthstone", [m.name for m in hearth]
     x, y, _z = ns.GlobeWhere(1, -442, -2598)
     assert math.hypot(hearth[0].x - x, hearth[0].y - y) < 60, "the hearthstone is not at the Crossroads"
     lines = hearth[0].mark.lines(hearth[0].mark)
-    assert list(lines.values())[1] == "Ready in 50 min", list(lines.values())
+    assert list(lines.values()) == ["Ready in 50 min"], list(lines.values())
     # (Alt-drag measures; an Alt-click pings)
     stub.alt = True
     point_at(-1500, -3000)
@@ -4308,7 +4312,7 @@ def main():
     ns.Set("globeFxSound", True)
     candle = ns.ThingButton("candlestick")
     candle.scripts.OnEnter(candle)
-    assert stub.tip.title == "Candle" and "put it out" in list(stub.tip.lines.values())[0], stub.tip.title
+    assert stub.tip.title == "Candle" and "put it out" in list(stub.tip.lines.values())[-1], stub.tip.title
     candle.scripts.OnLeave(candle)
     sounds = stub.sounds
     candle.Click(candle)
@@ -4319,7 +4323,7 @@ def main():
     lf = life()
     assert lf.lit == 0 and not lf.flame and not lf.poolShown and not lf.smoke, ("put out, the candle still burns", lf.lit)
     candle.scripts.OnEnter(candle)
-    assert "light it" in list(stub.tip.lines.values())[0]
+    assert "light it" in list(stub.tip.lines.values())[-1]
     candle.scripts.OnLeave(candle)
     # (it stays out until day breaks; by day a click lights it, until night falls and it burns on by itself)
     frames(140)
@@ -4978,7 +4982,7 @@ def main():
     qs, areas = quest_areas()
     hot = [a for a in areas if a["hot"]]
     assert qs.over == "Raptor Thieves" and len(hot) == 1 and hot[0]["spots"] == 2 and round(hot[0]["alpha"], 4) == 0.42, (qs.over, len(hot))
-    assert stub.tip.title == "Raptor Thieves" and list(stub.tip.lines.values()) == [LASH, "Click for the quest's details."] and stub.tip.anchor == "ANCHOR_CURSOR", (
+    assert stub.tip.title == "Raptor Thieves" and list(stub.tip.lines.values()) == ["Quest Area", LASH, "Click: open the quest's page"] and stub.tip.anchor == "ANCHOR_CURSOR", (
         stub.tip.title, list(stub.tip.lines.values()))
     assert FILL_HOT in {t.valpha for t in area_pictures()}
     stub.cursor[1], stub.cursor[2] = far["mid"][0], far["mid"][1] + ns.GlobeState().lift + 60
@@ -5003,7 +5007,7 @@ def main():
     stub.cursor[1], stub.cursor[2] = badge.x, badge.y + ns.GlobeState().lift
     frames(3)
     qs, areas = quest_areas()
-    assert qs.over is None and "Click to route to this quest." in list(stub.tip.lines.values())[-1], "a mark on an area does not keep its own tooltip"
+    assert qs.over is None and "Click: route to this quest" == list(stub.tip.lines.values())[-1], "a mark on an area does not keep its own tooltip"
     assert {a["quest"]: a["picked"] for a in areas} == {9101: True, 9105: False}, "pointing at a quest's mark does not pick out its areas"
     stub.cursor[1], stub.cursor[2] = cursor_was
     frames(3)
@@ -5076,7 +5080,7 @@ def main():
     far = [a for a in areas if (a["quest"], a["spots"]) == (9101, 2)][0]
     stub.cursor[1], stub.cursor[2] = far["mid"][0], far["mid"][1] + ns.GlobeState().lift
     frames(3)
-    assert list(stub.tip.lines.values())[-1] == "Click for the quest's details.", "pointing at an area does not say a click opens it"
+    assert list(stub.tip.lines.values())[-1] == "Click: open the quest's page", "pointing at an area does not say a click opens it"
     look_was = (ns.GlobeState().look.lat, ns.GlobeState().look.lon, ns.GlobeState().look.r)
     click()
     ql = ns.QuestLogState()
@@ -5576,7 +5580,7 @@ def main():
     seen = lambda zone: ns.Kept().weather[zone]
     names = lambda: sorted(m.name for m in marks("weather"))
     storms = ns.StormsState             # (the weather moving over its zones: Storms.lua)
-    lines = lambda name: list(named(marks("weather"), name).mark.lines.values())
+    lines = lambda name: tip_says(named(marks("weather"), name).mark)
 
     def sky(kind, much, wait=11):      # (the weather where you are changes, so long after the last time)
         stub.time += wait
@@ -5628,7 +5632,7 @@ def main():
     assert far not in (None, 12) and seen(far).kind == 2 and len(told()) == n + 8, (far, told()[n:])
     assert names() == ["Elwynn Forest: Heavy Snow", "Heavy Snow"], names()
     zone = named(marks("weather"), "Elwynn Forest: Heavy Snow")
-    assert list(zone.mark.lines.values()) == ["Seen just now."] and zone.mark.alpha > 0.99 and zone.mark.zone == 12
+    assert tip_says(zone.mark) == ["Seen just now."] and zone.mark.alpha > 0.99 and zone.mark.zone == 12
     assert zone.mark.keep and list(zone.mark.coords.values())[0] == 0.25
     # (and each zone has its storm: a shadow and two heaps of cloud, and snow coming down; no lightning in snow)
     frames(80)
@@ -5666,7 +5670,7 @@ def main():
     stub.time += 600
     frames(80)
     zone = named(marks("weather"), "Elwynn Forest: Heavy Snow")
-    assert list(zone.mark.lines.values()) == ["Seen 10 min ago."] and 0.8 < zone.mark.alpha < 0.86, (list(zone.mark.lines.values()), zone.mark.alpha)
+    assert tip_says(zone.mark) == ["Seen 10 min ago."] and 0.8 < zone.mark.alpha < 0.86, (tip_says(zone.mark), zone.mark.alpha)
     assert 0.8 < storms().list[12].dim < 0.86, "an older storm is not fainter"
     stub.time += 1300
     frames(80)
@@ -6112,6 +6116,36 @@ def newer():
     assert ns.Get("globeTableMove") and not ns.Get("globeFxMove"), "the candle stopped for one who had only stilled the sea"
     before()
     assert ns.Get("globeTide") and ns.Get("globeNameEdge") == "outline" and not ns.Kept().numbers
+    assert not list(b.problems()), list(b.problems())
+    step("cycle 10, pointing at things: one shape for all of it, how far each is, and the key or button that does what a click does")
+    b = globe_shot.Game()
+    globe_shot.zone(b)
+    for m in list(b.ns.Marks.Shown().values()):
+        if m.name and not m.under and not m.tip:
+            assert m.what or m.nofar or m.name == "Lift", (m.source, m.name, "does not say what it is")
+            for text in tip_says(m):
+                assert not re.search(r"\bclick\b", text, re.I), (m.source, text, "a click is told of in words of its own")
+    b.lua.execute("GetBindingKey = function(name) return name == 'PATCHWERKFOREVER_GLOBE_FIT' and 'N' or nil end "
+                  "GetBindingText = function(key) return key end")
+    lines = lambda: list(b.stub.tip.lines.values())
+    pools = [m for m in b.ns.Marks.Shown().values() if m.quest and not m.done and m.map][0]
+    b.go(pools.x, pools.y, 2600)
+    b.ns.GlobeKey("up", True), b.ns.GlobeKey("up", False)
+    b.go(pools.x, pools.y, 2600)
+    b.frames(30)
+    if not b.stub.tip.title:
+        b.ns.GlobeKey("next")
+        b.frames(90)
+    assert b.ns.Using() == "keys" and lines()[0] == "Quest" and lines()[-1].startswith("N: "), (b.stub.tip.title, lines())
+    assert [t for t in lines() if re.fullmatch(r"([\d,]+ yards away|You are here)", t)], (lines(), "it does not say how far")
+    b.ns.PadState().catcher.scripts["OnGamePadButtonDown"](b.ns.PadState().catcher, "PAD3")
+    b.frames(90)
+    assert b.ns.Using() == "pad", b.ns.Using()
+    b.lua.execute("GetBindingKey = function() end")
+    for name in sorted(os.listdir(os.path.join(ADDONS, GLOBE))):
+        if name.endswith(".lua") and name not in ("Tip.lua", "Pins.lua", "Core.lua", "Show.lua"):
+            text = open(os.path.join(ADDONS, GLOBE, name), encoding="utf-8").read()
+            assert "tip:AddLine(" not in text, (name, "writes a tooltip of its own")
     assert not list(b.problems()), list(b.problems())
     print("Globe (Thread), what is new: all passed.")
 

@@ -62,7 +62,7 @@ local SOUNDS = {
 -- What each does
 ---------------------------------------------------------------------------
 -- (each: its name, what it says under that (words, or a function that gives them), what a click does, and
--- what it is made of, for its sound; none: it makes its own)
+-- what it is made of, for its sound (none: it makes its own), and what a click does, where its name does not say)
 local DOES = {
 	letter = { 'Quest Log', 'Open or close the quest log.',
 		function() ns.Set('globeQuestLog', not ns.Get('globeQuestLog')) end, 'paper' },
@@ -89,8 +89,8 @@ local DOES = {
 		function(self) if ns.GlobeRouteMenu then ns.GlobeRouteMenu(self) end end, 'wood' },
 	folded_map = { 'World Map', "Open the game's world map.",
 		function() if ns.GlobeGameMap then ns.GlobeGameMap() end end, 'paper' },
-	candlestick = { 'Candle', function() return ns.CandleWords and ns.CandleWords() or nil end,
-		function() if ns.CandleClick then ns.CandleClick() end end },
+	candlestick = { 'Candle', 'It lights itself at night.', function() if ns.CandleClick then ns.CandleClick() end end, nil,
+		function() return { ns.CandleWords and ns.CandleWords() or nil } end },
 }
 
 -- An icon's sound, by what it is made of. Under Map Sounds.
@@ -149,14 +149,7 @@ local function Put(i)
 end
 
 local function Tip(self, i)
-	local tip = rawget(_G, 'GameTooltip')
-	if type(tip) ~= 'table' then return end
-	tip:SetOwner(self, 'ANCHOR_TOP')
-	tip:SetText(i.does[1], 1, 0.82, 0)
-	local words = i.does[2]
-	if type(words) == 'function' then words = words() end
-	if words and tip.AddLine then tip:AddLine(words, 1, 1, 1, true) end
-	tip:Show()
+	ns.Tip(self, 'ANCHOR_TOP', { name = i.does[1], lines = i.does[2], does = i.does[5], byMouse = true })
 end
 
 local function Icon(s, art)

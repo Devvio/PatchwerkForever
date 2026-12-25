@@ -104,7 +104,7 @@ Marks.Source('found', {
 			return
 		end
 		mark({ p = found.p, icon = Marks.Icon('ring'), tint = { 1, 0.86, 0.4 }, size = 30, rank = 95, keep = true, name = found.name,
-			lines = { found.kind } })
+			what = found.kind })
 	end,
 })
 

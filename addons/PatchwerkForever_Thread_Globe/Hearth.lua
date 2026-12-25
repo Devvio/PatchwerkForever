@@ -130,12 +130,12 @@ Marks.Source('hearth', {
 		local inn = Bound()
 		local place = inn and ns.PlaceNamed(inn)
 		if not place then return end
-		mark({ p = place.p, icon = FX .. 'hearth', size = 20, rank = 60, name = 'Hearthstone: ' .. inn,
+		mark({ p = place.p, icon = FX .. 'hearth', size = 20, rank = 60, name = inn, what = 'Your Hearthstone',
 			lines = function()
 				local left = Cooldown()
-				if left == nil then return { 'Your hearthstone is set to this inn.' } end
-				if left <= 0 then return { 'Your hearthstone is set to this inn.', 'Ready' } end
-				return { 'Your hearthstone is set to this inn.', ('Ready in %d min'):format(math.ceil(left / 60)) }
+				if left == nil then return nil end
+				if left <= 0 then return { 'Ready' } end
+				return { ('Ready in %d min'):format(math.ceil(left / 60)) }
 			end })
 	end,
 })

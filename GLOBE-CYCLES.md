@@ -121,8 +121,9 @@ What is known already is given as a start, not as the answer. P numbers are from
 | 6 | done | A new player is told the five things that work the globe, each ticked as it is done, by mouse, keys or gamepad; then the offer to open it with the map key. Shown once, and again under Tools | `ab02a53` |
 | 7 | done | The buttons are in three groups by purpose, in one row where there is room; each says what it does and which key does the same | `a2e468b` |
 | 8 | done | Show sets a whole look with one click: Questing, Exploring, Traveling or Clean Map; your own choice is kept and one click away; every box is in a short group | `1d5a818` |
-| 9 | done | The options are on four pages, with twelve everyday ones first; one name for a thing everywhere; four settings fewer, and what was set before is kept | (cycle 9) |
-| 10 to 25 | to do | | |
+| 9 | done | The options are on four pages, with twelve everyday ones first; one name for a thing everywhere; four settings fewer, and what was set before is kept | `daa92e1` |
+| 10 | done | Everything pointed at says the same things in the same order: its name, what it is, what to know, how far it is, and what a click (or your own key, or button) does | (cycle 10) |
+| 11 to 25 | to do | | |
 
 (One row a cycle as each is done: done, swapped for something else, or taken back out.)
 
@@ -166,6 +167,7 @@ Scored from the globe shut, on a character standing at the Crossroads with twelv
 - **8.** After a look, a box changed by hand is the new My Own Choice once another look is tried; the one before that is not kept.
 - **9.** City Maps and Dungeon And Building Maps stay two settings; folding them would take a choice from who wants only one.
 - **9.** P19 is settled: Gold Buttons, and Board And Scenes. The other way was to keep the old names for those who know them.
+- **10.** How far a thing is stands in every tooltip, also where it may not matter; the other way, only for places you can route to, leaves you guessing why it is missing.
 
 ## The goal
 

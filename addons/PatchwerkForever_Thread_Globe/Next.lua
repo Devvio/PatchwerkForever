@@ -135,14 +135,9 @@ local function Pointer(id)
 	ns.GlobeText(b.text, 'Fonts\\FRIZQT__.TTF', 12, 'always')
 	b:SetScript('OnClick', function(self) if self.p then G.GlideTo(self.p, max(G.look.r, TURN_TO)) end end)
 	b:SetScript('OnEnter', function(self)
-		local tip = rawget(_G, 'GameTooltip')
-		if type(tip) ~= 'table' then return end
-		tip:SetOwner(self, 'ANCHOR_CURSOR')
-		tip:SetText(self.name or '', 1, 0.82, 0)
-		tip:AddLine('Click to turn the globe there.', 0.4, 0.76, 1, true)
-		tip:Show()
+		ns.Tip(self, 'ANCHOR_CURSOR', { name = self.name, does = { 'turn the globe there' }, byMouse = true })
 	end)
-	b:SetScript('OnLeave', function() local tip = rawget(_G, 'GameTooltip') if type(tip) == 'table' then tip:Hide() end end)
+	b:SetScript('OnLeave', ns.TipOff)
 	b:Hide()
 	pointers[id] = b
 	return b

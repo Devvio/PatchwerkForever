@@ -330,7 +330,7 @@ Marks.Source('discover', {
 						local column, row, columns, rows = f[5], f[6], f[7], f[8]
 						mark({ p = { G.OnGlobe(c, (column + columns / 2) / 16, (row + rows / 2) / 16) }, icon = Marks.Icon('ask'),
 							tint = { 0.30, 0.22, 0.14 }, alpha = 0.55, size = 13, rank = 2, minor = true, from = DISCOVER_FROM,
-							name = 'Not Discovered Yet', lines = { 'Go there to discover it.' } })
+							name = 'Not Discovered Yet', what = 'Part Of This Zone', lines = { 'Go there to discover it.' } })
 					end
 				end
 			end

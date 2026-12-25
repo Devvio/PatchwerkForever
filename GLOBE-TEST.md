@@ -30,3 +30,6 @@ Written as the 25 cycles go (`GLOBE-CYCLES.md`). All of it is built and checked 
 | 9 | Options > AddOns > Patchwerk Forever > Globe (Thread) | The everyday page first; What Is Shown, The Map, and Light And Table under it; a box that hangs from another is greyed when that one is off |
 | 9 | On an account that had Tide Lines or Moving Things off, or Name Backing on, before 1.14.0 | It still looks as it did |
 | 9 | /globe stats on, then off | The drawing numbers under the globe come and go; a photo has none |
+| 10 | Point at a quest, a flight point, a dock, a friend's zone, the map pin, a dungeon | Name in gold; under it in grey what it is; how far; in blue what a click does |
+| 10 | The same by keys and by gamepad, at the cross in the middle | The blue line begins with your key, or with the gamepad's own button picture |
+| 10 | Move the globe with keys while the welcome is open | It speaks of keys, not of the gamepad (until now it took any key for a gamepad) |

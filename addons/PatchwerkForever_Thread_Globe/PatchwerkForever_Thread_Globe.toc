@@ -22,6 +22,7 @@ Zones.lua
 Heights.lua
 Lights.lua
 Globe.lua
+Tip.lua
 Pad.lua
 Marks.lua
 Travel.lua

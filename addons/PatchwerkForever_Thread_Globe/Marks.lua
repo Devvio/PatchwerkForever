@@ -13,7 +13,10 @@
 --         Fill = function(mark, line)
 --             mark({ map =, x =, y =,       -- a place in the world (or p = a direction on the sphere)
 --                 icon = / atlas =, coords = { l, r, t, b }, tint = { r, g, b }, size = 16, text = '3',
---                 name = 'Ratchet', lines = { 'Flight point' } or a function giving them,
+--                 name = 'Ratchet', what = 'Flight Point',      -- (its tooltip, with how far it is: Tip.lua)
+--                 lines = { 'Not discovered yet' } or a function giving them,
+--                 does = { 'open its map', ctrl = 'remove it' } or a function giving that: what a click does,
+--                 nofar = true,             -- (optional) how far it is from you is not said
 --                 rank = 30,                -- where marks crowd, the higher rank is kept
 --                 minor = true,             -- (optional) small fry (a herb, a lift): crowded out without a count, and names may lie on it
 --                 keep = true,              -- never left out for crowding
@@ -833,6 +836,16 @@ function Marks.EachStroke(fn)
 	end
 end
 
+-- How far a mark is from you, in words. (Not one that stands for a whole zone, nor one that is over you.)
+local function Far(m)
+	if m.zone or m.nofar or not ns.Away then return nil end
+	local map, x, y = m.map, m.x, m.y
+	if not map and m.p then map, x, y = Marks.Place(m.p) end
+	local words, yards = '', nil
+	if map then words, yards = ns.Away(map, x, y) end
+	return yards and yards >= 20 and words .. ' away' or yards and 'You are here' or nil
+end
+
 -- The tooltip of the mark pointed at (was: the one pointed at before). A mark may put up one of its
 -- own (tip: a function told the mark and whether the pointer came or went), as another addon's pin does.
 local function Tip(was)
@@ -855,24 +868,16 @@ local function Tip(was)
 		return
 	end
 	local _, view, _, cross = G.Frames()
-	if G.ByKeys() then
-		tip:SetOwner(cross, 'ANCHOR_BOTTOMRIGHT')
-	else
-		tip:SetOwner(view, 'ANCHOR_CURSOR')
-	end
-	tip:SetText(hot.name, 1, 0.82, 0)
-	local lines = hot.lines
-	if type(lines) == 'function' then lines = ns.Try('the globe', lines, hot) end
-	for _, text in ipairs(type(lines) == 'table' and lines or {}) do
-		if type(text) == 'string' and text ~= '' then tip:AddLine(text, 1, 1, 1, true) end
-	end
-	-- (what lies under it, while the stack is shut)
-	if hot.more and not Opened(hot) then
-		tip:AddLine('Also here:', 0.7, 0.7, 0.7)
-		for i = 1, min(#hot.more, 5) do tip:AddLine(tostring(hot.more[i].name), 1, 0.82, 0) end
-		if #hot.more > 5 then tip:AddLine(('and %d more'):format(#hot.more - 5), 0.7, 0.7, 0.7) end
-	end
-	tip:Show()
+	local m = hot
+	ns.Tip(G.ByKeys() and cross or view, G.ByKeys() and 'ANCHOR_BOTTOMRIGHT' or 'ANCHOR_CURSOR', {
+		name = m.name, what = m.what, far = Far(m),
+		lines = function() return type(m.lines) == 'function' and m.lines(m) or m.lines end,
+		does = function() return type(m.does) == 'function' and m.does(m) or m.does end,
+		last = m.more and not Opened(m) and function(own)      -- (what lies under it, while the stack is shut)
+			own:AddLine('Also here:', 0.7, 0.7, 0.7)
+			for i = 1, min(#m.more, 5) do own:AddLine(tostring(m.more[i].name), 1, 0.82, 0) end
+			if #m.more > 5 then own:AddLine(('and %d more'):format(#m.more - 5), 0.7, 0.7, 0.7) end
+		end or nil })
 	tipUp = true
 end
 
