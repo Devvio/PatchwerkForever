@@ -155,7 +155,7 @@ function ns.GlobePanel(frame, id, how)
 		ns.GlobePanelsPlace()
 	end)
 	frame:SetScript('OnEnter', function(self)
-		if not drag then ns.Tip(self, 'ANCHOR_TOP', { name = p.name, does = { drag = 'move it', right = 'put it back' }, byMouse = true }) end
+		if not drag then ns.Tip(self, 'ANCHOR_TOP', { name = p.name, does = { drag = 'move it', right = 'put it back' } }) end
 	end)
 	frame:SetScript('OnLeave', ns.TipOff)
 	frame:SetScript('OnHide', function()

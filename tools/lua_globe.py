@@ -6147,6 +6147,45 @@ def newer():
             text = open(os.path.join(ADDONS, GLOBE, name), encoding="utf-8").read()
             assert "tip:AddLine(" not in text, (name, "writes a tooltip of its own")
     assert not list(b.problems()), list(b.problems())
+    step("cycle 11, find anything: quests, dungeons and who offers what, a slip forgiven, what was found last before a letter is typed")
+    b = globe_shot.Game()
+    b.open()
+    b.lua.execute("""
+        local npcs = { [1] = { 'Boorand Plainswind', 'Innkeeper', 'H', 52, 30 }, [2] = { 'Far Inn', 'Innkeeper', 'H', 60, 80 }, [3] = { 'Their Inn', 'Innkeeper', 'A', 52, 30.2 },
+            [4] = { 'Uzzek', 'Warrior Trainer', 'H', 55, 40 }, [5] = { 'Jahan', 'Mage Trainer', 'H', 53, 31 }, [6] = { 'Traugh', 'Weaponsmith', 'H', 51, 29 } }
+        for i = 7, 1500 do npcs[i] = { 'Beast ' .. i } end
+        local fields = { name = 1, subName = 2, friendlyToFaction = 3 }
+        LibQuestieDB.Npc = setmetatable({ GetAllIds = function() local out = {} for i in pairs(npcs) do out[#out + 1] = i end return out end },
+            { __index = function(_, field) return function(id)
+                local n = npcs[id]
+                if n and field == 'spawns' and n[4] then return { [17] = { { n[4], n[5] } } } end
+                return n and fields[field] and n[fields[field]] or nil
+            end end })
+        STUB.entrances[1413] = { { name = 'Wailing Caverns', position = { x = 0.46, y = 0.36 }, atlasName = 'Dungeon' } }
+        C_Map.GetMapChildrenInfo = function(map) return map == 1414 and { { mapID = 1413, name = 'The Barrens' } } or {} end
+        UnitClass = function() return 'Mage', 'MAGE', 8 end
+        UnitFactionGroup = function() return 'Horde' end
+    """)
+    b.ns.FindAPlace()
+    box = [f for f in b.stub.frames.values() if f.kind == "EditBox"][-1]
+    b.frames(6)
+    typed = lambda text: (setattr(box, "text", text), box.scripts["OnTextChanged"](box), [(o.name, o.kind) for o in b.ns.FindState().list.values()])[2]
+    usual = typed("")
+    assert ("Boorand Plainswind", "Innkeeper") in usual and ("Jahan", "Mage Trainer") in usual and ("Traugh", "Weaponsmith") in usual, usual
+    assert [n for n, _ in typed("innkeeper")] == ["Boorand Plainswind", "Far Inn"], typed("innkeeper")
+    assert typed("repair")[0][0] == "Traugh" and typed("trainer")[0][0] == "Jahan" and typed("warr tr")[0][0] == "Uzzek"
+    assert typed("wailing")[0] == ("Wailing Caverns", "Dungeon"), typed("wailing")
+    assert typed("raptor thi")[0] == ("Raptor Thieves", "Your Quest"), typed("raptor thi")
+    assert typed("barens")[0][0] == "The Barrens" and typed("ashenvlae")[0][0] == "Ashenvale" and not typed("zzzzzz"), (typed("barens"), typed("ashenvlae"))
+    typed("bar")
+    first = [o.name for o in b.ns.FindState().list.values()]
+    box.scripts["OnArrowPressed"](box, "DOWN")
+    box.scripts["OnEnterPressed"](box)
+    b.frames(60)
+    assert b.ns.FindState().found.name == first[1], "Down and Enter did not go to the second"
+    b.ns.FindAPlace()
+    assert b.ns.FindState().list[1].name == first[1], "what was found last is not offered"
+    assert not list(b.problems()), list(b.problems())
     print("Globe (Thread), what is new: all passed.")
 
 

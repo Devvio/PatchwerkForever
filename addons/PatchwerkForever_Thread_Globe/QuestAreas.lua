@@ -536,16 +536,12 @@ local function At(x, y)
 end
 
 local function Tip(area)
-	local tip = rawget(_G, 'GameTooltip')
-	if type(tip) ~= 'table' then return end
 	if not area then
-		if tipUp then tip:Hide() end
+		if tipUp then ns.TipOff() end
 		tipUp = false
 		return
 	end
-	local _, view, _, cross = G.Frames()
-	ns.Tip(G.ByKeys() and cross or view, G.ByKeys() and 'ANCHOR_BOTTOMRIGHT' or 'ANCHOR_CURSOR',
-		{ name = area.title or 'Quest', what = 'Quest Area', lines = area.texts, does = ns.QuestDetails and { "open the quest's page" } or nil })
+	ns.TipHere({ name = area.title or 'Quest', what = 'Quest Area', lines = area.texts, does = ns.QuestDetails and { "open the quest's page" } or nil })
 	tipUp = true
 end
 

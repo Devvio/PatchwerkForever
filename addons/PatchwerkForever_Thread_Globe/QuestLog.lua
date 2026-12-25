@@ -324,7 +324,7 @@ local function Enter(self)
 	if not row then return end
 	if row.kind == 'heading' then
 		local n = row.count or 0
-		return ns.Tip(self, 'ANCHOR_LEFT', { name = row.text, byMouse = true, does = { folded[row.key] and 'unfold it' or 'fold it' },
+		return ns.Tip(self, 'ANCHOR_LEFT', { name = row.text, does = { folded[row.key] and 'unfold it' or 'fold it' },
 			what = n .. (row.journal and ' stops' or n == 1 and ' quest' or ' quests') })
 	end
 	local quest = list[self.quest] or row
@@ -333,7 +333,7 @@ local function Enter(self)
 		lines[#lines + 1] = line.done and ('|cff808080' .. line.text .. '|r') or line.text
 	end
 	if quest.kind == 'quest' and quest.done then lines[#lines + 1] = 'Ready to turn in' end
-	ns.Tip(self, 'ANCHOR_LEFT', { name = quest.text, byMouse = true, lines = lines, what = quest.kind == 'quest' and 'Quest' or 'Dungeon Journal',
+	ns.Tip(self, 'ANCHOR_LEFT', { name = quest.text, lines = lines, what = quest.kind == 'quest' and 'Quest' or 'Dungeon Journal',
 		does = quest.kind == 'quest' and { 'read it', right = 'what you can do with it' } or { 'show it on the globe', right = 'follow this list' } })
 end
 
@@ -1716,7 +1716,7 @@ local function Build()
 	overview.caption:SetPoint('TOPLEFT', overview, 'BOTTOMLEFT', 0, -3)
 	overview:SetScript('OnClick', OverviewToGlobe)
 	overview:SetScript('OnEnter', function(self)
-		ns.Tip(self, 'ANCHOR_RIGHT', { name = ov.zone or 'Show On Globe', byMouse = true, does = { 'close the quest log and show it on the globe' },
+		ns.Tip(self, 'ANCHOR_RIGHT', { name = ov.zone or 'Show On Globe', does = { 'close the quest log and show it on the globe' },
 			lines = { ov.turnin and '|cffdb9e0d?|r  Where it is turned in' or '', ov.you and '|cffc02010*|r  Where you are' or '' } })
 	end)
 	overview:SetScript('OnLeave', Leave)
@@ -1904,8 +1904,7 @@ function ns.QuestDetailsShown() return Open() and shown ~= nil end
 ---------------------------------------------------------------------------
 local button
 ns.GlobeOn('show', function()
-	local window = ns.GlobeWindow()
-	button = button or ns.GlobeButton(window, 'questlog', 'Quest Log', function() ns.Set('globeQuestLog', not ns.Get('globeQuestLog')) end,
+	button = button or ns.GlobeButton('questlog', 'Quest Log', function() ns.Set('globeQuestLog', not ns.Get('globeQuestLog')) end,
 		'Your quests as a book: read one, see where it is done, and be led there.', 'QUESTLOG')
 	Apply()
 end)

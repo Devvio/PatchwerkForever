@@ -849,30 +849,19 @@ end
 -- The tooltip of the mark pointed at (was: the one pointed at before). A mark may put up one of its
 -- own (tip: a function told the mark and whether the pointer came or went), as another addon's pin does.
 local function Tip(was)
-	local tip = rawget(_G, 'GameTooltip')
-	if type(tip) ~= 'table' then return end
 	if was and was.tip then ns.Try('the globe', was.tip, was, false) end
-	if hot and hot.tip then
-		if tipUp then
-			tip:Hide()
-			tipUp = false
-		end
+	local own = hot and hot.tip
+	if tipUp and (own or not (hot and hot.name)) then
+		ns.TipOff()
+		tipUp = false
+	end
+	if own then
 		ns.Try('the globe', hot.tip, hot, true)
 		return
 	end
-	if not (hot and hot.name) then
-		if tipUp then
-			tip:Hide()
-			tipUp = false
-		end
-		return
-	end
-	local _, view, _, cross = G.Frames()
+	if not (hot and hot.name) then return end
 	local m = hot
-	ns.Tip(G.ByKeys() and cross or view, G.ByKeys() and 'ANCHOR_BOTTOMRIGHT' or 'ANCHOR_CURSOR', {
-		name = m.name, what = m.what, far = Far(m),
-		lines = function() return type(m.lines) == 'function' and m.lines(m) or m.lines end,
-		does = function() return type(m.does) == 'function' and m.does(m) or m.does end,
+	ns.TipHere({ name = m.name, what = m.what, far = Far(m), about = m, lines = m.lines, does = m.does,
 		last = m.more and not Opened(m) and function(own)      -- (what lies under it, while the stack is shut)
 			own:AddLine('Also here:', 0.7, 0.7, 0.7)
 			for i = 1, min(#m.more, 5) do own:AddLine(tostring(m.more[i].name), 1, 0.82, 0) end

@@ -54,6 +54,7 @@ Legend.lua
 Flights.lua
 Hearth.lua
 Measure.lua
+Services.lua
 Find.lua
 Story.lua
 Together.lua

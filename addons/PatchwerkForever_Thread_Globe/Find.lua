@@ -1,8 +1,11 @@
 -- Globe (Thread): finding a place, and views kept to come back to.
 --
---   Find A Place    in Go To: a box to type in. The zones, towns, camps and landmarks the globe knows, and
---                   the flight points of your side, are listed as you type; pick one (or press Enter for the
---                   first) and the globe turns to it, with a ring there for a while
+--   Find A Place    a box to type in (Go To, the spyglass, its key). It knows the zones, towns, camps and
+--                   landmarks of the globe, your quests, the dungeons and raids, the flight points of your
+--                   side, and with QuestieDB who offers what (Services.lua). They are listed as you type, each
+--                   with what it is and how far; a slip in the spelling is forgiven. Up and Down choose, Enter
+--                   or a click goes there, with a ring there for a while. Before anything is typed it lists
+--                   what you found last, and the nearest innkeeper, repairs and trainer
 --   saved views     four views to come back to: Go To lists them (Save This View As 1 to 4, and Go To View 1
 --                   to 4), and so do key bindings. Kept for every character
 local ADDON, ns = ...
@@ -14,6 +17,7 @@ local cos, sin, asin, atan2, max, min = math.cos, math.sin, math.asin, math.atan
 local MOST = 10                       -- places listed at once
 local FOUND_FOR = 30                  -- seconds the ring stays where a found place is
 local VIEWS = 4
+local LAST = 5                        -- places found that are remembered, for each character
 
 ---------------------------------------------------------------------------
 -- What there is to find
@@ -22,6 +26,32 @@ local function XY(position)
 	if type(position) ~= 'table' then return nil end
 	if position.GetXY then return position:GetXY() end
 	return position.x, position.y
+end
+
+local function Ask(fn, ...)
+	if type(fn) ~= 'function' then return nil end
+	local ok, a = pcall(fn, ...)
+	return ok and a or nil
+end
+
+local dungeons                        -- (asked for once a session)
+local function Dungeons()
+	if dungeons then return dungeons end
+	dungeons = {}
+	local journal = rawget(_G, 'C_EncounterJournal') or {}
+	if not (Guides and Guides.WorldOf) then return dungeons end
+	for map in pairs(G.continents) do
+		local uiMap = G.UiMap(map)
+		for _, zone in ipairs(uiMap and Ask(C_Map.GetMapChildrenInfo, uiMap) or {}) do
+			for _, info in ipairs(type(zone) == 'table' and Ask(journal.GetDungeonEntrancesForMap, zone.mapID) or {}) do
+				local x, y = XY(type(info) == 'table' and info.position)
+				local on, wx, wy
+				if x then on, wx, wy = Guides.WorldOf(zone.mapID, x, y) end
+				if on then dungeons[#dungeons + 1] = { name = info.name, p = Marks.Where(on, wx, wy), kind = info.atlasName == 'Raid' and 'Raid' or 'Dungeon' } end
+			end
+		end
+	end
+	return dungeons
 end
 
 -- { { name, p, r (how close to go), kind }, ... }: made when the box opens.
@@ -63,13 +93,69 @@ local function Everything()
 			end
 		end
 	end
+	-- your quests: where the next thing to do for each is
+	local log = rawget(_G, 'C_QuestLog') or {}
+	for i = 1, Ask(log.GetNumQuestLogEntries) or 0 do
+		local info = Ask(log.GetInfo, i)
+		if type(info) == 'table' and not info.isHeader and not info.isHidden and type(info.questID) == 'number' and Guides and Guides.QuestPlace then
+			local map, x, y = Guides.QuestPlace(info.questID)
+			Add(info.title, map and x and Marks.Where(map, x, y), G.FitRadius(0.012), 'Your Quest')
+		end
+	end
+	-- the ways into dungeons and raids, as each zone's own map tells of them
+	for _, one in ipairs(Dungeons()) do Add(one.name, one.p, G.FitRadius(0.012), one.kind) end
+	return out
+end
+
+-- How many slips (a letter wrong, left out, put in, or two changed about) are between what was typed and the
+-- beginning of a name, or of a word in it; nil for more than is forgiven.
+local function Slips(name, want)
+	local forgiven = #want >= 7 and 2 or 1
+	local least
+	local from = 1
+	while from do
+		local part = name:sub(from, from + #want + 1)
+		local before, last = nil, {}
+		for j = 0, #part do last[j] = j end
+		for i = 1, #want do
+			local row = { [0] = i }
+			for j = 1, #part do
+				local same = want:byte(i) == part:byte(j)
+				local d = min(last[j] + 1, row[j - 1] + 1, last[j - 1] + (same and 0 or 1))
+				if before and j > 1 and want:byte(i) == part:byte(j - 1) and want:byte(i - 1) == part:byte(j) then d = min(d, before[j - 2] + 1) end
+				row[j] = d
+			end
+			before, last = last, row
+		end
+		for j = 0, #part do
+			if last[j] <= forgiven and (not least or last[j] < least) then least = last[j] end
+		end
+		local gap = name:find('[%s%-]', from)
+		from = gap and gap + 1
+	end
+	return least
+end
+
+-- Before anything is typed: what was found last, and the services asked for most.
+local function Last()
+	local mine = ns.Mine()
+	if type(mine.found) ~= 'table' then mine.found = {} end
+	return mine.found
+end
+
+local function Usual()
+	local out = {}
+	for _, one in ipairs(Last()) do
+		if type(one) == 'table' and type(one.p) == 'table' and type(one.name) == 'string' then out[#out + 1] = one end
+	end
+	for _, one in ipairs(ns.ServicesUsual and ns.ServicesUsual() or {}) do out[#out + 1] = one end
 	return out
 end
 
 -- Those whose names have the words typed in them: names that begin with them first, then by name.
 local function Matching(list, text)
 	local want = (text or ''):lower():gsub('^%s+', ''):gsub('%s+$', '')
-	if want == '' then return {} end
+	if want == '' then return Usual() end
 	-- (the name itself first, then names that begin with it, then a word in them that does, then the rest;
 	-- the shorter name first among those)
 	local found = {}
@@ -80,13 +166,25 @@ local function Matching(list, text)
 			found[#found + 1] = { one = one, rank = rank }
 		end
 	end
+	-- (nothing by that name: a slip in the spelling is forgiven)
+	local offered = ns.ServicesFor and #want >= 2 and ns.ServicesFor(want) or {}
+	if #found == 0 and #offered == 0 and #want >= 4 then
+		for _, one in ipairs(list) do
+			local slips = Slips(one.low, want)
+			if slips then found[#found + 1] = { one = one, rank = 3 + slips } end
+		end
+	end
 	table.sort(found, function(a, b)
 		if a.rank ~= b.rank then return a.rank < b.rank end
 		if #a.one.name ~= #b.one.name then return #a.one.name < #b.one.name end
 		return a.one.name < b.one.name
 	end)
+	-- (a name that is or begins with what was typed, then who offers it, then the rest)
 	local out = {}
-	for i = 1, min(MOST, #found) do out[i] = found[i].one end
+	local function Put(one) if #out < MOST then out[#out + 1] = one end end
+	for _, f in ipairs(found) do if f.rank <= 1 then Put(f.one) end end
+	for _, one in ipairs(offered) do Put(one) end
+	for _, f in ipairs(found) do if f.rank > 1 then Put(f.one) end end
 	return out
 end
 
@@ -112,6 +210,19 @@ local function Go(one)
 	found = { name = one.name, p = one.p, at = GetTime(), kind = one.kind }
 	Marks.Changed('found')
 	G.GlideTo(one.p, one.r)
+	local last = Last()
+	for i = #last, 1, -1 do
+		if i >= LAST or (last[i].name == one.name and last[i].kind == one.kind) then table.remove(last, i) end
+	end
+	table.insert(last, 1, { name = one.name, kind = one.kind, p = { one.p[1], one.p[2], one.p[3] }, r = one.r })
+end
+
+-- What a listed one is, and how far from you.
+local function About(one)
+	if one.kind == 'Zone' then return one.kind end
+	local map, x, y = Marks.Place(one.p)
+	local far = map and ns.Away and ns.Away(map, x, y) or ''
+	return far ~= '' and (one.kind .. ', ' .. far) or one.kind
 end
 
 ---------------------------------------------------------------------------
@@ -137,6 +248,10 @@ local function Box()
 	edit:SetPoint('TOP', box, 'TOP', 4, 0)
 	edit:SetAutoFocus(true)
 	box.edit = edit
+	box.hint = edit:CreateFontString(nil, 'OVERLAY', 'GameFontDisableSmall')
+	ns.PanelWords(box.hint, 'small', 'stone')
+	box.hint:SetPoint('LEFT', edit, 'LEFT', 4, 0)
+	box.hint:SetText('Place, quest, dungeon, innkeeper ...')
 	box.rows = {}
 	for i = 1, MOST do
 		local row = CreateFrame('Button', nil, box)
@@ -148,6 +263,9 @@ local function Box()
 		local lit = row:CreateTexture(nil, 'HIGHLIGHT')
 		lit:SetAllPoints(row)
 		lit:SetColorTexture(1, 0.82, 0.3, 0.2)
+		row.on = row:CreateTexture(nil, 'BACKGROUND', nil, 2)
+		row.on:SetAllPoints(row)
+		row.on:SetColorTexture(1, 0.82, 0.3, 0.16)
 		row:SetScript('OnClick', function(self)
 			if self.one then
 				box:Hide()
@@ -157,34 +275,47 @@ local function Box()
 		row:Hide()
 		box.rows[i] = row
 	end
+	-- (the one Enter goes to: Up and Down move it)
+	local function Choose(n)
+		box.at = max(1, min(n, max(1, #box.list)))
+		for i, row in ipairs(box.rows) do
+			if i == box.at and row.one then row.on:Show() else row.on:Hide() end
+		end
+	end
 	local function List()
-		box.shown = Matching(box.all or {}, edit:GetText())
+		box.list = Matching(box.all or {}, edit:GetText())
+		if (edit:GetText() or '') == '' then box.hint:Show() else box.hint:Hide() end
 		-- (as large as its words are: Text Size)
 		local s = math.max(1, ns.TextScale())
 		local step = math.floor(19 * s + 0.5)
 		box:SetWidth(280 * s)
 		edit:SetWidth(280 * s - 20)
 		for i, row in ipairs(box.rows) do
-			local one = box.shown[i]
+			local one = box.list[i]
 			row.one = one
 			row:SetSize(280 * s - 10, step)
 			row:ClearAllPoints()
 			row:SetPoint('TOPLEFT', box, 'TOPLEFT', 2, -26 - (i - 1) * step)
 			if one then
-				row.text:SetText(('%s  |cffc8bca4%s|r'):format(one.name, one.kind))
+				row.text:SetText(('%s  |cffc8bca4%s|r'):format(one.name, About(one)))
 				row:Show()
 			else
 				row:Hide()
 			end
 		end
-		back:SetPoint('BOTTOMRIGHT', box, 'BOTTOMRIGHT', 6, -6 - #box.shown * step)
+		back:SetPoint('BOTTOMRIGHT', box, 'BOTTOMRIGHT', 6, -6 - #box.list * step)
+		Choose(1)
 	end
 	box.List = List
 	edit:SetScript('OnTextChanged', function() List() end)
 	edit:SetScript('OnEnterPressed', function()
-		local one = box.shown and box.shown[1]
+		local one = box.list and box.list[box.at or 1]
 		box:Hide()
 		if one then Go(one) end
+	end)
+	if edit.SetAltArrowKeyMode then edit:SetAltArrowKeyMode(false) end      -- (Up and Down without Alt)
+	edit:SetScript('OnArrowPressed', function(_, key)
+		if key == 'UP' then Choose(box.at - 1) elseif key == 'DOWN' then Choose(box.at + 1) end
 	end)
 	edit:SetScript('OnEscapePressed', function() box:Hide() end)
 	box:Hide()
@@ -201,6 +332,10 @@ function ns.FindAPlace()
 end
 
 ns.GlobeOn('hide', function() if box then box:Hide() end end)
+-- (who offers what is read a little each frame while the box is open, and the list made again when it is known)
+ns.GlobeOn('frame', function()
+	if box and box:IsShown() and ns.ServicesRead and ns.ServicesRead() then box.List() end
+end)
 
 ---------------------------------------------------------------------------
 -- Saved views
@@ -261,5 +396,5 @@ end)
 
 -- For the checks outside the game.
 function ns.FindState()
-	return { shown = box and box:IsShown() or false, list = box and box.shown, found = found, views = Views() }
+	return { shown = box and box:IsShown() or false, list = box and box.list, at = box and box.at, found = found, views = Views() }
 end

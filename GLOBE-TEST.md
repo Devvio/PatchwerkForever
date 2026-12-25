@@ -33,3 +33,7 @@ Written as the 25 cycles go (`GLOBE-CYCLES.md`). All of it is built and checked 
 | 10 | Point at a quest, a flight point, a dock, a friend's zone, the map pin, a dungeon | Name in gold; under it in grey what it is; how far; in blue what a click does |
 | 10 | The same by keys and by gamepad, at the cross in the middle | The blue line begins with your key, or with the gamepad's own button picture |
 | 10 | Move the globe with keys while the welcome is open | It speaks of keys, not of the gamepad (until now it took any key for a gamepad) |
+| 11 | Find A Place (Go To, or its key), with QuestieDB installed, nothing typed | What you found last, then the nearest innkeeper, one who repairs, your class's trainer, each with how far; no hitch as it opens |
+| 11 | Type innkeeper, repair, bank, stable | The nearest of your side; the one it goes to stands there in the game |
+| 11 | Type barens, then ashenvlae | The Barrens; Ashenvale |
+| 11 | Type two letters, then Down, Down, Enter | The third in the list is lit and gone to; the arrow keys work without Alt |

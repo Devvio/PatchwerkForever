@@ -2356,9 +2356,9 @@ local function Build()
 	ns.GlobeFit(close, 'knob')
 	tinsert(UISpecialFrames, window:GetName())
 	-- (the window's buttons, and where they lie: Bar.lua)
-	fullButton = ns.GlobeButton(window, 'full', 'Full Screen', function() Full() end,
+	fullButton = ns.GlobeButton('full', 'Full Screen', function() Full() end,
 		function() return Saved().full and 'The globe in a window of its own, that can be moved and sized.' or 'The globe over the whole screen.' end, 'FULL')
-	ns.GlobeButton(window, 'goto', 'Go To', function(self) GoTo(self) end, 'A list of places to turn the globe to: continents, zones, cities, and the views you saved. Find A Place is there too.', 'GOTO')
+	ns.GlobeButton('goto', 'Go To', function(self) GoTo(self) end, 'A list of places to turn the globe to: continents, zones, cities, and the views you saved. Find A Place is there too.', 'GOTO')
 	grip = CreateFrame('Button', nil, window)
 	grip:SetSize(16, 16)
 	grip:SetPoint('BOTTOMRIGHT', window, 'BOTTOMRIGHT', -2, 2)
@@ -2421,9 +2421,9 @@ local function Build()
 	end
 	cross:Hide()
 
-	ns.GlobeButton(window, 'me', 'Where I Am', function() ns.CenterOnMe() end, 'Turns the globe to you, close enough to see the land around you.', 'ME')
+	ns.GlobeButton('me', 'Where I Am', function() ns.CenterOnMe() end, 'Turns the globe to you, close enough to see the land around you.', 'ME')
 	-- Tools: what the files after this one offer (Measure, Photo, the ledger, saved views, sharing)
-	ns.GlobeButton(window, 'tools', 'Tools', function(self) ns.GlobeTools(self) end,
+	ns.GlobeButton('tools', 'Tools', function(self) ns.GlobeTools(self) end,
 		"Measure a distance, take a photo, share what you see with your group, your Explorer's Ledger, and how to use the globe.", 'TOOLS')
 	statsText = window:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
 	statsText:SetPoint('BOTTOMLEFT', window, 'BOTTOMLEFT', 12, 12)

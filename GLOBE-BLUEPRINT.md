@@ -631,6 +631,8 @@ The queue, the scores and the choices are in `GLOBE-CYCLES.md`; here is how each
 
 **10.** **Pointing at things.** `Tip.lua`: `ns.Tip(owner, anchor, { name, what, lines, far, does, byMouse, last })` writes every tooltip of the globe's own; a mark gives `what` and `does` (`{ 'open its map', ctrl =, shift =, right = }`) and no longer writes "Click ..." itself. `ns.Using()` says mouse, keys or pad: `Pad.lua` now notes which of the two turned the globe last. Pins of other addons and the game's own item tooltips stay as they are.
 
+**11.** **Finding who offers what.** `Services.lua` reads the trade written under each creature's name (`subName`) from QuestieDB, 400 a frame while the box is open and never again that session; `ns.ServicesFor(text)` gives the nearest of your side on your continent. The trade's words are used, not the creature's flags, whose numbers differ between versions of the game. In a client that is not in English the trades are found by their own words there; the short names (repair, bank) are English only. Slips: one letter wrong, missing, too many or two changed about, two from seven letters on, and only where nothing is found by the letters as typed.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

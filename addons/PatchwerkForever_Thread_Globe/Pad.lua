@@ -58,13 +58,10 @@ local function Stick(_, stick, x, y)
 end
 
 -- (a key of the globe's, pressed on a keyboard: the words that name keys go by what is used)
-local pressing = false
-do
-	local press = ns.GlobeKey
-	function ns.GlobeKey(...)
-		if not pressing then state.by = 'keys' end
-		return press(...)
-	end
+local Press = ns.GlobeKey
+function ns.GlobeKey(...)
+	state.by = 'keys'
+	return Press(...)
 end
 
 -- A button the globe has no use for goes on to its binding. (Setting that is refused in combat; the
@@ -75,27 +72,23 @@ end
 
 local function ButtonDown(self, button)
 	state.by = 'pad'
-	pressing = true
 	if PRESS[button] then
 		Pass(self, false)
 		if button == 'PAD2' and G.Whole() then
 			ns.Toggle(false)
 		else
-			ns.GlobeKey(PRESS[button])
+			Press(PRESS[button])
 		end
 	elseif HOLD[button] then
 		Pass(self, false)
-		ns.GlobeKey(HOLD[button], true)
+		Press(HOLD[button], true)
 	else
 		Pass(self, true)
 	end
-	pressing = false
 end
 
 local function ButtonUp(self, button)
-	pressing = true
-	if HOLD[button] then ns.GlobeKey(HOLD[button], false) end
-	pressing = false
+	if HOLD[button] then Press(HOLD[button], false) end
 	Pass(self, false)
 end
 
@@ -109,8 +102,8 @@ local function Make()
 	catcher:SetScript('OnHide', function()
 		zoomStick = 0
 		ns.GlobePad(0, 0, 0)
-		ns.GlobeKey('in', false)
-		ns.GlobeKey('out', false)
+		Press('in', false)
+		Press('out', false)
 	end)
 	-- (over everything, taking the sticks and passing none of them on)
 	holder = CreateFrame('Frame', nil, window)
@@ -180,6 +173,9 @@ ns.On('PLAYER_LOGIN', function()
 		end
 	end
 end)
+
+-- 'pad' or 'keys': whichever was used last.
+function ns.PadBy() return state.by end
 
 -- For the checks outside the game.
 function ns.PadState()

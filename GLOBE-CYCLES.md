@@ -122,8 +122,9 @@ What is known already is given as a start, not as the answer. P numbers are from
 | 7 | done | The buttons are in three groups by purpose, in one row where there is room; each says what it does and which key does the same | `a2e468b` |
 | 8 | done | Show sets a whole look with one click: Questing, Exploring, Traveling or Clean Map; your own choice is kept and one click away; every box is in a short group | `1d5a818` |
 | 9 | done | The options are on four pages, with twelve everyday ones first; one name for a thing everywhere; four settings fewer, and what was set before is kept | `daa92e1` |
-| 10 | done | Everything pointed at says the same things in the same order: its name, what it is, what to know, how far it is, and what a click (or your own key, or button) does | (cycle 10) |
-| 11 to 25 | to do | | |
+| 10 | done | Everything pointed at says the same things in the same order: its name, what it is, what to know, how far it is, and what a click (or your own key, or button) does | `0a9225c` |
+| 11 | done | Find A Place finds your quests, dungeons, and with QuestieDB the nearest innkeeper, trainer, repairs or any trade; forgives a slip in spelling; and offers what you found last before you type | (cycle 11) |
+| 12 to 25 | to do | | |
 
 (One row a cycle as each is done: done, swapped for something else, or taken back out.)
 
@@ -133,20 +134,21 @@ Scored from the globe shut, on a character standing at the Crossroads with twelv
 
 | Question | Start | After 5 | After 10 | After 15 | After 20 | After 25 |
 |---|---|---|---|---|---|---|
-| 1. Where am I? | 1, and the globe opens on the open sea with you at its very edge | 1: the globe faces you, a white arrow on a blue glow; one step more to zoom in | | | | |
-| 2. Where do I go next? | 1, then pointing at marks: a line leads off with no word of where to or how far | 1: a gold ring with the stop's name and how far; a pointer at the edge when it is out of view | | | | |
-| 3. What is in this zone for me? | 1, then pointing at a dozen numbers one by one; no sum of it anywhere | 1, then the numbers one by one: legible now, and none lost under another; still no sum of it | | | | |
-| 4. Which zone suits my level? | 2, at the 30th of 31 boxes in Show; then comparing colors by eye | as before | | | | |
-| 5. Where is a place? | 2 and typing its exact letters; an innkeeper or a trainer cannot be found at all | as before; names on the map no longer hidden by marks | | | | |
-| 6. How do I get there, how long? | Ctrl-click (not said on screen), then the Route menu; the time only in a straight line, by Alt-drag | the next stop's distance is on the globe; the rest as before | | | | |
-| 7. Which quests are done, near, together? | 1; the log's order is the game's; near and together not said | 1: quests to hand in are not hidden by others; near and together not said | | | | |
-| 8. Where is my group? | 1; one off the picture's edge cannot be told from one who is not there | as before, except that one standing with you is no longer under your arrow | | | | |
-| 9. What have I not discovered? | 1, zoomed in to a zone, then counting question marks | as before | | | | |
-| 10. Turn it off, or back to the game's map | 1 for the map; 1 and a search among 50 boxes for the rest | as before | | | | |
+| 1. Where am I? | 1, and the globe opens on the open sea with you at its very edge | 1: the globe faces you, a white arrow on a blue glow; one step more to zoom in | as before; `Where I Am` is the first button | | | |
+| 2. Where do I go next? | 1, then pointing at marks: a line leads off with no word of where to or how far | 1: a gold ring with the stop's name and how far; a pointer at the edge when it is out of view | as before; every tooltip says how far | | | |
+| 3. What is in this zone for me? | 1, then pointing at a dozen numbers one by one; no sum of it anywhere | 1, then the numbers one by one: legible now, and none lost under another; still no sum of it | as before: each mark says what it is, still no sum of it | | | |
+| 4. Which zone suits my level? | 2, at the 30th of 31 boxes in Show; then comparing colors by eye | as before | 2: Show, The Map, Level Colors; comparing by eye still | | | |
+| 5. Where is a place? | 2 and typing its exact letters; an innkeeper or a trainer cannot be found at all | as before; names on the map no longer hidden by marks | as before (cycle 11 is next) | | | |
+| 6. How do I get there, how long? | Ctrl-click (not said on screen), then the Route menu; the time only in a straight line, by Alt-drag | the next stop's distance is on the globe; the rest as before | Ctrl-click, now said in each tooltip; the time still by Alt-drag | | | |
+| 7. Which quests are done, near, together? | 1; the log's order is the game's; near and together not said | 1: quests to hand in are not hidden by others; near and together not said | as before | | | |
+| 8. Where is my group? | 1; one off the picture's edge cannot be told from one who is not there | as before, except that one standing with you is no longer under your arrow | as before | | | |
+| 9. What have I not discovered? | 1, zoomed in to a zone, then counting question marks | as before | 2: Show, Exploring puts the fog and question marks up alone | | | |
+| 10. Turn it off, or back to the game's map | 1 for the map; 1 and a search among 50 boxes for the rest | as before | 1 for the map; 2 for a clean look (Show, Clean Map), and a short group for the rest | | | |
 
 ### Reviews
 
 - **After 5.** Seeing is much better, and the four questions that need more than seeing (4, 5, 9, 10) have not moved: they are what cycles 6 to 15 are for. The order is kept, with one change inside it: cycle 14 (what is here) also takes what is not discovered yet (question 9), which no cycle had by name.
+- **After 10.** Question 10 is settled and 9 is a click nearer; 1 and 2 were settled by seeing. What is left is getting somewhere (5, 6) and knowing what to do (3, 4, 7), so the order is kept and nothing is swapped. The four readers of cycles 6 to 10 found the same few things: the Show menu's groups are now made from the options' own list, tooltips ask one helper for the mouse and one for the cross, the welcome no longer has every mark listed each frame, and Exploring, Traveling and Clean Map now put the quest lights out too, as they say they do. Left as they are: the two folded settings read through `ns.Get` (they keep what a player had), the board's own words for what the buttons also do, and the welcome telling a turn from the picture having moved.
 
 ## Choices taken
 
@@ -168,6 +170,7 @@ Scored from the globe shut, on a character standing at the Crossroads with twelv
 - **9.** City Maps and Dungeon And Building Maps stay two settings; folding them would take a choice from who wants only one.
 - **9.** P19 is settled: Gold Buttons, and Board And Scenes. The other way was to keep the old names for those who know them.
 - **10.** How far a thing is stands in every tooltip, also where it may not matter; the other way, only for places you can route to, leaves you guessing why it is missing.
+- **11.** The search is one box for everything, not a menu of services; the other way, Nearest Innkeeper and the like as entries in Go To, is five more entries for what the box lists before a letter is typed.
 
 ## The goal
 

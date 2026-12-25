@@ -8,7 +8,8 @@ ns.TITLE = 'Patchwerk Forever: Globe (Thread)'
 -- menu's groups, how the map is drawn, and light, table and movement.
 local SHOWN, MAP, LIGHT = 'Globe: What Is Shown', 'Globe: The Map', 'Globe: Light And Table'
 
--- One entry a setting, in the order they are shown (the base makes the pages from this list).
+-- One entry a setting, in the order they are shown (the base makes the pages from this list). The Show menu
+-- lists the boxes too, under the same headers; menu = false: not there, or the header it stands under there.
 ns.settings = {
 	{ header = true, name = 'Opening The Globe' },
 	{ button = 'Open', name = 'Open The Globe', click = function() ns.Toggle(true) end,
@@ -38,11 +39,11 @@ ns.settings = {
 		desc = 'While the globe is open and you are not in combat, a gamepad turns it with the left stick and zooms with the right stick or the triggers. Its four face buttons press what is at the middle of the picture (or fit the zone there), step out (and close from the whole globe), go to the next mark, and set or clear the map pin. Your character does not move by the left stick meanwhile. Off: the gamepad is left alone, and the keys under Key Bindings can be given to its buttons.' },
 	{ key = 'globeFade', default = false, name = 'Fade While Moving',
 		desc = "While your character moves, fade the globe's window so the world shows through it; it comes back when you stop." },
-	{ key = 'globeStill', default = false, name = 'Reduce Motion',
+	{ key = 'globeStill', menu = 'Movement And Sound', default = false, name = 'Reduce Motion',
 		desc = 'Keep the globe still: a steady candle, nothing turning or drifting, no rings, no inking in of new marks, no turning by itself, and short glides that do not pull back.' },
 
 	{ page = SHOWN, header = true, name = 'Quests And Route' },
-	{ page = SHOWN, key = 'globeQuestLog', default = false, name = 'Quest Log',
+	{ page = SHOWN, key = 'globeQuestLog', menu = false, default = false, name = 'Quest Log',
 		desc = "Open the quest log, a book over the globe: your quests on its left page, with the stops of Dungeon Journal (Stitch)'s list under them, and the quest you select on its right page, with a map of where it is done and what it asks you to slay. Right-click a quest to route to it, show it on the globe, or track or share it. The close button, a click beside the book or Step Out closes it." },
 	{ page = SHOWN, key = 'globeRoute', default = true, name = 'Your Route',
 		desc = 'Show the trail Routes (Thread) leads you along, and the numbered stops of My Route. Click a stop for what can be done with it.' },
@@ -69,9 +70,9 @@ ns.settings = {
 		desc = 'Show the rare creatures, treasures and events the game marks on the minimap while they are near you.' },
 	{ page = SHOWN, key = 'globeWeather', default = true, name = 'The Weather',
 		desc = 'A small mark over your place while it rains, snows or a sandstorm blows where you are, and under the name of each zone where weather was seen in the last half hour, by you or by a player who shares it. The game tells the weather only where you stand.' },
-	{ page = SHOWN, key = 'globeWeatherMove', default = true, name = 'Animate The Weather', parent = 'globeWeather',
+	{ page = SHOWN, key = 'globeWeatherMove', menu = false, default = true, name = 'Animate The Weather', parent = 'globeWeather',
 		desc = 'A storm over each zone that has weather: clouds floating over it with their shadow on the land, rain, snow or sand falling from them, and lightning in heavy rain. Off: the small marks alone.' },
-	{ page = SHOWN, key = 'globeWeatherShare', default = true, name = 'Share The Weather', parent = 'globeWeather',
+	{ page = SHOWN, key = 'globeWeatherShare', menu = false, default = true, name = 'Share The Weather', parent = 'globeWeather',
 		desc = 'Tell the players in your group and your guild who have the globe the weather where you are, and mark the zones they tell you of. What users of the addon Forever Weather Forecast report is marked too. Off: nothing is told or taken, and only the weather you saw yourself is marked.' },
 	{ page = SHOWN, key = 'globePins', default = true, name = "Other Addons' Pins",
 		desc = 'Show the pins other addons put on the world map through the pin library they share (HereBeDragons): quest helpers, guides, rare finders. A pin keeps its own tooltip and click where its addon made those work off the world map.' },
@@ -173,7 +174,7 @@ ns.settings = {
 		desc = 'Play the sounds of the world map when the globe opens and closes, a rustle of paper as you turn it, a tick as it comes to rest on a zone, and a sound as you press a thing on the table.' },
 
 	{ page = LIGHT, header = true, name = 'Photos' },
-	{ page = LIGHT, key = 'globePhotoName', default = true, name = 'Sign Photos With Your Name',
+	{ page = LIGHT, key = 'globePhotoName', menu = false, default = true, name = 'Sign Photos With Your Name',
 		desc = "A photo taken with Take A Photo (the Tools menu) is signed with your character's name, as well as the level, the date and how much of the world you have discovered." },
 }
 
@@ -193,8 +194,8 @@ local FOLDED = { globeTide = 'globeChart', globeTableMove = 'globeFxMove' }
 do
 	local get = ns.Get
 	local function Saved()
-		local db = rawget(_G, ADDON .. 'DB')
-		return type(db) == 'table' and type(db.settings) == 'table' and db.settings or {}
+		local s = ns.Kept().settings
+		return type(s) == 'table' and s or {}
 	end
 	function ns.Get(key)
 		local into = FOLDED[key]
@@ -284,7 +285,7 @@ end
 function ns.GlobeOptions()
 	if ns.OpenSettings() then
 		local window = ns.GlobeWindow()
-		if window and window:IsShown() and (ns.Kept().window or {}).full then ns.Toggle(false) end
+		if window and window:IsShown() and ns.G.Full() then ns.Toggle(false) end
 	else
 		ns.Print(InCombatLockdown() and 'Options cannot be opened in combat.'
 			or 'Options are under Options > AddOns > Patchwerk Forever > Globe (Thread).')

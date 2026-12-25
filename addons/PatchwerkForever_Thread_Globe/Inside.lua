@@ -547,7 +547,7 @@ function ns.InsidePaint(d, view)
 		if floorButton.RegisterForClicks then floorButton:RegisterForClicks('LeftButtonUp', 'RightButtonUp') end
 		floorButton:SetScript('OnClick', function(_, button) ns.Try('the globe', ns.InsideFloor, button == 'RightButton' and 1 or -1) end)
 		floorButton:SetScript('OnEnter', function(self)
-			ns.Tip(self, 'ANCHOR_BOTTOMRIGHT', { name = 'Floors', byMouse = true, does = { 'take the top floor off', right = 'put it back' },
+			ns.Tip(self, 'ANCHOR_BOTTOMRIGHT', { name = 'Floors', does = { 'take the top floor off', right = 'put it back' },
 				lines = { 'The game does not say which floor you are on, so every floor is drawn, the higher over the lower.' } })
 		end)
 		floorButton:SetScript('OnLeave', ns.TipOff)

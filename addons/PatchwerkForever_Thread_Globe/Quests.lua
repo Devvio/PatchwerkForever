@@ -285,8 +285,7 @@ function ns.GlobeRouteMenu(owner) RouteMenu(owner) end
 
 local button
 ns.GlobeOn('show', function()
-	local window = ns.GlobeWindow()
-	button = button or ns.GlobeButton(window, 'route', 'Route', RouteMenu,
+	button = button or ns.GlobeButton('route', 'Route', RouteMenu,
 		'What your route follows: your quests, a guide, My Route, or the map pin.', 'ROUTE')
 end)
 ns.GlobeOn('key', function(what)

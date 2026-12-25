@@ -30,8 +30,7 @@ local MORE = 'Show turns anything on or off.'
 
 local panel
 local on, done, left = false, {}, 0   -- shown; what was done; how many are left
-local started = nil                   -- when it was opened, and (gone) when the last was ticked
-local goneAt
+local goneAt                          -- when the last was ticked
 local how = 'mouse'
 local laid                            -- what it was last laid out for
 local was = {}                        -- the globe as it was at the last frame
@@ -43,9 +42,8 @@ local function Words(step)
 end
 
 local function MapKeyText()
-	local get = rawget(_G, 'GetBindingKey')
-	local ok, key = pcall(get, 'TOGGLEWORLDMAP')
-	return ('Open It With My Map Key%s'):format(ok and type(key) == 'string' and (' (' .. key .. ')') or '')
+	local key = ns.BindingName('TOGGLEWORLDMAP')
+	return ('Open It With My Map Key%s'):format(key and (' (' .. key .. ')') or '')
 end
 
 local function Hide()
@@ -200,14 +198,13 @@ ns.GlobeOn('frame', function()
 		if was.zoomed > ZOOMED then Tick('zoom') end
 	end
 	was.lat, was.lon, was.r = look.lat, look.lon, look.r
-	local state = Marks.State()
-	if state and state.hot then Tick('mark') end
+	local hot = not done.mark and Marks.Hot()
+	if hot and hot.name then Tick('mark') end
 	-- (in the words of what is being used)
 	local using = ns.Using()
 	if using ~= how then how, laid = using, nil end
-	local key = how .. ns.TextScale() .. left .. tostring(ns.Get('globeMapKey'))
-	if key ~= laid then
-		laid = key
+	if not laid then
+		laid = true
 		Lay()
 		ns.GlobePanelsPlace()
 	end
@@ -216,6 +213,8 @@ ns.GlobeOn('frame', function()
 		if over >= FADE or (over > 0 and ns.Still()) then Hide() elseif over > 0 then panel:SetAlpha(1 - over / FADE) end
 	end
 end)
+
+ns.OnSetting(function(key) if key == 'globeTextSize' or key == 'globeMapKey' then laid = nil end end)
 
 -- For the checks outside the game.
 function ns.WelcomeState()

@@ -19,24 +19,25 @@ local ORDER = { go = { 'me', 'goto', 'route', 'questlog' }, set = { 'show', 'too
 
 local buttons = {}                    -- by id: { frame, words, tip, key }
 local window
-local laid = {}                       -- the width laid for, and where `set` lies
+local laid = {}                       -- the widths needed (forTop, forWorld), and what there was room for (top, world)
 
-local function Key(action)
-	local get = rawget(_G, 'GetBindingKey')
-	local ok, key = pcall(get, 'PATCHWERKFOREVER_GLOBE_' .. action)
-	if not (ok and type(key) == 'string') then return nil end
-	local okT, text = pcall(rawget(_G, 'GetBindingText'), key)
-	return okT and type(text) == 'string' and text ~= '' and text or key
+-- A key or a gamepad button as the game writes it.
+function ns.KeyText(key)
+	local ok, text = pcall(rawget(_G, 'GetBindingText'), key)
+	return ok and type(text) == 'string' and text ~= '' and text or key
 end
--- The name of the key an action of the globe's is bound to (its name in Bindings.xml, without the head), or nil.
-ns.GlobeKeyName = Key
+-- The key a binding has, as the game writes it, or nil.
+function ns.BindingName(binding)
+	local ok, key = pcall(rawget(_G, 'GetBindingKey'), binding)
+	return ok and type(key) == 'string' and ns.KeyText(key) or nil
+end
+-- The same for an action of the globe's (its name in Bindings.xml, without the head).
+function ns.GlobeKeyName(action) return ns.BindingName('PATCHWERKFOREVER_GLOBE_' .. action) end
 
 local function Wide(id)
 	local b = buttons[id]
 	local fs = b.frame.GetFontString and b.frame:GetFontString()
-	local w = fs and fs.GetStringWidth and fs:GetStringWidth() or 0
-	if w <= 0 then w = 6.5 * #b.words end
-	return max(54, floor(w + 24.5))
+	return max(54, floor((fs and ns.TextWide(fs) or 6.5 * #b.words) + 24.5))
 end
 
 local function Lay()
@@ -49,9 +50,10 @@ local function Lay()
 			if buttons[id] then wide[group] = wide[group] + Wide(id) + GAP end
 		end
 	end
-	local top = LEFT + wide.go + APART + wide.set + APART + wide.window + RIGHT <= room
-	local world = top or LEFT + wide.go + APART + wide.window + RIGHT <= room
-	laid.width, laid.top, laid.world = room, top, world
+	laid.forWorld = LEFT + wide.go + APART + wide.window + RIGHT
+	laid.forTop = laid.forWorld + wide.set + APART
+	local top, world = room >= laid.forTop, room >= laid.forWorld
+	laid.top, laid.world = top, world
 	local function Row(group, at, x, y, away)      -- (from a corner of the window: away -1 lays them leftward)
 		local ids = ORDER[group]
 		for i = 1, #ids do
@@ -80,21 +82,25 @@ end
 
 local function Enter(self)
 	local b = self.bar
-	local key = b.key and Key(b.key)
+	local key = b.key and ns.GlobeKeyName(b.key)
 	ns.Tip(self, 'ANCHOR_BOTTOM', { name = self:GetText() or b.words, lines = b.tip, far = key and ('Key: ' .. key) or nil })
 end
 
 -- One of the window's buttons: its id (its place is by that: ORDER), its word, what a click does (told the
 -- button), what is said of it when pointed at (words, or a function that gives them), and its action's name
 -- in Bindings.xml, if it has one.
-function ns.GlobeButton(into, id, words, click, tip, key)
+function ns.GlobeButton(id, words, click, tip, key)
 	if not window then
-		window = into
+		window = ns.GlobeWindow()
 		ns.GlobeOn('place', Lay)
 		ns.GlobeOn('show', Lay)
-		ns.GlobeOn('frame', function() if window:GetWidth() ~= laid.width then Lay() end end)
+		-- (each group hangs from a corner of the window: laid again only where the room lets in more, or less)
+		ns.GlobeOn('frame', function()
+			local room = window:GetWidth() or 0
+			if (room >= laid.forTop) ~= laid.top or (room >= laid.forWorld) ~= laid.world then Lay() end
+		end)
 	end
-	local b = CreateFrame('Button', nil, into, 'UIPanelButtonTemplate')
+	local b = CreateFrame('Button', nil, window, 'UIPanelButtonTemplate')
 	b.bar = { frame = b, words = words, tip = tip, key = key }
 	buttons[id] = b.bar
 	b:SetSize(64, HIGH)

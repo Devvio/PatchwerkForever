@@ -10,27 +10,29 @@ local ADDON, ns = ...
 if not (ns.linked and ns.G) then return end
 local G = ns.G
 
--- The groups, as on the options page (Core.lua), which has the names too.
-local GROUPS = {
-	{ 'Quests And Route', { 'globeRoute', 'globeQuests', 'globeQuestAreas', 'globeQuestLights', 'globeLegend' } },
-	{ 'Places And Finds', { 'globePlaces', 'globeDiscover', 'globeNodes', 'globeRares', 'globeWeather', 'globePins' } },
-	{ 'Travel', { 'globeFlights', 'globeNetwork', 'globeCrossings', 'globeShips', 'globeDock', 'globeHearth' } },
-	{ 'People', { 'globePeople', 'globePings', 'globeGuild', 'globeFriends' } },
-	{ 'Your Story', { 'globeSteps', 'globeStory' } },
-	{ 'The Map', { 'globeExplore', 'globeLevels', 'globeNames', 'globeCurved', 'globeCoords', 'globeCartouche', 'globeScale' } },
-	{ 'Ink And Paper', { 'globeAge', 'globeChart', 'globeRaise', 'globeFloat' } },
-	{ 'Light', { 'globeLight', 'globeFxLight', 'globeNight', 'globeSeasons' } },
-	{ 'The Table', { 'globeTable', 'globeThings', 'globeBrass', 'globeDial' } },
-	{ 'Movement And Sound', { 'globeStill', 'globeFxMove', 'globeFxPing', 'globeFxOpen', 'globeTurntable', 'globeFxSound' } },
-}
+-- The groups: those of the options pages (Core.lua), with the boxes that are under each there.
+local GROUPS = {}
+do
+	for _, name in ipairs({ 'Quests And Route', 'Places And Finds', 'Travel', 'People', 'Your Story', 'The Map', 'Ink And Paper', 'Light',
+		'The Table', 'Movement And Sound' }) do
+		GROUPS[#GROUPS + 1] = { name, {} }
+		GROUPS[name] = GROUPS[#GROUPS][2]
+	end
+	local under
+	for _, def in ipairs(ns.settings) do
+		if def.header then under = def.name end
+		local group = def.key and type(def.default) == 'boolean' and def.menu ~= false and GROUPS[def.menu or under]
+		if group then group[#group + 1] = def.key end
+	end
+end
 
 -- What a look sets, and the looks: { name, what it is for, what is on (the rest of LOOKED is off) }.
 local LOOKED = { 'globeRoute', 'globeQuests', 'globeQuestAreas', 'globePlaces', 'globeDiscover', 'globeNodes', 'globeRares', 'globePins',
 	'globeFlights', 'globeNetwork', 'globeCrossings', 'globeShips', 'globeHearth', 'globePeople', 'globePings', 'globeGuild', 'globeFriends',
-	'globeSteps', 'globeStory', 'globeWeather', 'globeExplore', 'globeLevels' }
+	'globeSteps', 'globeStory', 'globeWeather', 'globeExplore', 'globeLevels', 'globeQuestLights' }
 local LOOKS = {
 	{ 'Questing', 'Your quests and their areas, your route, towns and flight points, and your group.',
-		{ 'globeRoute', 'globeQuests', 'globeQuestAreas', 'globePlaces', 'globeRares', 'globePins', 'globeFlights', 'globeHearth', 'globePeople', 'globePings', 'globeExplore' } },
+		{ 'globeRoute', 'globeQuests', 'globeQuestAreas', 'globeQuestLights', 'globePlaces', 'globeRares', 'globePins', 'globeFlights', 'globeHearth', 'globePeople', 'globePings', 'globeExplore' } },
 	{ 'Exploring', 'What you have not discovered yet, under fog, where you have walked, rares and places. No quests.',
 		{ 'globePlaces', 'globeDiscover', 'globeRares', 'globeFlights', 'globeSteps', 'globePeople', 'globePings', 'globeWeather', 'globeExplore' } },
 	{ 'Traveling', 'Flights, boats and zeppelins and the ways between them, your hearthstone and your route. No quests.',
@@ -38,39 +40,42 @@ local LOOKS = {
 	{ 'Clean Map', 'Only the map, its names and you.', {} },
 }
 
-local function Set(values)
-	for _, key in ipairs(LOOKED) do
-		local want = values[key] and true or false
-		if (ns.Get(key) and true or false) ~= want then ns.Set(key, want) end
-	end
+for _, look in ipairs(LOOKS) do
+	for _, key in ipairs(look[3]) do look[3][key] = true end
 end
 
-local function Values(on)
-	local values = {}
-	for _, key in ipairs(on) do values[key] = true end
-	return values
+local function On(key) return ns.Get(key) and true or false end
+
+local function Set(values)
+	for _, key in ipairs(LOOKED) do
+		local want = values[key] or false
+		if On(key) ~= want then ns.Set(key, want) end
+	end
 end
 
 local function Now()
 	local values = {}
-	for _, key in ipairs(LOOKED) do values[key] = ns.Get(key) and true or false end
+	for _, key in ipairs(LOOKED) do values[key] = On(key) end
 	return values
+end
+
+local function Is(values)
+	for _, key in ipairs(LOOKED) do
+		if On(key) ~= (values[key] or false) then return false end
+	end
+	return true
 end
 
 -- The name of the look the settings match, or nil: your own choice.
 local function Look()
 	for _, look in ipairs(LOOKS) do
-		local values, same = Values(look[3]), true
-		for _, key in ipairs(LOOKED) do
-			if (ns.Get(key) and true or false) ~= (values[key] or false) then same = false break end
-		end
-		if same then return look[1] end
+		if Is(look[3]) then return look[1] end
 	end
 end
 
 local function Choose(look)
 	if not Look() then ns.Kept().own = Now() end       -- (as it was last chosen by hand)
-	Set(Values(look[3]))
+	Set(look[3])
 end
 
 local function Own()
@@ -80,22 +85,18 @@ end
 
 local function Told(entry, name, words)
 	if type(entry) == 'table' and entry.SetTooltip then
-		entry:SetTooltip(function(tip)
-			if type(tip) ~= 'table' or not tip.AddLine then return end
-			tip:SetText(name, 1, 0.82, 0)
-			tip:AddLine(words, 1, 1, 1, true)
-		end)
+		entry:SetTooltip(function(tip) if type(tip) == 'table' then ns.TipSay(tip, { name = name, lines = words }) end end)
 	end
 end
 
 local function Box(menu, key)
 	local words = ns.NameOf(key)
-	local function Is() return ns.Get(key) and true or false end
+	local function Checked() return On(key) end
 	local function Flip() ns.Set(key, not ns.Get(key)) end
 	if menu.CreateCheckbox then
-		menu:CreateCheckbox(words, Is, Flip)
+		menu:CreateCheckbox(words, Checked, Flip)
 	else
-		menu:CreateButton((Is() and 'Hide ' or 'Show ') .. words, Flip)
+		menu:CreateButton((On(key) and 'Hide ' or 'Show ') .. words, Flip)
 	end
 end
 
@@ -130,7 +131,7 @@ end
 function ns.GlobeShowMenu(owner) ShowMenu(owner) end
 
 ns.GlobeOn('show', function()
-	button = button or ns.GlobeButton(G.Frames(), 'show', 'Show', ShowMenu, 'What is shown on the globe: a look for questing, exploring or traveling, or each thing by itself.', 'SHOW')
+	button = button or ns.GlobeButton('show', 'Show', ShowMenu, 'What is shown on the globe: a look for questing, exploring or traveling, or each thing by itself.', 'SHOW')
 end)
 
 ns.GlobeOn('key', function(what)

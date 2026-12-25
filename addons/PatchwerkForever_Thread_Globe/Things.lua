@@ -149,7 +149,7 @@ local function Put(i)
 end
 
 local function Tip(self, i)
-	ns.Tip(self, 'ANCHOR_TOP', { name = i.does[1], lines = i.does[2], does = i.does[5], byMouse = true })
+	ns.Tip(self, 'ANCHOR_TOP', { name = i.does[1], lines = i.does[2], does = i.does[5] })
 end
 
 local function Icon(s, art)
@@ -175,8 +175,7 @@ local function Icon(s, art)
 	end)
 	b:SetScript('OnLeave', function()
 		i.over = false
-		local tip = rawget(_G, 'GameTooltip')
-		if type(tip) == 'table' then tip:Hide() end
+		ns.TipOff()
 	end)
 	b:SetScript('OnMouseDown', function() i.down = true end)
 	b:SetScript('OnMouseUp', function() i.down = false end)

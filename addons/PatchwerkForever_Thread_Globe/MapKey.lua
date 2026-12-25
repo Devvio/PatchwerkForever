@@ -130,7 +130,7 @@ end
 function ns.GlobeGameMap() GameMap() end
 
 ns.GlobeOn('show', function()
-	worldButton = worldButton or ns.GlobeButton(G.Frames(), 'world', 'World Map', GameMap, "The game's own world map in place of the globe. Its Globe button comes back here.")
+	worldButton = worldButton or ns.GlobeButton('world', 'World Map', GameMap, "The game's own world map in place of the globe. Its Globe button comes back here.")
 end)
 
 

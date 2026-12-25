@@ -934,6 +934,20 @@ def crowd(g):
     g.stack()
 
 
+def find(g):
+    """Find A Place, with who offers what from QuestieDB and nothing typed yet."""
+    g.lua.execute("""
+        local folk = { { 'Boorand Plainswind', 'Innkeeper', 52, 30 }, { 'Traugh', 'Weaponsmith', 51, 29 }, { 'Uzzek', 'Warrior Trainer', 55, 40 }, { 'Jahan Hawkwing', 'Mage Trainer', 53, 31 } }
+        for i, f in ipairs(folk) do SHOT.npcs[4000 + i] = { name = f[1], subName = f[2], friendlyToFaction = 'H', spawns = { [17] = { { f[3], f[4] } } } } end
+        rawset(LibQuestieDB.Npc, 'GetAllIds', function() local out = {} for id in pairs(SHOT.npcs) do out[#out + 1] = id end return out end)
+        UnitFactionGroup = function() return 'Horde' end
+    """)
+    zone(g)
+    g.ns.Mine().found = g.lua.table_from([g.lua.table_from({"name": "Ratchet", "kind": "Place", "p": g.ns.Marks.Where(1, -977, -3788), "r": 2600})])
+    g.ns.FindAPlace()
+    g.frames(5)
+
+
 def book(g):
     g.open()
     g.ns.GlobeFull(True)
@@ -962,7 +976,7 @@ SHOTS = {"first": (first, "the first opening, full screen"), "firstwindow": (fir
          "whole": (whole, "the whole globe, full screen, by day"), "night": (night, "the same by night"),
          "window": (window, "as it first opens, in its window"), "continent": (continent, "a continent, full screen"),
          "zone": (zone, "a zone with a full quest log, full screen"), "close": (close, "close in on where you stand, in the window"),
-         "crowd": (crowd, "marks on each other, one stack open"), "book": (book, "the quest log's book, full screen")}
+         "crowd": (crowd, "marks on each other, one stack open"), "find": (find, "Find A Place, nothing typed yet"), "book": (book, "the quest log's book, full screen")}
 
 
 def take(job):

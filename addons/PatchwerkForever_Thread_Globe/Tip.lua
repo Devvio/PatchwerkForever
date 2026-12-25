@@ -18,23 +18,21 @@ local WAYS = { { 1, 'Click' }, { 'ctrl', 'Ctrl-click' }, { 'shift', 'Shift-click
 -- What is being used just now: 'mouse', 'keys' or 'pad'.
 function ns.Using()
 	if not G.ByKeys() then return 'mouse' end
-	return ns.PadState and ns.PadState().by == 'pad' and 'pad' or 'keys'
+	return ns.PadBy and ns.PadBy() == 'pad' and 'pad' or 'keys'
 end
 
 -- The word for pressing what is at the middle of the picture: the key's name, or the gamepad button's.
 local function PressWord(using)
 	if using == 'pad' then
-		local ok, text = pcall(rawget(_G, 'GetBindingText'), 'PAD1')
-		return ok and type(text) == 'string' and text ~= '' and text ~= 'PAD1' and text or 'First button'
+		local text = ns.KeyText('PAD1')
+		return text ~= 'PAD1' and text or 'First button'
 	end
 	return ns.GlobeKeyName('FIT')
 end
 
 -- The lines that say what a click does: { 'open its map', ctrl = 'remove it', ... } put in words.
--- (byMouse: it is pointed at by the mouse whatever turned the globe last, as a button of the window is)
-function ns.Does(does, byMouse)
+local function Does(does, using)
 	local out = {}
-	local using = byMouse and 'mouse' or ns.Using()
 	if using ~= 'mouse' then
 		local word = does[1] and PressWord(using)
 		if word then out[1] = ('%s: %s'):format(word, does[1]) end
@@ -52,25 +50,38 @@ local function Call(what, about)
 end
 
 -- Say it. t: { name, what, lines (a list, or a function that gives one, told t), far (words), does (as
--- above, or a function), byMouse, last (a function told the tooltip, to add to it) }.
-function ns.Tip(owner, anchor, t)
-	local tip = rawget(_G, 'GameTooltip')
-	if type(tip) ~= 'table' then return end
-	tip:SetOwner(owner, anchor)
+-- above, or a function), last (a function told the tooltip, to add to it), about (what the functions
+-- are told, in place of t) }. TipSay writes it on a tooltip that is up already (a menu's).
+function ns.TipSay(tip, t, using)
+	local about = t.about or t
 	tip:SetText(t.name or '', 1, 0.82, 0)
-	local what = Call(t.what, t)
+	local what = Call(t.what, about)
 	if what then tip:AddLine(what, GREY[1], GREY[2], GREY[3]) end
-	local lines = Call(t.lines, t)
+	local lines = Call(t.lines, about)
 	for _, text in ipairs(type(lines) == 'table' and lines or { lines }) do
 		if type(text) == 'string' and text ~= '' then tip:AddLine(text, 1, 1, 1, true) end
 	end
 	if t.far and t.far ~= '' then tip:AddLine(t.far, GREY[1], GREY[2], GREY[3]) end
 	if t.last then t.last(tip) end
-	local does = Call(t.does, t)
-	for _, text in ipairs(type(does) == 'table' and ns.Does(does, t.byMouse) or {}) do
+	local does = Call(t.does, about)
+	for _, text in ipairs(type(does) == 'table' and Does(does, using or 'mouse') or {}) do
 		tip:AddLine(text, BLUE[1], BLUE[2], BLUE[3], true)
 	end
+end
+
+-- At a thing of the window's (a button, a row, a plate): the mouse is what points at those.
+function ns.Tip(owner, anchor, t, using)
+	local tip = rawget(_G, 'GameTooltip')
+	if type(tip) ~= 'table' then return end
+	tip:SetOwner(owner, anchor)
+	ns.TipSay(tip, t, using)
 	tip:Show()
+end
+
+-- The same for a thing in the picture: by the pointer, or with keys by the cross in the middle.
+function ns.TipHere(t)
+	local _, view, _, cross = G.Frames()
+	if G.ByKeys() then ns.Tip(cross, 'ANCHOR_BOTTOMRIGHT', t, ns.Using()) else ns.Tip(view, 'ANCHOR_CURSOR', t) end
 end
 
 function ns.TipOff()
