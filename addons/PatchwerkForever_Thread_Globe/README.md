@@ -108,6 +108,7 @@ This game has no maps of dungeons, but it has a minimap picture of every room of
 - Drag the map to move it. The mouse wheel zooms on what is under the pointer; the zoom keys and a gamepad work as on the globe.
 - A right-click, Step Out, the **Globe** button, or zooming out past all there is to see goes back to the globe.
 - **Its parts**: the Scarlet Monastery opens with its four wings named (Graveyard, Library, Armory, Cathedral), Dire Maul with its three. Click one, or its rooms, and the map goes to it; **Back** (or a right-click) shows the whole again. Where the game says where you are, it opens in your part.
+- **The way in** is marked with a door, by name where there is more than one (Stratholme's main gate and service entrance, Gnomeregan's train depot). Where the game does not give your place, **Where I Am** goes to the way in, and pressed again shows the whole.
 - **Floors**: the numbers under the **Globe** button, the highest at the top. Press one and that floor is drawn over the others, which go faint; **All** has them all alike, the higher over the lower. Also with the wheel and Ctrl, Ctrl with the up and down arrows, or up on a gamepad's D-pad. The game does not say which floor you are on.
 - Out in the world, the route, quests and other marks are drawn on it as on the globe. Inside a dungeon, you and your group are drawn where the game says where you are, which many game clients do not.
 - No route is drawn inside a dungeon: Routes (Thread) has map data for the open world only.

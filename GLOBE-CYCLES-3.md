@@ -185,12 +185,15 @@ Used where a cycle turns out not to be worth doing, or as the review says.
 | 52 | done | The scale bar is on every flat map, and the coordinates only where they are true; in a dungeon, how far the pointer is from you | `0015d75` |
 | 53 | done | On parchment a dungeon's rooms are ink on pale paper; the ground round them is faint and thins out where it ends | `fb5c61f` |
 | 54 | done | A dungeon's floors are a column of numbers, one press each: the one picked stands out over the others | `0028a47` |
-| 55 | done | The Scarlet Monastery and Dire Maul open whole with their wings named, and a press goes to one | (cycle 55) |
-| 56 to 100 | to do | | |
+| 55 | done | The Scarlet Monastery and Dire Maul open whole with their wings named, and a press goes to one | `67be848` |
+| 56 | done | A door marks where you come into a dungeon, and Where I Am goes there while the game does not say where you are | (cycle 56) |
+| 57 to 100 | to do | | |
 
 ### Reviews
 
 Written every fifth cycle.
+
+- **After 55.** A dungeon's map now says what it is, how large, for whom, and shows one floor or one wing at a time; it was a dark sheet with a name. Looking at what each dungeon opened on found two faults older than this run: Blackwing Lair opened on another hall, and the Deadmines without its cove. Both came from "the rooms nearest each other", which no one had looked at; the ways in are now a check on every dungeon (56). A map opened in the window kept its small size in the full screen; put right in 55. Seen and left for its cycle: the scroll says what a part is, but the parts are not in Go To (96). The queue stays as it is.
 
 ## Choices taken
 
@@ -198,6 +201,7 @@ Each is one that could have gone another way. The cycle's commit can be turned b
 
 - **The queue.** Dungeons first and most: they had the least. Cities and battlegrounds after the shared parts are built, as they get most of what a dungeon gets by being the same kind of map.
 - **51.** A dungeon's levels where the game does not give them: the old world's, marked "about", rather than none. This game may have moved them.
+- **56.** A dungeon still opens whole, and not on its way in as the queue had it: on the whole you see where the door is and where it leads. Where I Am is the press that goes there.
 
 ## End
 

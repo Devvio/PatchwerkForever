@@ -15,6 +15,7 @@ Better maps, indoors and out.
 - A dungeon in parts opens whole, with its parts named: the four wings of the Scarlet Monastery, the three of Dire Maul. Press one and the map goes to it, with its levels on the scroll; Back shows the whole again.
 - Blackwing Lair opens on its own rooms (it opened on another hall of Blackrock), and the Deadmines with the cove where the ship lies.
 - A dungeon's map fills the picture as well as its shape allows, clear of the scroll and the floors, and is fitted again when you go from the window to the full screen.
+- The ways in are marked with a door, on 26 dungeons and raids, by name where there is more than one: Stratholme's main gate and service entrance, Gnomeregan's train depot, each wing of the Scarlet Monastery and Dire Maul. Where the game does not give your place, Where I Am goes to the way in; again, and it shows the whole.
 
 ### Buildings and caves
 

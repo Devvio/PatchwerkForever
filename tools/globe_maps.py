@@ -54,6 +54,22 @@ class Maps(Hands):
         c = self.ns.ChartState()
         return c.scroll and (c.scroll.name.text, c.scroll.more.text, c.scroll.here.text) or None
 
+    def tip(self):
+        """The tooltip's words; "" while none is up."""
+        tip = self.ns.TipState().frame
+        return "\n".join(tip.lines[i].GetText(tip.lines[i]) or "" for i in range(1, int(tip.n) + 1)) if tip.IsShown(tip) else ""
+
+    def words(self):
+        """What is written on a flat map's plates (Plaques.lua)."""
+        return [p.words for p in self.ns.PlaquesState().values()]
+
+    def click(self, x, y, button="LeftButton", n=1):
+        self.mouse(x, y)
+        self.frames(3)
+        self.view.scripts["OnMouseDown"](self.view, button)
+        self.view.scripts["OnMouseUp"](self.view, button)
+        self.frames(n)
+
     def rect(self, region):
         return tuple(self.lua.globals().SHOT.Rect(region))
 
@@ -266,19 +282,14 @@ def c55():
     marks = {m.name: m for m in g.ns.Marks.Shown().values()}
     assert all(abs(p.x - marks[n].sx) < 60 and abs(p.y - marks[n].sy) < 30 for n, p in names.items()), "a name away from its part"
     # a press on the mark; on its rooms, away from the mark; and the keys
-    def click(x, y, button="LeftButton"):
-        g.mouse(x, y)
-        g.frames(3)
-        g.view.scripts["OnMouseDown"](g.view, button)
-        g.view.scripts["OnMouseUp"](g.view, button)
-        g.frames(1)
+    click = g.click
     click(marks["Library"].sx, marks["Library"].sy)
     ks = []
     for _ in range(40):
         ks.append(g.flat.inside.k)
         g.frames(1)
     assert ks[-1] > 4 * whole.k and all(b >= a - 1e-9 for a, b in zip(ks, ks[1:])) and len(set(ks)) > 5, "it does not move there"
-    assert g.scroll()[1] == "Library, 29-39" and not g.ns.PlaquesState().values() or not list(g.ns.PlaquesState().values()), g.scroll()
+    assert g.scroll()[1] == "Library, 29-39" and "Library" not in g.words(), (g.scroll(), g.words())
     more = g.ns.ChartState().scroll.more
     assert g.ns.TextWide(more) <= more.rec.w + 0.5
     assert g.ns.BackSays() == "The whole dungeon"
@@ -348,6 +359,70 @@ def c55():
             assert left >= (40 if now.floors > 1 else 0), (id, full, "under the floors", left)
             assert left + 2 * hw * now.k <= now.w and top + 2 * hn * now.k <= now.h, (id, full, "does not fit")
         assert all(abs(a - b) < 200 for a, b in ((now.cn, -7573), (now.cw, -1099))), "the lair opens on another hall"
+    g.said()
+
+
+WAYS = """function(ns) local out = {} for id, list in pairs(ns.DUNGEON_WAYS) do for _, way in ipairs(list) do
+    local mp, on = ns.InsideMapOf(id), nil
+    for _, slack in ipairs({ 6, 110 }) do on = on or ns.InsideRoomAt(mp, way[1], way[2], slack) and slack end
+    local ty, tx = math.floor((32 * 1600 / 3 - way[1]) / (1600 / 3)), math.floor((32 * 1600 / 3 - way[2]) / (1600 / 3))
+    local part
+    for _, one in ipairs(mp.parts or {}) do local b = one.box if way[1] > b[1] and way[1] < b[2] and way[2] > b[3] and way[2] < b[4] and (not one.Has or one.Has(way[1], way[2])) then part = one.name .. (one.side or '') end end
+    out[#out + 1] = { id, way[3] or '', on or 0, mp.tiles and mp.tiles[ty * 64 + tx] and 1 or 0, part or '',
+        math.abs(way[1] - mp.fit[1]) < mp.fit[4] + 60 and math.abs(way[2] - mp.fit[2]) < mp.fit[5] + 60 and 1 or 0 } end end return out end"""
+
+
+def c56():
+    """where you come in: the ways in marked and named, each on its dungeon's own rooms and in the part it says; Where I Am goes there while the game gives no place, and back to the whole"""
+    g = Maps(36)
+    for row in g.lua.eval(WAYS)(g.ns).values():
+        id, name, slack, ground, part, fits = row.values()
+        assert slack == 6 or ground, (id, name, "is on none of its rooms, nor its ground")
+        assert fits, (id, name, "is outside what the map opens on")
+        if id in (189, 429):
+            assert part and (part.split()[0] in name or any(side in part and side in name for side in ("North", "East", "West"))), (id, name, part)
+    def ways():
+        return [m for m in g.ns.Marks.Shown().values() if m.source == "waysin"]
+    assert [m.name for m in ways()] == ["Way in"] and ways()[0].icon.endswith("mark_door")
+    m = ways()[0]
+    now = g.ns.FlatNow()
+    assert abs(m.sx - (now.cw + 385.5) * now.k) < 0.01 and abs(m.sy - (-14.6 - now.cn) * now.k) < 0.01, "the way in is not where it is"
+    assert g.words() == ["Way in"]
+    whole = now.k
+    g.mouse(m.sx, m.sy)
+    g.frames(5)
+    assert g.ns.Marks.Hot() and "Where you come into Deadmines" in g.tip(), g.tip()
+    # Where I Am: there, and again the whole; the globe opened again leaves the map as it is
+    g.ns.CenterOnMe()
+    g.frames(40)
+    now = g.ns.FlatNow()
+    assert now.k > whole and abs(now.cn + 14.6) < 60 and abs(now.cw + 385.5) < 60, (now.k, now.cn, now.cw)
+    m = ways()[0]
+    assert abs(m.sx) < 120 and abs(m.sy) < 90, (m.sx, m.sy)
+    g.ns.CenterOnMe()
+    g.frames(40)
+    assert abs(g.ns.FlatNow().k - whole) < 1e-6
+    # by key, found with Next Mark; two ways in are told apart; the parts' names have the room on the whole
+    g.key("TAB")
+    assert g.ns.Marks.Hot() and g.ns.Marks.Hot().name == "Way in"
+    g.ns.InsideOpen(329)
+    g.frames(4)
+    assert sorted(g.words()) == ["Main gate", "Service entrance"], g.words()
+    g.ns.InsideOpen(189)
+    g.frames(4)
+    assert len(ways()) == 4 and not any("way in" in w for w in g.words())
+    g.ns.InsidePart(g.ns.FlatNow().parts[3])
+    g.frames(40)
+    assert g.words() == ["Library way in"]
+    # where the game says where you are, Where I Am is you
+    g.ns.FlatClose()
+    g = Maps(230, (830.0, -349.0))
+    g.ns.CenterOnMe()
+    g.frames(10)
+    assert abs(g.ns.FlatNow().cn - 830) < 1 and g.flat.me
+    g.ns.FlatClose()
+    g.frames(5)
+    assert not [m for m in g.ns.Marks.Shown().values() if m.source == "waysin"], "a dungeon's marks on the globe"
     g.said()
 
 

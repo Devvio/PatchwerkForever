@@ -428,7 +428,7 @@ local function Follow(asked)
 		-- (with the dungeon's map up already, from the last time the globe was open: back to where you are in it)
 		local up = flat and flat.ui == d.ui and flat.inside and ns.InsideBack
 		Show(d, true)
-		if up then ns.InsideBack(flat, d) end
+		if up then ns.InsideBack(flat, d, asked) end
 		return true
 	end
 	local ui = ns.Get('globeFlat') and Mine() or nil

@@ -21,6 +21,12 @@ Every shape is drawn from the numbers in this file: none is copied from anywhere
     place     a pale diamond: a place with no picture of its own
     ring      a soft ring: the area a quest is done in (tinted)
     dot       a small soft dot: the end of a stretch of trail (tinted)
+    door      a dark doorway in a stone arch: the way into a dungeon
+    boss      a skull: where a boss stands
+    fallen    the same, dark, with a cross through it: one that has fallen
+    chest     a chest: something to take
+    note      a sheet of paper with lines on it: a note of yours
+    flag      a flag on a pole: a place to meet
     you       an ivory arrowhead on a blue glow: your place, turned the way you face
     next      a ring with four points turned in: round the place you go next
     point     a gold arrowhead, pointing up: at the picture's edge, the way to a place out of view
@@ -257,7 +263,79 @@ def point():
     return outlined(shape, (255, 214, 70, 255), grow=0.10)
 
 
+def door():
+    def shape(d, fill):
+        d.ellipse([at(-0.60, 0.82), at(0.60, -0.38)], fill=fill)
+        d.rectangle([at(-0.60, 0.22), at(0.60, -0.78)], fill=fill)
+    img = outlined(shape, (206, 196, 176, 255))
+    d = ImageDraw.Draw(img)
+    d.ellipse([at(-0.36, 0.56), at(0.36, -0.16)], fill=INK)
+    d.rectangle([at(-0.36, 0.20), at(0.36, -0.78)], fill=INK)
+    for a in (40, 90, 140):                                      # (the arch's stones)
+        c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
+        line(d, [(0.40 * c, 0.21 + 0.40 * s), (0.57 * c, 0.21 + 0.57 * s)], 0.05)
+    d.polygon([at(0, -0.10), at(0.20, -0.36), at(0.08, -0.36), at(0.08, -0.66), at(-0.08, -0.66), at(-0.08, -0.36), at(-0.20, -0.36)], fill=(255, 214, 70, 255))
+    return img
+
+
+def skull(fill, fallen=False):
+    def shape(d, c):
+        d.ellipse([at(-0.62, 0.80), at(0.62, -0.34)], fill=c)
+        d.rounded_rectangle([at(-0.36, -0.10), at(0.36, -0.72)], radius=int(0.06 * BIG), fill=c)
+    img = outlined(shape, fill)
+    d = ImageDraw.Draw(img)
+    d.ellipse([at(-0.42, 0.34), at(-0.10, -0.02)], fill=INK)
+    d.ellipse([at(0.10, 0.34), at(0.42, -0.02)], fill=INK)
+    d.polygon([at(0, -0.02), at(0.09, -0.22), at(-0.09, -0.22)], fill=INK)
+    for x in (-0.16, 0, 0.16):
+        line(d, [(x, -0.46), (x, -0.70)], 0.05)
+    if fallen:
+        for a in (1, -1):
+            line(d, [(-0.70, 0.70 * a), (0.70, -0.70 * a)], 0.26)
+            line(d, [(-0.70, 0.70 * a), (0.70, -0.70 * a)], 0.13, PALE)
+    return img
+
+
+def chest():
+    def shape(d, fill):
+        d.rounded_rectangle([at(-0.76, 0.56), at(0.76, -0.60)], radius=int(0.10 * BIG), fill=fill)
+    img = outlined(shape, (176, 112, 52, 255))
+    d = ImageDraw.Draw(img)
+    line(d, [(-0.74, 0.10), (0.74, 0.10)], 0.08)
+    for x in (-0.50, 0.50):
+        d.rectangle([at(x - 0.08, 0.54), at(x + 0.08, -0.58)], fill=(255, 214, 70, 255))
+    d.rectangle([at(-0.15, 0.24), at(0.15, -0.14)], fill=(255, 214, 70, 255), outline=INK, width=int(0.02 * BIG))
+    d.ellipse([at(-0.05, 0.10), at(0.05, 0.0)], fill=INK)
+    return img
+
+
+def note():
+    def shape(d, fill):
+        d.polygon([at(-0.56, 0.76), at(0.28, 0.76), at(0.56, 0.48), at(0.56, -0.76), at(-0.56, -0.76)], fill=fill)
+    img = outlined(shape, PALE)
+    d = ImageDraw.Draw(img)
+    for y, r in ((0.36, 0.30), (0.08, 0.34), (-0.20, 0.34), (-0.48, 0.10)):
+        line(d, [(-0.34, y), (r, y)], 0.09)
+    return img
+
+
+def flag():
+    def shape(d, fill):
+        d.polygon([at(-0.40, 0.76), at(0.70, 0.42), at(-0.40, 0.04)], fill=fill)
+    img = outlined(shape, (60, 130, 220, 255))
+    d = ImageDraw.Draw(img)
+    line(d, [(-0.44, 0.76), (-0.44, -0.80)], 0.22)
+    line(d, [(-0.44, 0.76), (-0.44, -0.80)], 0.10, PALE)
+    return img
+
+
 MARKS = {
+    "door": door,
+    "boss": lambda: skull((240, 232, 214, 255)),
+    "fallen": lambda: skull((132, 126, 118, 255), True),
+    "chest": chest,
+    "note": note,
+    "flag": flag,
     "badge": badge,
     "pin": lambda: pin((206, 44, 32, 255)),
     "pinoff": lambda: pin(PALE, hollow=True),

@@ -312,6 +312,7 @@ local ALSO = { templeofatalhakkar = 109, templeofahnqiraj = 531 }
 local function Bare(name)
 	return (name:lower():gsub('^the ', ''):gsub('[^%w]', ''))
 end
+ns.InsideMapOf, ns.InsideRoomAt = Map, At
 function ns.InsideNamed(name)
 	if type(name) ~= 'string' or name == '' then return nil end
 	if not named then
@@ -784,6 +785,16 @@ ns.GlobeOn('frame', function(elapsed)
 	Changed(d)
 end)
 
+-- The map brought to a place in the dungeon, with so many yards round it (none: as much as is in the picture now).
+function ns.InsideGo(north, west, round)
+	local d = Now()
+	if not d then return false end
+	round = round and min(round, d.inside.fit and d.inside.fit[3] or round) or min(d.w, d.h) * FILLS / d.k
+	Go(d, { north, west, round, round / 2, round / 2 })
+	d.fitted = nil
+	return true
+end
+
 -- A part of a dungeon (nil: the whole of it).
 function ns.InsidePart(part)
 	local d = Now()
@@ -854,7 +865,7 @@ function ns.FlatDrag(dx, dy)
 	local d = Now()
 	if not d or (dx == 0 and dy == 0) then return false end
 	d.cw, d.cn = d.cw + dx / d.k, d.cn - dy / d.k
-	d.follow, d.go, d.fitted = nil, nil, nil         -- (moved by hand, it stays where it is put)
+	d.follow, d.go, d.fitted, d.guessed = nil, nil, nil, nil         -- (moved by hand, it stays where it is put)
 	Changed(d)
 	return true
 end
@@ -908,9 +919,24 @@ end)
 
 -- The globe opened, or Where I Am, while the map of the dungeon you are in is up already (Flat.lua; d
 -- is that map as it would open now): back to you, or to the dungeon's middle where the game does not
--- say where you are. The zoom is left as it was.
-function ns.InsideBack(flat, d)
+-- say where you are. The zoom is left as it was. asked: by Where I Am. Where the game does not say, that goes to where
+-- you most likely are (the way in, or a room you showed it: ns.InsideGuess), and pressed again to the whole.
+local ROUND = 260                     -- yards of the dungeon shown round such a place
+function ns.InsideBack(flat, d, asked)
 	if flat.map or not (flat.w and d and d.inside == flat.inside) then return false end
+	if asked and not d.follow then
+		local north, west, words = nil, nil, nil
+		if not flat.guessed then north, west, words = ns.InsideGuess(flat.inside.id) end
+		if north then
+			flat.guessed = true
+			ns.InsideGo(north, west, ROUND)
+			ns.Say('The game does not give your place here. This is ' .. words .. '.')
+		else
+			flat.guessed = nil
+			if not ns.InsidePart(nil) then Go(flat, flat.inside.fit) end
+		end
+		return true
+	end
 	flat.follow = d.follow
 	if d.follow and not Whole(flat) then
 		flat.cn, flat.cw = d.north, d.west

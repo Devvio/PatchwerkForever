@@ -52,6 +52,7 @@ Inside.lua
 Floors.lua
 Dungeons.lua
 Plaques.lua
+Indoors.lua
 Effects.lua
 Show.lua
 Chart.lua

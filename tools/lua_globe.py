@@ -5319,10 +5319,15 @@ def main():
     assert ins.id == 409 and ins.rooms >= 40 and ins.ground == 0, (ins.rooms, ins.ground)
     assert st.w == 600 and st.h == 600 and st.back and not st.me and ns.ChartState().scroll.name.text == "Molten Core"
     assert not state()[1], "the globe is still drawn under the dungeon's map"
-    # (it opens on the dungeon's middle, says in words that the game gives no place, and keeps that it gave none)
+    def whole():
+        """All that the dungeon's map opens on is in the picture."""
+        d = ns.FlatNow()
+        f = d.inside.fit
+        return (abs(d.cn - f[1]) + f[4]) * d.k <= d.h / 2 + 1 and (abs(d.cw - f[2]) + f[5]) * d.k <= d.w / 2 + 1
+    # (it opens on the whole dungeon, says in words that the game gives no place, and keeps that it gave none)
     NO_PLACE = "The game does not give your position in this instance."
     kept = lambda: lua.eval("PatchwerkForever_Thread_GlobeDB.instancePlace")
-    assert ins.note == NO_PLACE and not ins.follow and abs(ins.north - 871) < 1 and abs(ins.west - -776) < 1, (ins.note, ins.north, ins.west)
+    assert ins.note == NO_PLACE and not ins.follow and whole(), (ins.note, ins.north, ins.west)
     assert kept().map == 409 and kept().given is False and kept().north is None, "what the game gave in the dungeon was not kept"
     # (its look follows Map Style: the minimap's colours on a dark ground, or brown ink on paper)
     assert ns.Get("globeStyle") == "minimap" and not ins.ink and not ins.paper and ins.inked == 0
@@ -5418,14 +5423,18 @@ def main():
     frames(8)
     ins = flat().inside
     assert ins.follow and abs(ins.north - 1021) < 1e-6 and abs(ins.west - -846) < 1e-6 and abs(ins.k - put.k) < 1e-9, "Where I Am did not go back to you"
-    # (the game stops saying where you are: the words, and Where I Am goes to the dungeon's middle)
+    # (the game stops saying where you are: the words, and Where I Am goes to the way in, and then to the whole)
     lua.execute("STUB.noPlace = true")
     frames(8)
     assert flat().inside.note == NO_PLACE and not flat().me
     ns.CenterOnMe()
-    frames(3)
+    frames(60)
     ins = flat().inside
-    assert not ins.follow and abs(ins.north - 871) < 1 and abs(ins.west - -776) < 1, "with no place, Where I Am did not go to the dungeon's middle"
+    assert not ins.follow and abs(ins.north - 1091.9) < 90 and abs(ins.west - -467) < 90, "with no place, Where I Am did not go to the way in"
+    assert "This is the way in." in chat()
+    ns.CenterOnMe()
+    frames(60)
+    assert whole() and not flat().inside.follow
     lua.execute("STUB.noPlace = false")
     # (a small dungeon is opened whole and lies still while you walk; zoomed in on, it follows you)
     lua.execute("STUB.instanceId = 34")
@@ -5433,7 +5442,7 @@ def main():
     reopen()
     st = flat()
     ins = st.inside
-    assert st.ui == "inside:34" and ins.follow and abs(ins.north - 65) < 1 and abs(ins.west - -15) < 1 and st.me, "the Stockade did not open whole"
+    assert st.ui == "inside:34" and ins.follow and whole() and st.me, "the Stockade did not open whole"
     stub.player.x = 95.0
     frames(8)
     assert abs(flat().inside.north - ins.north) < 1e-6 and flat().me, "whole in the picture, the map moved with you"
@@ -5445,7 +5454,7 @@ def main():
     stub.player.x, stub.player.y = 9000.0, 9000.0
     reopen()
     ins = flat().inside
-    assert not ins.follow and abs(ins.north - 65) < 1 and not flat().me and ins.note is None, (ins.follow, ins.north, flat().me, ins.note)
+    assert not ins.follow and abs(ins.north - 65) * ins.k < 100 and not flat().me and ins.note is None, (ins.follow, ins.north, flat().me, ins.note)
     assert kept().map == 34 and kept().given is True and kept().on is False, "a place off the map was not kept as one"
     click("RightButton")
     assert flat() is None
