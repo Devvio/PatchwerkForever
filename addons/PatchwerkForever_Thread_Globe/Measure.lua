@@ -43,6 +43,10 @@ local function Took(secs)
 	return ('%.1f hours'):format(secs / 3600)
 end
 
+ns.Took = Took
+-- That many yards on foot and riding, in words; and the seconds riding.
+function ns.Walk(yards) return Took(yards / WALK), Took(yards / RIDE), yards / RIDE end
+
 local function Words()
 	if not (measure and measure.to) then return nil end
 	local yards, ground = Yards(measure.from, measure.to)

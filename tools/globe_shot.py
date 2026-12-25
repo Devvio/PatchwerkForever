@@ -957,6 +957,18 @@ def find(g):
     g.frames(5)
 
 
+def card(g):
+    """The card of a flight point, clicked."""
+    zone(g)
+    view = g.ns.G.Frames()[1]
+    m = [m for m in g.ns.Marks.Shown().values() if m.source == "flights" and m.sx and "Taurajo" in m.name][0]
+    g.stub.cursor[1], g.stub.cursor[2] = 682.67 + m.sx, 386 + m.sy + g.ns.G.Lift()
+    g.frames(2)
+    view.scripts["OnMouseDown"](view, "LeftButton")
+    view.scripts["OnMouseUp"](view, "LeftButton")
+    g.frames(5)
+
+
 def book(g):
     g.open()
     g.ns.GlobeFull(True)
@@ -985,7 +997,7 @@ SHOTS = {"first": (first, "the first opening, full screen"), "firstwindow": (fir
          "whole": (whole, "the whole globe, full screen, by day"), "night": (night, "the same by night"),
          "window": (window, "as it first opens, in its window"), "continent": (continent, "a continent, full screen"),
          "zone": (zone, "a zone with a full quest log, full screen"), "close": (close, "close in on where you stand, in the window"),
-         "crowd": (crowd, "marks on each other, one stack open"), "find": (find, "Find A Place, nothing typed yet"), "book": (book, "the quest log's book, full screen")}
+         "crowd": (crowd, "marks on each other, one stack open"), "find": (find, "Find A Place, nothing typed yet"), "card": (card, "the card of a place"), "book": (book, "the quest log's book, full screen")}
 
 
 def take(job):

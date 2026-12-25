@@ -23,12 +23,14 @@ end
 
 -- The word for pressing what is at the middle of the picture: the key's name, or the gamepad button's.
 local function PressWord(using)
+	using = using or ns.Using()
 	if using == 'pad' then
 		local text = ns.KeyText('PAD1')
 		return text ~= 'PAD1' and text or 'First button'
 	end
 	return ns.GlobeKeyName('FIT')
 end
+ns.PressWord = PressWord
 
 -- The lines that say what a click does: { 'open its map', ctrl = 'remove it', ... } put in words.
 local function Does(does, using)

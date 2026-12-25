@@ -635,6 +635,8 @@ The queue, the scores and the choices are in `GLOBE-CYCLES.md`; here is how each
 
 **12.** **Go To.** The menu has moved out of `Globe.lua` to `GoTo.lua` (`ns.GoToMenu(owner)`), and the `goto` hook is gone: its one user was Find A Place. `ns.GoToPlace(one, plain)` turns the globe to a named place and keeps it among the last five of the character, which Find A Place lists too. A saved view keeps only where it looks; its name is worked out when the menu opens, so views saved before have one as well. `ns.MapOfZone(zone)` gives the game's own map of a zone.
 
+**13.** **A place's card.** `Card.lua`: `ns.Card({ name, what, p or map, x, y, lines, ring, pin })`. `Marks.lua` offers it a press after everything that has a use for one: a mark without `click`, then the ground, both only where `G.Fitted(p)` says a click would not move the globe. The pin is set through `Travel.lua` (`ns.PinAt`, `PinIsAt`, `PinTrack`, `PinClear`, `PinLink`), pings through `ns.PingAt`. `ns.FlightTo(map, x, y)` finds the quickest flights over the points you know from Routes (Thread)'s network and your own kept times, with the ways to and from them on foot. Quests keep their own page on a click.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

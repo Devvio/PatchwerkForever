@@ -83,6 +83,46 @@ local function Flights()
 	return out
 end
 
+-- How long it is from you to a place by flight (seconds, the ways to and from the flight points on foot in
+-- it), and the name of the flight point to go to; nil where there is none, or Routes (Thread) has no flights.
+local FOOT = 7                        -- yards a second
+local Times
+function ns.FlightTo(map, x, y)
+	local c, _, mx, my = G.MyPlace()
+	if not (c and c == G.continents[map]) then return nil end
+	local flights, points = Flights(), Points()
+	if not next(flights) then return nil end
+	local function Off(point, px, py) return sqrt((point.x - px) ^ 2 + (point.y - py) ^ 2) end
+	local from, to, near, far
+	for id, point in pairs(points) do
+		if point.known and point.map == map and flights[id] then
+			local a, b = Off(point, mx, my), Off(point, x, y)
+			if not near or a < near then from, near = id, a end
+			if not far or b < far then to, far = id, b end
+		end
+	end
+	if not from or from == to then return nil end
+	-- (the quickest way from one to the other, over the points you know)
+	local best, done = { [from] = 0 }, {}
+	while true do
+		local at
+		for id, secs in pairs(best) do
+			if not done[id] and (not at or secs < best[at]) then at = id end
+		end
+		if not at then return nil end
+		if at == to then break end
+		done[at] = true
+		for id, secs in pairs(flights[at] or {}) do
+			local a, b = points[at], points[id]
+			if b and b.known and b.map == map then
+				local took = Times()[at .. '>' .. id] or tonumber(secs) or Off(a, b.x, b.y) / AIR + 20
+				if not best[id] or best[at] + took < best[id] then best[id] = best[at] + took end
+			end
+		end
+	end
+	return best[to] + (near + far) / FOOT, points[from].name
+end
+
 ---------------------------------------------------------------------------
 -- The network
 ---------------------------------------------------------------------------
@@ -122,7 +162,7 @@ if type(Trails) == 'table' and Trails.OnChange then Trails:OnChange(function() M
 local flying                          -- { from, to (flight points), name, dest = { map, x, y, p }, origin = { p }, start, guess }
 local wasOnTaxi = false
 
-local function Times()
+function Times()
 	local db = ns.Kept()
 	if type(db.flightTimes) ~= 'table' then db.flightTimes = {} end
 	return db.flightTimes

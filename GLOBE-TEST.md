@@ -40,3 +40,8 @@ Written as the 25 cycles go (`GLOBE-CYCLES.md`). All of it is built and checked 
 | 12 | Go To, with a route or a tracked quest | Where I Am, Next Stop with its name and how far, your inn, Find A Place; the lines and small titles between the groups |
 | 12 | Go To, your continent | Its zones with their levels in color; the list scrolls and does not run off the screen |
 | 12 | Go to three places, save a view, then Go To again | The three are listed, newest first; the view is listed by its zone |
+| 13 | Fit a zone, then click bare ground, a flight point, an inn or a dock | A card beside it; it stays with its place as the globe turns, and never lies outside the picture |
+| 13 | Take Me There on the card | Your map pin is there, the game's arrow leads you, and Routes (Thread) draws the way; the button says Stop Leading Me |
+| 13 | The card of a far place, with Routes (Thread) installed | A line for the flight, with the flight point to go to; the time is close to what the game takes |
+| 13 | Share, alone and in a group | Link It In Chat puts the pin's link in your chat line; Ping It For Your Group is there only in a group |
+| 13 | A double-click on the ground of a fitted zone | It zooms in on the spot; the card that the first click opened is not in the way |

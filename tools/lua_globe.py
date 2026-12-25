@@ -1824,8 +1824,14 @@ def main():
     at(pins[0], -1500, -3000, dy=10)
     stub.cursor[1], stub.cursor[2] = pins[0].x, pins[0].y + ns.GlobeState().lift
     frames(2)
-    assert stub.tip.title == "Map Pin" and "Click: be led to it" in list(stub.tip.lines.values()) and "Ctrl-click: remove it" in list(stub.tip.lines.values())
+    assert stub.tip.title == "Map Pin" and "Click: how to get there" in list(stub.tip.lines.values()) and "Ctrl-click: remove it" in list(stub.tip.lines.values())
     click()
+    lead = ns.CardState().buttons.lead
+    assert lead.text == "Take Me There" and ns.CardState().buttons.clear, "a click on the pin did not open its card"
+    lead.scripts["OnClick"](lead)
+    assert lead.text == "Stop Leading Me"
+    ns.CardClose()
+    frames(2)
     assert stub.tracked is True and marks("pin")[0].icon.endswith("mark_pin"), "a click on the pin did not track it"
     stub.shift = True
     click()
@@ -4446,11 +4452,11 @@ def main():
         return found[0]
 
     fx_fit = ns.FitState()
-    # (four knobs: the window's, the Explorer's Ledger's, which an earlier step opened, the legend's and the quest log's book's)
-    assert fx_fit.on and fx_fit.dressed.knob == 4 and fx_fit.dressed.grip == 1, ("the close buttons or the corner are not gold", dict(fx_fit.dressed))
+    # (five knobs: the window's, the Explorer's Ledger's, which an earlier step opened, the legend's, a place's card's and the quest log's book's)
+    assert fx_fit.on and fx_fit.dressed.knob == 5 and fx_fit.dressed.grip == 1, ("the close buttons or the corner are not gold", dict(fx_fit.dressed))
     ledger_close = [f for f in stub.frames.values() if f.template == "UIPanelCloseButton" and f.GetNormalTexture(f).alpha == 0
                     and not same(f.parent, window) and not same(f.parent, ns.LegendPanel())
-                    and not same(f, ns.QuestLogState().buttons.close)]
+                    and not same(f, ns.QuestLogState().buttons.close) and f.parent.again is None]
     assert len(ledger_close) == 1, ("the ledger's close button is not a knob", len(ledger_close))
     the_ledger = ledger_close[0].parent
     assert [e for e in ns.fitted.values() if same(e.frame, the_ledger) and e.kind == "panel" and e.on], "the ledger has no rim of stone"
@@ -6216,6 +6222,56 @@ def newer():
     after["2: Tanaris"].click()
     b.frames(90)
     assert b.ns.G.Hover() and b.ns.G.ZoneName(b.ns.G.Hover().zone) == "Tanaris", "the saved view was not gone to"
+    assert not list(b.problems()), list(b.problems())
+    step("cycle 13, from looking to going: one card for any place, with how far, how long, and what to do about it")
+    b = globe_shot.Game()
+    b.open()
+    lead_at, view = lambda: b.ns.CardState(), b.ns.G.Frames()[1]
+    def press():
+        """A click a little beside the middle of the picture."""
+        b.stub.cursor[1], b.stub.cursor[2] = 682.67 + 100, 386
+        view.scripts["OnMouseDown"](view, "LeftButton")
+        view.scripts["OnMouseUp"](view, "LeftButton")
+    b.go(-1100, -2600, 700)
+    press()
+    assert not lead_at(), "a click that goes to a zone opened a card"
+    b.frames(90)
+    b.go(-1100, -2600, 1900)
+    press()
+    assert lead_at() and lead_at().shown, "a click on the ground of a zone in view opened none"
+    c = lead_at()
+    assert "The Barrens" in c.name + c.what and "yards away" in c.far and "on foot" in c.far and not c.again, (c.name, c.what, c.far)
+    assert set(c.buttons) == {"lead", "route", "share"}, list(c.buttons)
+    c.buttons.lead.scripts["OnClick"](c.buttons.lead)
+    c = lead_at()
+    assert b.stub.pin and b.stub.tracked is True and c.buttons.lead.text == "Stop Leading Me" and c.buttons.clear, "it did not lead there"
+    n = len(b.ns.Base.MyRoute.Entries(b.ns.Base.MyRoute))
+    c.buttons.route.scripts["OnClick"](c.buttons.route)
+    assert len(b.ns.Base.MyRoute.Entries(b.ns.Base.MyRoute)) == n + 1, "it did not go in the route"
+    c.buttons.share.scripts["OnClick"](c.buttons.share)
+    assert [k.text for k in b.stub.menu.kids.values()] == ["Link It In Chat"], "a ping is offered with no group"
+    c.buttons.clear.scripts["OnClick"](c.buttons.clear)
+    assert b.stub.pin is None and lead_at()
+    # (it stays with its place, goes when that is out of view and comes back with it; and never leaves the picture)
+    b.go(9000, -2600, 1900)
+    assert lead_at() and not lead_at().shown
+    b.go(-1100, -2600, 1900)
+    assert lead_at().shown
+    b.ns.GlobeKey("back")
+    assert not lead_at(), "Step Out did not put it away first"
+    # (a mark that does nothing else; by keys the same press again leads there)
+    m = [m for m in b.ns.Marks.Shown().values() if m.source == "flights" and m.sx is not None][0]
+    b.go(m.x, m.y, 1900)
+    b.lua.execute("GetBindingKey = function(a) return a == 'PATCHWERKFOREVER_GLOBE_FIT' and 'F' or nil end")
+    b.ns.GlobeKey("fit")
+    c = lead_at()
+    assert c and c.name == m.name and c.what.startswith("Flight Point") and c.again.endswith("take me there"), (c and c.name, m.name)
+    b.ns.GlobeKey("fit")
+    assert b.stub.tracked is True and b.stub.pin, "the same press again did not lead there"
+    b.ns.GlobeKey("back")
+    b.ns.GoToPlace(b.lua.table_from({"name": "Ratchet", "kind": "Place", "p": b.ns.Marks.Where(1, -977, -3788), "reach": 0.012}))
+    b.frames(90)
+    assert lead_at().name == "Ratchet" and lead_at().shown, "a place gone to by name has no card"
     assert not list(b.problems()), list(b.problems())
     print("Globe (Thread), what is new: all passed.")
 

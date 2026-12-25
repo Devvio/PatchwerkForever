@@ -96,11 +96,17 @@ ns.GlobeOn('press', function(button, x, y, byKey)
 	if not p or (ns.FlatOn and ns.FlatOn()) then return true end
 	if GetTime() - sentAt < PING_EVERY then return true end
 	sentAt = GetTime()
+	ns.PingAt(p)
+	return true
+end)
+
+-- (for a place's card: a ping there; with no place, whether there is a group to see it)
+function ns.PingAt(p)
+	if not p then return Channel() ~= nil end
 	local map, wx, wy = Marks.Place(p)
 	if map then Send(('P:%d:%d:%d'):format(map, floor(wx + 0.5), floor(wy + 0.5))) end
 	Ping(p, Me())
-	return true
-end)
+end
 
 Marks.Source('pings', {
 	order = 98,

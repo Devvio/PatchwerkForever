@@ -313,13 +313,10 @@ function ns.TrackedPin()
 	return Pin()
 end
 
--- Set the pin at x, y of the picture (points from the globe's middle): on the zone's own map where
--- the game knows one there, else on the continent's. True when there was a place there to set it.
-local function SetPin(x, y)
-	local p = G.Under(x, y)
-	local map, wx, wy
-	if p then map, wx, wy = Marks.Place(p) end
-	if not (map and C_Map and C_Map.SetUserWaypoint and C_Map.GetMapPosFromWorldPos) then return false end
+-- Set the pin at a place in the world: on the zone's own map where the game knows one there, else on the
+-- continent's. True when it was set; false when the game takes none there; nil where there is no asking.
+local function PinAt(map, wx, wy)
+	if not (map and C_Map and C_Map.SetUserWaypoint and C_Map.GetMapPosFromWorldPos) then return nil end
 	local uiMap, px, py
 	local ok, found, pos = pcall(C_Map.GetMapPosFromWorldPos, map, CreateVector2D(wx, wy))
 	if ok and type(found) == 'number' then
@@ -335,13 +332,11 @@ local function SetPin(x, y)
 		end
 	end
 	if not (uiMap and px and CanSet(uiMap)) then
-		ns.Print('A map pin cannot be set there.')
-		return true
+		return false
 	end
 	local set = pcall(C_Map.SetUserWaypoint, { uiMapID = uiMap, position = CreateVector2D(px, py) })
 	if not set then
-		ns.Print('A map pin cannot be set there.')
-		return true
+		return false
 	end
 	Track(false)
 	Sound('UI_MAP_WAYPOINT_CONTROL_CLICK')
@@ -349,25 +344,49 @@ local function SetPin(x, y)
 	return true
 end
 
-local function PinClick()
-	if IsModifiedClick and IsModifiedClick('CHATLINK') then
-		local ok, link = pcall(C_Map.GetUserWaypointHyperlink)
-		local chat = rawget(_G, 'ChatFrameUtil')
-		if ok and type(link) == 'string' then
-			if type(chat) == 'table' and chat.InsertLink then
-				chat.InsertLink(link)
-			elseif ChatEdit_InsertLink then
-				ChatEdit_InsertLink(link)
-			end
-			Sound('UI_MAP_WAYPOINT_CHAT_SHARE')
+-- The same at x, y of the picture (points from the globe's middle). True when there was a place there.
+local function SetPin(x, y)
+	local p = G.Under(x, y)
+	if not p then return false end
+	local set = PinAt(Marks.Place(p))
+	if set == false then ns.Print('A map pin cannot be set there.') end
+	return set ~= nil
+end
+
+local function Link()
+	local ok, link = pcall(C_Map.GetUserWaypointHyperlink)
+	local chat = rawget(_G, 'ChatFrameUtil')
+	if ok and type(link) == 'string' then
+		if type(chat) == 'table' and chat.InsertLink then
+			chat.InsertLink(link)
+		elseif ChatEdit_InsertLink then
+			ChatEdit_InsertLink(link)
 		end
+		Sound('UI_MAP_WAYPOINT_CHAT_SHARE')
+	end
+end
+
+local function Lead(on)
+	Track(on)
+	Sound(on and 'UI_MAP_WAYPOINT_SUPER_TRACK_ON' or 'UI_MAP_WAYPOINT_SUPER_TRACK_OFF')
+	Marks.Changed('pin')
+end
+
+-- For a place's card (Card.lua): whether the pin lies there, and is tracked; and what is done with it.
+function ns.PinIsAt(map, x, y)
+	local on, px, py = Pin()
+	local here = on == map and on ~= nil and math.abs(px - x) < 5 and math.abs(py - y) < 5
+	return here, here and Tracked()
+end
+ns.PinAt, ns.PinTrack, ns.PinClear, ns.PinLink = PinAt, Lead, ClearPin, Link
+
+local function PinClick(_, m)
+	if IsModifiedClick and IsModifiedClick('CHATLINK') then
+		Link()
 	elseif IsControlKeyDown and IsControlKeyDown() then
 		ClearPin()
-	else
-		local on = not Tracked()
-		Track(on)
-		Sound(on and 'UI_MAP_WAYPOINT_SUPER_TRACK_ON' or 'UI_MAP_WAYPOINT_SUPER_TRACK_OFF')
-		Marks.Changed('pin')
+	elseif ns.Card then
+		ns.Card({ name = m.name, p = m.p, map = m.map, x = m.x, y = m.y, pin = true })
 	end
 end
 
@@ -381,7 +400,7 @@ Marks.Source('pin', {
 		mark({ map = map, x = x, y = y, icon = Marks.Icon(tracked and 'pin' or 'pinoff'), size = 26, dy = 10, rank = 90, keep = true,
 			name = 'Map Pin', tracked = tracked,
 			lines = { tracked and 'You are being led to it.' or nil },
-			does = { tracked and 'stop being led to it' or 'be led to it', ctrl = 'remove it', shift = 'link it in chat' },
+			does = { 'how to get there', ctrl = 'remove it', shift = 'link it in chat' },
 			click = PinClick })
 	end,
 	Press = function(button, x, y, byKey)

@@ -218,6 +218,7 @@ local function Go(one, plain)
 		if i >= LAST or (last[i].name == one.name and last[i].kind == one.kind) then table.remove(last, i) end
 	end
 	table.insert(last, 1, { name = one.name, kind = one.kind, p = { one.p[1], one.p[2], one.p[3] }, reach = one.reach })
+	if one.kind ~= 'Zone' and one.kind ~= 'Next Stop' and ns.Card then ns.Card({ name = one.name, what = one.kind, p = one.p, ring = plain }) end
 end
 ns.GoToPlace, ns.LastPlaces = Go, Last
 

@@ -1879,10 +1879,7 @@ local function Click(x, y)
 	if not p then return end
 	local c, zone = ZoneAt(p)
 	if not zone then return end
-	Outline(c, zone)
-	local r = FitRadius(zone.reach)
-	local _, middle = ZoneAt({ basis[1], basis[2], basis[3] })
-	if r > look.r * 1.15 or (zone ~= middle and look.r < r * 3) then GlideTo(zone.mid, r) end
+	if not ns.G.Fitted(p) then GlideTo(zone.mid, FitRadius(zone.reach)) end
 end
 
 -- A right-click steps back out: to the whole of the continent nearest the middle of the picture, and
@@ -2233,7 +2230,8 @@ function ns.GlobeKey(what, down)
 			aim.r, aim.p = min(RMAX, aim.r * 1.6), nil
 		end
 	elseif what == 'back' then
-		if ns.QuestLogClose and ns.QuestLogClose() then return end      -- (the quest journal closes first)
+		if ns.QuestLogClose and ns.QuestLogClose() then return end      -- (the quest journal closes first, then a place's card)
+		if ns.CardClose and ns.CardClose() then return end
 		Fire('key', what)
 		if not (ns.FlatOn and ns.FlatOn() and Fire('press', 'RightButton', 0, 0, true)) then StepOut() end
 	elseif what == 'full' then
@@ -2604,6 +2602,15 @@ ns.G = {
 	end,
 	Gliding = function() return glide ~= nil end,
 	Full = function() return Saved().full and true or false end,
+	-- the zone at a point of the sphere fills the picture already: a click there moves nothing
+	Fitted = function(p)
+		local c, zone = ZoneAt(p)
+		if not zone then return false end
+		Outline(c, zone)
+		local r = FitRadius(zone.reach)
+		local _, middle = ZoneAt({ basis[1], basis[2], basis[3] })
+		return not (r > look.r * 1.15 or (zone ~= middle and look.r < r * 3))
+	end,
 	UiMap = function(map)             -- a continent's own world map (the game's number for it), or nil
 		PrepareArt()
 		local c = continents[map]
