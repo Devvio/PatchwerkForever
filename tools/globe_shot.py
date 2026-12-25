@@ -298,6 +298,7 @@ end
 local function Font(name, file, size, colour)
     local f = { name = name, file = file, size = size, colour = colour, shadow = { 1, -1 }, shadowColour = { 0, 0, 0, 1 } }
     f.GetFont = function() return f.file, f.size, '' end
+    f.SetFont = function(_, file, size) assert(file and size) f.file, f.size = file, size return true end
     f.CopyFontObject = function(_, other) f.file, f.size, f.shadow, f.shadowColour = other.file, other.size, other.shadow, other.shadowColour end
     f.SetTextColor = function(_, a, b, c) f.colour = { a, b, c } end
     f.SetShadowColor = function(_, a, b, c, d) f.shadowColour = { a, b, c, d or 1 } end

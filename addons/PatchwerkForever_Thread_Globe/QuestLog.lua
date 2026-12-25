@@ -628,6 +628,10 @@ local dscroll, dchild                 -- the rest, that scrolls
 local texts, prizes = {}, {}          -- their lines and rewards, used again for each drawing
 local routeButton, mineButton, showButton, abandonButton, trackButton, shareButton
 local askText, yesButton, noButton, emptyText, buttonRule
+-- (their widths are the page's: their words as large as fit)
+local function ButtonsFit()
+	for _, b in ipairs({ routeButton, mineButton, showButton, abandonButton, trackButton, shareButton, yesButton, noButton }) do ns.ButtonFit(b) end
+end
 local shown                           -- what the right page shows now (Gather's)
 
 -- fn read with the quest selected in the game's own quest log; what was selected is selected again.
@@ -1282,6 +1286,7 @@ local function DrawDetails()
 	abandonButton:SetText(Coloured(ns.Get('globeBrass') ~= false and INK_RED or { 1, 0.45, 0.38 }, Word('ABANDON_QUEST_ABBREV', 'Abandon')))
 	local watched = Watched(d.id)
 	trackButton:SetText(watched and Word('UNTRACK_QUEST_ABBREV', 'Untrack') or Word('TRACK_QUEST_ABBREV', 'Track'))
+	ButtonsFit()
 	trackButton:SetEnabled(watched ~= nil)
 	shareButton:SetEnabled((Ask(rawget(_G, 'IsInGroup')) and Ask(log.IsPushableQuest, d.id)) and true or false)
 	if asking then askText:SetText(Question(d)) end
@@ -1606,6 +1611,7 @@ local function Layout()
 	for _, b in ipairs({ routeButton, mineButton, showButton, abandonButton, trackButton, shareButton }) do b:SetSize(third, BUTTON_H) end
 	yesButton:SetSize((lw - 4) / 2, BUTTON_H)
 	noButton:SetSize((lw - 4) / 2, BUTTON_H)
+	ButtonsFit()
 	DepthLayout(W, rim, pw, ph, ring)
 	return true
 end

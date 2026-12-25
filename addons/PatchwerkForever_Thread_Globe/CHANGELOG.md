@@ -36,6 +36,7 @@ Easier to see, easier to find, quicker to use.
 - **The board tells you something.** Between the scenes on the left lies a sealed letter for each quest you can hand in, with how many there are; a click goes to the nearest. On the right lies your hearthstone with the inn it is set to: glowing when it is ready, dull with how long it takes when it is not; a click shows the inn on the globe.
 - **Quicker on its feet.** A glide of the globe now takes as long as its way: a third of a second to the next mark, not over a second every time. Another place picked on the way goes on from there without a stop. The quest log opens faster, and at once if you click or scroll it.
 - **Reduce Motion, gone through from end to end.** The globe is at a place at once and comes up gently, instead of rushing past; it stops where you let go of it; opening it, pings and the dashes of a flight are still too.
+- **Any window, any text size.** Text Size now reaches the buttons too. In a small window the buttons that find no room at the top go to the foot instead of lying on each other; the scroll takes no more than half the map (in the smallest window it stays away); the scale keeps off the coordinates; two sea names no longer print over each other; and the gold frame follows the corner as you drag it.
 
 ## 1.13.1
 

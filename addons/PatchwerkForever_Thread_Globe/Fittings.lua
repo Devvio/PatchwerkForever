@@ -65,25 +65,34 @@ local function Weigh(f)
 	end
 end
 
-local font
-local function Font()
+-- One for each size its words are drawn at (`k`: against the game's own; Text Size, as far as a button's height allows).
+local fonts = {}
+local function ButtonScale() return max(0.85, min(1.3, ns.TextScale())) end
+local function Font(k)
+	k = floor((k or ButtonScale()) * 20 + 0.5) / 20
+	local font = fonts[k]
 	if font ~= nil then return font end
 	font = false
+	fonts[k] = font
 	local make, base = rawget(_G, 'CreateFont'), rawget(_G, 'GameFontNormal')
 	if type(make) ~= 'function' or not base then return font end
 	local ok, made = pcall(function()
-		local f = make('PatchwerkForever_Thread_GlobeBrassFont')
+		local f = make('PatchwerkForever_Thread_GlobeBrassFont' .. floor(k * 100 + 0.5))
 		f:CopyFontObject(base)
+		local file, size, flags
+		if k ~= 1 and f.GetFont then file, size, flags = f:GetFont() end
+		if file and size then f:SetFont(file, floor(size * k + 0.5), flags or '') end
 		f:SetTextColor(INK[1], INK[2], INK[3])
 		Weigh(f)
 		return f
 	end)
 	if ok and made then font = made end
+	fonts[k] = font
 	return font
 end
 
-local function Words(button, on)
-	local mine = Font()
+local function Words(button, on, k)
+	local mine = Font(k)
 	if not mine then return end
 	for how, theirs in pairs({ SetNormalFontObject = 'GameFontNormal', SetHighlightFontObject = 'GameFontHighlight',
 		SetDisabledFontObject = 'GameFontDisable' }) do
@@ -181,6 +190,20 @@ function kinds.tab(e, on)
 	e.lit:SetAlpha(on and 0.2 or 0)
 	if not on then e.glint:Hide() end
 	Words(b, on)
+end
+
+-- A gold button's words at `k` times the game's size: as Text Size says without one. Gives that size, or nil
+-- where the words are the game's own.
+function ns.ButtonWords(b, k)
+	if not (state.on and Font()) then return nil end
+	k = k or ButtonScale()
+	Words(b, true, k)
+	return k
+end
+-- A button of a width that is not its words': their size is Text Size's, or as much smaller as fits.
+function ns.ButtonFit(b)
+	local room, k = (b:GetWidth() or 0) - 14, ns.ButtonWords(b)
+	while k and k > 0.75 and ns.ButtonWide(b, 0, 0) > room do k = ns.ButtonWords(b, k - 0.1) end
 end
 
 function kinds.knob(e, on)
@@ -391,6 +414,13 @@ local function Coordinates()
 	PlateLaid(plate.brass, plate, high)
 	plate:Show()
 end
+-- How wide the coordinates are at the foot of the picture, and how high (nothing: 0, 0).
+function ns.CoordsBox()
+	if plate and plate:IsShown() then return plate:GetWidth(), plate:GetHeight() end
+	local theirs = ns.GlobeCoordsText and ns.GlobeCoordsText()
+	if theirs and theirs:IsShown() and (theirs:GetText() or '') ~= '' then return ns.TextWide(theirs), ns.TextHigh(theirs) + 4 end
+	return 0, 0
+end
 
 ---------------------------------------------------------------------------
 -- When
@@ -402,6 +432,7 @@ local function All()
 		for _, entry in ipairs(ns.fitted) do ns.Try('the globe', ns.Fit, entry) end
 		local _, title = G.Back()
 		Dim(title, on)
+		if ns.BarLay then ns.BarLay() end
 	end
 	FrameLaid()
 end
@@ -425,8 +456,13 @@ function ns.FittingsLight(day)
 end
 ns.OnSetting(function(key)
 	if key == 'globeBrass' and G.Frames() then All() end
+	if key == 'globeTextSize' then
+		for _, e in ipairs(ns.fitted) do
+			if e.kind == 'tab' and e.on then Words(e.frame, true) end
+		end
+	end
 	if key == 'globeBold' then
-		Weigh(font)
+		for _, font in pairs(fonts) do Weigh(font) end
 		if plate then Weigh(plate.text) end
 	end
 end)
@@ -434,7 +470,10 @@ end)
 ns.GlobeOn('frame', function(elapsed)
 	if state.on == nil then return end
 	-- (full screen and back does not always lay the picture out again)
-	if (state.on and not G.Full()) ~= (state.frame or false) then FrameLaid() end
+	local window = G.Frames()
+	if (state.on and not G.Full()) ~= (state.frame or false)
+		-- (and it goes with the window as its corner is dragged)
+		or state.frame and (frame.w ~= window:GetWidth() or frame.h ~= window:GetHeight()) then FrameLaid() end
 	Coordinates()
 	if not sweep then return end
 	-- the glint: a slanted band as high as the button, from before its left end to past its right, drawn
@@ -459,6 +498,7 @@ ns.GlobeOn('frame', function(elapsed)
 end)
 
 -- For the checks outside the game.
+function ns.FrameSides() return state.frame and frame and frame.sides or nil end
 function ns.FitState()
 	local kindsOn, button, slab = {}, nil, nil
 	for _, e in ipairs(ns.fitted) do
@@ -469,5 +509,5 @@ function ns.FitState()
 	return { on = state.on, tabs = state.tabs, panels = state.panels, dressed = kindsOn, frame = state.frame or false,
 		night = state.night or 0, tone = { tone[1], tone[2], tone[3] }, button = button, slab = slab,
 		edge = frame and { frame.corners[1]:GetVertexColor() },
-		coords = plate and plate:IsShown() and plate.text:GetText() or nil, glint = sweep ~= nil }
+		plate = plate and plate:IsShown() and plate or nil, coords = plate and plate:IsShown() and plate.text:GetText() or nil, glint = sweep ~= nil }
 end

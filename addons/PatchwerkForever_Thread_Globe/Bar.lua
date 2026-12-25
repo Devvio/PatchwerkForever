@@ -5,8 +5,8 @@
 --                                                   while you are in one)
 --   set     Show, Tools                             what is on the globe, and what can be done with it
 --   window  World Map, Full Screen                  at the upper right, by the close button: the window itself
--- `set` lies left of `window`; in a window too narrow for that, at the lower right. World Map gives way first
--- where there is no room at all (Go To has the same entry).
+-- `set` lies left of `window`; in a window too narrow for that, at the lower right. Narrower still, World Map gives
+-- way (Go To has the same entry), and then the last of `go` go to the lower left.
 --
 -- Each button says what it does when pointed at, and its key, where one is bound. A button is as wide as its
 -- word. The files that own them make them with ns.GlobeButton.
@@ -16,11 +16,12 @@ if not ns.linked then return end
 local max, floor = math.max, math.floor
 local HIGH, GAP, APART = 22, 4, 16    -- a button's height, between two, and between two groups (points)
 local LEFT, RIGHT, TOP = 8, 30, 4     -- from the window's edges (the close button is at the right)
+local FOOT_RIGHT = 24                 -- (the corner the window is sized by)
 local ORDER = { go = { 'me', 'goto', 'route', 'questlog', 'group' }, set = { 'show', 'tools' }, window = { 'world', 'full' } }
 
 local buttons = {}                    -- by id: { frame, words, tip, key }
 local window
-local laid = {}                       -- the widths needed (forTop, forWorld), and what there was room for (top, world)
+local laid = {}                       -- the room and the text size it was laid for; whether `set` is at the top, and World Map there
 
 -- A key or a gamepad button as the game writes it.
 function ns.KeyText(key)
@@ -46,9 +47,9 @@ local function Wide(id)
 	return ns.ButtonWide(b.frame, 54, 24)
 end
 
-local function Lay()
-	if not window then return end
-	local room = window:GetWidth() or 0
+-- How the groups lie in so much room: whether `set` is at the top, and World Map there; how many of `go` there is
+-- room for at the top (the rest at the foot); and whether the foot has room for what is there.
+local function Room(room)
 	local wide = {}
 	for group, ids in pairs(ORDER) do
 		wide[group] = 0
@@ -56,13 +57,35 @@ local function Lay()
 			if buttons[id] and not buttons[id].off then wide[group] = wide[group] + Wide(id) + GAP end
 		end
 	end
-	laid.forWorld = LEFT + wide.go + APART + wide.window + RIGHT
-	laid.forTop = laid.forWorld + wide.set + APART
-	local top, world = room >= laid.forTop, room >= laid.forWorld
-	laid.top, laid.world = top, world
-	local function Row(group, at, x, y, away)      -- (from a corner of the window: away -1 lays them leftward)
+	local need = LEFT + wide.go + APART + wide.window + RIGHT
+	local top, world = room >= need + wide.set + APART, room >= need
+	if not world and buttons.world then need = need - Wide('world') - GAP end
+	local first, foot = #ORDER.go, LEFT + wide.set + APART + FOOT_RIGHT
+	while first > 1 and need > room do
+		local b = buttons[ORDER.go[first]]
+		if b and not b.off then
+			local w = Wide(ORDER.go[first]) + GAP
+			need, foot = need - w, foot + w
+		end
+		first = first - 1
+	end
+	return top, world, first, need <= room and (top or foot <= room)
+end
+
+local function Lay()
+	if not window then return end
+	local room = window:GetWidth() or 0
+	-- (the words as large as Text Size says, or smaller where the window has no room for all the buttons)
+	local k, top, world, first, fits
+	repeat
+		local size = k and k - 0.1
+		for _, b in pairs(buttons) do k = ns.ButtonWords and ns.ButtonWords(b.frame, size) end
+		top, world, first, fits = Room(room)
+	until fits or not k or k < 0.75
+	laid.room, laid.scale, laid.top, laid.world = room, ns.TextScale(), top, world
+	local function Row(group, at, x, y, away, from, to)      -- (from a corner of the window: away -1 lays them leftward)
 		local ids = ORDER[group]
-		for i = 1, #ids do
+		for i = from or 1, to or #ids do
 			local id = ids[away < 0 and #ids + 1 - i or i]
 			local b = buttons[id]
 			if b then
@@ -81,10 +104,14 @@ local function Lay()
 		end
 		return x
 	end
-	Row('go', 'TOPLEFT', LEFT, -TOP, 1)
+	Row('go', 'TOPLEFT', LEFT, -TOP, 1, 1, first)
+	Row('go', 'BOTTOMLEFT', LEFT, 7, 1, first + 1)
 	local x = Row('window', 'TOPRIGHT', -RIGHT, -TOP, -1)
-	if top then Row('set', 'TOPRIGHT', x - APART, -TOP, -1) else Row('set', 'BOTTOMRIGHT', -24, 7, -1) end
+	if top then Row('set', 'TOPRIGHT', x - APART, -TOP, -1) else Row('set', 'BOTTOMRIGHT', -FOOT_RIGHT, 7, -1) end
 end
+
+-- (the words are in another font now: Fittings.lua)
+ns.BarLay = Lay
 
 local function Enter(self)
 	local b = self.bar
@@ -108,10 +135,9 @@ function ns.GlobeButton(id, words, click, tip, key)
 		window = ns.GlobeWindow()
 		ns.GlobeOn('place', Lay)
 		ns.GlobeOn('show', Lay)
-		-- (each group hangs from a corner of the window: laid again only where the room lets in more, or less)
+		-- (each group hangs from a corner of the window)
 		ns.GlobeOn('frame', function()
-			local room = window:GetWidth() or 0
-			if (room >= laid.forTop) ~= laid.top or (room >= laid.forWorld) ~= laid.world then Lay() end
+			if window:GetWidth() ~= laid.room or ns.TextScale() ~= laid.scale then Lay() end
 		end)
 	end
 	local b = CreateFrame('Button', nil, window, 'UIPanelButtonTemplate')

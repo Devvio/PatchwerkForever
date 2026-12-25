@@ -196,6 +196,8 @@ GameFontHighlight, GameFontDisable = GameFontHighlight or {}, GameFontDisable or
 function CreateFont(name)
     local font = { name = name }
     function font:CopyFontObject(other) assert(type(other) == 'table') self.copied = other end
+    function font:GetFont() return 'Fonts\\FRIZQT__.TTF', self.size or 12, '' end
+    function font:SetFont(file, size) assert(file and size) self.size = size return true end
     function font:SetTextColor(r, g, b) assert(r and g and b) self.colour = { r, g, b } end
     function font:SetShadowColor(r, g, b, a) assert(r and g and b) end
     function font:SetShadowOffset(x, y) assert(x and y) end
@@ -3548,12 +3550,12 @@ def main():
     go(-1500, -3000, fit_radius(0.15) * 2)
     c = chart().cartouche
     assert c and c.name == "The Barrens" and "Levels 10-25" in c.more and c.lore is None, c and (c.name, c.more)
-    # (the frame is larger by as much as the text is, all of it, and no wider than the picture)
+    # (the frame is larger by as much as the text is, all of it, but takes no more than about half the picture's width)
     assert (c.wide, c.high) == (240, 120), ("the ink frame is not its own size at Text Size 100", c.wide, c.high)
     ns.Set("globeTextSize", 150)
     frames(3)
     c = chart().cartouche
-    assert (c.wide, c.high) == (360, 180) and abs(c.scale - 1.5) < 1e-6, ("with larger text the ink frame is no larger", c.wide, c.high)
+    assert 240 < c.wide <= 0.48 * ns.G.Size()[0] + 1 and abs(c.wide / c.high - 2) < 0.02 and 1 < c.scale <= 1.5, ("with larger text the ink frame is no larger, or over the map", c.wide, c.high)
     ns.Set("globeTextSize", 100)
     frames(3)
     assert chart().cartouche.wide == 240, "the ink frame did not go back with the text's size"
@@ -3569,10 +3571,10 @@ def main():
     frames(3)
     assert chart().cartouche.lore == "Dry plains.", chart().cartouche.lore
     assert (chart().cartouche.wide, chart().cartouche.high) == (380, 190)
-    ns.Set("globeTextSize", 160)                   # (with its lore it would be wider than the picture: as wide as the picture then)
+    ns.Set("globeTextSize", 160)                   # (with its lore it would be over most of the map: two thirds of the picture's width then)
     frames(3)
     c = chart().cartouche
-    assert c.wide == ns.G.Size()[0] - 12 and abs(c.wide / c.high - 2) < 0.02 and 1.3 < c.scale < 1.6, ("the ink frame is wider than the picture", c.wide, c.high, c.scale)
+    assert c.wide <= 0.64 * ns.G.Size()[0] + 1 and abs(c.wide / c.high - 2) < 0.02 and 1 <= c.scale < 1.6, ("the ink frame is wider than the picture", c.wide, c.high, c.scale)
     ns.Set("globeTextSize", 100)
     frames(3)
     reader = [f for f in stub.frames.values() if f.kind == "Button" and lua.eval(
@@ -4471,7 +4473,7 @@ def main():
         assert b.Left.alpha == 0 and b.Middle.alpha == 0 and b.Right.alpha == 0 and b.GetHighlightTexture(b).alpha == 0, \
             ("the game's own button shows through the brass", label)
         font = b.fonts.SetNormalFontObject
-        assert same(font, G.PatchwerkForever_Thread_GlobeBrassFont) and same(b.fonts.SetHighlightFontObject, font), ("the word is not dark", label)
+        assert font.name.startswith("PatchwerkForever_Thread_GlobeBrassFont") and same(b.fonts.SetHighlightFontObject, font), ("the word is not dark", label)
         assert list(font.colour.values())[0] < 0.3 and same(font.copied, G.GameFontNormal)
     assert fx_fit.dressed.tab >= 8 and fx_fit.tabs == fx_fit.dressed.tab, ("buttons left the game's own", fx_fit.dressed.tab, fx_fit.tabs)
     the_close = [f for f in stub.frames.values() if f.template == "UIPanelCloseButton" and same(f.parent, window)]
@@ -6071,7 +6073,9 @@ def newer():
             assert l >= L and r <= R, (wide, k, "out of the window")
             for k2, (l2, b2, r2, t2) in at.items():
                 assert k == k2 or r <= l2 or r2 <= l or to <= b2 or t2 <= bo, (wide, k, k2, "lie on each other")
-        assert at["me"][0] < at["goto"][0] < at["route"][0] < at["questlog"][0]
+        go = [(-at[k][1], at[k][0]) for k in ("me", "goto", "route", "questlog")]
+        assert go == sorted(go), (wide, "out of order, along the top and then the foot", go)
+        assert wide < 560 or len({y for y, _ in go}) == 1, (wide, "not in one row")
     assert bar.top and at["show"][1] == at["me"][1], "with room, not in one row"
     me = bar.buttons.me.frame
     b.lua.execute("GetBindingKey = function(name) return name == 'PATCHWERKFOREVER_GLOBE_ME' and 'N' or nil end")
@@ -6687,6 +6691,55 @@ def newer():
     b.frames(40)
     assert b.ns.QuestLogState().phase == 1, "the book takes longer than it should"
     assert not list(b.problems()), list(b.problems())
+    step("cycle 23, every size of window: nothing on anything else and nothing cut off, from the smallest window to a wide screen, at three text sizes")
+    for (sw, sh), size in (((1920, 1080), (340, 384)), ((1920, 1080), (500, 460)), ((1920, 1080), None), ((1280, 960), "full"), ((3440, 1440), "full")):
+        for text in (70, 100, 160):
+            b = globe_shot.Game(sw, sh)
+            b.ns.Set("globeTextSize", text)
+            b.open()
+            window = b.ns.G.Frames()[0]
+            if size == "full":
+                b.ns.GlobeFull(True)
+            elif size:
+                window.SetSize(window, *size)
+                window.scripts["OnSizeChanged"](window, *size)
+            for zoom in (0, 1900):
+                if zoom:
+                    b.go(-700, -2600, zoom)
+                b.frames(80)
+                rect = b.lua.globals().SHOT.Rect
+                boxes = {}
+                # (the gold frame is as large as the window, sized by its corner too)
+                sides = b.ns.FrameSides()
+                assert not sides or all(rect(s)[2] <= rect(window)[2] + 1 and rect(s)[1] >= rect(window)[1] - 1 for s in sides.values()), "the frame stands out"
+                for name, one in b.ns.BarState().buttons.items():
+                    if one.frame.shown:
+                        boxes[name] = one.frame
+                        words = b.ns.TextWide(one.frame.GetFontString(one.frame))
+                        assert words <= one.frame.width - 10, ("a button's word does not fit", name, words, one.frame.width)
+                chart = b.ns.ChartParts()
+                for name, one in chart.items():
+                    boxes[name] = one
+                where = (sw, size, text, zoom)
+                at = {name: tuple(rect(one)) for name, one in boxes.items()}
+                L, B, R, T = rect(window)
+                for name, (l, bo, r, t) in at.items():
+                    assert l >= L and r <= R and bo >= B and t <= T, ("out of the window", where, name)
+                names = sorted(at)
+                for i, one in enumerate(names):
+                    for other in names[i + 1:]:
+                        p, q = at[one], at[other]
+                        assert min(p[2], q[2]) <= max(p[0], q[0]) or min(p[3], q[3]) <= max(p[1], q[1]), ("one on the other", where, one, other)
+                # (the scroll leaves the map at least half the picture's width)
+                if "scroll" in at:
+                    vl, _, vr, _ = rect(b.view)
+                    assert at["scroll"][2] - at["scroll"][0] <= (vr - vl) * 0.65, ("the scroll covers the map", where)
+                # (no letter of a name along the globe on another's)
+                letters = [(n, l.x, l.y, l.w or 10) for n, s in b.ns.NamesState().items() if s.letters for l in s.letters.values() if l.x and l.ch != " "]
+                on = {(a[0], c[0]) for i, a in enumerate(letters) for c in letters[i + 1:]
+                      if a[0] != c[0] and abs(a[1] - c[1]) < (a[3] + c[3]) * 0.4 and abs(a[2] - c[2]) < 7 * text / 100}
+                assert not on, ("names on each other", where, on)
+            assert not list(b.problems()), list(b.problems())
     print("Globe (Thread), what is new: all passed.")
 
 

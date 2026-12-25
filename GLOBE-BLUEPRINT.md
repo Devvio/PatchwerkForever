@@ -655,6 +655,8 @@ The queue, the scores and the choices are in `GLOBE-CYCLES.md`; here is how each
 
 **22.** **Motion.** A glide's time is `MOVES.HOP + MOVES.MORE * (ln(1 + the pictures' widths it goes past) + MOVES.ZOOMS * |ln of the zoom|)`, at most `GLIDE` (1.1 s); 0.3 s for a mark near by, 0.4 across a zone, 0.7 from the whole globe to a zone. One begun on the move (a glide or a drag's coast) starts at that speed, which dies away over its course, at most a quarter of the picture out of its way. With Reduce Motion the globe is there at the first frame and the canvas comes up from 0.35 in 0.25 s. The book: 0.6 s to open, 0.3 to shut (`GlobeCovered` is false from the start of shutting), 0.3 a page; steps in haste skip the page's turn.
 
+**23.** **Every size.** `Bar.lua`: what of the first group finds no room at the top goes to the lower left (`Room`), and the words shrink by a tenth at a time where even that is too narrow. A gold button's font is one object for each size (`Fittings.lua`, `ns.ButtonWords`, `ns.ButtonFit` for a button of a fixed width), 0.85 to 1.3 of the game's by Text Size. The scroll is as large as Text Size but at most 0.48 of the picture's width (0.64 with lore), its words then no larger than it (`ns.TextMost`), and is not drawn where that would be under 0.85. A name along the globe is moved by what is really seen of a step north (it was reckoned, and was 25 points out by the globe's side), and one that still lies on another gives way at rest. The check goes through five windows, three text sizes and two zooms, and compares every box with every other.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

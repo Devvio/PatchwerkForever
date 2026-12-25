@@ -476,7 +476,7 @@ do
 		local outline = t.how == 'always' or (not plain and ns.Get('globeNameEdge') ~= 'shadow')
 		local flags = outline and 'OUTLINE' or ''
 		-- (Text Size: every text on the globe larger or smaller)
-		local scale = ns.TextScale()
+		local scale = min(ns.TextScale(), t.most or 9)
 		local size, back = floor(t.size * scale + 0.5), floor((t.back or t.size) * scale + 0.5)
 		if not fs:SetFont(t.font, size, flags) then fs:SetFont('Fonts\\FRIZQT__.TTF', back, flags) end
 		if fs.SetShadowOffset and fs.SetShadowColor then
@@ -538,6 +538,14 @@ do
 		texts[fs] = t
 		Set(fs, t)
 		return fs
+	end
+	-- A text drawn no larger than this, whatever Text Size says (it stands in something that has no more room).
+	function ns.TextMost(fs, most)
+		local t = texts[fs]
+		if t and t.most ~= most then
+			t.most = most
+			Set(fs, t)
+		end
 	end
 	-- The words on the panels, one set for all: a title, a line, and small words beside them, on dark stone or
 	-- on paper. All in the game's plain font: the map's lettering is hard to read this small, and is kept for
@@ -1472,7 +1480,9 @@ local function PaintLabels(r)
 		local bent = curved and label.kind ~= 'zone' and label.fs.SetRotation ~= nil
 		if bent and a > 0.02 then
 			label.fs:Hide()
-			label.shown = Curved.Paint(label, style, a, r) and true or false
+			-- (away: it lies on another name, and gives way to it: Names.lua)
+			if label.away then Curved.Hide(label) else Curved.Paint(label, style, a, r) end
+			label.shown = label.lettersShown and true or false
 			label.x, label.y, label.alpha = x, y, a
 			if label.back then label.back:Hide() end
 		else

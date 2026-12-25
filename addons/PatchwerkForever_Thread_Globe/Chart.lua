@@ -273,6 +273,16 @@ local function PaintBar(r)
 		walk = ('%.1f hours on foot'):format(minutes / 60)
 	end
 	b.text:SetText(('%s yards, %s'):format(ns.Grouped(yards), walk))
+	local _, view = G.Frames()
+	if ns.TextWide(b.text) > 0.4 * view:GetWidth() then b.text:SetText(ns.Grouped(yards) .. ' yards') end
+	-- (over the coordinates where it would run into them)
+	local wide, high = ns.CoordsBox()
+	local up = max(length, ns.TextWide(b.text)) + 22 > (view:GetWidth() - wide) / 2 and high or 0
+	if up ~= b.up then
+		b.up = up
+		b:ClearAllPoints()
+		b:SetPoint('BOTTOMLEFT', view, 'BOTTOMLEFT', 10, 8 + up)
+	end
 	b:Show()
 	state.bar = { yards = yards, length = length, text = b.text:GetText() }
 end
@@ -288,10 +298,15 @@ local PAPER_L, PAPER_R, PAPER_T, PAPER_B = 0.18, 0.82, 0.30, 0.69
 local ARROW_AT = 0.76
 local LINE = 13                       -- a line of lore (points), at Text Size 100
 -- The frame is larger by as much as the text is (Text Size), all of it: its picture, its paper and what is
--- laid on the paper keep their places in it, so what fitted fits. No wider than the picture it stands in.
+-- laid on the paper keep their places in it, so what fitted fits. No wider than the picture it stands in has room
+-- for beside the map: about half of it, its words then smaller too; nil where they could not be read any more
+-- (the name of the zone pointed at stands at the top of the picture then, as without a scroll).
+local HALF, LEAST = { [SMALL] = 0.48, [LARGE] = 0.64 }, 0.85
 local function FrameScale(size)
 	local _, view = G.Frames()
-	return max(0.6, min(ns.TextScale(), ((view:GetWidth() or 600) - 12) / size[1], ((view:GetHeight() or 600) - 12) / size[2]))
+	local most = min(HALF[size] * (view:GetWidth() or 600) / size[1], 0.4 * (view:GetHeight() or 600) / size[2])
+	if most < LEAST and most < ns.TextScale() then return nil end
+	return min(ns.TextScale(), most)
 end
 
 -- A place's lore, from Spoken Places where it is installed: the entry ({ short, full, source }) for one of
@@ -473,6 +488,10 @@ local function PaintCartouche(r)
 		return
 	end
 	local f = Frame()
+	if not FrameScale(SMALL) then
+		f:Hide()
+		return
+	end
 	local name, more = nil, {}
 	local ui
 	if what.zone then
@@ -499,8 +518,10 @@ local function PaintCartouche(r)
 	f.lore, f.loreAt, f.zone = lore, at, what.zone
 	local list = what.zone and 'What Is Here' or 'Zones For You'
 	f.here:SetText(ns.HereOn and (ns.HereOn() and 'Hide ' .. list or list) or '')
+	if lore and not FrameScale(LARGE) then lore = nil end
 	local size = lore and LARGE or SMALL
 	local s = FrameScale(size)
+	for _, fs in ipairs({ f.name, f.more, f.here, f.n, f.lines, f.read.text }) do ns.TextMost(fs, s) end
 	local w, h = floor(size[1] * s + 0.5), floor(size[2] * s + 0.5)
 	f:SetSize(w, h)
 	local voiced = lore and Voiced(at) or false
@@ -629,6 +650,13 @@ ns.GlobeOn('frame', function(elapsed)
 end)
 
 -- For the checks outside the game.
+function ns.ChartParts()
+	local out = {}
+	if frame and frame:IsShown() then out.scroll = frame end
+	if bar and bar:IsShown() then out.scale = bar.text end
+	if ns.FitState().plate then out.coordinates = ns.FitState().plate end
+	return out
+end
 function ns.ChartState()
 	return { chart = state.chart, tide = state.tide, breath = state.breath, bar = state.bar, cartouche = state.cartouche,
 		dial = state.dial, one = state.one }

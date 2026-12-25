@@ -6,7 +6,8 @@
 --                     way to another name, never to a mark
 --   a continent's or a sea's, written along the globe: north or south by a step or two, clear of the
 --                     ships' and the routes' lines too. It is moved only while the globe rests, and only
---                     to where less is in its way, so it does not wander as you turn
+--                     to where less is in its way, so it does not wander as you turn. One that still lies on
+--                     another such name (a small globe) gives way to it
 local ADDON, ns = ...
 if not (ns.linked and ns.G and ns.Marks) then return end
 local G, Marks = ns.G, ns.Marks
@@ -29,9 +30,14 @@ local function Half(label)                -- half a name's width and height, wit
 	end
 	return label.wide + GAP, label.high + GAP
 end
+local restLat, restLon, restR             -- how the globe lay when the names along it were last looked at
 ns.OnSetting(function(key)
 	if key == 'globeTextSize' or key == 'globeNameEdge' then
-		for _, label in ipairs(G.Labels()) do label.wide = nil end
+		for _, label in ipairs(G.Labels()) do
+			label.wide = nil
+			for _, l in ipairs(label.letters or {}) do l.w = nil end
+		end
+		restR = nil
 	end
 end)
 local function Zones()
@@ -115,26 +121,53 @@ local function Strokes(label, reach)
 end
 
 -- (only once the globe rests: while it is turned or zoomed the names keep their places on it)
-local restLat, restLon, restR
 local waiting = false
 local function Resting() return not (G.Turning() or G.Moving() or G.Gliding()) end
+-- The letters of the names along the globe that were gone through: { left, right, low, high }.
+local written = {}
+local function OnAnother(label, dy, high)
+	for _, l in ipairs(label.letters) do
+		if l.x and l.ch ~= ' ' then
+			local w, y = (l.w or 10) / 2, l.y + dy
+			for _, box in ipairs(written) do
+				if box[1] < l.x + w and box[2] > l.x - w and box[3] < y + high and box[4] > y - high then return true end
+			end
+		end
+	end
+	return false
+end
 local function Bent()
 	local look = G.look
 	if look.lat == restLat and look.lon == restLon and look.r == restR then return end
-	if not Resting() then
+	-- (those that gave way are written again, and looked at anew)
+	local back = false
+	for _, label in ipairs(G.Labels()) do
+		if label.away then label.away, back = nil, true end
+	end
+	if back or not Resting() then
 		waiting = true
 		return
 	end
+	for i = #written, 1, -1 do written[i] = nil end
 	restLat, restLon, restR, waiting = look.lat, look.lon, look.r, false
-	local moved, up = false, look.r * G.EYE / (G.EYE - 1)       -- (points for a radian north, about)
+	local moved = false
 	for _, label in ipairs(G.Labels()) do
 		if label.lettersShown then
-			Strokes(label, 0.8 * up)
 			local now = label.north or 0
+			-- (where its middle is seen that far north of its place, against where it is seen now)
+			local at = label.at
+			local lat, lon = math.asin(max(-1, min(1, at[3]))), math.atan2(at[2], at[1])
+			local function Seen(north)
+				local l = lat + north
+				local _, y = G.Seen({ math.cos(l) * math.cos(lon), math.cos(l) * math.sin(lon), math.sin(l) }, look.r)
+				return y
+			end
+			local here = Seen(now)
+			Strokes(label, max(abs(Seen(NORTH[#NORTH]) - here), abs(Seen(NORTH[#NORTH - 1]) - here)))
 			local best, least = now, Along(label, 0)
 			for _, north in ipairs(NORTH) do
 				if least == 0 then break end
-				local under = Along(label, (north - now) * up, least * 0.7)
+				local under = Along(label, Seen(north) - here, least * 0.7)
 				if under < least * 0.7 then best, least = north, under end
 			end
 			if best ~= now then
@@ -142,9 +175,17 @@ local function Bent()
 				moved = true
 			end
 			-- (the next one keeps clear of this one)
-			local dy = (best - now) * up
-			for _, l in ipairs(label.letters) do
-				if l.x then Room.Take(l.x - 8, l.x + 8, l.y + dy - 8, l.y + dy + 8) end
+			local dy, high = Seen(best) - here, max(8, (select(2, label.letters[1].fs:GetFont()) or 15) / 2)
+			if OnAnother(label, dy, high * 0.8) then
+				label.away, moved = true, true
+			else
+				for _, l in ipairs(label.letters) do
+					if l.x then
+						local w = (l.w or 10) / 2
+						Room.Take(l.x - w - 4, l.x + w + 4, l.y + dy - high, l.y + dy + high)
+						if l.ch ~= ' ' then written[#written + 1] = { l.x - w, l.x + w, l.y + dy - high * 0.8, l.y + dy + high * 0.8 } end
+					end
+				end
 			end
 		end
 	end

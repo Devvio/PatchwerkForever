@@ -89,3 +89,8 @@ Written as the 25 cycles go (`GLOBE-CYCLES.md`). All of it is built and checked 
 | 22 | Open the quest log and click on it while the cover swings | It is open at once |
 | 22 | Turn Reduce Motion on, then pick a far zone under Go To | No slide: the globe is there, a little faint for a moment. Dragged and let go it stops at once |
 | 22 | With Reduce Motion, look for anything that still moves (candle, clouds, sea, storms, portrait, ping, a flight) | Nothing does |
+| 23 | Make the window as small as it goes | Where I Am and Go To at the top, Route and Quest Log at the lower left; nothing on anything else; no scroll over the map |
+| 23 | Drag the corner slowly | The gold frame goes with it all the way |
+| 23 | Text Size at 160%, in the window and in full screen | The buttons' words are larger, also in the quest log; none is cut off |
+| 23 | Zoom right out and look at the names of the seas | No two on each other; in a tiny window one of them may be missing |
+| 23 | Full screen: look at the close knob in the upper right corner | It is whole. (Seen cut off in 1.10.0; the cause is still not known, and it cannot be seen outside the game) |
