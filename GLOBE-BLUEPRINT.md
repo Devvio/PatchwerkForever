@@ -763,6 +763,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-3.md`; here is how e
 
 **72.** FloorNow.lua, `ns.FloorNow(d)`: the floor, and whether it is certain. It looks twice a second while you are indoors, with the globe closed too, and does nothing while you stand still.
 
+**73.** House.lua, `ns.HouseName(land, index)`, `ns.HouseFolk(land, index)`; `ns.Workers(land)` is everyone of your side with a trade on a land. `ns.HereFlat(fn)`: a flat map brings its own What Is Here list (Here.lua).
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

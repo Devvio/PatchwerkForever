@@ -542,10 +542,10 @@ local function PaintCartouche(r)
 	f.more:SetText(table.concat(more, ', '))
 	-- the lore, where Spoken Places has it
 	local lore, at = Lore(ui)
-	-- (a dungeon has a list of its own, any other flat map none)
-	local dungeon = what.page and ns.DungeonLines and ns.DungeonUp() ~= nil
-	f.lore, f.loreAt, f.zone, f.page = lore, at, what.zone or dungeon or nil, what.page and not dungeon
-	local list = (what.zone or dungeon) and 'What Is Here' or 'Zones For You'
+	-- (some flat maps have a list of their own: Here.lua)
+	local own = what.page and ns.HereFlat and ns.HereFlat() ~= nil
+	f.lore, f.loreAt, f.zone, f.page = lore, at, what.zone or own or nil, what.page and not own
+	local list = (what.zone or own) and 'What Is Here' or 'Zones For You'
 	local word = what.page and ns.FlatWord(what.page) or ''
 	f.here:SetText((word ~= '' or f.page) and word or ns.HereOn and (ns.HereOn() and 'Hide ' .. list or list) or '')
 	if lore and not FrameScale(LARGE) then lore = nil end

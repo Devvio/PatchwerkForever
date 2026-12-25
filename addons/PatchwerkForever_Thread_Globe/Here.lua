@@ -306,14 +306,15 @@ local Box                             -- (what it takes of the picture's corner,
 -- The panel laid with its lines from the `from`th on: as many as there is room for.
 local function Draw(from)
 	local what, lines = shown.what, shown.lines
-	local dungeon = what ~= list and what and what.dungeon
-	local zone = what ~= list and not dungeon and what
+	local flat = what ~= list and what and what.Lines
+	local dungeon = flat and what.dungeon
+	local zone = what ~= list and not flat and what
 	local ui = zone and ns.MapOfZone(zone)
 	local p = Panel()
 	local s = ns.TextScale()
 	if list then
 		p.title:SetText(type(list.title) == 'function' and list.title() or list.title)
-	elseif dungeon then
+	elseif flat then
 		p.title:SetText('What Is Here')
 	elseif not zone then
 		p.title:SetText(('Zones For Level %d'):format(ns.MyLevel() or 0))
@@ -391,7 +392,7 @@ end
 -- Laid for a zone, for none (the zones for your level), or for another list, its lines asked for anew. The line
 -- stepped to stays, or the one above it that can be pressed.
 local function Lay(what)
-	local lines = list and list.Lines() or what and what.dungeon and ns.DungeonLines(what.dungeon) or what and Lines(what, ns.MapOfZone(what)) or Next()
+	local lines = list and list.Lines() or what and what.Lines and what.Lines() or what and Lines(what, ns.MapOfZone(what)) or Next()
 	local from = 1
 	if shown and shown.what == what then from = shown.from else sel = nil end
 	-- (how many headings there are, and which lines stand under one)
@@ -469,33 +470,46 @@ function ns.HereLetGo()
 	return true
 end
 
--- (a dungeon's map is up: its list, one table for each so that the same is the same)
-local dungeons = {}
-local function Dungeon()
-	local id = ns.DungeonUp and ns.DungeonUp()
-	if id and not dungeons[id] then dungeons[id] = { dungeon = id } end
-	return id and dungeons[id] or nil
+-- What Is Here over a flat map: fn gives the list of the one that is up, { Lines, dungeon (its number, for its levels) }, nil
+-- where it is none of its own; the same table each time for the same map. With no fn: the list there is now.
+local flats = {}
+function ns.HereFlat(fn)
+	if fn then
+		flats[#flats + 1] = fn
+		return nil
+	end
+	for _, one in ipairs(flats) do
+		local got = one()
+		if got then return got end
+	end
+	return nil
 end
--- What the panel takes of the picture at its left side over a dungeon's map (points): how far in, how far down. The map is
+local dungeons = {}
+ns.HereFlat(function()
+	local id = ns.DungeonUp and ns.DungeonUp()
+	if id and not dungeons[id] then dungeons[id] = { dungeon = id, Lines = function() return ns.DungeonLines(id) end } end
+	return id and dungeons[id] or nil
+end)
+-- What the panel takes of the picture at its left side over such a map (points): how far in, how far down. The map is
 -- fitted beside it (Inside.lua).
 local box = { 0, 0 }
 function ns.HereBox() return box[1], box[2] end
 function Box()
 	local w, h = 0, 0
-	if panel and panel:IsShown() and Dungeon() then w, h = 10 + ns.FloorsWide() + panel:GetWidth(), ns.CornerHigh() + 12 + panel:GetHeight() end
+	if panel and panel:IsShown() and ns.HereFlat() then w, h = 10 + ns.FloorsWide() + panel:GetWidth(), ns.CornerHigh() + 12 + panel:GetHeight() end
 	if math.abs(w - box[1]) + math.abs(h - box[2]) < 1 then return end
 	box[1], box[2] = w, h
 	ns.InsideAgain()
 end
 
 ns.GlobeOn('paint', function(r)
-	local dungeon = Dungeon()
-	local on = (On() or list) and (list and list.flat or dungeon or not (ns.FlatOn and ns.FlatOn())) and not (ns.GlobeCovered and ns.GlobeCovered())
+	local flat = ns.HereFlat()
+	local on = (On() or list) and (list and list.flat or flat or not (ns.FlatOn and ns.FlatOn())) and not (ns.GlobeCovered and ns.GlobeCovered())
 	if not on then
 		if panel then panel:Hide() end
 		return Box()
 	end
-	want = list or dungeon or ns.ZoneInView(r) or false
+	want = list or flat or ns.ZoneInView(r) or false
 	if not shown then Lay(want) end
 	if not panel:IsShown() then
 		panel:Show()

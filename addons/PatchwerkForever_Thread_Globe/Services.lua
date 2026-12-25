@@ -66,6 +66,22 @@ local function Stands(trade)
 	return stands
 end
 
+-- All of your side who offer something on a land: { { id, trade, x, y }, ... }; and whether they have all been read.
+local on = {}
+function ns.Workers(land)
+	if on[land] then return on[land], true end
+	local out = {}
+	if not ready then return out, false end
+	for _, trade in pairs(trades) do
+		for _, stand in ipairs(Stands(trade)) do
+			if stand[2] == land then out[#out + 1] = { id = stand[1], trade = trade.name, x = stand[3], y = stand[4] } end
+		end
+	end
+	on[land] = out
+	return out, true
+end
+function ns.WorkerName(id) return db.Get('Npc', id, 'name') end
+
 -- The nearest of a trade, of your side and on your continent: { { name, kind, p, reach, yards }, ... }.
 local function Nearest(trade, most)
 	local c, _, x, y = G.MyPlace()

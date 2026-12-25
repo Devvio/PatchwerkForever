@@ -74,6 +74,7 @@ GoTo.lua
 Card.lua
 DungeonHere.lua
 Here.lua
+House.lua
 Fallen.lua
 WhichDungeon.lua
 Ways.lua

@@ -33,6 +33,7 @@ Better maps, indoors and out.
 
 - A building's map now follows Map Style, and the house you are in stands out from the ground and the houses round it.
 - A building's or a mine's map opens on the floor you are on, wherever your place says which it is, and changes as you go to another. Your arrow stands beside that floor's number.
+- A building's map has the building's name: the one the game says when you are inside, or what it is by who works there (Inn, Smithy, Mage Trainer's House). What Is Here now works over it too, with your quests in the house and who works there, and they are marked on the map. (Who works there needs QuestieDB.)
 
 ### Cities and battlegrounds
 

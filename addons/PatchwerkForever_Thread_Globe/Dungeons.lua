@@ -90,11 +90,7 @@ function ns.FlatPage(d)
 		return d.name, d.inside.kind == 1 and levels or kind or levels or ''
 	end
 	if d.inside then
-		local p = ns.Marks.Where(d.map, d.cn, d.cw)
-		local _, zone = nil, nil
-		if p then _, zone = ns.G.ZoneAt(p) end
-		local name = zone and ns.G.ZoneName(zone)
-		return d.name, name and name ~= d.name and 'In ' .. name or ''
+		return ns.HousePage(d)
 	end
 	if CITY[d.ui] then return d.name, 'City of the ' .. CITY[d.ui] end
 	if FIELD[d.ui] then return d.name, ('Battleground, %d a side'):format(FIELD[d.ui]) end

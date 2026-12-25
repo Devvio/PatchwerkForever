@@ -1289,6 +1289,21 @@ def _inside(g, land, wx, wy, name):
     g.frames(20)
 
 
+def innfolk(g):
+    """who works in the inn, listed and on its map"""
+    n, w = -9465.0, 24.0
+    g.lua.execute("""
+        SHOT.folk = { { 'Innkeeper Farley', 'Innkeeper', %f, %f }, { 'Tomas', 'Cook', %f, %f }, { 'Brog Hamfist', 'General Supplies', %f, %f } }
+        rawset(LibQuestieDB.Npc, 'GetAllIds', function() return { 1, 2, 3 } end)
+        LibQuestieDB.Npc = setmetatable({ GetAllIds = function() return { 1, 2, 3 } end }, { __index = function(_, f) return function(id) return SHOT.folk[id] and SHOT.folk[id][({ name = 1, subName = 2 })[f]] end end })
+        PatchwerkForever.QuestDB.NpcSpots = function(id) return SHOT.folk[id] and { { 0, SHOT.folk[id][3], SHOT.folk[id][4] } } or {} end
+        PatchwerkForever.QuestDB.Friendly = function() return true end
+    """ % (n - 3, w + 8, n + 2, w - 10, n + 5, w + 18))
+    inn(g)
+    g.ns.HereToggle()
+    g.frames(30)
+
+
 def inn(g):
     """An inn out in the world."""
     _inside(g, 0, -9465.0, 24.0, "Lion's Pride Inn")
@@ -1571,7 +1586,7 @@ SHOTS = {"thatway": (thatway, "the way to a boss"), "thatwayout": (thatwayout, "
          "floors": (floors, "one floor of it picked"), "floorsmini": (floorsmini, "one floor of a large one, in the minimap's colours, in the window"),
          "dungeonwindow": (dungeonwindow, "the same in the window"), "dungeonmini": (dungeonmini, "the same in the minimap's colours, with you in it"),
          "monastery": (monastery, "a dungeon in four parts"), "depths": (depths, "a large dungeon, opened round you"), "farrak": (farrak, "a dungeon under the open sky"),
-         "core": (core, "a raid"), "inn": (inn, "inside a building"), "cave": (cave, "inside a mine"), "zonemini": (zonemini, "a zone in the minimap's pictures"),
+         "core": (core, "a raid"), "inn": (inn, "inside a building"), "innfolk": (innfolk, "who works in an inn"), "cave": (cave, "inside a mine"), "zonemini": (zonemini, "a zone in the minimap's pictures"),
          "zoneclose": (zoneclose, "as close as the globe goes"),
          "first": (first, "the first opening, full screen"), "firstwindow": (firstwindow, "the first opening, in its window"),
          "whole": (whole, "the whole globe, full screen, by day"), "night": (night, "the same by night"),

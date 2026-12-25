@@ -202,8 +202,9 @@ Used where a cycle turns out not to be worth doing, or as the review says.
 | 69 | done | The dividers measure on every map, in a dungeon on foot; and by keys or a gamepad with two presses | `b5cdef9` |
 | 70 | done | Show Me The Way: a mark, a room or one of your group on a dungeon's or a battleground's map is ringed, with a line from you, how far, and an arrow at the edge while it is out of the picture | `70384a7` |
 | 71 | done | The house a building's map is of stands out; the ground round it and the other houses are quieter, in the look you have chosen | `48f9922` |
-| 72 | done | A building's map opens on the floor you are on and goes with you, where your place says which that is; that floor's number has your arrow | (cycle 72) |
-| 73 to 100 | to do | | |
+| 72 | done | A building's map opens on the floor you are on and goes with you, where your place says which that is; that floor's number has your arrow | `2e9db58` |
+| 73 | done | A building has its name: the game's own once you have heard it, else by who works there; What Is Here lists your quests in it and its folk, marked on its map | (cycle 73) |
+| 74 to 100 | to do | | |
 
 ### Reviews
 
@@ -239,6 +240,7 @@ Each is one that could have gone another way. The cycle's commit can be turned b
 - **70.** The line is straight: the addon has the rooms' pictures but not their doors, and a way through walls that looks like a path would mislead more than a line that plainly is none.
 - **71.** A building's map on parchment is ink on paper too. It kept the minimap's colors before, which looked like another addon's map in the middle of a parchment globe.
 - **72.** The globe works it out itself and does not ask Routes (Thread), which has levels of its own: that would tie the two addons' versions together. An upper floor that lies wholly over the lower one is not noticed; it is then one press away.
+- **73.** A house nobody knows is not called "House": it goes by the town, which is more use. Only the nearer of town and zone is on the scroll, which is narrow.
 
 ## End
 

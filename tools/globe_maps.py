@@ -133,7 +133,7 @@ def c51():
     g.said()
     # a building says where it stands; a city whose it is; a battleground how many a side
     g = Maps(inside=INN)
-    assert g.scroll()[:2] == ("Lion's Pride Inn", "In Elwynn Forest"), g.scroll()
+    assert g.scroll()[:2] == ("Lion's Pride Inn", "In Goldshire"), g.scroll()
     g = Maps(city=1454)
     assert g.scroll()[:2] == ("Orgrimmar", "City of the Horde"), g.scroll()
     g = Maps(field=1460)
@@ -1652,6 +1652,77 @@ def c72():
     more = at[both[0]]
     g = Maps(inside=(0, *more, "Lion's Pride Inn"))
     assert g.ns.FloorsState().picked is None and not [b for b in g.ns.FloorsState().list.values() if b.you.shown]
+
+
+# Those who work at places of a land, as QuestieDB would have them: { name, trade, 'A' or 'H', land, north, west }.
+WORKS = """
+    local folk = { %s }
+    for i = #folk + 1, 900 do folk[i] = { 'Beast ' .. i } end
+    local db = PatchwerkForever.QuestDB
+    local field = { name = 1, subName = 2, friendlyToFaction = 3 }
+    LibQuestieDB.Npc = setmetatable({ GetAllIds = function() local out = {} for i in pairs(folk) do out[#out + 1] = i end return out end },
+        { __index = function(_, f) return function(id) return folk[id] and field[f] and folk[id][field[f]] or nil end end })
+    function db.NpcSpots(id) local n = folk[id] return n and n[4] and { { n[4], n[5], n[6] } } or {} end
+    function db.Friendly(id) return folk[id][3] == UnitFactionGroup('player'):sub(1, 1) end
+"""
+
+
+def c73():
+    """a house is called by the game's word for it, kept once heard, or by who works in it; its list has your quests there and those who work there, and they are on its map"""
+    g = Maps(inside=INN)
+    assert g.scroll()[:2] == ("Lion's Pride Inn", "In Goldshire"), g.scroll()
+    index = g.ns.FlatNow().index
+    # the word is kept: the same house zoomed in on from outside. A neighbour nobody knows goes by the place it is in
+    others = [tuple(v.values()) for v in g.lua.eval("""function(ns, mine)
+        local mp, out = ns.InsideMapOf(0), {}
+        local me = mp.list[mine]
+        for i, one in ipairs(mp.list) do
+            if i ~= mine and one.reach < 60 and (one.mn - me.mn) ^ 2 + (one.mw - me.mw) ^ 2 < 250 ^ 2 and select(2, ns.InsideRoomAt(mp, one.mn, one.mw, 3)) == i then
+                out[#out + 1] = { i, one.mn, one.mw }
+            end
+        end
+        return out end""")(g.ns, index).values()]
+    assert len(others) >= 2, others
+
+    def zoom(n, w):
+        g.ns.FlatClose()
+        assert g.ns.InsideAt(g.ns.Marks.Where(0, n, w), 0, 0)
+        g.frames(12)
+        return g.scroll()
+    g.enter()
+    assert zoom(INN[1], INN[2])[0] == "Lion's Pride Inn" and g.ns.FlatNow().index == index
+    (_, n1, w1), (_, n2, w2) = others[:2]
+    assert zoom(n1, w1)[:2] == ("Goldshire", "In Elwynn Forest"), g.scroll()
+    # with QuestieDB: by who works there, of your own side; the inn keeps its own name
+    g = Maps()
+    g.lua.execute(WORKS % f"""{{ 'Innkeeper Farley', 'Innkeeper', 'H', 0, {INN[1]}, {INN[2]} }}, {{ 'Tomas', 'Cook', 'H', 0, {INN[1] + 2}, {INN[2] - 10} }},
+        {{ 'Their Spy', 'Rogue Trainer', 'A', 0, {INN[1]}, {INN[2]} }}, {{ 'Smith Argus', 'Blacksmithing Trainer', 'H', 0, {n1}, {w1} }},
+        {{ 'Zaldimar', 'Mage Trainer', 'H', 0, {n2}, {w2} }}, {{ 'Somebody', 'Baker', 'H', 0, {n2 + 900}, {w2} }}""")
+    assert zoom(n1, w1)[0] == "Smithy", g.scroll()
+    assert zoom(n2, w2)[0] == "Mage Trainer's House", g.scroll()
+    g.enter(inside=INN)
+    g.ns.FlatClose()
+    g.ns.Toggle(False)
+    g.ns.Toggle(True)
+    g.frames(12)
+    assert g.scroll()[0] == "Lion's Pride Inn"
+    # its list, and its marks
+    g.ns.HereToggle()
+    g.frames(12)
+    state = g.ns.HereState()
+    texts = [text for text, _, _ in here(g)]
+    assert texts[-3:] == ["Who Works Here", "Tomas", "Innkeeper Farley"], texts
+    assert state.title == "What Is Here" and state.lines[len(texts)].far == "Innkeeper"
+    marks = names(g, "folk")
+    assert set(marks) == {"Tomas", "Innkeeper Farley"} and marks["Tomas"].what == "Cook", list(marks)
+    row = state.lines[len(texts)].row
+    row.scripts["OnClick"](row, "LeftButton")
+    g.frames(60)
+    d = g.ns.FlatNow()
+    assert abs(d.cn - INN[1]) < 0.5 and abs(d.cw - INN[2]) < 0.5, (d.cn, d.cw)
+    # the words of a town, a zone or a camp are no house's
+    g = Maps(inside=(0, n1, w1, "Goldshire"))
+    assert g.scroll()[:2] == ("Goldshire", "In Elwynn Forest") and not list((g.ns.Kept().houses or {}).keys()), g.scroll()
 
 
 def main(only=()):
