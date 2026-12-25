@@ -65,10 +65,11 @@ ns.InDungeon = InIt
 -- The game's word for the room you are in, of the dungeon mp; nil where it only says the dungeon's name, or nothing.
 -- (asked several times a drawing: worked out again only when the game's words are others)
 local heard = {}
-local function Words(ask)
+function ns.GameWords(ask)
 	local ok, words = pcall(rawget(_G, ask) or error)
 	return ok and Plain(words) and type(words) == 'string' and words or ''
 end
+local Words = ns.GameWords
 function ns.RoomName(mp)
 	if not InIt(mp.id) then return nil end
 	local sub, map = Words('GetSubZoneText'), Words('GetMinimapZoneText')

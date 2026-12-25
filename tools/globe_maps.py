@@ -3179,6 +3179,45 @@ def c98():
         g.said()
 
 
+OPS = r"""
+function STUB.Ops(run)
+    local n = 0
+    debug.sethook(function() n = n + 1 end, '', 100)
+    run()
+    debug.sethook()
+    return n / 10                     -- thousands of the machine's steps
+end
+"""
+
+
+def c99():
+    """quick: what each kind of map costs a frame, standing still and dragged, has a limit; over a city the world's ways and marks are not worked out anew at every drawing, and all that is in the picture is where it was"""
+    for words, how, ui, still, moved in (
+            ("a dungeon", dict(dungeon=36), None, 16, 80), ("the largest dungeon", dict(dungeon=230), None, 16, 110), ("a city", dict(city=1454), 1454, 18, 120),
+            ("a city from above", dict(city=1454, style="minimap"), 1454, 18, 200), ("a battleground", dict(field=1460), None, 16, 80)):
+        g = Maps(**how)
+        g.lua.execute(OPS)
+        if ui:
+            g.ns.FlatOpen(ui)
+        assert g.ns.FlatOn(), words
+        g.frames(120)
+        got = g.stub.Ops(lambda: g.frames(100)) / 100
+        assert got < still, (words, "still", got)
+
+        def drag():
+            for i in range(40):
+                g.ns.GlobeKey("left" if i % 20 < 10 else "right")
+                g.frames(3)
+        got = g.stub.Ops(drag) / 120
+        assert got < moved, (words, "dragged", got)
+        # each mark of the world's stands where its place is
+        for m in g.ns.Marks.Shown().values():
+            if not m.on:
+                x, y, on = g.ns.FlatProject(m.p)
+                assert on and abs(x - m.sx) < 1e-6 and abs(y + (m.dy or 0) - m.sy) < 1e-6, (words, m.name)
+        g.said()
+
+
 def main(only=()):
     globe_hands.main(only, "globe_maps", "its maps")
 

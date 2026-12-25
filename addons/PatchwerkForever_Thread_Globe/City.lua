@@ -16,15 +16,18 @@ local SHOWN = 2.5                     -- how close a line pressed goes
 local BESIDE = 25                      -- yards: those of a kind who stand together are one place (the bankers of a bank)
 local NAMED = 6                       -- names in a line's tooltip
 
+-- A house by whose it is: { their trade, what the house is, its sign } (House.lua has the houses).
+ns.HOUSE_OF = { { 'innkeeper', 'Inn', 'inn' }, { 'banker', 'Bank', 'bank' }, { 'auctioneer', 'Auction House', 'auction' }, { 'stable master', 'Stables', 'stable' },
+	{ 'blacksmith', 'Smithy', 'smith' }, { 'weaponsmith', 'Smithy', 'smith' }, { 'armorer', 'Smithy', 'smith' }, { 'guild master', 'Guild House', 'flag' } }
 -- What a trade is, by a word in it: the list's word for it, its picture, and where in the list (1 what most come for, 2 a
 -- trainer, 3 a shop). The first that fits.
 local KINDS = {
-	{ 'mailbox', 'Mailbox', 'note', 1 }, { 'banker', 'Bank', 'bank', 1 }, { 'auctioneer', 'Auction House', 'auction', 1 },
-	{ 'innkeeper', 'Inn', 'inn', 1 }, { 'stable master', 'Stables', 'stable', 1 }, { 'guild master', 'Guild House', 'flag', 1 },
-	{ 'battlemaster', 'Battlemaster', 'flag', 1 }, { 'flight master', nil }, { 'gryphon master', nil }, { 'wind rider master', nil }, { 'bat handler', nil }, { 'hippogryph master', nil },
+	{ 'mailbox', 'Mailbox', 'note', 1 }, { 'battlemaster', 'Battlemaster', 'flag', 1 }, { 'flight master', nil }, { 'gryphon master', nil }, { 'wind rider master', nil }, { 'bat handler', nil }, { 'hippogryph master', nil },
 	{ 'weapon master', 'Weapon Master', 'trainer', 2 }, { 'trainer', nil, 'trainer', 2 },
 	{ 'reagent', 'Reagents', 'shop', 3 }, { 'poison', 'Poisons', 'shop', 3 },
 }
+-- (and those whose house it is, whom House.lua knows; but a smith is one of many who repair)
+for _, is in ipairs(ns.HOUSE_OF) do if is[3] ~= 'smith' then table.insert(KINDS, 1, { is[1], is[2], is[3], 1 }) end end
 local WAY = 1.5                       -- (a way out: between those most come for and the trainers)
 local HEADS = { [WAY] = 'Ways Out', [2] = 'Trainers', [3] = 'Shops' }
 local kinds = {}                      -- by trade: { name, icon, group }, or false for one that is not listed

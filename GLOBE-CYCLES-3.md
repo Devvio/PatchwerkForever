@@ -228,8 +228,9 @@ Used where a cycle turns out not to be worth doing, or as the review says.
 | 95 | done | A battleground's map from outside: what it is about, how many a side, from which level, whether you are signed up, the nearest battlemasters, and the places it had when you were last in it | `f6323bb` |
 | 96 | done | All Maps, in Go To: every dungeon with its parts, raid, city and battleground and the houses near you in one list, the last five looked at first | `92f6af0` |
 | 97 | done | What The Marks Mean, in Tools: the signs in the picture now with what each means and how many there are; pressed, they are ringed on the map | `1dd02c7` |
-| 98 | done | Every new map and list reached by gamepad, keys and one mouse button, with the presses counted; down on the D-pad is the menu always, as the foot's line says, and right goes into a list left at the side | (cycle 98) |
-| 99 to 100 | to do | | |
+| 98 | done | Every new map and list reached by gamepad, keys and one mouse button, with the presses counted; down on the D-pad is the menu always, as the foot's line says, and right goes into a list left at the side | `9cc6f41` |
+| 99 | done | The map of a city moves with a quarter of the work it took (from above two fifths): the world's ways and marks are not worked out anew at every drawing; each kind of map has a limit it is checked against | (cycle 99) |
+| 100 to 100 | to do | | |
 
 ### Reviews
 
@@ -297,6 +298,7 @@ Each is one that could have gone another way. The cycle's commit can be turned b
 - **96.** Dungeons For Your Level stays beside it: that one answers which dungeon now, this one where is the map of.
 - **97.** Not one long legend of forty signs but a short one of those in the picture. The foot's line for gamepad and keys already says what a press does on what the cross is on.
 - **98.** The menu on the D-pad's down goes before stepping into What Is Here that is left open: that has its own button.
+- **99.** Whose house is whose stands in one table (City.lua's `ns.HOUSE_OF`), and the game's words for where you are are asked in one way (`ns.GameWords`). One camera for both kinds of map stays undone: they turn and zoom by different rules, and nothing the player sees would come of it.
 
 ## End
 

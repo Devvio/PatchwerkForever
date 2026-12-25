@@ -42,11 +42,9 @@ local function Mine()
 	return ui, ns.FlatCity(ui)
 end
 local function Heard(city)
-	for _, ask in ipairs({ 'GetSubZoneText', 'GetMinimapZoneText' }) do
-		local ok, words = pcall(rawget(_G, ask) or error)
-		if ok and Plain(words) and type(words) == 'string' and words ~= '' then return words ~= city and words or nil end
-	end
-	return nil
+	local words = ns.GameWords('GetSubZoneText')
+	if words == '' then words = ns.GameWords('GetMinimapZoneText') end
+	return words ~= '' and words ~= city and words or nil
 end
 
 local made = {}                       -- by city: its quarters, as Quarters gives them

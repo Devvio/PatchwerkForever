@@ -329,14 +329,16 @@ function Marks.Shown() return placed end
 ---------------------------------------------------------------------------
 local xMost, yLow, yHigh = half, -half, half
 
+-- Whether a stretch is all to one side of the picture.
+local function Aside(x1, y1, x2, y2)
+	return (x1 < -xMost and x2 < -xMost) or (x1 > xMost and x2 > xMost) or (y1 < yLow and y2 < yLow) or (y1 > yHigh and y2 > yHigh)
+end
 local function Quad(x1, y1, x2, y2, l)
 	if linesUsed >= MOST_LINES then return end
 	local dx, dy = x2 - x1, y2 - y1
 	local length = sqrt(dx * dx + dy * dy)
 	if length < 0.01 then return end
-	if (x1 < -xMost and x2 < -xMost) or (x1 > xMost and x2 > xMost) or (y1 < yLow and y2 < yLow) or (y1 > yHigh and y2 > yHigh) then
-		return
-	end
+	if Aside(x1, y1, x2, y2) then return end
 	linesUsed = linesUsed + 1
 	local t = lineTex[linesUsed]
 	local _, _, canvas = G.Frames()
@@ -372,6 +374,11 @@ local function Stroke(l, x1, y1, x2, y2)
 	local length = sqrt(dx * dx + dy * dy)
 	local dash = l.dash or DASH
 	local t, turn = 0, dash + (l.gap or GAP)
+	-- (one that is not in the picture is not gone along dash by dash: over a city a ship's way is thousands of them)
+	if Aside(x1, y1, x2, y2) then
+		l.phase = l.phase + length
+		return
+	end
 	while t < length do
 		local at = l.phase % turn
 		local on = at < dash
@@ -415,13 +422,37 @@ end
 -- A line on a flat map: its points laid by the map (Flat.lua), a stretch broken off where one of them
 -- is not on the map's continent.
 local function OnFlat(at) return ns.FlatPoints(at[1], at[2], true) end          -- (one of a dungeon's or a battleground's own)
-local function PaintFlat(l, Project)
+-- Where a line's points, or a mark, lie on the land of the flat map that is up, in yards: worked out once for each.
+local function Laid(one, ps, p)
+	local land, laid = ns.FlatNow().map, one.laid
+	if not laid or laid.map ~= land or laid.p ~= p then
+		laid = ns.FlatLine(ps or { p }, land)
+		laid.p, one.laid = p, laid
+	end
+	return laid
+end
+local function PaintFlat(l, own)
 	l.phase = 0
 	local px, py
 	local ps = l.ps
 	local n = #ps
+	-- (one of the world's: where it lies on the map is worked out once, and one that is all to one side of the picture is
+	-- not gone along at all. Over a city that is nearly every ship's and flight's way there is)
+	local laid
+	if not own then
+		laid = Laid(l, ps)
+		if laid.north < laid.south then return end
+		local x0, y0 = ns.FlatYards(laid.north, laid.west)
+		local x1, y1 = ns.FlatYards(laid.south, laid.east)
+		if x1 < -xMost or x0 > xMost or y0 < yLow or y1 > yHigh then return end
+	end
 	for i = 1, n do
-		local x, y = Project(ps[i])
+		local x, y
+		if own then
+			x, y = own(ps[i])
+		elseif laid.xs[i] then
+			x, y = ns.FlatYards(laid.xs[i], laid.ys[i])
+		end
 		if not x then
 			px = nil
 		elseif not px then
@@ -687,14 +718,14 @@ Marks.Room = Room
 local cand, taken, kept = {}, {}, {}
 local function Paint(r)
 	local b = G.Basis()
-	local Project = ns.FlatOn and ns.FlatOn() and ns.FlatProject or nil
-	if not (b or Project) then return end
+	local flat = ns.FlatOn and ns.FlatOn()
+	if not (b or flat) then return end
 	xMost, yLow, yHigh = G.Edges()
 	local now = GetTime()
 	local scale = ns.MarkScale and ns.MarkScale() or 1
 	local worded = max(scale, ns.TextScale())       -- (one with a number on it grows with the number too)
 	inking = false
-	local floating = not Project and G.Floating()
+	local floating = not flat and G.Floating()
 	local beforeLines, beforeMarks, beforeGlows = linesUsed, marksUsed, glowsUsed
 	linesUsed, marksUsed, glowsUsed = 0, 0, 0
 	for k in pairs(counts) do counts[k] = nil end
@@ -712,8 +743,8 @@ local function Paint(r)
 					l.source = s.name
 					if l.on then
 						if l.on == ns.FlatKey() then PaintFlat(l, OnFlat) end
-					elseif Project then
-						PaintFlat(l, Project)
+					elseif flat then
+						PaintFlat(l)
 					else
 						PaintLine(l, r, b, now)
 					end
@@ -722,14 +753,15 @@ local function Paint(r)
 			for _, m in ipairs(s.marks) do
 				if r >= (m.from or 0) and r <= (m.upto or math.huge) then
 					local p = m.p
-					local z = not Project and not m.on and p[1] * b[1] + p[2] * b[2] + p[3] * b[3]      -- (one on a flat map has no place on the sphere)
-					if Project then
+					local z = not flat and not m.on and p[1] * b[1] + p[2] * b[2] + p[3] * b[3]      -- (one on a flat map has no place on the sphere)
+					if flat then
 						local x, y, on
 						if m.on then
 							if m.on == ns.FlatKey() then x, y = ns.FlatPoints(m.u, m.v) end
 							on = x ~= nil
 						else
-							x, y, on = Project(p)
+							local laid = Laid(m, nil, p)
+							if laid.xs[1] then x, y, on = ns.FlatYards(laid.xs[1], laid.ys[1]) end
 						end
 						if on then
 							m.sx, m.sy, m.sz = x, y + (m.dy or 0), 1
@@ -761,7 +793,7 @@ local function Paint(r)
 	for i = #kept, 1, -1 do kept[i] = nil end
 	-- (what lies under your own arrow stands beside it; not the place you are going to, which has its ring)
 	local mex, mey, mez
-	local me = not Project and select(2, G.MyPlace())
+	local me = not flat and select(2, G.MyPlace())
 	if me then mex, mey, mez = G.Seen(me, r, G.FLOAT) end
 	for _, m in ipairs(cand) do
 		m.more, m.wide = nil, Size(m, r, m.text and worded or scale)

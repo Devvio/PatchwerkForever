@@ -326,3 +326,4 @@ Cycles 51 to 100 (`GLOBE-CYCLES-3.md`), built and checked outside the game and *
 | 97 | Press a line | All of that kind have a gold ring; pressed again, they have not |
 | 98 | With a gamepad and What Is Here open, D-pad down | The menu opens, not a line of the list |
 | 98 | Open a list from Tools, leave it with the second button, D-pad right | It is stepped through again |
+| 99 | Drag a city's map, in both looks | It moves smoothly; boats' and flights' ways that cross it are still there |

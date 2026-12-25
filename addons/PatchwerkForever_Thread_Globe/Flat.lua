@@ -130,15 +130,33 @@ local function Under(x, y)
 	return u, v
 end
 
--- A direction on the sphere as a point of the picture: x, y, and whether it is on the map. Nothing for
--- a place on another continent, or while the map's place in the world is not known.
+-- A place of the land the map that is up is of (yards north and west) as a point of the picture: x, y, and whether it is
+-- on the map.
+function ns.FlatYards(wx, wy)
+	local u, v = (flat.wy0 - wy) / (flat.wy0 - flat.wy1), (flat.wx0 - wx) / (flat.wx0 - flat.wx1)
+	local x, y = Points(u, v)
+	return x, y, u >= 0 and u <= 1 and v >= 0 and v <= 1
+end
+-- A direction on the sphere as such a point. Nothing for a place on another continent, or while the map's place in the
+-- world is not known.
 function ns.FlatProject(p)
 	if not (flat and flat.map) then return nil end
 	local map, wx, wy = Marks.Place(p)
 	if map ~= flat.map then return nil end
-	local u, v = (flat.wy0 - wy) / (flat.wy0 - flat.wy1), (flat.wx0 - wx) / (flat.wx0 - flat.wx1)
-	local x, y = Points(u, v)
-	return x, y, u >= 0 and u <= 1 and v >= 0 and v <= 1
+	return ns.FlatYards(wx, wy)
+end
+-- All of a line's points as yards of a land, worked out once (Marks.lua): { xs, ys (false: not on it), north, south, west,
+-- east, map }.
+function ns.FlatLine(ps, land)
+	local xs, ys, north, south, west, east = {}, {}, -math.huge, math.huge, -math.huge, math.huge
+	for i, p in ipairs(ps) do
+		local map, x, y = nil, nil, nil
+		if land then map, x, y = Marks.Place(p) end
+		if map ~= land then x, y = nil, nil end
+		xs[i], ys[i] = x or false, y or false
+		if x then north, south, west, east = math.max(north, x), math.min(south, x), math.max(west, y), math.min(east, y) end
+	end
+	return { xs = xs, ys = ys, north = north, south = south, west = west, east = east, map = land }
 end
 
 -- A place on the map that is up (0 to 1 across and down) as a point of the picture; nil off the map (any: off it too).

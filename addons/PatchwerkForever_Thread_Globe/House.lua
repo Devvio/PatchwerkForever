@@ -14,8 +14,7 @@ local G, Marks = ns.G, ns.Marks
 
 local SLACK = 3                       -- yards outside its rooms that someone is still taken to be in it
 -- What a house is by a trade in it, those that say most first; any other trade is said as it is.
-local IS = { { 'innkeeper', 'Inn', 'inn' }, { 'banker', 'Bank', 'bank' }, { 'auctioneer', 'Auction House', 'auction' }, { 'stable master', 'Stables', 'stable' },
-	{ 'blacksmith', 'Smithy', 'smith' }, { 'weaponsmith', 'Smithy', 'smith' }, { 'armorer', 'Smithy', 'smith' }, { 'guild master', 'Guild House', 'flag' } }
+local IS = ns.HOUSE_OF
 local SELLS = { 'vendor', 'merchant', 'supplies', 'goods', 'drink', 'supplier' }
 
 -- What the game calls a building you were in: names["0:12"] (the land, and which of its models), with the saved data.
