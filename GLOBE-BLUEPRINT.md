@@ -753,6 +753,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-3.md`; here is how e
 
 **67.** `ns.PlaceUnder(x, y)`, `ns.PlaceSeen(land, x, y)`, `ns.ShowPlace(land, x, y, name, kind)` and `ns.LandName(land)` in Flat.lua work on every map. A ping's message is as it was (`P:land:x:y`), so an older globe leaves out what it has no map for. Alt-click pings before a mark gets the press.
 
+**68.** GroupMarks.lua. A mark goes as `M:number:of:land:x:y:kind:name`. `ns.GroupSend` keeps back what the game will not take at once and sends it in order a second later: a long shared route lost its later stops there, by what the game's own files say of its limit. On a battleground and in a group the game put together, all of it goes by INSTANCE_CHAT.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

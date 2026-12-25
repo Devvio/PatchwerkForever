@@ -278,3 +278,5 @@ Cycles 51 to 100 (`GLOBE-CYCLES-3.md`), built and checked outside the game and *
 | 66 | In a dungeon with a party, open What Is Here | Your Group is listed: distances if the game gives places there, else within 40 yards or near you |
 | 66 | On a battleground's map, look for your party | Their names stand under their marks |
 | 67 | With another who has the globe, Alt-click a room on a dungeon's map | Rings spread there on both maps, with your name; with their globe closed a line in chat says where |
+| 68 | With another who has the globe, press a mark of yours in a dungeon, then Share With Your Group | It is on their map of that dungeon with your name; Keep It As Mine makes it theirs |
+| 68 | Share a route of 20 stops with your group | All 20 arrive, within about ten seconds |

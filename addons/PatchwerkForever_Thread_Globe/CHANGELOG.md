@@ -27,6 +27,7 @@ Better maps, indoors and out.
 - A dungeon's map is lighter on the game while you drag it.
 - Dungeons For Your Level, in Go To: every dungeon and raid with its levels, those that suit you and those you have quests for first, then those for later and those behind you. Point at one for its quests, the parts of it that suit you, whether you are saved to it and how far its door is. A press opens its map.
 - Its Door: What Is Here on a dungeon's map says how far its door is and turns the globe to it, with Take Me There on its card; so does a press on the way in. The new button Its Map on that card goes back. Doors the game does not give are taken from QuestieDB.
+- Share With Your Group sends a mark of yours, and Share My Marks Here in the Group menu all of them on that map. Those with the globe see them with your name and can keep them.
 
 ### Buildings and caves
 

@@ -21,6 +21,7 @@ local KINDS = {
 local ORDER = { 'boss', 'chest', 'note', 'meet' }
 
 local function List(id, make) return ns.KeptFor('marks', id, make) end
+ns.OwnKinds, ns.OwnList = KINDS, List      -- (GroupMarks.lua)
 
 -- The bosses among them.
 function ns.OwnBosses(id)
@@ -34,6 +35,9 @@ function ns.DungeonMarks(id)
 	local out = {}
 	for _, one in ipairs(List(id)) do
 		if KINDS[one.kind] and one.kind ~= 'boss' then out[#out + 1] = { name = one.name, icon = KINDS[one.kind].icon, north = one.north, west = one.west } end
+	end
+	for _, one in ipairs(ns.GivenMarks and ns.GivenMarks(id) or {}) do
+		out[#out + 1] = { name = ('%s (%s)'):format(one.name, one.short), icon = KINDS[one.kind].icon, north = one.north, west = one.west }
 	end
 	for _, way in ipairs(ns.DUNGEON_WAYS[id] or {}) do out[#out + 1] = { name = way[3] or 'Way in', icon = 'door', north = way[1], west = way[2] } end
 	return out
@@ -62,6 +66,19 @@ end
 
 local function Put(id, kind, name, north, west)
 	Change(id, nil, { kind = kind, name = name:sub(1, LONGEST), north = north, west = west }, name .. ' is on the map.', 'no ' .. name .. ' there')
+end
+-- Marks of your group's, kept as yours (GroupMarks.lua).
+function ns.OwnKeep(id, ones)
+	local list, new = List(id, true), {}
+	for i, one in ipairs(ones) do new[i] = { kind = one.kind, name = one.name, north = one.north, west = one.west } end
+	local function Set(on)
+		for _, one in ipairs(new) do
+			if on then list[#list + 1] = one else for i, m in ipairs(list) do if m == one then table.remove(list, i) break end end end
+		end
+		ns.DungeonChanged()
+	end
+	Set(true)
+	ns.Did(#new == 1 and new[1].name .. ' is one of your marks now.' or ('%d are your marks now.'):format(#new), #new == 1 and 'that mark as yours' or 'those marks as yours', function() Set(false) end)
 end
 local function AskName(kind, first, Done)
 	ns.FindAPlace({ hint = KINDS[kind].hint, names = { first or KINDS[kind].name }, about = first and 'as it is' or 'with no name', Done = Done })
@@ -119,6 +136,7 @@ local function Click(id, one)
 				Alter(id, one, { north = north, west = west }, one.name .. ' is here now.', one.name .. ' where it was')
 			end)
 		end)
+		if ns.ShareMark and ns.PingSeen() then root:CreateButton('Share With Your Group', function() ns.ShareMark(id, one) end) end
 		root:CreateButton('Take It Off', function() Change(id, one, nil, one.name .. ' is off the map.', one.name .. ' on the map again') end)
 	end)
 end

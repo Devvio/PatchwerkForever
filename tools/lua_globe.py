@@ -625,13 +625,18 @@ C_Calendar = {
 C_ChatInfo = {
     RegisterAddonMessagePrefix = function(prefix) assert(#prefix <= 16) STUB.prefixes[prefix] = true end,
     SendAddonMessage = function(prefix, text, channel)
-        local can = channel == 'PARTY' or channel == 'RAID' or (channel == 'GUILD' and text:sub(1, 2) == 'W:')
+        local can = channel == 'PARTY' or channel == 'RAID' or channel == 'INSTANCE_CHAT' or (channel == 'GUILD' and text:sub(1, 2) == 'W:')
         if not (STUB.prefixes[prefix] and prefix ~= 'WTRF' and #text <= 255 and can) then
             STUB.refused = STUB.refused + 1          -- (the addon sends under pcall: counted, and looked at by the checks)
             error('a message the game would not send')
         end
+        if STUB.takes then
+            if STUB.takes == 0 then return 3 end                 -- (too many at once: held back)
+            STUB.takes = STUB.takes - 1
+        end
         table.insert(STUB.sent, text)
         table.insert(STUB.told, channel .. ' ' .. text)
+        return 0
     end,
 }
 function Screenshot() STUB.shots = STUB.shots + 1 end

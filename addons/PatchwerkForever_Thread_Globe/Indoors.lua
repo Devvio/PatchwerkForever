@@ -26,7 +26,7 @@ ns.DungeonUp = Up
 local function Which() return (Up()) end
 -- Something of a dungeon changed (a mark, a room's name, a boss): its marks and its list are made anew.
 function ns.DungeonChanged()
-	for _, source in ipairs({ 'own', 'bosses', 'rooms', 'youin' }) do Marks.Changed(source) end
+	for _, source in ipairs({ 'own', 'given', 'bosses', 'rooms', 'youin' }) do Marks.Changed(source) end
 	ns.HereStale()
 end
 

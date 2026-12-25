@@ -1466,6 +1466,14 @@ def pinghere(g):
     g.frames(60)
 
 
+def given(g):
+    """marks of one of your group's on a dungeon's map"""
+    grouphere(g)
+    for m in ("M:1:3:43:-150:20:boss:Lord Cobrahn", "M:2:3:43:-60:240:note:the jump is here", "M:3:3:43:10:20:meet:Meet Here"):
+        g.stub.Fire("CHAT_MSG_ADDON", "PWFGlobe", m, "PARTY", "Mira-Realm")
+    g.frames(60)
+
+
 def groupfield(g):
     """the same on a battleground"""
     field(g)
@@ -1518,7 +1526,7 @@ def showing(g):
     g.frames(5)
 
 
-SHOTS = {"pinghere": (pinghere, "a ping in a dungeon"), "grouphere": (grouphere, "your group in a dungeon"), "groupfield": (groupfield, "your group on a battleground"), "itsdoor": (itsdoor, "a dungeon's door"), "whichdungeon": (whichdungeon, "which dungeon now"), "fallen": (fallen, "a dungeon's bosses"), "dungeonhere": (dungeonhere, "what is here, in a dungeon"), "dungeonherewindow": (dungeonherewindow, "the same in the window"), "ownmarks": (ownmarks, "your own marks"), "been": (been, "rooms been in"), "beenmini": (beenmini, "the same in the minimap's colours"), "roomnames": (roomnames, "the rooms by name"), "guzzler": (guzzler, "a dungeon opened round the room you showed it"), "showing": (showing, "showing the map the room you are in"),
+SHOTS = {"given": (given, "marks of your group's"), "pinghere": (pinghere, "a ping in a dungeon"), "grouphere": (grouphere, "your group in a dungeon"), "groupfield": (groupfield, "your group on a battleground"), "itsdoor": (itsdoor, "a dungeon's door"), "whichdungeon": (whichdungeon, "which dungeon now"), "fallen": (fallen, "a dungeon's bosses"), "dungeonhere": (dungeonhere, "what is here, in a dungeon"), "dungeonherewindow": (dungeonherewindow, "the same in the window"), "ownmarks": (ownmarks, "your own marks"), "been": (been, "rooms been in"), "beenmini": (beenmini, "the same in the minimap's colours"), "roomnames": (roomnames, "the rooms by name"), "guzzler": (guzzler, "a dungeon opened round the room you showed it"), "showing": (showing, "showing the map the room you are in"),
          "city": (city, "a city's own map"), "field": (field, "a battleground"), "dungeon": (dungeon, "a small dungeon, on parchment, your place not known"),
          "wing": (wing, "one part of a dungeon in parts"), "maul": (maul, "another in parts, in the window"), "lair": (lair, "a raid whose map has other halls too"),
          "floors": (floors, "one floor of it picked"), "floorsmini": (floorsmini, "one floor of a large one, in the minimap's colours, in the window"),

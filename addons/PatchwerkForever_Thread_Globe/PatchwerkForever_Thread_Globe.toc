@@ -78,6 +78,7 @@ WhichDungeon.lua
 Ways.lua
 Story.lua
 Together.lua
+GroupMarks.lua
 Group.lua
 Lists.lua
 Hints.lua

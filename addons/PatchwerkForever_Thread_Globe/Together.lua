@@ -27,17 +27,44 @@ local function On(key) return ns.Get(key) and true or false end
 local chat = rawget(_G, 'C_ChatInfo')
 if type(chat) == 'table' and chat.RegisterAddonMessagePrefix then pcall(chat.RegisterAddonMessagePrefix, PREFIX) end
 
+-- (on a battleground, and in a group the game put together, it goes by that group's own channel)
 local function Channel()
+	local theirs = rawget(_G, 'LE_PARTY_CATEGORY_INSTANCE')
+	if theirs and IsInGroup and IsInGroup(theirs) then return 'INSTANCE_CHAT' end
 	if IsInRaid and IsInRaid() then return 'RAID' end
 	if IsInGroup and IsInGroup() then return 'PARTY' end
 	return nil
 end
 
-local function Send(text)
-	local channel = Channel()
-	if not (channel and type(chat) == 'table' and chat.SendAddonMessage) then return false end
-	return pcall(chat.SendAddonMessage, PREFIX, text, channel)
+-- The game takes only some messages at once and holds the others back: those wait here, in their order, and are sent as soon
+-- as it takes them again.
+local AGAIN, WAITS = 1, 200           -- seconds, and so many at most
+local HELD = { [3] = true, [8] = true }                             -- (its answers for "too many")
+local waiting, waked = {}, false
+local function Out(text)
+	local ok, answer = pcall(chat.SendAddonMessage, PREFIX, text, Channel())
+	return not (ok and HELD[answer])          -- (one it will not have at all is not tried again)
 end
+local function Wake()
+	local timer = rawget(_G, 'C_Timer')
+	if waked or not (type(timer) == 'table' and timer.After) then return end
+	waked = true
+	timer.After(AGAIN, function()
+		waked = false
+		if not Channel() then waiting = {} end
+		while waiting[1] and Out(waiting[1]) do table.remove(waiting, 1) end
+		if waiting[1] then Wake() end
+	end)
+end
+local function Send(text)
+	if not (Channel() and type(chat) == 'table' and chat.SendAddonMessage) then return false end
+	if waiting[1] or not Out(text) then
+		if #waiting < WAITS then waiting[#waiting + 1] = text end
+		Wake()
+	end
+	return true
+end
+ns.GroupSend = Send
 
 local function Short(name)
 	if type(name) ~= 'string' then return '?' end
@@ -268,6 +295,8 @@ Marks.On('CHAT_MSG_ADDON', function(prefix, text, _, sender)
 			local seen = last.p or ns.FlatFrom(map, x, y)
 			ns.Say(('%s pinged a place %s %s.%s'):format(Short(sender), last.p and 'on the globe:' or 'in', Place(last), seen and '' or ' Group, then Show The Last Ping, opens it.'))
 		end
+	elseif kind == 'M:' and ns.GroupMarkCame then
+		ns.GroupMarkCame(sender, Short(sender), Colour(sender), text:sub(3))
 	elseif kind == 'R:' then
 		local i, rest = text:match('^R:(%d+):(.*)$')
 		i = tonumber(i)
@@ -323,6 +352,7 @@ function ns.GroupMenu(root)
 	root:CreateButton('Ping Where I Am', function()
 		if not PingPlace(ns.UnitGround('player')) then ns.Say('The game does not say where you are in here. Ping A Place does it.') end
 	end)
+	if ns.ShareMarksMenu then ns.ShareMarksMenu(root) end
 	root:CreateButton('Share My Route', ShareRoute)
 	root:CreateButton('Share This View', ShareView)
 end

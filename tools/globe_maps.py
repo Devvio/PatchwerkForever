@@ -1323,6 +1323,81 @@ def c67():
     assert sent(g)[-1].startswith("P:36:-") , sent(g)
 
 
+def c68():
+    """a mark of yours, or all on a map, sent to your group: theirs to see on the same map with your name, to keep or to take off; and what the game holds back is sent later, on a battleground by its own channel"""
+    sent = lambda g: [m for m in g.stub.sent.values()]
+    g = Maps(43)
+    g.lua.execute("PatchwerkForever_Thread_GlobeDB.marks = { [43] = { { kind = 'boss', name = 'Lord Cobrahn', north = -90, west = 20 }, { kind = 'note', name = 'jump: here', north = -60, west = 220 }, { kind = 'chest', name = 'A Chest', north = 40, west = 220 } } }")
+    g.lua.execute(GROUP % (-160, -400, 36, -100, -480, 36))
+    g.event("GROUP_ROSTER_UPDATE")
+    g.ns.DungeonChanged()
+    g.frames(5)
+    m = names(g, "own")["Lord Cobrahn"]
+    g.click(m.sx, m.sy, n=3)
+    pick(g, "Share With Your Group")
+    assert sent(g) == ["M:1:1:43:-90:20:boss:Lord Cobrahn"], sent(g)
+    # all of them; the game takes two at once, and the third goes a second later
+    g.lua.execute("STUB.takes, STUB.timers = 2, {} C_Timer = { After = function(s, fn) STUB.timers[#STUB.timers + 1] = fn end }")
+    g.ns.GlobeGroupMenu(g.view)
+    pick(g, "Share My Marks Here")
+    assert len(sent(g)) == 3 and len(g.stub.timers) == 1, sent(g)
+    g.stub.timers[1]()
+    assert len(sent(g)) == 3 and len(g.stub.timers) == 2
+    g.stub.takes = 5
+    g.stub.timers[2]()
+    assert sent(g)[1:] == ["M:1:3:43:-90:20:boss:Lord Cobrahn", "M:2:3:43:-60:220:note:jump: here", "M:3:3:43:40:220:chest:A Chest"] and len(g.stub.timers) == 2, sent(g)
+    # with the one who gets them
+    h = Maps(43)
+    h.lua.execute(GROUP % (-160, -400, 36, -100, -480, 36))
+    h.event("GROUP_ROSTER_UPDATE")
+    for m in sent(g)[1:]:
+        h.event("CHAT_MSG_ADDON", "PWFGlobe", m, "PARTY", "Tessa-Realm")
+    h.frames(5)
+    assert "Tessa shared 3 marks in Wailing Caverns" in h.ns.SayState().words, h.ns.SayState().words
+    ms = names(h, "given")
+    assert set(ms) == {"Lord Cobrahn", "jump: here", "A Chest"} and "Lord Cobrahn (Tessa)" in h.words(), (list(ms), h.words())
+    # (sent once more, they are not there twice; and what is no mark, or for no such map, is left alone)
+    for m in ("M:1:1:43:-88:22:boss:Lord Cobrahn", "M:1:1:43:1:1:nonsense:x", "M:1:1:9999:1:1:boss:x", "M:1:1:43:1:1:boss:", "M:x"):
+        h.event("CHAT_MSG_ADDON", "PWFGlobe", m, "PARTY", "Tessa-Realm")
+    h.frames(5)
+    assert len(names(h, "given")) == 3
+    h.event("CHAT_MSG_ADDON", "PWFGlobe", "M:1:1:43:0:100:note:|Hx|hbad|h|cffff0000red", "PARTY", "Tessa-Realm")
+    h.frames(5)
+    assert not [n for n in names(h, "given") if "|" in n]
+    h.ns.HereToggle()
+    h.frames(5)
+    assert "A Chest (Tessa)" in [w for w, _, _ in here(h)], here(h)
+    # kept, it is one's own, and Undo gives it back; taken off, it is gone
+    m = names(h, "given")["Lord Cobrahn"]
+    h.click(m.sx, m.sy, n=3)
+    pick(h, "Keep It As Mine")
+    h.frames(5)
+    assert "Lord Cobrahn" in names(h, "own") and "Lord Cobrahn" not in names(h, "given")
+    h.ns.Undo()
+    h.frames(5)
+    assert "Lord Cobrahn" not in names(h, "own") and "Lord Cobrahn" in names(h, "given")
+    m = names(h, "given")["A Chest"]
+    h.click(m.sx, m.sy, n=3)
+    pick(h, "Take It Off")
+    h.frames(5)
+    assert "A Chest" not in names(h, "given")
+    # the group left, they go; what was kept stays
+    m = names(h, "given")["Lord Cobrahn"]
+    h.click(m.sx, m.sy, n=3)
+    pick(h, "Keep All That Are Shared")
+    h.lua.execute("STUB.group = {}")
+    h.event("GROUP_ROSTER_UPDATE")
+    h.frames(5)
+    assert not names(h, "given") and {"Lord Cobrahn", "jump: here"} <= set(names(h, "own"))
+    # on a battleground it goes by the battleground's own channel
+    b = Maps(field=1460)
+    b.lua.execute("LE_PARTY_CATEGORY_INSTANCE = 2")
+    b.lua.execute(GROUP % (1500, 1600, 489, 1520, 1620, 489))
+    b.event("GROUP_ROSTER_UPDATE")
+    b.ns.PingPlace(489, 1500, 1600)
+    assert [t for t in b.stub.told.values()] == ["INSTANCE_CHAT P:489:1500:1600"]
+
+
 def main(only=()):
     globe_hands.main(only, "globe_maps", "its maps")
 
