@@ -260,3 +260,4 @@ Cycles 51 to 100 (`GLOBE-CYCLES-3.md`), built and checked outside the game and *
 | 51 | Look at the levels on a dungeon's scroll | Without "about" if this game's group finder lists the dungeon |
 | 52 | In a dungeon where your arrow is on the map: point at a room | "Cursor: 60 yards east" or the like; with no arrow, nothing |
 | 52 | In a battleground, point at a flag room | The same coordinates players call out |
+| 53 | Open the maps of the Deadmines, Scarlet Monastery and Zul'Farrak from Go To, on parchment and with Minimap Pictures | Rooms easy to tell from the ground; no hard edge; Zul'Farrak's ground strong. If the rooms' own pictures are pale on this client, say so: their ink is one number (`INK`, Inside.lua) |

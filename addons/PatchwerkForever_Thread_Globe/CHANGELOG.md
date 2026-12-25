@@ -8,6 +8,8 @@ Better maps, indoors and out.
 
 - A dungeon's levels are those the game's group finder gives. Where it gives none, they are those of the old world, and the scroll says "about".
 - In a dungeon the line at the foot says how far the pointer is from you, and which way. It no longer shows coordinates of the zone outside.
+- On parchment the rooms of a dungeon stand out: the ground round them is a faint wash that thins out at its ends, where it was a dark square. Zul'Farrak, Zul'Gurub and others under the open sky keep their ground strong, as it is the dungeon.
+- With Minimap Pictures the ground round the rooms is darker than they are.
 
 ### Buildings and caves
 

@@ -158,6 +158,41 @@ def c52():
     g.said()
 
 
+def c53():
+    """ink and paper: the ground round a dungeon's rooms faint and with no hard edge, the rooms strong on it; as strong as rooms where the dungeon is the ground; a long name whole on the scroll"""
+    def grounds(g):
+        mine = [o.rec for o in g.lua.globals().SHOT.all.values() if o.rec.vis and o.rec.layer == "BACKGROUND" and o.rec.sub in (-7, -6) and not o.globePass]
+        return [r for r in mine if r.sub == -7], [r for r in mine if r.sub == -6]
+    shown = lambda g: g.flat.inside
+    g = Maps(189)
+    ground, ends = grounds(g)
+    rooms = [t for t in g.lua.globals().SHOT.all.values() if t.rec.vis and t.globePass]
+    assert ground and rooms and max(r.alpha for r in ground) < 0.5 * min(t.rec.alpha for t in rooms), "the ground is as strong as the rooms"
+    assert not shown(g).open and shown(g).strips == len(ends) > 0 and all(r.grad for r in ends), (shown(g).strips, len(ends))
+    assert g.scroll()[0] == "Scarlet Monastery" and g.ns.TextWide(g.ns.ChartState().scroll.name) <= g.ns.ChartState().scroll.name.rec.w + 0.5, "the name is cut short"
+    # gone with the map, and drawn in the other look's color
+    g.set("globeStyle", "minimap")
+    g.frames(3)
+    ground, ends = grounds(g)
+    assert ground and all(r.tint[1] < 0.7 for r in ground), "the ground is not darker than the rooms"
+    was = shown(g).strips
+    g.ns.InsideOpen(409)
+    g.frames(3)
+    assert shown(g).strips == 0 and not grounds(g)[1] and was > 0, "the ends of another dungeon's ground stayed"
+    for id in (209, 309, 509):
+        g.ns.InsideOpen(id)
+        g.frames(3)
+        assert shown(g).open, (id, "lies under the open sky")
+    g.set("globeStyle", "parchment")
+    g.frames(3)
+    assert min(r.alpha for r in grounds(g)[0]) > 0.8, "the ground that is the dungeon is faint"
+    for id in (36, 33, 189, 47):
+        g.ns.InsideOpen(id)
+        g.frames(3)
+        assert not shown(g).open, id
+    g.said()
+
+
 def main(only=()):
     globe_hands.main(only, "globe_maps", "its maps")
 

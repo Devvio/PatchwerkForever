@@ -26,7 +26,9 @@
 --                map keeps you in its middle as you walk until it is dragged (Where I Am takes it back
 --                to you); where it does not, the map opens on the dungeon's middle and says so in words
 --   its look     a dungeon's map follows Map Style: with Parchment its pictures are drawn in brown ink
---                on paper, with Minimap Pictures in the game's own colours on a dark ground. A
+--                on paper, with Minimap Pictures in the game's own colours on a dark ground. The ground round
+--                its rooms is faint and thins out at its ends; where the dungeon lies under the open sky and is
+--                that ground, it is as strong as rooms are. A
 --                building's map lies on the ground as the minimap has it, so it keeps those colours.
 local ADDON, ns = ...
 if not (ns.linked and ns.Marks and ns.ROOMS and ns.FlatShow) then return end
@@ -49,7 +51,12 @@ local NEAR = 40                       -- yards from a building's rooms that stil
 local KEY_PAN, KEY_ZOOM = 420, 1.6    -- points a second, and how fast the keys zoom
 local BACK = { 0.06, 0.055, 0.07 }    -- what is behind a map with nothing under it
 local PAPER = { 0.80, 0.72, 0.55 }    -- and behind a dungeon's map on parchment
-local INK = { 1, 0.85, 0.62, 0.85 }   -- a dungeon's pictures on parchment: without their colours, in this ink, the paper showing through a little
+local INK = { 1, 0.85, 0.62, 0.92 }   -- a dungeon's rooms on parchment: without their colours, in this ink, the paper showing through a little
+-- The ground round a dungeon's rooms (red, green, blue, how much of it shows): faint, so that the rooms are what is
+-- read; as strong as they are where the dungeon is the ground itself (OPEN).
+local FAINT = { ink = { 1, 0.85, 0.62, 0.26 }, plain = { 0.52, 0.52, 0.56, 1 }, openInk = { 1, 0.85, 0.62, 0.92 }, open = { 1, 1, 1, 1 } }
+local EDGE_IN = 110                   -- yards over which that ground thins out at its ends
+local OPEN = 0.4                      -- a dungeon whose rooms cover less than this share of what its map opens on is one under the sky
 local WORDS = { 0.24, 0.15, 0.08 }    -- words on that paper
 local AROUND = 420                    -- a dungeon wider than this (yards) is opened round you, where the game says where you are
 local EDGES = 60                      -- a place this far (yards) outside all a dungeon's map has is not taken for a place in it
@@ -105,6 +112,16 @@ local function Map(id)
 		w0, w1 = min(w0, EDGE - (tx + 1) * TILE), max(w1, EDGE - tx * TILE)
 	end
 	mp.n0, mp.n1, mp.w0, mp.w1 = n0, n1, w0, w1
+	if mp.fit and mp.tiles then
+		local area, reach = 0, mp.fit[3] / 2
+		for _, place in ipairs(mp.list) do
+			if abs(place.mn - mp.fit[1]) < reach and abs(place.mw - mp.fit[2]) < reach then
+				local m = place.model
+				for i = 0, m.n - 1 do area = area + m[i * PER + 4] * m[i * PER + 5] * place.scale ^ 2 end
+			end
+		end
+		mp.open = area < OPEN * mp.fit[3] ^ 2
+	end
 	mp.places = nil
 	return mp
 end
@@ -304,6 +321,49 @@ local function Tint(t, ink)
 	end
 end
 
+-- A piece of a dungeon's own ground, in a look of FAINT.
+local function Lie(t, look)
+	if t.globeInk == look then return end
+	t.globeInk = look
+	local c = FAINT[look]
+	if t.SetDesaturated then t:SetDesaturated(look == 'ink' or look == 'openInk') end
+	t:SetVertexColor(c[1], c[2], c[3], c[4])
+end
+
+-- Where a dungeon's own ground ends, what is behind the map comes up over it, so that it has no hard edge: along
+-- a side with no ground past it, a strip going from all of that colour at the edge to none, EDGE_IN yards in.
+local strips, stripsUsed = {}, 0
+local SIDES = { { 0, -1, 'TOP', 'BOTTOM' }, { 0, 1, 'BOTTOM', 'TOP' }, { -1, 0, 'LEFT', 'RIGHT' }, { 1, 0, 'RIGHT', 'LEFT' } }
+local function Ends(view, tiles, tx, ty, over, k, ink)
+	local c = ink and PAPER or BACK
+	for i, side in ipairs(SIDES) do
+		local on = tiles[(ty + side[2]) * 64 + tx + side[1]]
+		if not on and CreateColor then
+			stripsUsed = stripsUsed + 1
+			local t = strips[stripsUsed]
+			if not t then
+				t = view:CreateTexture(nil, 'BACKGROUND')
+				t:SetDrawLayer('BACKGROUND', -6)
+				t:SetTexture('Interface\\Buttons\\WHITE8x8')
+				strips[stripsUsed] = t
+			end
+			local key = (ink and 4 or 0) + i
+			if t.globeInk ~= key then
+				t.globeInk = key
+				-- (a gradient's first colour is its left, or its bottom)
+				local all, none = CreateColor(c[1], c[2], c[3], 1), CreateColor(c[1], c[2], c[3], 0)
+				local first = i == 2 or i == 3
+				t:SetGradient(i <= 2 and 'VERTICAL' or 'HORIZONTAL', first and all or none, first and none or all)
+			end
+			t:ClearAllPoints()
+			local wide = i <= 2
+			t:SetPoint(side[3] .. (wide and 'LEFT' or ''), over, side[3] .. (wide and 'LEFT' or ''), 0, 0)
+			if wide then t:SetSize(TILE * k, EDGE_IN * k) else t:SetSize(EDGE_IN * k, TILE * k) end
+			t:Show()
+		end
+	end
+end
+
 -- The map laid in the picture (vw by vh): the ground's pictures as they lie, then each room's picture
 -- with its four corners moved to where they are seen, as the globe moves its own (a model stands turned).
 function ns.InsideLay(d, view, canvas, vw, vh)
@@ -343,8 +403,8 @@ function ns.InsideLay(d, view, canvas, vw, vh)
 	end
 	back:Show()
 
-	local before = groundUsed
-	groundUsed = 0
+	local before, stripsBefore = groundUsed, stripsUsed
+	groundUsed, stripsUsed = 0, 0
 	local tiles = Ground(mp)
 	local tx0, tx1 = floor((EDGE - d.wy0) / TILE), floor((EDGE - d.wy1) / TILE)
 	local ty0, ty1 = floor((EDGE - d.wx0) / TILE), floor((EDGE - d.wx1) / TILE)
@@ -367,13 +427,19 @@ function ns.InsideLay(d, view, canvas, vw, vh)
 					t:SetSize(TILE * k, TILE * k)
 					t:ClearAllPoints()
 					t:SetPoint('TOPLEFT', view, 'CENTER', (d.cw - (EDGE - tx * TILE)) * k, ((EDGE - ty * TILE) - d.cn) * k)
-					Tint(t, ink)
+					if d.map then
+						Tint(t, ink)
+					else
+						Lie(t, mp.open and (ink and 'openInk' or 'open') or ink and 'ink' or 'plain')
+						Ends(view, tiles, tx, ty, t, k, ink)
+					end
 					t:Show()
 				end
 			end
 		end
 	end
 	for i = groundUsed + 1, before do ground[i]:Hide() end
+	for i = stripsUsed + 1, stripsBefore do strips[i]:Hide() end
 
 	pass = pass + 1
 	roomsShown = 0
@@ -441,7 +507,8 @@ end
 function ns.InsideClear()
 	if back then back:Hide() end
 	for i = 1, groundUsed do ground[i]:Hide() end
-	groundUsed = 0
+	for i = 1, stripsUsed do strips[i]:Hide() end
+	groundUsed, stripsUsed = 0, 0
 	for key, t in pairs(rooms) do
 		t:Hide()
 		rooms[key] = nil
@@ -712,6 +779,6 @@ function ns.InsideState()
 	end
 	return { id = d.inside.id, inked = inked, rooms = roomsShown, ground = groundUsed, k = d.k, north = d.cn, west = d.cw, cap = d.cap,
 		floors = d.floors, least = d.least, button = floorButton and floorButton:IsShown() and FloorWords(d) or nil,
-		spare = #spare, follow = d.follow or false, ink = d.ink or false, paper = back and back.globeInk or false,
+		spare = #spare, strips = stripsUsed, open = d.inside.open or false, follow = d.follow or false, ink = d.ink or false, paper = back and back.globeInk or false,
 		note = d.unplaced and NO_PLACE or nil }
 end

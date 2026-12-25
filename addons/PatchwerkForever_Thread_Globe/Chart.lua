@@ -349,7 +349,8 @@ local function Lay(f, w, h, lore, voiced, s)
 	local text = w * ARROW_AT - 18 * s     -- (the words' right edge, clear of the arrow)
 	f.name:ClearAllPoints()
 	f.name:SetPoint('TOPLEFT', f, 'TOPLEFT', left, -top)
-	f.name:SetWidth(text - left)
+	f.nameWide = text - left
+	f.name:SetWidth(f.nameWide)
 	f.more:ClearAllPoints()
 	f.more:SetPoint('TOPLEFT', f, 'TOPLEFT', left, -(top + 19 * s))
 	f.more:SetWidth(text - left)
@@ -535,11 +536,18 @@ local function PaintCartouche(r)
 	if lore and not FrameScale(LARGE) then lore = nil end
 	local size = lore and LARGE or SMALL
 	local s = FrameScale(size)
-	for _, fs in ipairs({ f.name, f.more, f.here, f.n, f.lines, f.read.text }) do ns.TextMost(fs, s) end
+	for _, fs in ipairs({ f.more, f.here, f.n, f.lines, f.read.text }) do ns.TextMost(fs, s) end
 	local w, h = floor(size[1] * s + 0.5), floor(size[2] * s + 0.5)
 	f:SetSize(w, h)
 	local voiced = lore and Voiced(at) or false
 	Lay(f, w, h, lore, voiced, s)
+	-- (a long name is written smaller, as far as it is still read well, before it is cut short)
+	local fitted = ('%s %.3f %.2f %s'):format(name or '', s, ns.TextScale(), tostring(voiced))
+	if f.fitted ~= fitted then
+		f.fitted = fitted
+		ns.TextMost(f.name, s)
+		ns.TextMost(f.name, s * max(0.72, min(1, f.nameWide / max(1, ns.TextWide(f.name)))))
+	end
 	if lore then
 		f.lines:SetText(lore.short)
 		f.lines:Show()

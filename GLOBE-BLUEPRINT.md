@@ -723,6 +723,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-3.md`; here is how e
 
 **52.** **The scale on flat maps.** `ns.FlatYard` gives points a yard: a pieced-together map's own zoom, or the picture's width over the yards `GetWorldPosFromMapPos` says lie between its edges, which works for a battleground too though its world is not on the globe. `Spot` in `Places.lua` is where the pointer (or, by keys, the middle) is in the picture, and each kind of map turns it into its own words.
 
+**53.** **Ink and paper.** The ground of a dungeon is drawn in one of four looks (`FAINT`), chosen by whether the dungeon lies under the open sky: its rooms then cover less than four tenths of what its map opens on. The hard edge is hidden by strips of the paper's own color laid over the ground's ends, which go from all to nothing over 110 yards; fading the pieces themselves was tried first and failed at corners and in Zul'Farrak, where one piece is half the city.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.
