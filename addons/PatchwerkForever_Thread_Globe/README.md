@@ -250,6 +250,8 @@ To choose your own: everything the mouse does has a key binding, under **Options
 
 **What each button does now** is said at the foot of the window while you use a gamepad or keys: the first few that do something where you are, by the name printed on them, such as *Enter: Go to The Barrens*, *Backspace: Step out*. It goes by what the cross is on and by what is open.
 
+**In a fight** the gamepad and the keys are your character's: the game lets no addon take them then. The same line says so for as long as it lasts, with the key that closes the globe and what still works (the mouse, and any key or button you bound yourself), the cross goes faint, and as the fight ends it says that they are the globe's again.
+
 **Find A Place without a keyboard.** With a gamepad a grid of letters lies under the box: the D-pad goes from letter to letter, the first button writes it, the second takes it back, the shoulder buttons choose from the list and the third button goes there. Letters that lead to no name are faint and passed over. With the mouse, the box's **ABC** button brings the same letters.
 
 **Read To Me**: with the game's own Text to Speech on (**Options → Accessibility**), the globe is read to you as well: the line you step to in a list, what the cross or the pointer is on, the quest you turn to, and what the globe answers. The line **Read To Me** in Tools turns it on or off for the globe alone. For everyone there is **Read Aloud** on a quest's page, which reads the whole page, and a key for it. The voice, its speed and how loud it is are the ones you chose in the game's options; where the game has no voice, none of this is there.

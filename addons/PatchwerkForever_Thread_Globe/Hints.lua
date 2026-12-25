@@ -6,7 +6,10 @@
 --
 -- It goes by what is open (the globe, a place's card, a list, the quest log) and by what the cross is on. The first
 -- of the line matter most: where there is no room for all, the last are left out. Not there while the mouse is used,
--- nor in a photo, nor in a fight (they are your character's then).
+-- nor in a photo.
+--
+-- In a fight the gamepad and the keys are your character's (the game lets no addon take them then). The line says so
+-- for as long as it lasts, with what still works; and as it ends, for a moment, that they are the globe's again.
 local ADDON, ns = ...
 if not (ns.linked and ns.G and ns.Marks) then return end
 local G = ns.G
@@ -14,6 +17,8 @@ local G = ns.G
 local floor, max = math.floor, math.max
 local GAP, INSIDE, AFTER = 16, 5, 6   -- points: between two, inside a key's cap, and from the cap to its words
 local LEAST = 40                      -- the first's words are cut to no less than this (points)
+local AGAIN = 5                       -- seconds it is said that they are the globe's again
+local RED = { 0.95, 0.36, 0.25, 1 }
 local EVERY = 0.12                    -- seconds between two looks at what is to be said
 local CAP, EDGE, GROUND = { 0.16, 0.11, 0.06, 1 }, { 0.93, 0.76, 0.38, 1 }, { 0.05, 0.035, 0.02, 0.82 }
 
@@ -54,9 +59,58 @@ local function Pressed()
 	return 'Closer'
 end
 
+local fight                           -- what is in your hands in the fight there is: { pad, own (keys you bound yourself), close }
+local over = 0                        -- until when it is said that it is over (GetTime)
+local WHOSE = { [true] = "The gamepad is %s", [false] = "The keys are %s" }
+
+-- What closes the globe in a fight: a key or button of its own, or the one that opens the game's menu.
+local function Closes(pad)
+	local own = ns.OwnKey('TOGGLE', pad)
+	if own then return own end
+	for i = 1, 2 do
+		local ok, key = pcall(function() return (select(i, GetBindingKey('TOGGLEGAMEMENU'))) end)
+		if ok and type(key) == 'string' and (key:find('^PAD') ~= nil) == pad then return pad and ns.PadName(key) or ns.KeyText(key) end
+	end
+end
+local function Fight()
+	local using, spare = ns.Using(), rawget(_G, 'IsUsingGamepad')
+	local ok, padded = pcall(spare or error)
+	local pad = using == 'pad' or using == 'mouse' and ok and padded == true
+	if using == 'mouse' and not pad or not ns.Get('globePad') then return nil end
+	local own = false
+	for _, action in ipairs({ 'LEFT', 'RIGHT', 'UP', 'DOWN', 'IN', 'OUT', 'ME', 'WHOLE', 'BACK' }) do own = own or ns.OwnKey(action, pad) ~= nil end
+	return { pad = pad, own = own, close = Closes(pad) }
+end
+ns.On('PLAYER_REGEN_DISABLED', function()
+	fight = ns.GlobeShown() and Fight() or nil
+	ns.TipAgain()
+	if fight then ns.AloudSay('A fight. ' .. WHOSE[fight.pad]:format("your character's") .. '.') end
+end)
+ns.On('PLAYER_REGEN_ENABLED', function()
+	if fight and ns.GlobeShown() then
+		over = GetTime() + AGAIN
+		ns.AloudSay('The fight is over. ' .. WHOSE[fight.pad]:format("the globe's again") .. '.')
+	end
+	fight = nil
+	ns.TipAgain()
+end)
+-- (opened in a fight)
+ns.GlobeOn('show', function() if InCombatLockdown() then fight = Fight() end end)
+ns.GlobeOn('hide', function() fight, over = nil, 0 end)
+-- Whether what is in your hands is your character's, for a fight.
+function ns.Fighting() return fight ~= nil end
+
 -- The line now: a list of { button or key, words }.
 local function Now(pad)
 	local out = {}
+	if fight then
+		out[1] = { 'Fight', WHOSE[fight.pad]:format("your character's"), red = true }
+		if fight.close then out[2] = { fight.close, 'Close the globe' } end
+		out[#out + 1] = { 'Mouse', 'Works as before' }
+		if fight.own then out[#out + 1] = { fight.pad and 'Your own buttons' or 'Your own keys', 'Work as before' } end
+		return out
+	end
+	if GetTime() < over then out[1] = { 'Fight over', WHOSE[pad]:format("the globe's again") } end
 	local function Add(button, action, words)
 		local key
 		if pad then key = button and ns.PadName(button) else key = action and ns.GlobeKeyName(action) end
@@ -175,6 +229,8 @@ local function Lay(list)
 	local x, high, n = AFTER, 0, 0
 	for i, one in ipairs(list) do
 		local p = Piece(i)
+		local edge = one.red and RED or EDGE
+		p.edge:SetColorTexture(edge[1], edge[2], edge[3], 1)
 		p.key:SetText(one[1])
 		p.words:SetText(one[2])
 		p.words:SetWidth(0)                -- (0: as wide as its words)
@@ -214,7 +270,13 @@ local function Lay(list)
 end
 
 local function Wanted()
-	if ns.Using() == 'mouse' or InCombatLockdown() or (ns.PhotoOn and ns.PhotoOn()) then return false end
+	if ns.PhotoOn and ns.PhotoOn() then return false end
+	if fight then
+		-- (the mouse taken up: it is not told what the others are)
+		if ns.Using() == 'mouse' then fight = Fight() end
+		return fight ~= nil
+	end
+	if ns.Using() == 'mouse' or InCombatLockdown() then return false end
 	return ns.Using() == 'keys' or ns.PadTaken()
 end
 

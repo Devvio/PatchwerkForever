@@ -65,6 +65,7 @@ local function Yours(action, pad)
 	end
 	return out
 end
+ns.OwnKey = Yours
 
 -- Whether a gamepad's Back button is the globe's to take: the game has nothing on it.
 function ns.PadSpare()

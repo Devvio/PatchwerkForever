@@ -269,10 +269,11 @@ def c27():
                 if b.frame.shown:
                     l, bo, r, t = rect(b.frame)
                     assert l >= R or r <= L or bo >= T or t <= B, ("on a button", w, size, b.words)
-    # a fight, and the mouse: gone
+    # a fight: nothing of what the buttons did
     g.stub.Fire("PLAYER_REGEN_DISABLED")
     g.stub.combat = True
-    assert not line()
+    g.frames(12)
+    assert [o[1] for o in ns.HintsState().shown.values()][0] == "Fight"
     g.said()
 
 
@@ -1758,6 +1759,92 @@ def c47():
     g.stick("Movement", 0, 0, n=5)
     words = " ".join(str(r.text.text) for r in ns.WelcomeState().panel.rows.values())
     assert "with %s." % ns.PadName("PAD3") in words and "third button" not in words, words
+
+
+def c48():
+    """A fight: it is said that what is in your hands is your character's, what still works, and that it is the globe's again after; to whom it concerns, as long as it lasts"""
+    g = Hands(full=True)
+    ns, stub = g.ns, g.stub
+    says = lambda: [(o[1], o[2]) for o in ns.HintsState().shown.values()]
+
+    def fight(on):
+        # (the event comes a moment before the game locks)
+        if on:
+            stub.Fire("PLAYER_REGEN_DISABLED")
+            stub.combat = True
+        else:
+            stub.combat = False
+            stub.Fire("PLAYER_REGEN_ENABLED")
+        g.frames(12)
+    # the gamepad, with a list open and the stick held
+    g.pad("PADDDOWN")
+    g.stick("Movement", 1, 0, n=3)
+    n = len(list(stub.messages.values()))
+    g.pad("PADDDOWN")
+    line = ns.HereLine().text
+    fight(True)
+    look = ns.G.look
+    lon = look.lon
+    g.frames(20)
+    assert abs(look.lon - lon) < 1e-6, "it turns on by itself in a fight"
+    assert says()[0] == ("Fight", "The gamepad is your character's") and ("Mouse", "Works as before") in says(), says()
+    assert ns.HintsState().shown[1].red and abs(ns.G.Frames()[3].alpha - 0.4) < 0.01
+    assert not any("Your own" in k for k, _ in says())
+    g.frames(600)
+    assert says()[0][0] == "Fight", "it is said for a moment only"
+    # the mouse taken up: its own buttons, and nothing of the gamepad; and as it ends nothing is said of it
+    ns.GlobeByMouse()
+    g.frames(12)
+    assert not ns.HintsOn() and says() == [], says()
+    fight(False)
+    assert says() == []
+    g.pad("PADDDOWN")
+    # over: said for a moment, and then the buttons as before
+    fight(True)
+    fight(False)
+    assert says()[0] == ("Fight over", "The gamepad is the globe's again") and len(says()) > 1, says()
+    assert ns.G.Frames()[3].alpha == 1
+    g.frames(400)
+    assert says()[0][0] == ns.PadName("PAD1"), says()
+    assert len(list(stub.messages.values())) == n, "the chat is told of every fight"
+    # what is told of a mark: what a press does with it, but not in a fight
+    while ns.HereLine():
+        g.pad("PAD2")
+    does = "%s: " % ns.PadName("PAD1")
+    g.pad("PADLSTICK")
+    for _ in range(12):
+        g.pad("PADRSHOULDER")
+        g.frames(40)
+        if ns.TipWords() and does in ns.TipWords()[1]:
+            break
+    assert does in ns.TipWords()[1], ns.TipWords()
+    fight(True)
+    assert ns.TipWords() and does not in ns.TipWords()[1], ns.TipWords()
+    fight(False)
+    assert does in ns.TipWords()[1], ns.TipWords()
+    # the keys: what closes it, by its name, and those you bound yourself
+    while ns.HereLine():
+        g.pad("PAD2")
+    g.key("LEFT")
+    g.lua.execute("STUB.bindings.K = 'PATCHWERKFOREVER_GLOBE_LEFT'")
+    fight(True)
+    got = says()
+    assert got[0] == ("Fight", "The keys are your character's") and ("ESCAPE", "Close the globe") in got and ("Your own keys", "Work as before") in got, got
+    fight(False)
+    # shut in a fight and opened in it, with a gamepad in hand: it is said from the first
+    ns.Toggle(False)
+    g.frames(60)
+    fight(True)
+    g.lua.execute("function IsUsingGamepad() return true end")
+    ns.GlobeByMouse()
+    ns.Toggle(True)
+    g.frames(30)
+    assert says()[0] == ("Fight", "The gamepad is your character's"), says()
+    fight(False)
+    # and with the gamepad left out of it (the setting), nothing
+    g.set("globePad", False)
+    fight(True)
+    assert says() == []
 
 
 def run(name):

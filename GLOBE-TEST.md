@@ -220,3 +220,6 @@ Cycles 26 to 50 (`GLOBE-CYCLES-2.md`), built and checked outside the game and **
 | 47 | Press F1 over the globe, then touch a gamepad's stick or D-pad while the page is open | The page turns to the gamepad's; the names are those on your gamepad |
 | 47 | Press the gamepad's Back button with the globe open, with and without something bound to it | Without: the page of controls. With: what you bound, as ever |
 | 47 | Bind a key to one of the globe's actions and open the page | It stands there, marked as yours |
+| 48 | Open the globe in full screen, turn it with a gamepad's stick, and get into a fight while you hold it | The globe stops, your character has the stick, the line says so; after the fight the stick turns the globe again |
+| 48 | Open the globe in a fight with a gamepad in hand | The line is there from the first |
+| 48 | Press the key the line names | It closes the globe, in the fight |

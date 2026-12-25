@@ -56,6 +56,12 @@ ns.GlobeOn('frame', function(elapsed)
 	local m = Marks.Hot()
 	local to = m and max(OPEN * s, (m.shown or m.size or 16) / 2 + 3) or OPEN * s
 	open = (ns.Still() or abs(to - open) < 0.3) and to or open + (to - open) * min(1, (elapsed or 0) * QUICK)
+	-- (in a fight it points at nothing you can press)
+	local faint = ns.Fighting() and 0.4 or 1
+	if laid.faint ~= faint then
+		laid.faint = faint
+		cross:SetAlpha(faint)
+	end
 	Lay(cross, floor(open * 10 + 0.5) / 10, m ~= nil or ns.TipDoes() ~= nil, s)
 end)
 

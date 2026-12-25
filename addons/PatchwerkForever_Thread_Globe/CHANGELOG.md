@@ -52,6 +52,7 @@ Worked by any hands, read by any eyes.
 - **Undo.** The map pin set, moved or removed, a stop added to My Route, removed or moved, a saved view replaced, a jump across the globe: one press takes it back, and again the one before, up to twelve. It is a button beside the message, `Ctrl-Z` over the globe, a key of its own, a line in Tools, and with a gamepad the first line of the globe's menu for a minute after.
 - **Read To Me.** With the game's Text to Speech on, the globe is read out too: what you step to, what the cross or pointer is on, the quest you turn to, and what the globe answers. A line in Tools turns it on or off for the globe alone.
 - **Read Aloud** on a quest's page reads the whole page, for everyone; a key for it (Ctrl-R over the globe, or your own) reads whatever is pointed at.
+- **When a fight begins** while you use a gamepad or keys on the globe, the line at its foot says that they are your character's now, which key closes the globe and what still works; as the fight ends it says that they are the globe's again. The cross goes faint, and nothing is offered that a press would not do.
 
 ## 1.14.0
 

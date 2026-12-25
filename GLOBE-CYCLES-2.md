@@ -126,8 +126,9 @@ As in `GLOBE-CYCLES.md`, and:
 | 44 | done | The quest log says in words and shapes what only color said: how hard a quest is, how far an objective is, what is done; and a page says when there is more below, a click away | `6066f21` |
 | 45 | done | Wherever a distance stands it says which way too: 520 yards south-west. And one thing has one word everywhere: hand in, show it on the globe, you are here | `dfa371d` |
 | 46 | done | The globe is read to you by the game's own voice, for who has Text to Speech on: the line you step to, what the cross is on, the quest you turn to, what the globe answers. For everyone: Read Aloud on a quest's page, and a key | `d87fe01` |
-| 47 | done | All controls on one page, for what is in your hands: the gamepad's buttons by the names printed on them, your keys as they are now, or the mouse. One press away from anywhere, and a line that can be done from there is done by a press | (cycle 47) |
-| 48 to 50 | to do | | |
+| 47 | done | All controls on one page, for what is in your hands: the gamepad's buttons by the names printed on them, your keys as they are now, or the mouse. One press away from anywhere, and a line that can be done from there is done by a press | `feafa0e` |
+| 48 | done | When a fight begins it is said that the gamepad and the keys are your character's again, what closes the globe and what still works; and as it ends, that they are the globe's again | (cycle 48) |
+| 49 to 50 | to do | | |
 
 (One row a cycle as each is done: done, swapped for something else, or taken back out.)
 
@@ -177,5 +178,7 @@ As in `GLOBE-CYCLES.md`, and:
 - **46.** The globe's voice waits for the game's, and never cuts it off: chat may matter more.
 - **47.** F1 targets yourself in most games' bindings; over the globe it is help, as everywhere else on a computer.
 - **47.** The page follows what you take up, rather than showing three columns at once: it is read with one thing in the hand.
+- **48.** The globe does not close itself in a fight, in full screen either: it says which key does. Closing it unasked would take the map from who runs away by it.
+- **48.** With the mouse in hand nothing is said: nothing changes for it.
 
 ## End

@@ -709,6 +709,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-2.md`; here is how e
 
 **47.** **The page of controls** (`Controls.lua`) is one more list of the panel at the side, so stepping, paging, larger words and the voice are the list's own. The keys are asked for as it is built; the check goes through every binding of the globe's and every button it takes, and fails where one is told of nowhere. A gamepad's Back button is taken only where `GetBindingAction` says that nothing is on it.
 
+**48.** **A fight** (`Hints.lua`): what is in your hands as it begins is kept until it ends (`IsUsingGamepad` where the globe has not been touched yet). Nothing of the game's is asked for or set while it lasts; the line, the cross and the tooltip are the globe's own frames. It is said at the foot and read out, and never written in the chat: fights are many.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

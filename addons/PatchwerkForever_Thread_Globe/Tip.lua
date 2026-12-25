@@ -69,7 +69,8 @@ function ns.TipSay(tip, t, using)
 	end
 	if t.far and t.far ~= '' then tip:AddLine(t.far, GREY[1], GREY[2], GREY[3]) end
 	if t.last then t.last(tip) end
-	local does = Call(t.does, about)
+	-- (in a fight the button that would do it is your character's: Hints.lua)
+	local does = not (using and using ~= 'mouse' and ns.Fighting()) and Call(t.does, about)
 	for _, text in ipairs(type(does) == 'table' and Does(does, using or 'mouse') or {}) do
 		tip:AddLine(text, BLUE[1], BLUE[2], BLUE[3], true)
 	end
@@ -229,6 +230,9 @@ ns.GlobeOn('frame', function()
 	if at.owner.IsVisible and not at.owner:IsVisible() then return ns.TipOff() end
 	Lay()
 end)
+
+-- Told again, where what can be done with it has changed.
+function ns.TipAgain() if told and tip:IsShown() then ns.TipHere(told) end end
 
 -- What a press does with it, in words; nil where nothing in the picture is told of.
 function ns.TipDoes()
