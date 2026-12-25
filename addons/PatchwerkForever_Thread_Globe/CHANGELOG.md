@@ -40,6 +40,7 @@ Better maps, indoors and out.
 
 - The scroll at the top left is on every map now: a dungeon's name and levels, the zone a building stands in, whose a city is, how many a side a battleground has, and which way is north.
 - The scale bar is on every map: how many yards it is long, and how long that takes on foot.
+- Your party is on every flat map by name, in class color, and whoever is down is said to be dead. In a dungeon What Is Here lists them with how far and which way; where the game gives no place it says within 40 yards, near you, in another zone or offline.
 
 ## 1.15.0
 

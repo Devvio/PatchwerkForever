@@ -246,30 +246,56 @@ local function InGroup()
 	return IsInGroup ~= nil and IsInGroup() and true or false
 end
 
--- The others of your group: { { unit, name, class (its word, or nil), colour (its class's, or nil), dead, map, x, y, p }, ... };
--- no place for one inside a dungeon, and maybe none an addon may read in a fight.
+-- The others of your group: { { unit, name, class (its word, or nil), colour (its class's, or nil), dead, off (not online),
+-- party (they are in your own party, in a raid too), map, x, y (the land and place), p (that on the globe) }, ... };
+-- no place for one the game says nothing of: ns.GroupWhere has what else there is to say.
 function ns.GroupPeople()
 	local out = {}
 	if not InGroup() then return out end
 	local raid = IsInRaid ~= nil and IsInRaid() and true or false
 	local colours = rawget(_G, 'RAID_CLASS_COLORS')
+	local roster = raid and rawget(_G, 'GetRaidRosterInfo')
+	local parties, mine = {}, nil
 	for i = 1, raid and (GetNumGroupMembers and GetNumGroupMembers() or 40) or 4 do
 		local unit = (raid and 'raid' or 'party') .. i
-		if UnitExists(unit) and not UnitIsUnit(unit, 'player') then
-			local name = UnitName(unit)
-			local class, token = UnitClass(unit)
-			local colour = Plain(token) and type(colours) == 'table' and colours[token]
-			local one = { unit = unit, name = Plain(name) and type(name) == 'string' and name ~= '' and name or 'Group member', dead = Dead(unit),
-				class = Plain(class) and type(class) == 'string' and class or nil, colour = type(colour) == 'table' and { colour.r, colour.g, colour.b } or nil }
-			local ok, x, y, _, map = pcall(UnitPosition, unit)
-			if ok and Plain(x) and Plain(y) and Plain(map) and type(x) == 'number' and type(y) == 'number' then
-				one.p = Marks.Where(map, x, y)
-				if one.p then one.map, one.x, one.y = map, x, y end
+		if UnitExists(unit) then
+			local party = roster and select(4, pcall(roster, i)) or nil
+			if UnitIsUnit(unit, 'player') then
+				mine = party
+			else
+				local name = UnitName(unit)
+				local class, token = UnitClass(unit)
+				local colour = Plain(token) and type(colours) == 'table' and colours[token]
+				local on = UnitIsConnected and UnitIsConnected(unit)
+				local one = { unit = unit, name = Plain(name) and type(name) == 'string' and name ~= '' and name or 'Group member', dead = Dead(unit),
+					off = Plain(on) and on == false or false,
+					class = Plain(class) and type(class) == 'string' and class or nil, colour = type(colour) == 'table' and { colour.r, colour.g, colour.b } or nil }
+				one.map, one.x, one.y = ns.UnitGround(unit)
+				one.p = Marks.Where(one.map, one.x, one.y)
+				out[#out + 1], parties[one] = one, party
 			end
-			out[#out + 1] = one
 		end
 	end
+	for _, one in ipairs(out) do one.party = not raid or mine ~= nil and parties[one] == mine end
 	return out
+end
+
+-- Where one of them is, in words, and in yards where that is known: how far from you, or what else the game says of them.
+function ns.GroupWhere(one)
+	if one.off then return 'offline', nil end
+	local far, yards, near = ns.Away(one.map, one.x, one.y)
+	if yards then return yards < 20 and 'beside you' or far, yards, yards < 20 and 'beside you' or near end
+	local zone = one.p and select(2, G.ZoneAt(one.p))
+	if zone then return 'in ' .. G.ZoneName(zone), nil end
+	local index = one.unit:match('^raid(%d+)$')
+	local there = index and rawget(_G, 'GetRaidRosterInfo') and select(8, pcall(GetRaidRosterInfo, tonumber(index))) or nil
+	local here = GetRealZoneText and GetRealZoneText()
+	if Plain(there) and type(there) == 'string' and there ~= '' and not (Plain(here) and there == here) then return 'in ' .. there, nil end
+	local within, told = Ask(UnitInRange, one.unit)
+	if Plain(within) and Plain(told) and told and within then return 'within 40 yards', nil end
+	local seen = Ask(UnitIsVisible, one.unit)
+	if Plain(seen) and seen == true then return 'near you', nil end
+	return 'place not known', nil
 end
 
 Marks.Source('people', {
@@ -278,10 +304,12 @@ Marks.Source('people', {
 	Shown = function() return ns.Get('globePeople') and InGroup() end,
 	Fill = function(mark)
 		for _, one in ipairs(ns.GroupPeople()) do
-			if one.p then
-				mark({ map = one.map, x = one.x, y = one.y, icon = Marks.Icon(one.dead and 'dead' or 'person'), size = 16, rank = 75, name = one.name,
+			if one.map then
+				-- (named on a flat map: those of your party, and in a raid whoever is down)
+				mark({ map = one.map, x = one.x, y = one.y, icon = Marks.Icon(one.dead and 'dead' or 'person'), size = one.dead and not one.p and 24 or 16, rank = one.dead and 76 or 75, name = one.name, free = not one.p,
+					words = one.dead and one.name .. ', dead' or one.party and one.name or nil,
 					lines = one.dead and { Word('DEAD', 'Dead') } or {}, what = one.class and (one.class .. ', In Your Group') or 'In Your Group',
-					tint = one.dead and GREY or one.colour })
+					tint = one.dead and (one.p and GREY or PALE) or one.colour })
 			end
 		end
 	end,

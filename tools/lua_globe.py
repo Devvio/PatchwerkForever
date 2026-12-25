@@ -3357,8 +3357,11 @@ def main():
     assert st and st.ui == 1460 and st.map is None and st.tiles == 12 and st.auto, "the battleground's map did not open"
     mx, my = on_flat(1540, 1480, 1460)
     assert st.me and abs(st.me[1] - mx) < 0.01 and abs(st.me[2] - my) < 0.01
-    assert st.people == 1, ("your group is not on the battleground's map", st.people)
-    assert not marks(), "marks of the world outside on a battleground's map"
+    people = marks("people")
+    assert [m.name for m in people] == ["Tessa"], ("your group is not on the battleground's map", [m.name for m in people])
+    mx, my = on_flat(1500, 1450, 1460)
+    assert abs(people[0].x - mx) < 0.01 and abs(people[0].y - my) < 0.01
+    assert len(marks()) == 1, "marks of the world outside on a battleground's map"
     assert chat() == "", "something was said"
     # (what the game says is on the battleground's map itself: a graveyard, a flag, a vehicle)
     lua.execute("""
@@ -3371,7 +3374,7 @@ def main():
     stub.Fire("AREA_POIS_UPDATED")
     frames(80)
     ms = marks()
-    assert sorted(m.name for m in ms) == ["Demolisher", "Flag", "Silverwing Hold"], [m.name for m in ms]
+    assert sorted(m.name for m in ms) == ["Demolisher", "Flag", "Silverwing Hold", "Tessa"], [m.name for m in ms]
     for name, wx, wy in (("Silverwing Hold", 1520, 1470), ("Flag", 1700, 1300), ("Demolisher", 1900, 1100)):
         m = named(ms, name)
         mx, my = on_flat(wx, wy, 1460)

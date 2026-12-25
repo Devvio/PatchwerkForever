@@ -20,6 +20,7 @@
 --                 rank = 30,                -- where marks crowd, the higher rank is kept
 --                 minor = true,             -- (optional) small fry (a herb, a lift): crowded out without a count, and names may lie on it
 --                 keep = true,              -- never left out for crowding
+--                 free = true,              -- the same, and it leaves out no other (one of your group among a dungeon's marks)
 --                 from =, upto =,           -- shown between these zooms (the globe's radius, points)
 --                 yards = 120,              -- (in place of size) as wide as this many yards of the world, twice over
 --                 under = true,             -- drawn under the other marks, and not pointed at
@@ -268,13 +269,16 @@ local function Refresh(s)
 	s.key = s.Key and ns.Try('the globe', s.Key, G.look.r) or nil
 	local marks, lines = {}, {}
 	local function mark(m)
+		if not (m.on or m.p) then
+			m.p = Marks.Where(m.map, m.x, m.y)
+			-- (a place in a dungeon or on a battleground, whose map is up: as one on that map itself)
+			if not m.p and ns.FlatFrom then m.on, m.u, m.v = ns.FlatFrom(m.map, m.x, m.y) end
+		end
 		if m.on then
 			-- (a place on one of the game's flat maps itself, on = the map and u, v across and down it: shown
 			-- only while that map is up, Flat.lua. A battleground's marks: it is no part of the globe's world. In a
 			-- dungeon on is 'inside:' and its number, and u, v are yards north and west, as the game counts there.)
 			m.p = { m.u, m.v, m.on }
-		else
-			m.p = m.p or Marks.Where(m.map, m.x, m.y)
 		end
 		if m.p then
 			m.source = s.name
@@ -757,7 +761,7 @@ local function Paint(r)
 		-- (crowded: one already kept is nearer than half their sizes together; looked for in the squares round this one)
 		local cx, cy = floor(m.sx / CELL), floor(m.sy / CELL)
 		local crowded = false
-		if not (m.keep or m.under) then
+		if not (m.keep or m.under or m.free) then
 			for ix = cx - 1, cx + 1 do
 				for iy = cy - 1, cy + 1 do
 					local other = taken[(ix + 4096) * 8192 + iy + 4096]
@@ -775,7 +779,7 @@ local function Paint(r)
 				crowded.more[#crowded.more + 1] = m
 			end
 		else
-			if not m.under then
+			if not (m.under or m.free) then
 				local cell = (cx + 4096) * 8192 + cy + 4096
 				m.nextKept = taken[cell]
 				taken[cell] = m
@@ -845,7 +849,7 @@ end
 -- How far a mark is from you, in words. (Not one that stands for a whole zone, nor one that is over you.)
 local function Far(m)
 	if m.zone or m.nofar or not ns.Away then return nil end
-	if type(m.on) == 'string' then
+	if type(m.on) == 'string' and not m.map then
 		local north, west = ns.InsideMe()
 		return north and (ns.AwayBy(m.u - north, m.v - west)) or nil
 	end

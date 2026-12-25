@@ -2,7 +2,7 @@
 --
 --   Group            a button beside Quest Log while you are in a group (and Your Group in the Tools menu):
 --                      Kargal        1,200 yards, The Barrens      a click turns the globe there
---                      Mira          her place is not known (inside a dungeon)
+--                      Mira          in Gnomeregan (what else the game says, where it gives no place)
 --                      Ping A Place, Ping Where I Am, Share My Route, Share This View
 --   out of the       a pointer at the picture's edge toward each member of your party who is out of view, in
 --   picture          their class's colour with how far; those who stand together share one. A ping out of view
@@ -21,14 +21,23 @@ local LISTED = 15                     -- members listed at most
 local function Listed()
 	local out = ns.GroupPeople()
 	for _, one in ipairs(out) do
-		if one.p then one.words, one.yards = ns.Away(one.map, one.x, one.y) end
+		one.words, one.yards, one.near = ns.GroupWhere(one)
 	end
 	table.sort(out, function(a, b)
-		if (a.p and true) ~= (b.p and true) then return a.p ~= nil end
 		if a.yards ~= b.yards then return (a.yards or 1e9) < (b.yards or 1e9) end
 		return a.name < b.name
 	end)
 	return out
+end
+
+-- One of them shown: on the dungeon's map that is up, or on the globe.
+local function Shows(one) return one.p ~= nil or ns.FlatFrom(one.map, one.x, one.y) ~= nil end
+local function Show(one)
+	if one.p then
+		ns.GoToPlace({ name = one.name, kind = 'In Your Group', p = one.p }, true)
+	elseif ns.FlatFrom(one.map, one.x, one.y) then
+		ns.InsideGo(one.x, one.y, 200)
+	end
 end
 
 local LIGHT = { 1, 1, 1 }
@@ -37,16 +46,48 @@ local function Build(root)
 	local people = Listed()
 	for i, one in ipairs(people) do
 		if i > LISTED then break end
-		local zone = one.p and select(2, G.ZoneAt(one.p))
-		local where = one.p and (one.words .. (zone and (', ' .. G.ZoneName(zone)) or '')) or 'place not known'
+		local zone = one.p and one.yards and select(2, G.ZoneAt(one.p))
+		local where = one.words .. (zone and (', ' .. G.ZoneName(zone)) or '')
 		if one.dead then where = 'dead, ' .. where end
 		local line = root:CreateButton(ns.With(ns.Coloured(one.colour or LIGHT, one.name), where),
-			function() if one.p then ns.GoToPlace({ name = one.name, kind = 'In Your Group', p = one.p }, true) end end)
-		if not one.p and line and line.SetEnabled then line:SetEnabled(false) end
+			function() Show(one) end)
+		if not Shows(one) and line and line.SetEnabled then line:SetEnabled(false) end
 	end
 	if root.CreateDivider then root:CreateDivider() end
 	ns.GroupMenu(root)
 end
+
+-- Your group in a dungeon's What Is Here (DungeonHere.lua): who is down first, then the nearest; add(line) for each.
+local HERE = 10
+local told                            -- (what it said last)
+function ns.GroupLines(add)
+	local people = Listed()
+	told = nil
+	if #people == 0 then return end
+	add({ head = true, text = 'Your Group' })
+	local n = 0
+	for pass = 1, 2 do
+		for _, one in ipairs(people) do
+			if (one.dead and 1 or 2) == pass then
+				n = n + 1
+				if n <= HERE then
+					add({ icon = one.dead and 'dead' or 'person', tint = not one.dead and one.colour or nil, text = one.dead and one.name .. ', dead' or one.name, far = one.near or one.words,
+						tip = one.class and { one.class } or nil, does = Shows(one) and 'show where' or nil, click = Shows(one) and function() Show(one) end or nil })
+				end
+			end
+		end
+	end
+	if n > HERE then add({ inset = true, text = ('and %d more'):format(n - HERE) }) end
+	told = true
+end
+-- (they walk, and fall: the list is written again every two seconds while it is up)
+local since = 0
+ns.GlobeOn('frame', function(elapsed)
+	since = since + (elapsed or 0)
+	if since < 2 then return end
+	since = 0
+	if told and ns.DungeonUp() then ns.HereStale() end
+end)
 
 function ns.GlobeGroupMenu(owner) G.Menu(owner, Build) end
 

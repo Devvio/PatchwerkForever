@@ -182,6 +182,7 @@ function ns.DungeonLines(id)
 			does = 'list them', click = function() PickUp(id, name) end }
 	end
 	if #quests == 0 and not (left and #left > 0) then out[#out + 1] = { text = GREY:format('None of your quests is in here.') } end
+	if ns.InDungeon(id) then ns.GroupLines(function(line) out[#out + 1] = line end) end
 	ns.BossLines(id, function(line) out[#out + 1] = line end)
 	for i, one in ipairs(ns.DungeonMarks(id)) do
 		if i > MOST then break end

@@ -37,9 +37,9 @@ local FITTED = 0.8                    -- a city on the globe this near to fillin
 local flat                            -- the map shown: see Describe
 local tiles, used = {}, 0             -- its pictures
 local laid = {}                       -- the size it was last laid out for
-local arrow, people, backButton = nil, {}, nil
+local arrow, backButton = nil, nil
 local declined                        -- the map stepped out of by hand: not opened again by itself until the window closes
-local since, sinceGroup = 0, 0
+local since = 0
 local isCity = {}
 for _, ui in ipairs(CITIES) do isCity[ui] = true end
 
@@ -61,8 +61,8 @@ local function XY(pos)
 end
 
 -- One of the game's maps as something to lay flat: its name, its pictures (in rows, tw by th each, of
--- a whole lw by lh), and where it lies in the world when that is on the globe (map: the continent;
--- wx0, wy0: its top left; wx1, wy1: its bottom right). Nil for a map with no pictures.
+-- a whole lw by lh), and where it lies in the world (land: the game's number for that, as a battleground is
+-- a world of its own; map: the same where the globe has it; wx0, wy0: its top left; wx1, wy1: its bottom right). Nil for a map with no pictures.
 local function Describe(ui)
 	if type(ui) ~= 'number' then return nil end
 	local info = Ask(C_Map.GetMapInfo, ui)
@@ -77,9 +77,9 @@ local function Describe(ui)
 		lw = lw, lh = lh, tw = tw, th = th, files = files }
 	local map, wx0, wy0 = Guides.WorldOf(ui, 0, 0)
 	local map1, wx1, wy1 = Guides.WorldOf(ui, 1, 1)
-	if map and map == map1 and wy0 ~= wy1 then d.across = math.abs(wy0 - wy1) end      -- (its width in yards)
-	if map and map == map1 and G.continents[map] and wx0 ~= wx1 and wy0 ~= wy1 then
-		d.map, d.wx0, d.wy0, d.wx1, d.wy1 = map, wx0, wy0, wx1, wy1
+	if map and map == map1 and wx0 ~= wx1 and wy0 ~= wy1 then
+		d.across = math.abs(wy0 - wy1)                                                  -- (its width in yards)
+		d.land, d.map, d.wx0, d.wy0, d.wx1, d.wy1 = map, G.continents[map] and map, wx0, wy0, wx1, wy1
 	end
 	return d
 end
@@ -129,6 +129,35 @@ function ns.FlatUnder(x, y)
 	local u, v = x / flat.w + 0.5, 0.5 - y / flat.h
 	if u < 0 or u > 1 or v < 0 or v > 1 then return nil end
 	return Marks.Where(flat.map, flat.wx0 + (flat.wx1 - flat.wx0) * v, flat.wy0 + (flat.wy1 - flat.wy0) * u)
+end
+
+-- One kind of place for every map: a land's number and x, y there (yards north and west), as the game tells where
+-- someone is. A dungeon and a battleground are lands of their own, so such a place is on their maps as well as on the
+-- globe. Here it is as a mark's place on the map that is up (on, u, v: Marks.lua); nil where that shows another land.
+function ns.FlatFrom(land, x, y)
+	if not (flat and land and x and y) then return nil end
+	if flat.inside then
+		if flat.map or land ~= flat.inside.id then return nil end
+		return flat.ui, x, y
+	end
+	if land ~= flat.land or flat.map then return nil end
+	return flat.ui, (flat.wy0 - y) / (flat.wy0 - flat.wy1), (flat.wx0 - x) / (flat.wx0 - flat.wx1)
+end
+-- The other way: the land and x, y of a place on the map that is up.
+local function Ground(u, v)
+	if flat.inside then return flat.inside.id, u, v end
+	if not flat.land then return nil end
+	return flat.land, flat.wx0 + (flat.wx1 - flat.wx0) * v, flat.wy0 + (flat.wy1 - flat.wy0) * u
+end
+-- Where someone is (you, one of your group), as such a place: by the game's word, or on a battleground's map by that
+-- map's. Nil where it says nothing.
+function ns.UnitGround(unit)
+	local ok, x, y, _, land = pcall(UnitPosition, unit)
+	if ok and Plain(x) and Plain(y) and Plain(land) and type(x) == 'number' and type(y) == 'number' then return land, x, y end
+	if not (flat and flat.land and not flat.map) then return nil end
+	local u, v = XY(Ask(C_Map.GetPlayerMapPosition, flat.ui, unit))
+	if not u or u < 0 or u > 1 or v < 0 or v > 1 then return nil end
+	return Ground(u, v)
 end
 
 -- The place at x, y of the picture on the game's own map that is up: 0 to 1 across and down; nil off it.
@@ -216,7 +245,6 @@ local function Clear()
 	used, laid.ui = 0, nil
 	if ns.InsideClear then ns.InsideClear() end
 	if arrow then arrow:Hide() end
-	for _, t in ipairs(people) do t:Hide() end
 	if backButton then backButton:Hide() end
 	if ns.IAmHereButton then ns.IAmHereButton() end
 end
@@ -249,42 +277,6 @@ local function PaintMe()
 	arrow:SetRotation(Plain(facing) and type(facing) == 'number' and facing or 0)
 	arrow:Show()
 	flat.me = { x, y }
-end
-
--- Your group, on a map that is not part of the globe's world (there the marks layer shows them).
-local DEAD, ALIVE = { 0.6, 0.6, 0.6 }, { 1, 1, 1 }
-local function PaintGroup()
-	local n = 0
-	if not flat.map and ns.Get('globePeople') then
-		local _, _, canvas = G.Frames()
-		for _, one in ipairs(ns.GroupPeople()) do
-			local x, y
-			if flat.inside then
-				x, y = ns.InsideUnit(flat, one.unit)
-			else
-				local u, v = XY(Ask(C_Map.GetPlayerMapPosition, flat.ui, one.unit))
-				if u and u >= 0 and u <= 1 and v >= 0 and v <= 1 then x, y = Points(u, v) end
-			end
-			if x then
-				n = n + 1
-				local t = people[n]
-				if not t then
-					t = canvas:CreateTexture(nil, 'OVERLAY')
-					t:SetDrawLayer('OVERLAY', 0)
-					t:SetSize(16, 16)
-					t:SetTexture(Marks.Icon('person'))
-					people[n] = t
-				end
-				local c = one.dead and DEAD or one.colour or ALIVE
-				t:SetVertexColor(c[1], c[2], c[3], 1)
-				t:ClearAllPoints()
-				t:SetPoint('CENTER', canvas, 'CENTER', x, y)
-				t:Show()
-			end
-		end
-	end
-	for i = n + 1, #people do people[i]:Hide() end
-	flat.people = n
 end
 
 ---------------------------------------------------------------------------
@@ -507,19 +499,16 @@ ns.GlobeOn('paint', function()
 	backButton:Show()
 	if flat.inside then ns.InsidePaint(flat, view) end
 	PaintMe()
-	PaintGroup()
+	local me, out = flat.me, G.YOU / 2
+	if me then Marks.Room.Take(me[1] - out, me[1] + out, me[2] - out, me[2] + out) end      -- (no words under your arrow)
 end)
 
 ns.GlobeOn('frame', function(elapsed)
 	if not flat or not flat.w then return end
-	since, sinceGroup = since + (elapsed or 0), sinceGroup + (elapsed or 0)
+	since = since + (elapsed or 0)
 	if since >= 0.05 then
 		since = 0
 		PaintMe()
-	end
-	if sinceGroup >= 0.5 then
-		sinceGroup = 0
-		PaintGroup()
 	end
 end)
 
@@ -557,5 +546,5 @@ function ns.FlatState()
 	end
 	return { ui = flat.ui, name = flat.name, map = flat.map, w = flat.w, h = flat.h, r = flat.r, tiles = shown, auto = flat.auto,
 		inside = flat.inside and ns.InsideState() or nil,
-		me = arrow and arrow:IsShown() and flat.me or nil, people = flat.people or 0, back = backButton and backButton:IsShown() or false }
+		me = arrow and arrow:IsShown() and flat.me or nil, back = backButton and backButton:IsShown() or false }
 end

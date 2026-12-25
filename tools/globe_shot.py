@@ -1443,6 +1443,29 @@ def itsdoor(g):
     g.frames(200)
 
 
+GROUP_HERE = """STUB.group = { party1 = { name = 'Kargal', class = 'WARRIOR', className = 'Warrior', x = %d, y = %d, map = %d },
+    party2 = { name = 'Mira', class = 'MAGE', className = 'Mage', x = %d, y = %d, map = %d },
+    party3 = { name = 'Tovek', class = 'MAGE', className = 'Mage', x = %d, y = %d, map = %d, dead = true }, party4 = { name = 'Dessa', class = 'WARRIOR', className = 'Warrior' } }"""
+
+
+def grouphere(g):
+    """your group by name in a dungeon, and What Is Here"""
+    g.lua.execute(GROUP_HERE % (-75, 135, 43, -78, 128, 43, 60, 260, 43))
+    _in(g, 43, -60.0, 120.0)
+    g.stub.Fire("GROUP_ROSTER_UPDATE")
+    g.ns.CenterOnMe()
+    g.ns.HereToggle()
+    g.frames(200)
+
+
+def groupfield(g):
+    """the same on a battleground"""
+    field(g)
+    g.lua.execute(GROUP_HERE % (1500, 1600, 489, 1460, 1640, 489, 1300, 1500, 489))
+    g.stub.Fire("GROUP_ROSTER_UPDATE")
+    g.frames(100)
+
+
 def whichdungeon(g):
     """the dungeons as a list, those for you first"""
     g.lua.execute(CAVERNS)
@@ -1487,7 +1510,7 @@ def showing(g):
     g.frames(5)
 
 
-SHOTS = {"itsdoor": (itsdoor, "a dungeon's door"), "whichdungeon": (whichdungeon, "which dungeon now"), "fallen": (fallen, "a dungeon's bosses"), "dungeonhere": (dungeonhere, "what is here, in a dungeon"), "dungeonherewindow": (dungeonherewindow, "the same in the window"), "ownmarks": (ownmarks, "your own marks"), "been": (been, "rooms been in"), "beenmini": (beenmini, "the same in the minimap's colours"), "roomnames": (roomnames, "the rooms by name"), "guzzler": (guzzler, "a dungeon opened round the room you showed it"), "showing": (showing, "showing the map the room you are in"),
+SHOTS = {"grouphere": (grouphere, "your group in a dungeon"), "groupfield": (groupfield, "your group on a battleground"), "itsdoor": (itsdoor, "a dungeon's door"), "whichdungeon": (whichdungeon, "which dungeon now"), "fallen": (fallen, "a dungeon's bosses"), "dungeonhere": (dungeonhere, "what is here, in a dungeon"), "dungeonherewindow": (dungeonherewindow, "the same in the window"), "ownmarks": (ownmarks, "your own marks"), "been": (been, "rooms been in"), "beenmini": (beenmini, "the same in the minimap's colours"), "roomnames": (roomnames, "the rooms by name"), "guzzler": (guzzler, "a dungeon opened round the room you showed it"), "showing": (showing, "showing the map the room you are in"),
          "city": (city, "a city's own map"), "field": (field, "a battleground"), "dungeon": (dungeon, "a small dungeon, on parchment, your place not known"),
          "wing": (wing, "one part of a dungeon in parts"), "maul": (maul, "another in parts, in the window"), "lair": (lair, "a raid whose map has other halls too"),
          "floors": (floors, "one floor of it picked"), "floorsmini": (floorsmini, "one floor of a large one, in the minimap's colours, in the window"),

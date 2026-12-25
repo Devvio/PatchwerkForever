@@ -1162,6 +1162,87 @@ def c65():
     assert g.flat and "Nobody has told" in g.ns.SayState().words, "nothing is said"
 
 
+GROUP = """STUB.group = {
+    party1 = { name = 'Tessa', class = 'MAGE', className = 'Mage', x = %s, y = %s, map = %d },
+    party2 = { name = 'Kargal', class = 'WARRIOR', className = 'Warrior', x = %s, y = %s, map = %d, dead = true },
+    party3 = { name = 'Mira', class = 'MAGE', className = 'Mage' },
+    party4 = { name = 'Olin', class = 'MAGE', className = 'Mage', x = -442, y = -2598, map = 1 } }
+STUB.near, STUB.offline = {}, {}
+function UnitIsConnected(unit) return not STUB.offline[unit] end
+function UnitInRange(unit) return STUB.near[unit] == true, STUB.near[unit] ~= nil end
+"""
+
+
+def c66():
+    """your group by name on every flat map, the dead said and first in the list, and what else is known of those the game does not place"""
+    for full in (True, False):
+        g = Maps(36, at=(-100.0, -400.0), full=full)
+        g.lua.execute(GROUP % (-160, -400, 36, -100, -480, 36))
+        g.event("GROUP_ROSTER_UPDATE")
+        g.frames(5)
+        ms = names(g, "people")
+        assert set(ms) == {"Tessa", "Kargal"}, list(ms)
+        assert ms["Kargal"].tint and "Kargal, dead" in g.words() and "Tessa" in g.words(), g.words()
+        d = g.ns.FlatNow()
+        assert abs(ms["Tessa"].sy - (-160 - d.cn) * d.k) < 0.1 and abs(ms["Tessa"].sx - (d.cw + 400) * d.k) < 0.1, "not where they stand"
+        g.mouse(ms["Tessa"].sx, ms["Tessa"].sy)
+        g.frames(5)
+        assert "Tessa" in g.tip() and "Mage, In Your Group" in g.tip() and "60 yards south" in g.tip(), g.tip()
+    # What Is Here: who is down first, then how far; and the two who have no place here
+    g = Maps(36, at=(-100.0, -400.0))
+    g.lua.execute(GROUP % (-160, -400, 36, -100, -480, 36))
+    g.event("GROUP_ROSTER_UPDATE")
+    g.ns.HereToggle()
+    g.frames(5)
+    rows = [(w, far) for w, far, _ in here(g)]
+    at = rows.index(("Your Group", ""))
+    assert rows[at + 1:at + 5] == [("Kargal, dead", "80 yards E"), ("Tessa", "60 yards S"), ("Mira", "place not known"), ("Olin", "in The Barrens")], rows
+    # (one far off comes into the middle by a press)
+    g.lua.execute("STUB.group.party1.x, STUB.group.party1.y = -230, -700")
+    g.walk(-100.0, -400.0, 150)
+    rows = [w for w, _, _ in here(g)]
+    row = g.ns.HereState().lines[rows.index("Tessa") + 1].row
+    row.scripts["OnClick"](row, "LeftButton")
+    g.frames(80)
+    m = names(g, "people")["Tessa"]
+    assert abs(m.sx) < 5 and abs(m.sy) < 5, (m.sx, m.sy)
+    # with no place given at all: near by the game's other words, or not in the game
+    g.lua.execute("for _, one in pairs(STUB.group) do one.x, one.y, one.map = nil, nil, nil end STUB.near.party1, STUB.offline.party4 = true, true")
+    g.frames(150)
+    rows = [(w, far) for w, far, _ in here(g)]
+    assert ("Tessa", "within 40 yards") in rows and ("Olin", "offline") in rows and ("Mira", "place not known") in rows, rows
+    assert not names(g, "people")
+    # in a raid: named are those of your own party and whoever is down; one in another zone by the raid's list
+    g.lua.execute("""STUB.raid = true
+        STUB.group = { raid1 = { name = 'Me', me = true }, raid2 = { name = 'Tessa', class = 'MAGE', x = -160, y = -400, map = 36 },
+            raid3 = { name = 'Kargal', class = 'WARRIOR', x = -100, y = -480, map = 36 }, raid4 = { name = 'Olin', class = 'MAGE', x = -60, y = -400, map = 36, dead = true },
+            raid5 = { name = 'Mira', class = 'MAGE' } }
+        function GetRaidRosterInfo(i) return 'x', 0, i == 3 and 2 or 1, 60, 'Mage', 'MAGE', i == 5 and 'Ironforge' or 'Deadmines', true end""")
+    g.event("GROUP_ROSTER_UPDATE")
+    g.ns.InsideGo(-100, -400, 200)
+    g.frames(150)
+    assert set(names(g, "people")) == {"Tessa", "Kargal", "Olin"}
+    assert "Tessa" in g.words() and "Olin, dead" in g.words() and "Kargal" not in g.words(), g.words()
+    assert ("Mira", "in Ironforge") in [(w, far) for w, far, _ in here(g)], here(g)
+    # on a battleground and in a city, by name too
+    for k, at in ((dict(field=1460), (1500, 1600, 489)), (dict(city=1454), (1700, -4350, 1))):
+        g = Maps(**k)
+        g.lua.execute(GROUP % (at + (at[0] + 60, at[1] + 60, at[2])))
+        g.event("GROUP_ROSTER_UPDATE")
+        g.frames(5)
+        assert {"Tessa", "Kargal, dead"} <= set(g.words()), (k, g.words())
+    # the group's menu goes there in a dungeon too
+    g = Maps(36, at=(-100.0, -400.0))
+    g.lua.execute(GROUP % (-230, -700, 36, -100, -480, 36))
+    g.event("GROUP_ROSTER_UPDATE")
+    g.ns.GlobeGroupMenu(g.view)
+    line = [k for k in g.stub.menu.kids.values() if k.text and "Tessa" in k.text][0]
+    line.click()
+    g.frames(80)
+    m = names(g, "people")["Tessa"]
+    assert abs(m.sx) < 5 and abs(m.sy) < 5
+
+
 def main(only=()):
     globe_hands.main(only, "globe_maps", "its maps")
 

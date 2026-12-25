@@ -112,11 +112,20 @@ local function Which(north, west) return floor(atan2(-west, north) / (math.pi / 
 function ns.WhichWay(north, west) return WAYS[Which(north, west)] end
 
 -- The way from you to a place in a straight line, in words ('520 yards south-west'), in yards, and in short words
--- ('520 yards SW': where a column is narrow); '' and nil from another continent.
+-- ('520 yards SW': where a column is narrow); '' and nil from another land.
 local said, short = {}, {}            -- distances put in words, by the number and the way
 function ns.Away(map, x, y)
 	local c, _, wx, wy = G.MyPlace()
-	if not c or c ~= G.continents[map] then return '', nil end
+	if c then
+		if c ~= G.continents[map] then return '', nil end
+	elseif map and not G.continents[map] and ns.UnitGround then
+		-- (in a dungeon or on a battleground: a land of its own)
+		local land, north, west = ns.UnitGround('player')
+		if land ~= map then return '', nil end
+		wx, wy = north, west
+	else
+		return '', nil
+	end
 	return ns.AwayBy(x - wx, y - wy)
 end
 -- The same for so many yards north and west of you.

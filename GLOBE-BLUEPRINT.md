@@ -749,6 +749,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-3.md`; here is how e
 
 **65.** `ns.DungeonDoor(id)` and `ns.ToDungeonDoor(id)` in Find.lua. The list of doors is the journal's, and of the dungeons it leaves out QuestieDB's (`ns.DungeonSpots`, in QuestLights.lua), so Find A Place, the zone's What Is Here and the marks have those too. A place gone to may carry `dungeon`, which gives its card the button.
 
+**66.** A place is a land's number with x, y there, on every map: `ns.FlatFrom(land, x, y)` puts it on the flat map that is up, `ns.UnitGround(unit)` tells someone's, `ns.Away` measures it in a dungeon and on a battleground too, and a mark given `map, x, y` is drawn on whichever map shows that land. `ns.GroupWhere(one)` says where a member is. `free` marks leave no other out.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

@@ -195,8 +195,9 @@ Used where a cycle turns out not to be worth doing, or as the review says.
 | 62 | done | A dungeon's bosses are listed and marked, the fallen ones crossed out; what you are saved to says how many have fallen and when it is new again | `2a2a57a` |
 | 63 | done | A boss's place is learned as it falls and marked the next time; and four readers went over cycles 51 to 63: seven mistakes put right, and much less done over again while a dungeon's map is dragged | `f9bea52` |
 | 64 | done | Dungeons For Your Level: every dungeon and raid in one list, those for you first, with your quests for each and what you are saved to | `4ad9444` |
-| 65 | done | From a dungeon's map to its door on the globe, with the way there, and back by the button Its Map on the door's card | (cycle 65) |
-| 66 to 100 | to do | | |
+| 65 | done | From a dungeon's map to its door on the globe, with the way there, and back by the button Its Map on the door's card | `da173a8` |
+| 66 | done | Your group by name and color on every flat map, the dead marked and listed first in a dungeon's What Is Here, and what is known of those the game does not place | (cycle 66) |
+| 67 to 100 | to do | | |
 
 ### Reviews
 
@@ -223,6 +224,7 @@ Each is one that could have gone another way. The cycle's commit can be turned b
 - **63.** A place you marked yourself stands before the game's, and the game's before the one learned.
 - **64.** A dungeon you have a quest for stands under For You Now whatever its levels are.
 - **65.** Of several doors the one nearest to you is meant.
+- **66.** In a raid only your own party and the dead are named, as forty names would cover the rooms; the others are named when pointed at.
 
 ## End
 
