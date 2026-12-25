@@ -129,7 +129,7 @@ As in `GLOBE-CYCLES.md`, and:
 | 47 | done | All controls on one page, for what is in your hands: the gamepad's buttons by the names printed on them, your keys as they are now, or the mouse. One press away from anywhere, and a line that can be done from there is done by a press | `feafa0e` |
 | 48 | done | When a fight begins it is said that the gamepad and the keys are your character's again, what closes the globe and what still works; and as it ends, that they are the globe's again | `856a209` |
 | 49 | done | The settings without a mouse: all four pages as lists beside the globe, sizes and choices changed with left and right and seen at once, what each does told beside its line | `e6b2628` |
-| 50 | done | The ten questions answered by a gamepad, by keys and by the left button alone in one to five presses; Find A Place and Your Group near the top of the globe's menu; a crowd of marks gone through one way to its end; rewards in the color of how good they are | (cycle 50) |
+| 50 | done | The ten questions answered by a gamepad, by keys and by the left button alone in one to five presses; Find A Place and Your Group near the top of the globe's menu; a crowd of marks gone through one way to its end; rewards in the color of how good they are | `6c2c40a` |
 
 (One row a cycle as each is done: done, swapped for something else, or taken back out.)
 
