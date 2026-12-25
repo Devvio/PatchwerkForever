@@ -112,16 +112,27 @@ What is known already is given as a start, not as the answer. P numbers are from
 
 | Cycle | State | What the player got | Commit |
 |---|---|---|---|
-| 0 | to do | | |
+| 0 | done | Groundwork: `tools/globe_shot.py` draws the window outside the game (seven shots); the ten questions scored | (this file's own commit) |
 | 1 to 25 | to do | | |
 
 (One row a cycle as each is done: done, swapped for something else, or taken back out.)
 
 ## The ten questions, scored
 
+Scored from the globe shut, on a character standing at the Crossroads with twelve quests, by the code and the shots. A number is clicks or keys; 0 is best.
+
 | Question | Start | After 5 | After 10 | After 15 | After 20 | After 25 |
 |---|---|---|---|---|---|---|
-| 1 to 10 | | | | | | |
+| 1. Where am I? | 1, and the globe opens on the open sea with you at its very edge | | | | | |
+| 2. Where do I go next? | 1, then pointing at marks: a line leads off with no word of where to or how far | | | | | |
+| 3. What is in this zone for me? | 1, then pointing at a dozen numbers one by one; no sum of it anywhere | | | | | |
+| 4. Which zone suits my level? | 2, at the 30th of 31 boxes in Show; then comparing colors by eye | | | | | |
+| 5. Where is a place? | 2 and typing its exact letters; an innkeeper or a trainer cannot be found at all | | | | | |
+| 6. How do I get there, how long? | Ctrl-click (not said on screen), then the Route menu; the time only in a straight line, by Alt-drag | | | | | |
+| 7. Which quests are done, near, together? | 1; the log's order is the game's; near and together not said | | | | | |
+| 8. Where is my group? | 1; one off the picture's edge cannot be told from one who is not there | | | | | |
+| 9. What have I not discovered? | 1, zoomed in to a zone, then counting question marks | | | | | |
+| 10. Turn it off, or back to the game's map | 1 for the map; 1 and a search among 50 boxes for the rest | | | | | |
 
 ## Choices taken
 

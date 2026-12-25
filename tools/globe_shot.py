@@ -1,0 +1,957 @@
+"""Pictures of the globe's window from outside the game: what a change looks like before the game sees it.
+
+    python globe_shot.py                 every shot, into tools/world/shots/<name>.png
+    python globe_shot.py whole book      only those (names: globe_shot.py list)
+    python globe_shot.py --to before     into tools/world/shots/before/, to hold against a later run
+
+The addon runs on the same stand-in as lua_globe.py. Over it a recorder keeps what the stand-in throws away:
+where every frame, picture and word is anchored, its size, layer, color and corners. The picture is then put
+together here from the addon's own BLPs, in the order the game draws in (strata, level, layer, sublevel).
+
+What it is good for: layout, crowding, contrast, size, what covers what. What it is not:
+    - the game's own pictures (the minimap's ground, a zone's map, item icons) are not here: a named grey box
+      with a thin line round it stands for an icon, and the ground is left out;
+    - the game's fonts are not here either: the nearest free ones stand in, near in width, not in looks;
+    - animations stand still, and menus are listed, not drawn as the game draws them.
+A screen of 1920 x 1080 is 1365 x 768 points, as the game has it at its usual scale.
+"""
+import math
+import multiprocessing
+import os
+import re
+import sys
+import time
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+
+import lua_globe as rig
+from blp import read_blp
+
+try:
+    from lupa.lua51 import LuaRuntime
+except ImportError:
+    from lupa import LuaRuntime
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(HERE, "world", "shots")
+
+RECORD = r"""
+-- Every region is given a record: how it is anchored, how large, how drawn. SHOT.Rect(region) is where it lies:
+-- left, bottom, right, top, in points from the screen's lower left corner.
+SHOT = { all = {}, n = 0, W = 1365.33, H = 768, open = {} }
+local COLOURS = { GameFontNormal = { 1, 0.82, 0 }, GameFontNormalSmall = { 1, 0.82, 0 }, GameFontNormalLarge = { 1, 0.82, 0 },
+    GameFontNormalHuge = { 1, 0.82, 0 }, GameFontDisable = { 0.5, 0.5, 0.5 }, GameFontDisableSmall = { 0.5, 0.5, 0.5 } }
+local X = { LEFT = 0, TOPLEFT = 0, BOTTOMLEFT = 0, RIGHT = 1, TOPRIGHT = 1, BOTTOMRIGHT = 1 }
+local Y = { BOTTOM = 0, BOTTOMLEFT = 0, BOTTOMRIGHT = 0, TOP = 1, TOPLEFT = 1, TOPRIGHT = 1 }
+local AcrossOnly, DownOnly = { TOP = true, BOTTOM = true }, { LEFT = true, RIGHT = true }
+local function New(o, kind, parent, layer, sub)
+    SHOT.n = SHOT.n + 1
+    local r = { kind = kind, order = SHOT.n, pts = {}, vis = true, parent = parent, layer = layer or 'ARTWORK', sub = sub or 0 }
+    o.rec = r
+    SHOT.all[SHOT.n] = o
+    return r
+end
+local Rect
+local function Words(o)                -- (how wide the words are, and how high at a width)
+    local r = o.rec
+    local text = o.text
+    if not text or text == '' then return 0, 0 end
+    local w, h = SHOT_measure(text, r.font or 'Fonts\\FRIZQT__.TTF', r.size or 12, r.w or r.across or 0, r.nowrap and true or false, r.most or 0)
+    return w, h
+end
+function Rect(o, deep)
+    deep = (deep or 0) + 1
+    if deep > 60 then error('anchored in a ring') end
+    local r = o.rec
+    if o == UIParent or not r then return 0, 0, SHOT.W, SHOT.H end
+    if r.all then return Rect(r.all, deep) end
+    local l, rt, b, t, cx, cy
+    for _, p in ipairs(r.pts) do
+        local L, B, R, T = Rect(p.rel or r.parent or UIParent, deep)
+        if not L then return nil end                     -- (anchored to what lies nowhere)
+        local x = L + (R - L) * (X[p.to] or 0.5) + p.x
+        local y = B + (T - B) * (Y[p.to] or 0.5) + p.y
+        local px, py = X[p.at], Y[p.at]
+        if px == 0 then l = x elseif px == 1 then rt = x else cx = x end
+        if py == 0 then b = y elseif py == 1 then t = y else cy = y end
+    end
+    if #r.pts == 0 then
+        if r.scrollOf then
+            local L, B, R, T = Rect(r.scrollOf, deep)
+            l, t = L, T + (r.scrollOf.scroll or 0)
+        else return nil end
+    end
+    local w, h = r.w, r.h
+    if l and rt then w = rt - l end
+    if b and t then h = t - b end
+    if r.kind == 'text' then
+        if l and rt then r.across = w else r.across = nil end
+        local tw, th = Words(o)
+        w = w or tw
+        h = h or th
+    end
+    w, h = w or 0, h or 0
+    if not l then l = rt and rt - w or (cx or 0) - w / 2 end
+    if not b then b = t and t - h or (cy or 0) - h / 2 end
+    return l, b, l + w, b + h
+end
+SHOT.Rect = Rect
+
+local function Anchors(o)
+    local r = o.rec
+    o.ClearAllPoints = function() r.pts, r.all = {}, nil end
+    o.SetAllPoints = function(_, other) r.pts, r.all = {}, other or r.parent or UIParent end
+    o.SetPoint = function(_, at, a, b, c, d)
+        local rel, to, x, y = nil, at, 0, 0
+        if type(a) == 'table' then
+            rel = a
+            if type(b) == 'string' then to, x, y = b, c or 0, d or 0 else x, y = b or 0, c or 0 end
+        elseif type(a) == 'number' then x, y = a, b or 0 end
+        assert(x == x and y == y, 'not a number')
+        r.all = nil
+        local p = { at = at, rel = rel, to = to, x = x, y = y }
+        for i, q in ipairs(r.pts) do if q.at == at then r.pts[i] = p return end end
+        r.pts[#r.pts + 1] = p
+    end
+    o.SetSize = function(_, w, h)
+        assert(w >= 0 and h >= 0, 'a region of less than no size')
+        r.w, r.h = w > 0 and w or nil, h > 0 and h or nil
+        if o.scripts and o.scripts.OnSizeChanged then o.scripts.OnSizeChanged(o, w, h) end
+    end
+    o.SetWidth = function(_, w) assert(w >= 0) r.w = w > 0 and w or nil end
+    o.SetHeight = function(_, h) assert(h >= 0) r.h = h > 0 and h or nil end
+    o.GetWidth = function() local L, _, R = Rect(o) return L and R - L or 0 end
+    o.GetHeight = function() local L, B, _, T = Rect(o) return L and T - B or 0 end
+    o.GetSize = function() return o:GetWidth(), o:GetHeight() end
+    o.GetLeft = function() return (Rect(o)) end
+    o.GetBottom = function() local _, B = Rect(o) return B end
+    o.GetRight = function() local _, _, R = Rect(o) return R end
+    o.GetTop = function() local _, _, _, T = Rect(o) return T end
+    o.GetCenter = function() local L, B, R, T = Rect(o) if L then return (L + R) / 2, (B + T) / 2 end end
+end
+local function Alpha(o)
+    local r, set = o.rec, o.SetAlpha
+    o.SetAlpha = function(self, a) if set then set(self, a) end r.alpha = a end
+end
+local function Seen(o)
+    local r, show, hide = o.rec, o.Show, o.Hide
+    o.Show = function(self) r.vis = true if show then show(self) end end
+    o.Hide = function(self) r.vis = false if hide then hide(self) end end
+    o.IsShown = function() return r.vis end
+    o.SetShown = function(self, on) if on then self:Show() else self:Hide() end end
+end
+
+local function Texture(t, parent, layer, sub)
+    local r = New(t, 'texture', parent, layer, sub)
+    Anchors(t) Alpha(t) Seen(t)
+    r.corner = {}
+    t.SetVertexOffset = function(_, i, x, y) r.corner[i] = { x, y } end
+    local coord, tex, ctex, vert, grad, rot, blend, lay, desat, atlas =
+        t.SetTexCoord, t.SetTexture, t.SetColorTexture, t.SetVertexColor, t.SetGradient, t.SetRotation, t.SetBlendMode, t.SetDrawLayer, t.SetDesaturated, t.SetAtlas
+    t.SetTexCoord = function(self, a, b, c, d, e, f, g, h)
+        if coord then coord(self, a, b, c, d, e, f, g, h) end
+        if e then r.uv = { a, b, c, d, e, f, g, h } else r.uv = { a, c, a, d, b, c, b, d } end      -- (ul, ll, ur, lr)
+    end
+    t.SetTexture = function(self, file, wrap, wrap2) if tex and file ~= nil then tex(self, file, wrap, wrap2) end r.file, r.wrap, r.flat, r.atlas = file, wrap, nil, nil end
+    t.SetAtlas = function(self, name, ...) if atlas then atlas(self, name, ...) end r.file, r.atlas = nil, name end
+    t.SetColorTexture = function(self, a, b, c, d) if ctex then ctex(self, a, b, c, d) end r.flat, r.file = { a, b, c, d or 1 }, nil end
+    t.SetVertexColor = function(self, a, b, c, d) if vert then vert(self, a, b, c, d) end r.tint, r.grad = { a, b, c }, nil if d then r.alpha = d end end
+    t.SetGradient = function(self, how, from, to) if grad then grad(self, how, from, to) end
+        r.grad = { how == 'VERTICAL', from.r, from.g, from.b, from.a, to.r, to.g, to.b, to.a } end
+    t.SetRotation = function(self, a) if rot then rot(self, a) end r.turn = a end
+    t.SetBlendMode = function(self, m) if blend then blend(self, m) end r.add = m == 'ADD' end
+    t.SetDrawLayer = function(self, l, s) if lay then lay(self, l, s or 0) end r.layer, r.sub = l, s or 0 end
+    t.SetDesaturated = function(self, on) if desat then desat(self, on) end r.grey = on end
+    return t
+end
+local function Mask(m, parent)
+    local r = New(m, 'mask', parent)
+    Anchors(m)
+    m.SetTexture = function(_, file) r.file = file end
+    m.Show, m.Hide = function() end, function() end
+    return m
+end
+local function FontOf(r, font)
+    if type(font) == 'string' then font = _G[font] or GameFontNormal end
+    r.base, r.font, r.size, r.flags = font.colour or { 1, 1, 1 }, font.file, font.size, ''
+    r.shadow, r.shadowColour = { font.shadow[1], font.shadow[2] }, font.shadowColour
+end
+local function Text(fs, parent, layer, font, sub)
+    local r = New(fs, 'text', parent, layer, sub)
+    Anchors(fs) Alpha(fs) Seen(fs)
+    r.just = 'CENTER'
+    FontOf(r, font)
+    local setFont, colour, sc, so, just, wrap, max, fo, rot = fs.SetFont, fs.SetTextColor, fs.SetShadowColor, fs.SetShadowOffset, fs.SetJustifyH, fs.SetWordWrap, fs.SetMaxLines, fs.SetFontObject, fs.SetRotation
+    fs.SetFont = function(self, path, size, flags) setFont(self, path, size, flags) r.font, r.size, r.flags = path, size, flags return true end
+    fs.GetFont = function() return r.font, r.size, r.flags or '' end
+    fs.SetTextColor = function(self, a, b, c, d) colour(self, a, b, c) r.colour = { a, b, c } if d then r.calpha = d end end
+    fs.GetTextColor = function() local c = r.colour or r.base return c[1], c[2], c[3], 1 end
+    fs.SetShadowColor = function(self, a, b, c, d) sc(self, a, b, c, d) r.shadowColour = { a, b, c, d or 1 } end
+    fs.SetShadowOffset = function(self, x, y) so(self, x, y) r.shadow = { x, y } end
+    fs.SetJustifyH = function(self, how) just(self, how) r.just = how end
+    fs.SetJustifyV = function(self, how) r.justV = how end
+    fs.SetWordWrap = function(self, on) wrap(self, on) r.nowrap = not on end
+    fs.SetMaxLines = function(self, n) r.most = n end
+    fs.SetFontObject = function(self, font) r.colour = nil FontOf(r, font) end
+    fs.SetRotation = function(self, a) r.turn = a end
+    fs.GetStringWidth = function() local w = r.w r.w = nil local across = r.across r.across = nil local out = Words(fs) r.w, r.across = w, across return out end
+    fs.GetUnboundedStringWidth = fs.GetStringWidth
+    fs.GetStringHeight = function() Rect(fs) local _, h = Words(fs) return h end
+    return fs
+end
+local function StrokeOf(line, parent)
+    local r = New(line, 'line', parent, 'ARTWORK')
+    Alpha(line) Seen(line)
+    r.thick = 1
+    line.SetDrawLayer = function(_, l, s) r.layer, r.sub = l, s or 0 end
+    local a, b, c, d = line.SetStartPoint, line.SetEndPoint, line.SetThickness, line.SetColorTexture
+    line.SetStartPoint = function(self, at, rel, x, y) a(self, at, rel, x, y) r.from = { at, rel, x, y } end
+    line.SetEndPoint = function(self, at, rel, x, y) b(self, at, rel, x, y) r.to = { at, rel, x, y } end
+    line.SetThickness = function(self, t) c(self, t) r.thick = t end
+    line.SetColorTexture = function(self, x, y, z, w) d(self, x, y, z, w) r.flat = { x, y, z, w or 1 } end
+    line.SetVertexColor = function(_, x, y, z, w) r.tint = { x, y, z } if w then r.alpha = w end end
+    line.SetTexture = function(_, file) r.file = file end
+    return line
+end
+function SHOT.End(e)
+    local L, B, R, T = Rect(e[2])
+    return L + (R - L) * (X[e[1]] or 0.5) + e[3], B + (T - B) * (Y[e[1]] or 0.5) + e[4]
+end
+
+local function Dress(f, kind, parent, template)
+    local r = New(f, 'frame', parent)
+    r.frame, r.template = kind, template
+    Anchors(f) Alpha(f)
+    local show, hide = f.Show, f.Hide
+    r.vis = true
+    f.Show = function(self) r.vis = true show(self) end
+    f.Hide = function(self) r.vis = false hide(self) end
+    f.SetShown = function(self, on) if on then self:Show() else self:Hide() end end
+    f.IsVisible = function() local g = f while g do if g.rec and not g.rec.vis then return false end g = g.rec and g.rec.parent end return true end
+    f.SetFrameStrata = function(_, s) r.strata = s end
+    f.GetFrameStrata = function() local g = f while g and g.rec do if g.rec.strata then return g.rec.strata end g = g.rec.parent end return 'MEDIUM' end
+    f.SetFrameLevel = function(_, n) r.level = n end
+    f.GetFrameLevel = function() if r.level then return r.level end return parent and parent.GetFrameLevel and parent ~= UIParent and parent:GetFrameLevel() + 1 or 1 end
+    f.SetClipsChildren = function(_, on) r.clips = on end
+    f.SetScale = function(_, s) r.scale = s end
+    local ct, cf, cm, cl = f.CreateTexture, f.CreateFontString, f.CreateMaskTexture, f.CreateLine
+    f.CreateTexture = function(self, name, layer, inherits, sub) return Texture(ct(self, name, layer, inherits, sub), f, layer, sub) end
+    f.CreateFontString = function(self, name, layer, font, sub) return Text(cf(self, name, layer, font or 'GameFontNormal', sub), f, layer, font or 'GameFontNormal', sub) end
+    f.CreateMaskTexture = function(self) return Mask(cm(self), f) end
+    f.CreateLine = function(self) return StrokeOf(cl(self), f) end
+end
+-- (what the game's templates would lay over again: done once they are)
+local function Dressed(f, kind)
+    local r = f.rec
+    local child = f.SetScrollChild
+    if kind == 'ScrollFrame' then
+        r.clips = true
+        f.scroll = f.scroll or 0
+        f.SetScrollChild = function(self, c) if child then child(self, c) end self.child = c c.rec.scrollOf = f c.rec.parent = f end
+        f.GetVerticalScrollRange = function(self) return self.child and math.max(0, self.child:GetHeight() - self:GetHeight()) or 0 end
+        f.GetVerticalScroll = function(self) return self.scroll end
+        f.SetVerticalScroll = function(self, y) self.scroll = math.max(0, y) end
+    end
+    for _, what in ipairs({ 'Normal', 'Pushed', 'Highlight' }) do
+        f['Set' .. what .. 'Texture'] = function(self, file)
+            local t = f['the' .. what] or f:CreateTexture(nil, what == 'Highlight' and 'HIGHLIGHT' or 'ARTWORK')
+            f['the' .. what] = t
+            t:SetAllPoints(f) t:SetTexture(file)
+            if what ~= 'Normal' then t:Hide() end
+        end
+        local was = f['Get' .. what .. 'Texture']
+        f['Get' .. what .. 'Texture'] = function(self) return was and was(self) or f['the' .. what] end
+    end
+    local setText = f.SetText
+    f.SetText = function(self, text) self.text = text if setText then setText(self, text) end
+        if kind == 'Button' or kind == 'EditBox' then
+            if not f.label then
+                f.label = f:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
+                f.label:SetPoint(kind == 'EditBox' and 'LEFT' or 'CENTER', f, kind == 'EditBox' and 'LEFT' or 'CENTER', 0, 0)
+            end
+            f.label:SetText(text)
+        end end
+    f.GetFontString = function() return f.label end
+    f.GetTextWidth = function() return f.label and f.label:GetStringWidth() or 0 end
+    f.SetNormalFontObject = function(_, font) if not f.label then f:SetText(f.text or '') end f.label:SetFontObject(font) r.fitted = true end
+    f.SetHighlightFontObject, f.SetDisabledFontObject = function() end, function() end
+    f.SetCreature = function(_, id) r.model = id end
+    f.GetModelFileID = function() return r.model and 1 or nil end
+    for _, fn in ipairs({ 'SetUnit', 'SetFacing', 'SetCamDistanceScale', 'SetPortraitZoom', 'SetPosition', 'ClearModel', 'SetModelAlpha' }) do f[fn] = f[fn] or function() end end
+end
+local before = CreateFrame
+function CreateFrame(kind, name, parent, template)
+    local early = SHOT.dress
+    local kept = STUB.templates[template or '']
+    -- (the template's own pictures are made once the frame has its record)
+    if kept then STUB.templates[template] = nil end
+    local f = before(kind, name, parent, template)
+    if kept then STUB.templates[template] = kept end
+    Dress(f, kind, parent, template)
+    if kept then kept(f) end
+    Dressed(f, kind)
+    if template == 'UIPanelButtonTemplate' then f.rec.red = true end
+    return f
+end
+-- the game's fonts, as things that can be asked and copied
+local function Font(name, file, size, colour)
+    local f = { name = name, file = file, size = size, colour = colour, shadow = { 1, -1 }, shadowColour = { 0, 0, 0, 1 } }
+    f.GetFont = function() return f.file, f.size, '' end
+    f.CopyFontObject = function(_, other) f.file, f.size, f.shadow, f.shadowColour = other.file, other.size, other.shadow, other.shadowColour end
+    f.SetTextColor = function(_, a, b, c) f.colour = { a, b, c } end
+    f.SetShadowColor = function(_, a, b, c, d) f.shadowColour = { a, b, c, d or 1 } end
+    f.SetShadowOffset = function(_, x, y) f.shadow = { x, y } end
+    _G[name] = f
+    return f
+end
+for name, size in pairs({ GameFontNormal = 12, GameFontHighlight = 12, GameFontDisable = 12, GameFontNormalSmall = 10, GameFontHighlightSmall = 10,
+    GameFontDisableSmall = 10, GameFontNormalLarge = 16, GameFontHighlightLarge = 16, GameFontNormalHuge = 20, NumberFontNormal = 14 }) do
+    Font(name, 'Fonts\\FRIZQT__.TTF', size, COLOURS[name] or { 1, 1, 1 })
+end
+Font('QuestTitleFont', 'Fonts\\MORPHEUS.TTF', 18, { 0, 0, 0 }).shadow = { 0, 0 }
+Font('QuestFont', 'Fonts\\FRIZQT__.TTF', 13, { 0, 0, 0 }).shadow = { 0, 0 }
+function CreateFont(name) return Font(name, 'Fonts\\FRIZQT__.TTF', 12, { 1, 1, 1 }) end
+UIParent.GetWidth, UIParent.GetHeight = function() return SHOT.W end, function() return SHOT.H end
+UIParent.GetCenter = function() return SHOT.W / 2, SHOT.H / 2 end
+UIParent.GetEffectiveScale = function() return 1 end
+do local ct = UIParent.CreateTexture function UIParent:CreateTexture(n, l, i, s) return Texture(ct(self, n, l, i, s), UIParent, l, s) end end
+GetScreenWidth, GetScreenHeight = function() return SHOT.W end, function() return SHOT.H end
+
+local STRATA = { BACKGROUND = 1, LOW = 2, MEDIUM = 3, HIGH = 4, DIALOG = 5, FULLSCREEN = 6, FULLSCREEN_DIALOG = 7, TOOLTIP = 8 }
+local LAYER = { BACKGROUND = 1, BORDER = 2, ARTWORK = 3, OVERLAY = 4, HIGHLIGHT = 5 }
+-- Everything on the screen now, as a list for the drawing: each with its key to sort by.
+function SHOT.Scene()
+    local out = {}
+    for i = 1, SHOT.n do
+        local o = SHOT.all[i]
+        local r = o.rec
+        local frame = r.kind == 'frame' and o or r.parent
+        if r.vis and r.kind ~= 'mask' and frame and (r.kind ~= 'frame' or r.model or r.red or r.frame == 'EditBox') and r.layer ~= 'HIGHLIGHT' then
+            local alpha, shown, g = r.kind == 'frame' and 1 or (r.alpha or 1), true, frame
+            local cl, cb, cr, ct = 0, 0, SHOT.W, SHOT.H
+            while g and g ~= UIParent do
+                local q = g.rec
+                if not q then break end
+                if not q.vis then shown = false break end
+                alpha = alpha * (q.alpha or 1)
+                if q.clips and g ~= o then
+                    local L, B, R, T = Rect(g)
+                    if L then cl, cb, cr, ct = math.max(cl, L), math.max(cb, B), math.min(cr, R), math.min(ct, T) end
+                end
+                g = q.parent
+            end
+            if shown and alpha > 0.002 and cr > cl and ct > cb then
+                local L, B, R, T
+                if r.kind ~= 'line' then L, B, R, T = Rect(o) else L, B, R, T = 0, 0, 1, 1 end
+                if L then
+                    local e = { o = r, kind = r.kind, alpha = alpha, L = L, B = B, R = R, T = T, cl = cl, cb = cb, cr = cr, ct = ct,
+                        key = (STRATA[frame:GetFrameStrata()] or 3) * 1e9 + frame:GetFrameLevel() * 1e6
+                            + (r.kind == 'frame' and 0 or (LAYER[r.layer] or 3) * 1e3 + (r.sub + 8) * 10 + (r.kind == 'text' and 5 or 0)),
+                        order = r.order, text = o.text, enabled = o.enabled }
+                    if r.kind == 'line' and r.from and r.to then
+                        e.x1, e.y1 = SHOT.End(r.from)
+                        e.x2, e.y2 = SHOT.End(r.to)
+                    end
+                    if o.masks then
+                        e.masks = {}
+                        for m in pairs(o.masks) do
+                            local a, b, c, d = Rect(m)
+                            if a then e.masks[#e.masks + 1] = { a, b, c, d, m.rec.file } end
+                        end
+                    end
+                    out[#out + 1] = e
+                end
+            end
+        end
+    end
+    return out
+end
+"""
+
+# ---------------------------------------------------------------- words
+FONTS = {"morpheus": ["/usr/share/fonts/truetype/crosextra/Caladea-BoldItalic.ttf", "DejaVuSerif-Bold.ttf"],
+         "frizqt": ["/usr/share/fonts/truetype/crosextra/Caladea-Bold.ttf", "georgiab.ttf", "DejaVuSerif-Bold.ttf"],
+         "arialn": ["/usr/share/fonts/truetype/liberation/LiberationSansNarrow-Bold.ttf", "arialnb.ttf", "DejaVuSans-Bold.ttf"]}
+_fonts = {}
+
+
+def font_of(path, px):
+    name = os.path.basename(str(path).replace("\\", "/")).lower().split(".")[0].strip("_")
+    kind = next((k for k in FONTS if name.startswith(k)), "frizqt")
+    key = (kind, max(4, round(px * 4) / 4))
+    if key not in _fonts:
+        for one in FONTS[kind]:
+            try:
+                _fonts[key] = ImageFont.truetype(one, key[1])
+                break
+            except OSError:
+                continue
+        else:
+            _fonts[key] = ImageFont.load_default(key[1])
+    return _fonts[key]
+
+
+def runs(text, base):
+    """A text with the game's color marks: lines, each a list of (words, color)."""
+    text = re.sub(r"\|T.*?\|t|\|A.*?\|a", "#", text).replace("|n", "\n")
+    text = re.sub(r"\|H.*?\|h(.*?)\|h", r"\1", text)
+    lines, colour = [[]], base
+    for part in re.split(r"(\|c[0-9a-fA-F]{8}|\|r|\n)", text):
+        if part == "\n":
+            lines.append([])
+        elif part == "|r":
+            colour = base
+        elif part.startswith("|c") and len(part) == 10:
+            colour = tuple(int(part[4 + i:6 + i], 16) / 255 for i in (0, 2, 4))
+        elif part:
+            lines[-1].append((part, colour))
+    return lines
+
+
+def wrapped(text, base, font, wide, nowrap, most):
+    """Its lines as they are broken at `wide` pixels (0: not broken), and each line's width."""
+    out = []
+    for line in runs(text, base):
+        if not wide or nowrap:
+            w = sum(font.getlength(s) for s, _ in line)
+            if wide and w > wide + 0.5:             # (cut short with dots, as the game does)
+                cut, used = [], font.getlength("...")
+                for s, c in line:
+                    keep = ""
+                    for ch in s:
+                        if used + font.getlength(keep + ch) > wide:
+                            break
+                        keep += ch
+                    used += font.getlength(keep)
+                    cut.append((keep, c))
+                    if keep != s:
+                        cut.append(("...", c))
+                        break
+                line, w = cut, wide
+            out.append((line, w))
+            continue
+        now, used = [], 0.0
+        for s, c in line:
+            for word in re.findall(r"\s*\S+|\s+", s):
+                w = font.getlength(word)
+                if now and used + w > wide + 0.5:
+                    out.append((now, used))
+                    word = word.lstrip()
+                    now, used, w = [], 0.0, font.getlength(word)
+                now.append((word, c))
+                used += w
+        out.append((now, used))
+    if most and len(out) > most:
+        out = out[:most]
+    return out
+
+
+def measure(text, path, size, wide, nowrap, most):
+    font = font_of(path, size * 4)                  # (measured large: fractions of a point count)
+    lines = wrapped(text, (1, 1, 1), font, (wide or 0) * 4, nowrap, int(most or 0))
+    return max((w for _, w in lines), default=0) / 4, len(lines) * size * 1.12
+
+
+# ---------------------------------------------------------------- pictures
+_pics = {}
+_flat = np.ones((1, 1, 4), np.float32)
+
+
+def picture(file):
+    """One of the addon's own pictures as its row of smaller and smaller copies, or None where it is the game's."""
+    if file in _pics:
+        return _pics[file]
+    out = None
+    name = str(file).replace("/", "\\")
+    if name.lower().endswith("white8x8"):
+        out = [_flat]
+    elif name.lower().startswith("interface\\addons\\"):
+        path = os.path.join(rig.ADDONS, *name.split("\\")[2:])
+        for ending in ("", ".blp", ".tga"):
+            if os.path.isfile(path + ending):
+                a = read_blp(path + ending) if (path + ending).endswith(".blp") else np.asarray(Image.open(path + ending).convert("RGBA"))
+                if isinstance(a, tuple):
+                    a = a[0]
+                a = np.asarray(a, np.float32) / 255
+                out = [a]
+                while min(a.shape[:2]) > 1:
+                    a = (a[0::2, 0::2] + a[1::2, 0::2] + a[0::2, 1::2] + a[1::2, 1::2]) / 4
+                    out.append(a)
+                break
+        else:
+            raise FileNotFoundError(path)
+    _pics[file] = out
+    return out
+
+
+def sample(mips, u, v, texels, wrap):
+    level = min(len(mips) - 1, max(0, int(round(math.log2(max(1.0, texels))))))
+    a = mips[level]
+    h, w = a.shape[:2]
+    if h == 1 and w == 1:
+        return np.broadcast_to(a[0, 0], u.shape + (4,)).copy()
+    x, y = u * w - 0.5, v * h - 0.5
+    x0, y0 = np.floor(x).astype(np.int32), np.floor(y).astype(np.int32)
+    fx, fy = (x - x0)[..., None], (y - y0)[..., None]
+    if wrap:
+        xa, xb, ya, yb = x0 % w, (x0 + 1) % w, y0 % h, (y0 + 1) % h
+    else:
+        xa, xb, ya, yb = np.clip(x0, 0, w - 1), np.clip(x0 + 1, 0, w - 1), np.clip(y0, 0, h - 1), np.clip(y0 + 1, 0, h - 1)
+    return (a[ya, xa] * (1 - fx) + a[ya, xb] * fx) * (1 - fy) + (a[yb, xa] * (1 - fx) + a[yb, xb] * fx) * fy
+
+
+class Canvas:
+    def __init__(self, w, h, scale):
+        self.w, self.h, self.k = w, h, scale
+        self.a = np.zeros((h, w, 3), np.float32)
+        y = np.linspace(0, 1, h)[:, None, None]
+        self.a[:] = np.array([0.30, 0.36, 0.30]) * (1 - y) + np.array([0.16, 0.20, 0.14]) * y      # (a dim out-of-doors behind it)
+        self.missing = {}
+
+    def lay(self, x0, y0, rgb, alpha, add):
+        h, w = alpha.shape
+        part = self.a[y0:y0 + h, x0:x0 + w]
+        a = alpha[..., None]
+        part[:] = np.minimum(1, part + rgb * a) if add else part * (1 - a) + rgb * a
+
+    def quad(self, pts, uv, colour, alpha, clip, mips, wrap, add, grey, grad, masks):
+        """pts: ul, ll, ur, lr in pixels (y down); uv the same; drawn as two triangles, as the game does."""
+        k = self.k
+        p = np.array(pts, np.float64)
+        x0, y0 = max(int(math.floor(p[:, 0].min())), int(round(clip[0]))), max(int(math.floor(p[:, 1].min())), int(round(clip[1])))
+        x1, y1 = min(int(math.ceil(p[:, 0].max())), int(round(clip[2]))), min(int(math.ceil(p[:, 1].max())), int(round(clip[3])))
+        x0, y0, x1, y1 = max(0, x0), max(0, y0), min(self.w, x1), min(self.h, y1)
+        if x1 <= x0 or y1 <= y0:
+            return
+        X, Y = np.meshgrid(np.arange(x0, x1) + 0.5, np.arange(y0, y1) + 0.5)
+        T = np.array([[0, 0], [0, 1], [1, 0], [1, 1]], np.float64)
+        hit = np.zeros(X.shape, bool)
+        S, R = np.zeros(X.shape), np.zeros(X.shape)       # (across and down the picture, 0 to 1)
+        U, V = np.zeros(X.shape), np.zeros(X.shape)
+        uvs = np.array(uv, np.float64).reshape(4, 2)
+        area = 0.0
+        for tri in ((0, 1, 2), (3, 2, 1)):
+            (ax, ay), (bx, by), (cx, cy) = p[list(tri)]
+            d = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
+            if abs(d) < 1e-9:
+                continue
+            area += abs(d) / 2
+            l1 = ((by - cy) * (X - cx) + (cx - bx) * (Y - cy)) / d
+            l2 = ((cy - ay) * (X - cx) + (ax - cx) * (Y - cy)) / d
+            l3 = 1 - l1 - l2
+            m = (l1 >= -1e-9) & (l2 >= -1e-9) & (l3 >= -1e-9) & ~hit
+            hit |= m
+            for A, src in ((S, T[:, 0]), (R, T[:, 1]), (U, uvs[:, 0]), (V, uvs[:, 1])):
+                A[m] = l1[m] * src[tri[0]] + l2[m] * src[tri[1]] + l3[m] * src[tri[2]]
+        if not hit.any():
+            return
+        if mips is None:
+            px = np.ones(X.shape + (4,), np.float32)
+        else:
+            mh, mw = mips[0].shape[:2]
+            e, f = uvs[2] - uvs[0], uvs[1] - uvs[0]
+            tex = abs((e[0] * mw) * (f[1] * mh) - (e[1] * mh) * (f[0] * mw))
+            px = sample(mips, U, V, math.sqrt(max(tex, 1e-9) / max(area, 1e-9)), wrap)
+        rgb, a = px[..., :3], px[..., 3] * alpha * hit
+        if grey:
+            rgb = np.repeat((rgb @ np.array([0.30, 0.59, 0.11], np.float32))[..., None], 3, -1)
+        if grad:
+            t = (1 - R) if grad[0] else S
+            lo, hi = np.array(grad[1:5]), np.array(grad[5:9])
+            g = lo + (hi - lo) * t[..., None]
+            rgb, a = rgb * g[..., :3], a * g[..., 3]
+        else:
+            rgb = rgb * np.array(colour, np.float32)
+        for (ml, mt, mr, mb, file) in masks or ():
+            u, v = (X - ml) / max(1e-6, mr - ml), (Y - mt) / max(1e-6, mb - mt)
+            if str(file).lower().endswith("temporaryportraitalphamask") or "portraitalphamask" in str(file).lower():
+                d = np.hypot(u - 0.5, v - 0.5)
+                a = a * np.clip((0.5 - d) * (mr - ml) + 0.5, 0, 1)
+            else:
+                pic = picture(file)
+                if pic is not None:
+                    a = a * sample(pic, u, v, pic[0].shape[1] / max(1, mr - ml), False)[..., 3] * ((u >= 0) & (u <= 1) & (v >= 0) & (v <= 1))
+        self.lay(x0, y0, rgb.astype(np.float32), a.astype(np.float32), add)
+
+    def image(self, im, cx, cy, clip, alpha):
+        """A small RGBA image laid with its middle at cx, cy."""
+        x, y = int(round(cx - im.width / 2)), int(round(cy - im.height / 2))
+        L, T = max(0, int(round(clip[0])), x), max(0, int(round(clip[1])), y)
+        R, B = min(self.w, int(round(clip[2])), x + im.width), min(self.h, int(round(clip[3])), y + im.height)
+        if R <= L or B <= T:
+            return
+        a = np.asarray(im, np.float32)[T - y:B - y, L - x:R - x] / 255
+        self.lay(L, T, a[..., :3], a[..., 3] * alpha, False)
+
+    def words(self, e, rect, clip, alpha):
+        r = e.o
+        text = e.text
+        if not text:
+            return
+        k = self.k
+        L, T, R, B = rect
+        font = font_of(r.font, (r.size or 12) * k)
+        base = tuple((r.colour or r.base).values())
+        lines = wrapped(text, base, font, (r.w or r.across or 0) * k, bool(r.nowrap), int(r.most or 0))
+        high = (r.size or 12) * 1.12 * k
+        wide = max(R - L, max(w for _, w in lines), 1)
+        pad = 6
+        im = Image.new("RGBA", (int(wide) + 2 * pad + 2, int(high * len(lines)) + 2 * pad + 2), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        flags = str(r.flags or "")
+        shadow = list(r.shadow.values())
+        sc = list(r.shadowColour.values())
+        stroke = 2 if "THICK" in flags else 1 if "OUTLINE" in flags else 0
+
+        def at(dx, dy, one=None):
+            for i, (line, w) in enumerate(lines):
+                x = pad + (0 if r.just == "LEFT" else wide - w if r.just == "RIGHT" else (wide - w) / 2) + dx
+                y = pad + i * high + dy
+                for s, c in line:
+                    c = one or c
+                    d.text((x, y), s, font=font, fill=tuple(int(round(255 * max(0, min(1, q)))) for q in c[:3]) + (255,),
+                           stroke_width=int(round(stroke * k)) if one is None else 0, stroke_fill=(0, 0, 0, 255))
+                    x += font.getlength(s)
+        if shadow[0] or shadow[1]:
+            at(shadow[0] * k, -shadow[1] * k, sc[:3])
+        at(0, 0)
+        if r.turn:
+            im = im.rotate(math.degrees(r.turn), expand=True, resample=Image.BICUBIC)
+        free = (B - T) - high * len(lines)
+        cy = (T + B) / 2 if r.justV != "TOP" or free <= 0 else T + high * len(lines) / 2
+        cx = (L + R) / 2 if (R - L) >= wide - 1 else (L + wide / 2 if r.just == "LEFT" else R - wide / 2 if r.just == "RIGHT" else (L + R) / 2)
+        self.image(im, cx, cy, clip, alpha * (r.calpha or 1))
+
+    def stand_in(self, name, rect, clip, alpha, round_one=False):
+        """Something of the game's: a grey box (or disc) with a line round it."""
+        L, T, R, B = rect
+        w, h = max(1, int(round(R - L))), max(1, int(round(B - T)))
+        if w > 4000 or h > 4000:
+            return
+        im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        (d.ellipse if round_one else d.rectangle)((0, 0, w - 1, h - 1), fill=(120, 116, 108, 235), outline=(30, 28, 26, 255))
+        self.image(im, (L + R) / 2, (T + B) / 2, clip, alpha)
+        self.missing[name] = self.missing.get(name, 0) + 1
+
+    def draw(self, scene):
+        k, H = self.k, self.h
+        todo = sorted(scene.values(), key=lambda e: (e.key, e.order))
+        for e in todo:
+            r = e.o
+            rect = (e.L * k, H - e.T * k, e.R * k, H - e.B * k)
+            clip = (e.cl * k, H - e.ct * k, e.cr * k, H - e.cb * k)
+            if e.kind == "text":
+                self.words(e, rect, clip, e.alpha)
+                continue
+            if e.kind == "frame":
+                if r.red and not r.fitted:
+                    self.quad([(rect[0], rect[1]), (rect[0], rect[3]), (rect[2], rect[1]), (rect[2], rect[3])], (0, 0, 0, 1, 1, 0, 1, 1),
+                              (0.45, 0.08, 0.05) if e.enabled else (0.25, 0.25, 0.25), e.alpha, clip, None, False, False, False, None, None)
+                elif r.model:
+                    self.stand_in("a creature's model", rect, clip, e.alpha, True)
+                elif r.frame == "EditBox":
+                    self.quad([(rect[0], rect[1]), (rect[0], rect[3]), (rect[2], rect[1]), (rect[2], rect[3])], (0, 0, 0, 1, 1, 0, 1, 1),
+                              (0.05, 0.05, 0.06), e.alpha, clip, None, False, False, False, None, None)
+                continue
+            tint = tuple(r.tint.values()) if r.tint else (1, 1, 1)
+            alpha = e.alpha
+            if e.kind == "line":
+                if e.x1 is None:
+                    continue
+                x1, y1, x2, y2 = e.x1 * k, H - e.y1 * k, e.x2 * k, H - e.y2 * k
+                n = math.hypot(x2 - x1, y2 - y1)
+                if n < 1e-6:
+                    continue
+                t = max(1.0, r.thick * k) / 2
+                nx, ny = -(y2 - y1) / n * t, (x2 - x1) / n * t
+                f = list(r.flat.values()) if r.flat else [1, 1, 1, 1]
+                self.quad([(x1 + nx, y1 + ny), (x1 - nx, y1 - ny), (x2 + nx, y2 + ny), (x2 - nx, y2 - ny)], (0, 0, 0, 1, 1, 0, 1, 1),
+                          [a * b for a, b in zip(f, tint)], alpha * f[3], clip, None, False, False, False, None, None)
+                continue
+            pts = [[rect[0], rect[1]], [rect[0], rect[3]], [rect[2], rect[1]], [rect[2], rect[3]]]
+            if r.turn:
+                cx, cy, c, s = (rect[0] + rect[2]) / 2, (rect[1] + rect[3]) / 2, math.cos(r.turn), math.sin(r.turn)
+                pts = [[cx + (x - cx) * c + (y - cy) * s, cy - (x - cx) * s + (y - cy) * c] for x, y in pts]
+            for i, off in r.corner.items():
+                pts[i - 1][0] += off[1] * k
+                pts[i - 1][1] -= off[2] * k
+            colour, mips = tint, None
+            if r.flat:
+                f = list(r.flat.values())
+                colour, alpha = [a * b for a, b in zip(f, tint)], alpha * f[3]
+            elif r.atlas or r.file is None or isinstance(r.file, (int, float)):
+                if r.atlas:
+                    self.stand_in("atlas " + str(r.atlas), rect, clip, alpha)
+                elif r.file is not None:
+                    self.missing["the game's picture by number"] = self.missing.get("the game's picture by number", 0) + 1
+                continue
+            else:
+                mips = picture(r.file)
+                if mips is None:
+                    if "minimaparrow" in r.file.lower():
+                        cx, cy, n = (rect[0] + rect[2]) / 2, (rect[1] + rect[3]) / 2, (rect[2] - rect[0]) / 2 * 0.62
+                        a = r.turn or 0
+                        spot = lambda ang, d: (cx - math.sin(a + ang) * d, cy - math.cos(a + ang) * d)
+                        im = Image.new("RGBA", (self.w, self.h), (0, 0, 0, 0))
+                        ImageDraw.Draw(im).polygon([spot(0, n), spot(2.5, n), spot(math.pi, n * 0.4), spot(-2.5, n)], fill=(255, 226, 60, 255), outline=(60, 40, 0, 255))
+                        self.image(im, self.w / 2, self.h / 2, clip, alpha)
+                    else:
+                        self.stand_in(r.file, rect, clip, alpha)
+                    continue
+            uv = list(r.uv.values()) if r.uv else [0, 0, 0, 1, 1, 0, 1, 1]
+            masks = [(m[1] * k, H - m[4] * k, m[3] * k, H - m[2] * k, m[5]) for m in e.masks.values()] if e.masks else None
+            self.quad(pts, uv, colour, alpha, clip, mips, bool(r.wrap), bool(r.add), bool(r.grey), list(r.grad.values()) if r.grad else None, masks)
+
+
+# ---------------------------------------------------------------- the game, and the player in it
+WORLD = r"""
+WorldMapFrame.BorderFrame:Hide()          -- (the game's map is shut)
+local function Entity(rows)
+    return setmetatable({}, { __index = function(_, field) return function(id) local row = rows[id]; return row and row[field] end end })
+end
+SHOT.quests, SHOT.npcs, SHOT.items = {}, {}, {}
+local Quest = Entity(SHOT.quests)
+Quest.GetAllIds = function() local ids = {} for id in pairs(SHOT.quests) do ids[#ids + 1] = id end table.sort(ids) return ids end
+LibQuestieDB = { RequireContract = function() return true end, Quest = Quest, Npc = Entity(SHOT.npcs), Item = Entity(SHOT.items), Object = Entity({}),
+    Support = { Get = function() return { private = { areaIdToUiMapId = { [17] = 1413 } } } end } }
+STUB.hour, STUB.level = 12, 16
+STUB.mapLevels = { [1411] = { 1, 10 }, [1412] = { 1, 10 }, [1413] = { 10, 25 }, [1438] = { 1, 10 }, [1439] = { 10, 20 }, [1440] = { 18, 30 }, [1442] = { 15, 27 },
+    [1443] = { 30, 40 }, [1441] = { 25, 35 }, [1445] = { 35, 45 }, [1446] = { 40, 50 }, [1444] = { 40, 50 }, [1447] = { 45, 55 }, [1448] = { 48, 55 }, [1449] = { 48, 55 },
+    [1450] = { 55, 60 }, [1451] = { 55, 60 }, [1452] = { 53, 60 }, [1420] = { 1, 10 }, [1421] = { 10, 20 }, [1424] = { 20, 30 }, [1417] = { 30, 40 }, [1426] = { 1, 10 },
+    [1429] = { 1, 10 }, [1432] = { 10, 20 }, [1433] = { 15, 25 }, [1434] = { 30, 45 }, [1436] = { 10, 20 }, [1437] = { 20, 30 } }
+C_QuestLog.GetSelectedQuest = function() return STUB.selected or 0 end
+C_QuestLog.SetSelectedQuest = function(id) STUB.selected = id end
+C_QuestLog.CanAbandonQuest = function() return true end
+C_QuestLog.IsPushableQuest = function() return true end
+C_QuestLog.GetSuggestedGroupSize = function() return 0 end
+C_QuestLog.SetAbandonQuest, C_QuestLog.AbandonQuest = function() end, function() end
+C_QuestLog.GetAbandonQuestItems = function() return {} end
+GetQuestLogQuestText = function()
+    return 'The raptors that prowl the hills south of the Crossroads have grown bold. Three caravans were stripped to the axles this month, and the drivers will not go out again until something is done.\n\nThin their numbers, and bring back what you can of the stolen goods.',
+        'Slay the raptors south of the Crossroads and return to Gazrog.'
+end
+GetNumQuestLogChoices, GetNumQuestLogRewards = function() return 2 end, function() return 1 end
+GetQuestLogChoiceInfo = function(i) return ({ 'Raptor Hide Belt', 'Raptor Hide Harness' })[i], 'Interface\\Icons\\INV_Misc_QuestionMark', 1, 2, true, 6000 + i end
+GetQuestLogRewardInfo = function() return 'Healing Potion', 'Interface\\Icons\\INV_Misc_QuestionMark', 5, 1, true, 929 end
+GetQuestLogRewardMoney, GetQuestLogRewardXP = function() return 1200 end, function() return 1450 end
+-- a full quest log of the Barrens: { name, level, places (a share of the zone's map), what is asked }
+local LOG = {
+    { 'Raptor Thieves', 13, { { 47, 40 }, { 49, 41 }, { 51, 43 }, { 53, 40 }, { 50, 38 } }, 'Raptor Head: 4/12' },
+    { 'Plainstrider Menace', 11, { { 50, 33 }, { 52, 32 }, { 48, 34 }, { 46, 33 } }, 'Plainstrider Beak: 7/7', true },
+    { 'The Zhevra', 14, { { 56, 36 }, { 58, 37 }, { 57, 33 }, { 60, 35 } }, 'Zhevra Hooves: 1/4' },
+    { 'Prowlers of the Barrens', 15, { { 40, 35 }, { 42, 37 }, { 39, 38 }, { 41, 33 } }, 'Prowler Claws: 0/7' },
+    { 'Centaur Bracers', 16, { { 44, 24 }, { 46, 23 }, { 45, 21 } }, 'Centaur Bracers: 3/15' },
+    { 'Kolkar Leaders', 17, { { 43, 23 }, { 42, 26 } }, 'Kolkar Leader slain: 0/1' },
+    { 'Stolen Booty', 15, { { 62, 48 }, { 64, 49 }, { 63, 46 } }, 'Shipment of Boots: 1/1', true },
+    { 'Southsea Freebooters', 14, { { 63, 45 }, { 65, 47 }, { 61, 47 } }, 'Southsea Brigand slain: 6/12' },
+    { 'Harpy Raiders', 18, { { 39, 14 }, { 41, 13 }, { 38, 16 } }, 'Witchwing Talon: 2/8' },
+    { 'Echeyakee', 16, { { 55, 18 } }, 'Echeyakee\'s Hide: 0/1' },
+    { 'Lost in Battle', 14, { { 49, 50 } }, 'Find Mankrik\'s wife' },
+    { 'Tribes at War', 19, { { 51, 54 }, { 53, 55 }, { 52, 52 } }, 'Bristleback Quilboar Tusk: 11/60' },
+}
+STUB.questOrder = {}
+for i, q in ipairs(LOG) do
+    local id = 800 + i
+    local spots = {}
+    for j, s in ipairs(q[3]) do for a = 0, 2 do spots[#spots + 1] = { s[1] + 0.5 * a, s[2] + 0.4 * (a % 2) } end end
+    SHOT.npcs[2000 + i] = { name = q[1], spawns = { [17] = spots }, minLevel = q[2], maxLevel = q[2] + 1 }
+    SHOT.quests[id] = { name = q[1], objectives = { { { 2000 + i } } }, startedBy = { { 3000 } }, finishedBy = { { 3000 } } }
+    local wx, wy = 1612.49 - q[3][1][2] / 100 * 6756.24, 2622.92 - q[3][1][1] / 100 * 10133.33
+    STUB.QuestAt(id, q[1], 1, wx, wy)
+    STUB.quests[id].objectives = { { text = q[4], type = 'monster', finished = q[5] or false } }
+    STUB.quests[id].done = q[5] or false
+    STUB.quests[id].level = q[2]
+    STUB.questOrder[i] = id
+end
+SHOT.npcs[3000] = { name = 'Gazrog', spawns = { [17] = { { 51.9, 30.3 } } } }
+local info = C_QuestLog.GetInfo
+C_QuestLog.GetInfo = function(i) local q = info(i) if q and q.questID then q.level = STUB.quests[q.questID].level q.difficultyLevel = q.level end return q end
+STUB.watched = { 801, 803, 805 }
+"""
+STANDS = (1, -442.0, -2598.0)          # the Crossroads, where the player stands
+
+
+class Game:
+    """The base and the globe, running, with the recorder under them."""
+
+    def __init__(self, w=1920, h=1080, before=""):
+        lua = self.lua = LuaRuntime(unpack_returned_tuples=True)
+        lua.globals().SHOT_measure = measure
+        lua.execute(open(os.path.join(HERE, "wowstub.lua"), encoding="utf-8").read())
+        for part in (rig.MORE, rig.KNOWN, rig.NEWER, RECORD):
+            lua.execute(part)
+        self.k = h / 768
+        self.w, self.h = w, h
+        lua.globals().SHOT.W, lua.globals().SHOT.H = w / self.k, 768
+        meta = {}
+        for addon in (rig.BASE, rig.GLOBE):
+            meta[addon] = {}
+            for line in open(os.path.join(rig.ADDONS, addon, addon + ".toc"), encoding="utf-8"):
+                if line.startswith("## ") and ":" in line:
+                    key, value = line[3:].split(":", 1)
+                    meta[addon][key.strip()] = value.strip()
+        lua.globals().C_AddOns.GetAddOnMetadata = lambda name, field: meta.get(name, {}).get(field)
+        lua.execute("tinsert = table.insert; print = function(...) STUB.messages[#STUB.messages + 1] = tostring((...)) end")
+        load = lua.eval("function(code, name, addon, ns) return assert(loadstring(code, name))(addon, ns) end")
+        self.stub, self.G = lua.globals().STUB, lua.globals()
+        lua.execute(before or "")
+        tables = {}
+        for addon in (rig.BASE, rig.GLOBE):
+            tables[addon] = lua.table()
+            for path in rig.toc_files(os.path.join(rig.ADDONS, addon), addon):
+                load(open(path, encoding="utf-8").read(), "@" + addon + "/" + os.path.basename(path), addon, tables[addon])
+            self.stub.Fire("ADDON_LOADED", addon)
+        self.ns = tables[rig.GLOBE]
+        lua.execute(WORLD)
+        lua.execute(rig.TRAILS)
+        lua.execute(rig.ROUTE)
+        p = self.stub.player
+        p.map, p.x, p.y, p.facing = STANDS[0], STANDS[1], STANDS[2], 0.6
+        self.stub.facing = 0.6
+        self.stub.over = False
+        lua.eval("function(ns) ns.Base.QuestDB:SetEnabled(true) end")(self.ns)
+        for id, node, name, wx, wy, side, unknown in (
+                (1414, 25, "The Crossroads, The Barrens", -441.8, -2596.1, 1, False), (1414, 23, "Orgrimmar, Durotar", 1677.6, -4315.7, 1, False),
+                (1414, 22, "Thunder Bluff, Mulgore", -1196.8, 26.1, 1, False), (1414, 77, "Camp Taurajo, The Barrens", -2384.1, -1880.9, 1, False),
+                (1414, 80, "Ratchet, The Barrens", -898.2, -3769.7, 0, True), (1414, 29, "Sun Rock Retreat, Stonetalon Mountains", 968.1, 1042.3, 1, True)):
+            self.stub.TaxiAt(id, node, name, wx, wy, side, unknown, None)
+        for i, (name, wx, wy, index) in enumerate((("The Crossroads", -442, -2598, 6), ("Camp Taurajo", -2350, -1900, 6), ("Ratchet", -950, -3700, 6),
+                                                   ("Honor's Stand", -300, -1500, 4), ("Northwatch Hold", -2100, -3600, 5), ("Fort Triumph", -4000, -2300, 4))):
+            self.stub.PoiAt(1413, 50 + i, name, wx, wy, index, None, None)
+        self.stub.EntranceAt(1413, 240, "Wailing Caverns", -740, -2214, "Dungeon")
+        self.stub.EntranceAt(1413, 234, "Razorfen Kraul", -4460, -1660, "Dungeon")
+        self.stub.Fire("PLAYER_LOGIN")
+        self.stub.Fire("PLAYER_ENTERING_WORLD")
+        self.stub.Fire("QUEST_LOG_UPDATE")
+        self.set("globeFxOpen", False)
+
+    def set(self, key, value):
+        self.ns.Set(key, value)
+
+    def frames(self, n=30, step=0.05):
+        for _ in range(n):
+            self.stub.time += step
+            self.stub.Frame()
+        self.stub.RunAfters()
+
+    def open(self):
+        self.ns.Toggle(True)
+        self.frames()
+        view = [f for f in self.stub.frames.values() if f.scripts["OnMouseWheel"]][0]
+        self.view = view
+
+    def go(self, wx, wy, r, land=1):
+        """The globe turned to a place of the world at a zoom (the globe's radius, in points)."""
+        c = self.ns.G.continents[land]
+        x, y, z = self.lua.eval("function(ns, c, x, y) local p = ns.G.WorldOnGlobe(c, x, y) return p[1], p[2], p[3] end")(self.ns, c, wx, wy)
+        look = self.ns.G.look
+        look.lat, look.lon, look.r = math.asin(z), math.atan2(y, x), r
+        self.lua.eval("function(ns, x, y, z, r) ns.G.GlideTo({ x, y, z }, r) end")(self.ns, x, y, z, r)
+        self.frames(60)
+
+    def point(self, wx, wy, land=1):
+        """The pointer put on a place of the world."""
+        x, y, _ = self.ns.GlobeWhere(land, wx, wy)
+        L, B, R, T = self.lua.globals().SHOT.Rect(self.view)
+        self.stub.cursor[1], self.stub.cursor[2] = (L + R) / 2 + x, (B + T) / 2 + y + self.ns.GlobeState().lift
+        self.stub.over = True
+        self.frames(20)
+
+    def problems(self):
+        return [m for m in self.stub.messages.values() if "a problem" in m.lower() or "error" in m.lower()]
+
+    def shot(self, path):
+        c = Canvas(self.w, self.h, self.k)
+        c.draw(self.lua.globals().SHOT.Scene())
+        im = Image.fromarray((np.clip(c.a, 0, 1) * 255 + 0.5).astype(np.uint8))
+        im.save(path)
+        return im, c.missing
+
+
+# ---------------------------------------------------------------- the shots
+def whole(g):
+    g.open()
+    g.ns.GlobeFull(True)
+    g.frames()
+
+
+def night(g):
+    g.stub.hour = 23
+    whole(g)
+
+
+def window(g):
+    g.open()
+
+
+def zone(g):
+    g.open()
+    g.ns.GlobeFull(True)
+    g.go(-1100, -2600, 1900)
+
+
+def continent(g):
+    g.open()
+    g.ns.GlobeFull(True)
+    g.go(-500, -1500, 700)
+
+
+def close(g):
+    g.open()
+    g.go(*STANDS[1:], 2600)
+
+
+def book(g):
+    g.open()
+    g.ns.GlobeFull(True)
+    g.set("globeQuestLog", True)
+    g.frames(60)
+    if g.ns.QuestDetails:
+        g.ns.QuestDetails(801)
+    g.frames(60)
+
+
+SHOTS = {"whole": (whole, "the whole globe, full screen, by day"), "night": (night, "the same by night"),
+         "window": (window, "as it first opens, in its window"), "continent": (continent, "a continent, full screen"),
+         "zone": (zone, "a zone with a full quest log, full screen"), "close": (close, "close in on where you stand, in the window"),
+         "book": (book, "the quest log's book, full screen")}
+
+
+def take(job):
+    name, folder, (w, h) = job
+    began = time.time()
+    g = Game(w, h)
+    SHOTS[name][0](g)
+    _, missing = g.shot(os.path.join(folder, name + ".png"))
+    return name, time.time() - began, missing, g.problems()
+
+
+def main():
+    args = sys.argv[1:]
+    if args == ["list"]:
+        for name, (_, what) in SHOTS.items():
+            print("  %-10s %s" % (name, what))
+        return
+    folder, size = OUT, (1920, 1080)
+    if "--to" in args:
+        i = args.index("--to")
+        folder = os.path.join(OUT, args[i + 1])
+        del args[i:i + 2]
+    if "--size" in args:
+        i = args.index("--size")
+        size = tuple(int(n) for n in args[i + 1].split("x"))
+        del args[i:i + 2]
+    os.makedirs(folder, exist_ok=True)
+    jobs = [(name, folder, size) for name in (args or SHOTS)]
+    with multiprocessing.Pool(min(len(jobs), max(1, (os.cpu_count() or 2) - 1))) as pool:
+        for name, secs, missing, problems in pool.imap_unordered(take, jobs):
+            print("  %-10s %5.1f s   the game's, not drawn: %s" % (name, secs, ", ".join("%s x%d" % m for m in sorted(missing.items())) or "none"))
+            for p in problems:
+                print("      PROBLEM", p)
+    print("in", os.path.relpath(folder, os.path.dirname(HERE)))
+
+
+if __name__ == "__main__":
+    main()
