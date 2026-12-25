@@ -79,6 +79,7 @@ local function Describe(ui)
 		lw = lw, lh = lh, tw = tw, th = th, files = files }
 	local map, wx0, wy0 = Guides.WorldOf(ui, 0, 0)
 	local map1, wx1, wy1 = Guides.WorldOf(ui, 1, 1)
+	if map and map == map1 and wy0 ~= wy1 then d.across = math.abs(wy0 - wy1) end      -- (its width in yards)
 	if map and map == map1 and G.continents[map] and wx0 ~= wx1 and wy0 ~= wy1 then
 		d.map, d.wx0, d.wy0, d.wx1, d.wy1 = map, wx0, wy0, wx1, wy1
 	end
@@ -129,6 +130,20 @@ function ns.FlatUnder(x, y)
 	local u, v = x / flat.w + 0.5, 0.5 - y / flat.h
 	if u < 0 or u > 1 or v < 0 or v > 1 then return nil end
 	return Marks.Where(flat.map, flat.wx0 + (flat.wx1 - flat.wx0) * v, flat.wy0 + (flat.wy1 - flat.wy0) * u)
+end
+
+-- The place at x, y of the picture on the game's own map that is up: 0 to 1 across and down; nil off it.
+function ns.FlatSpot(x, y)
+	if not (flat and flat.w and not flat.inside) then return nil end
+	local u, v = x / flat.w + 0.5, 0.5 - y / flat.h
+	if u < 0 or u > 1 or v < 0 or v > 1 then return nil end
+	return u, v
+end
+
+-- How many points a yard is on the map that is up (the scale bar's, a mark's reach); nil where it is not known.
+function ns.FlatYard()
+	if not (flat and flat.w) then return nil end
+	return flat.inside and flat.k or flat.across and flat.w / flat.across or nil
 end
 
 ---------------------------------------------------------------------------

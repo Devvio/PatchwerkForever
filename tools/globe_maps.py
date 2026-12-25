@@ -117,6 +117,47 @@ def c51():
     g.said()
 
 
+def c52():
+    """how far is that: the scale bar on every flat map, as long as it says; coordinates only where they are true, and in a dungeon how far the pointer is from you"""
+    g = Maps(36, (-160.0, -500.0))
+    bar = g.ns.ChartState().bar
+    k = g.flat.inside.k
+    assert bar and abs(bar.length - bar.yards * k) < 1e-6 and "yards" in bar.text and "on foot" in bar.text, bar and (bar.text, bar.length, k)
+    was = bar.yards
+    g.mouse(0, 0)
+    for _ in range(4):
+        g.view.scripts["OnMouseWheel"](g.view, 1)
+        g.frames(2)
+    bar, k = g.ns.ChartState().bar, g.flat.inside.k
+    assert bar.yards < was and abs(bar.length - bar.yards * k) < 1e-6, "closer in, the bar says as many yards as before"
+    # 60 yards east of you, by the pointer; no numbers of the zone outside
+    x, y = g.flat.me[1], g.flat.me[2]
+    g.mouse(x + 60 * k, y)
+    g.frames(10)
+    assert g.ns.PlacesState().coords == "Cursor: 60 yards east", g.ns.PlacesState().coords
+    g.stub.noPlace = True
+    g.frames(10)
+    assert g.ns.PlacesState().coords == "", "numbers without a place"
+    g.said()
+    # a battleground: its own coordinates, for you and for the pointer, and its scale by the game's word for its size
+    g = Maps(field=1460)
+    bar = g.ns.ChartState().bar
+    assert bar and abs(bar.length - bar.yards * g.flat.w / (2041.7 - 895.8)) < 1e-3, bar and (bar.length, bar.yards)
+    g.mouse(0, 0)
+    g.frames(10)
+    said = g.ns.PlacesState().coords
+    assert said.startswith("Player: ") and said.endswith("Cursor: 50.0, 50.0"), said
+    g.mouse(-600, 0)
+    g.frames(10)
+    assert "Cursor" not in g.ns.PlacesState().coords
+    # a city and a house have theirs too, and the globe's comes back after them
+    g = Maps(city=1454)
+    assert g.ns.ChartState().bar and "Player" in g.ns.PlacesState().coords
+    g = Maps(inside=INN)
+    assert g.ns.ChartState().bar.yards <= 50, g.ns.ChartState().bar.text
+    g.said()
+
+
 def main(only=()):
     globe_hands.main(only, "globe_maps", "its maps")
 

@@ -7,16 +7,20 @@ Better maps, indoors and out.
 ### Dungeons and raids
 
 - A dungeon's levels are those the game's group finder gives. Where it gives none, they are those of the old world, and the scroll says "about".
+- In a dungeon the line at the foot says how far the pointer is from you, and which way. It no longer shows coordinates of the zone outside.
 
 ### Buildings and caves
 
 ### Cities and battlegrounds
+
+- On a battleground's map the line at the foot has the pointer's coordinates too, not only yours.
 
 ### Out in the world
 
 ### All maps
 
 - The scroll at the top left is on every map now: a dungeon's name and levels, the zone a building stands in, whose a city is, how many a side a battleground has, and which way is north.
+- The scale bar is on every map: how many yards it is long, and how long that takes on foot.
 
 ## 1.15.0
 

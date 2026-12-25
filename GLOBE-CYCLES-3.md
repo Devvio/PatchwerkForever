@@ -181,8 +181,9 @@ Used where a cycle turns out not to be worth doing, or as the review says.
 
 | Cycle | State | What the player got | Commit |
 |---|---|---|---|
-| 51 | done | Every map, of a dungeon, a building, a city or a battleground, has the scroll: its name, whom it is for, and north | (cycle 51) |
-| 52 to 100 | to do | | |
+| 51 | done | Every map, of a dungeon, a building, a city or a battleground, has the scroll: its name, whom it is for, and north | `f168e1c` |
+| 52 | done | The scale bar is on every flat map, and the coordinates only where they are true; in a dungeon, how far the pointer is from you | (cycle 52) |
+| 53 to 100 | to do | | |
 
 ### Reviews
 

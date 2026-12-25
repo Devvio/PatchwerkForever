@@ -244,14 +244,16 @@ end
 
 local function PaintBar(r)
 	local flat = ns.FlatOn and ns.FlatOn()
-	local show = On('globeScale') and not flat and G.Basis() and r > G.Least() * 1.6
+	-- (a flat map says its own scale, where it is known)
+	local perYard = flat and ns.FlatYard()
+	local show = On('globeScale') and (perYard or not flat and G.Basis() and r > G.Least() * 1.6)
 	if not show then
 		if bar then bar:Hide() end
 		state.bar = nil
 		return
 	end
 	local b = Bar()
-	local perYard = Marks.PointsAYard(r)
+	perYard = perYard or Marks.PointsAYard(r)
 	local yards = Round(perYard)
 	local length = yards * perYard
 	for i, t in ipairs(b.cells) do

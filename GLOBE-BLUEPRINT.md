@@ -721,6 +721,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-3.md`; here is how e
 
 **51.** **The scroll on every map** (`Dungeons.lua`, `Chart.lua`). A flat map says what it is through one function, `ns.FlatPage`, and the globe's own scroll lays it out, so size, text size and the setting that turns it off are the same everywhere. Levels: `C_LFGList.GetActivityInfoTable` gives `mapID` and suggested levels on this client's interface source; the old world's table is the fallback and says so. The buttons of a flat map hang under the scroll (`ns.FlatPlace`), above the canvas the rooms are on: in the window they had been under it.
 
+**52.** **The scale on flat maps.** `ns.FlatYard` gives points a yard: a pieced-together map's own zoom, or the picture's width over the yards `GetWorldPosFromMapPos` says lie between its edges, which works for a battleground too though its world is not on the globe. `Spot` in `Places.lua` is where the pointer (or, by keys, the middle) is in the picture, and each kind of map turns it into its own words.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

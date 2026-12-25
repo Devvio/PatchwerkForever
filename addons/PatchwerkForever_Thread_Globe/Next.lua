@@ -117,10 +117,14 @@ local said, short = {}, {}            -- distances put in words, by the number a
 function ns.Away(map, x, y)
 	local c, _, wx, wy = G.MyPlace()
 	if not c or c ~= G.continents[map] then return '', nil end
-	local yards = sqrt((x - wx) ^ 2 + (y - wy) ^ 2)
+	return ns.AwayBy(x - wx, y - wy)
+end
+-- The same for so many yards north and west of you.
+function ns.AwayBy(north, west)
+	local yards = sqrt(north ^ 2 + west ^ 2)
 	if yards < 20 then return 'you are here', yards, 'here' end
 	local n = yards < 1000 and floor(yards / 10 + 0.5) * 10 or floor(yards / 100 + 0.5) * 100
-	local way = Which(x - wx, y - wy)
+	local way = Which(north, west)
 	local key = n * 8 + way
 	if not said[key] then
 		said[key] = ('%s yards %s'):format(ns.Grouped(n), WAYS[way])

@@ -258,3 +258,5 @@ Cycles 51 to 100 (`GLOBE-CYCLES-3.md`), built and checked outside the game and *
 |---|---|---|
 | 51 | Open the globe in a dungeon, a city, an inn | The scroll has its name and a line on what it is; Globe and All Floors stand under it, over the map's pictures; nothing is written over the rooms |
 | 51 | Look at the levels on a dungeon's scroll | Without "about" if this game's group finder lists the dungeon |
+| 52 | In a dungeon where your arrow is on the map: point at a room | "Cursor: 60 yards east" or the like; with no arrow, nothing |
+| 52 | In a battleground, point at a flag room | The same coordinates players call out |

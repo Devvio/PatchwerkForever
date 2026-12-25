@@ -477,6 +477,18 @@ local function Here(mp)
 	return nil
 end
 
+-- The place at x, y of the picture (north, west), and where you are, on such a map.
+function ns.InsidePlace(x, y)
+	local d = ns.FlatNow()
+	if not (d and d.inside and d.k) then return nil end
+	return d.cn + y / d.k, d.cw - x / d.k
+end
+function ns.InsideMe()
+	local d = ns.FlatNow()
+	if not (d and d.inside) then return nil end
+	return Here(d.inside)
+end
+
 -- What the game gave in the dungeon you were last in is kept with the saved data (instancePlace: the
 -- map, whether it gave a place, the place to the yard, and whether a room's picture is there), so it
 -- can be read afterwards whether this game gives a place inside a dungeon, and whether the rooms lie

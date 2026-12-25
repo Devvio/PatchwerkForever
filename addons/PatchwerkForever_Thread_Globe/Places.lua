@@ -285,11 +285,16 @@ Marks.On('GROUP_ROSTER_UPDATE', function() Marks.Changed('people') end)
 -- Words: a zone's levels, the smaller place, coordinates
 ---------------------------------------------------------------------------
 -- The point of the sphere pointed at: under the pointer, or with keys at the middle of the picture.
-local function Pointed()
-	if G.ByKeys() then return G.Under(0, -G.Lift()) end
+-- (whether there is one, and where in the picture)
+local function Spot()
+	if G.ByKeys() then return true, 0, -G.Lift() end
 	local _, view = G.Frames()
-	if view and view:IsMouseOver() and not (ns.GlobeCovered and ns.GlobeCovered()) then return G.Under(G.Pointer()) end
-	return nil
+	if view and view:IsMouseOver() and not (ns.GlobeCovered and ns.GlobeCovered()) then return true, G.Pointer() end
+	return false
+end
+local function Pointed()
+	local on, x, y = Spot()
+	return on and G.Under(x, y) or nil
 end
 
 local levels, asked = {}, {}          -- by one of the game's zone maps: { least, most }, or false where the game gives none
@@ -455,8 +460,29 @@ local function OnMap(uiMap, map, wx, wy)
 	return nil
 end
 
+-- On a flat map that is no part of the globe's world, the place at x, y of the picture: on a battleground's in
+-- hundredths, as its players call them out; on a dungeon's, which has no such numbers, how far it is from you.
+local function FlatPointed(x, y)
+	local u, v = ns.FlatSpot(x, y)
+	if u then return ('%.1f, %.1f'):format(u * 100, v * 100) end
+	local north, west = ns.InsidePlace(x, y)
+	local mn, mw = nil, nil
+	if north then mn, mw = ns.InsideMe() end
+	if not mn then return nil end
+	return (ns.AwayBy(north - mn, west - mw))
+end
+
 local function Coordinates()
 	local parts = {}
+	local flat = ns.FlatOn and ns.FlatOn() and ns.FlatNow()
+	if flat and not flat.map then
+		local on, x, y = Spot()
+		local x0, y0 = XY(not flat.inside and Ask(C_Map.GetPlayerMapPosition, flat.ui, 'player') or nil)
+		if x0 and (x0 ~= 0 or y0 ~= 0) then parts[1] = ('Player: %.1f, %.1f'):format(x0 * 100, y0 * 100) end
+		local at = on and FlatPointed(x, y)
+		if at then parts[#parts + 1] = ('%s: %s'):format(G.ByKeys() and 'Middle' or 'Cursor', at) end
+		return table.concat(parts, '    ')
+	end
 	local mine = Ask(C_Map.GetBestMapForUnit, 'player')
 	local x, y = XY(Plain(mine) and mine and Ask(C_Map.GetPlayerMapPosition, mine, 'player'))
 	if x then parts[#parts + 1] = ('Player: %.1f, %.1f'):format(x * 100, y * 100) end
