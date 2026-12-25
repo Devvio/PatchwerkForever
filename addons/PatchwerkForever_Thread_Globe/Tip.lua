@@ -12,7 +12,7 @@ local ADDON, ns = ...
 if not (ns.linked and ns.G) then return end
 local G = ns.G
 
-local BLUE, GREY = { 0.4, 0.76, 1 }, { 0.65, 0.65, 0.65 }
+local BLUE, GREY = { 0.50, 0.80, 1 }, ns.WORDS.stone.small
 local WAYS = { { 1, 'Click' }, { 'ctrl', 'Ctrl-click' }, { 'shift', 'Shift-click' }, { 'right', 'Right-click' }, { 'drag', 'Drag' } }
 
 -- Words in a colour of their own ({ r, g, b }).
@@ -75,22 +75,160 @@ function ns.TipSay(tip, t, using)
 	end
 end
 
--- At a thing of the window's (a button, a row, a plate): the mouse is what points at those.
-function ns.Tip(owner, anchor, t, using)
-	local tip = rawget(_G, 'GameTooltip')
-	if type(tip) ~= 'table' then return end
-	tip:SetOwner(owner, anchor)
+---------------------------------------------------------------------------
+-- The tooltip: the globe's own, not the game's one, so that its words are as large as Text Size says. It lies
+-- beside what it tells of and never over it: on the side asked for where it fits, else on the next that has room.
+---------------------------------------------------------------------------
+local PAD, APART, AFTER = 10, 8, 5     -- round its words; from what it tells of; more before what a click does
+local MOST = 300                       -- its lines are this wide at most (points, at the usual text size)
+local POINTER = { 6, 22, 24, 6 }       -- the pointer's own picture round its tip: left, right, below, above
+local SIDES = { ANCHOR_TOP = 'above', ANCHOR_BOTTOM = 'below', ANCHOR_LEFT = 'left' }       -- (all others: right)
+local ORDER = { right = { 'right', 'left', 'below', 'above' }, left = { 'left', 'right', 'below', 'above' },
+	above = { 'above', 'below', 'right', 'left' }, below = { 'below', 'above', 'right', 'left' } }
+local max, min = math.max, math.min
+
+local tip = CreateFrame('Frame', nil, UIParent)
+tip:SetFrameStrata('TOOLTIP')
+tip:Hide()
+tip.lines, tip.n = {}, 0
+do
+	local edge = tip:CreateTexture(nil, 'BACKGROUND', nil, 1)
+	edge:SetAllPoints(tip)
+	edge:SetColorTexture(0.62, 0.47, 0.20, 1)
+	local back = tip:CreateTexture(nil, 'BACKGROUND', nil, 2)
+	back:SetPoint('TOPLEFT', tip, 'TOPLEFT', 1, -1)
+	back:SetPoint('BOTTOMRIGHT', tip, 'BOTTOMRIGHT', -1, 1)
+	back:SetColorTexture(0.07, 0.05, 0.04, 1)
+end
+local function Line(kind)
+	tip.n = tip.n + 1
+	local fs = tip.lines[tip.n]
+	if not fs then
+		fs = tip:CreateFontString(nil, 'OVERLAY', 'GameFontHighlight')
+		fs:SetJustifyH('LEFT')
+		if fs.SetWordWrap then fs:SetWordWrap(true) end
+		ns.PanelWords(fs, tip.n == 1 and 'title' or 'line', 'stone')
+		tip.lines[tip.n] = fs
+	end
+	fs.kind = kind
+	return fs
+end
+function tip:SetText(text, r, g, b)
+	self.n = 0
+	local fs = Line()
+	fs:SetText(text)
+	fs:SetTextColor(r, g, b)
+end
+function tip:AddLine(text, r, g, b)
+	local fs = Line(r == BLUE[1] and 'does' or nil)
+	fs:SetText(text)
+	fs:SetTextColor(r or 1, g or 1, b or 1)
+end
+-- Its lines under each other, as wide as they need up to MOST. Gives its width and height.
+local function Fold()
+	local most, wide = MOST * ns.TextScale(), 0
+	for i = 1, tip.n do
+		local fs = tip.lines[i]
+		fs:SetWidth(0)
+		wide = max(wide, min(most, math.ceil(ns.TextWide(fs)) + 1))
+	end
+	local y, before = PAD, nil
+	for i, fs in ipairs(tip.lines) do
+		if i > tip.n then
+			fs:Hide()
+		else
+			if fs.kind and not before then y = y + AFTER end
+			before = fs.kind
+			fs:SetWidth(wide)
+			fs:ClearAllPoints()
+			fs:SetPoint('TOPLEFT', tip, 'TOPLEFT', PAD, -y)
+			fs:Show()
+			y = y + ns.TextHigh(fs, nil, wide) + 3
+		end
+	end
+	tip:SetSize(wide + 2 * PAD, y - 3 + PAD)
+	return wide + 2 * PAD, y - 3 + PAD
+end
+
+-- Where a frame is on the screen: its left, right, bottom and top, in the screen's points; nil where not known.
+local function Box(frame)
+	local l, b = frame.GetLeft and frame:GetLeft(), frame.GetBottom and frame:GetBottom()
+	if not (l and b) then return end
+	local s = frame:GetEffectiveScale() / UIParent:GetEffectiveScale()
+	return l * s, (l + frame:GetWidth()) * s, b * s, (b + frame:GetHeight()) * s, s
+end
+-- What it tells of now, and how large the globe's points are there: { l, r, b, t, scale }.
+local at                               -- { owner, pointer (by the pointer), mark, side }
+local function Told()
+	if at.pointer then
+		local x, y = GetCursorPosition()
+		local s = UIParent:GetEffectiveScale()
+		x, y = x / s, y / s
+		return x - POINTER[1], x + POINTER[2], y - POINTER[3], y + POINTER[4], at.owner:GetEffectiveScale() / s
+	end
+	local l, r, b, t, s = Box(at.owner)
+	local m = at.mark
+	if not (l and m) then return l, r, b, t, s end
+	-- (a mark: where it is in the picture, from the canvas's middle)
+	local x, y, half = (l + r) / 2 + m.sx * s, (b + t) / 2 + m.sy * s, max(m.shown or 20, at.cross and at.cross:GetWidth() or 0) / 2 * s
+	return x - half, x + half, y - half, y + half, s
+end
+local laid = {}
+local function Lay()
+	local l, r, b, t, s = Told()
+	if not l then return end
+	if l == laid[1] and r == laid[2] and b == laid[3] and t == laid[4] and not laid.new then return end
+	laid[1], laid[2], laid[3], laid[4], laid.new = l, r, b, t, nil
+	tip:SetScale(s)
+	local w, h = tip:GetWidth() * s, tip:GetHeight() * s
+	local W, H = UIParent:GetWidth(), UIParent:GetHeight()
+	local room = { right = W - r - APART - w, left = l - APART - w, above = H - t - APART - h, below = b - APART - h }
+	local side
+	for _, one in ipairs(ORDER[at.side]) do
+		if room[one] >= 0 then side = one break end
+		if not side or room[one] > room[side] then side = one end
+	end
+	laid.side = side
+	local x, y
+	if side == 'right' or side == 'left' then
+		x = side == 'right' and r + APART or l - APART - w
+		y = max(0, min(H - h, t - h))
+	else
+		x = max(0, min(W - w, (l + r - w) / 2))
+		y = side == 'above' and t + APART or b - APART - h
+	end
+	tip:ClearAllPoints()
+	tip:SetPoint('BOTTOMLEFT', UIParent, 'BOTTOMLEFT', x / s, y / s)
+end
+local function Up(t, using, where)
+	at = where
 	ns.TipSay(tip, t, using)
+	Fold()
+	laid.new = true
+	Lay()
 	tip:Show()
 end
 
--- The same for a thing in the picture: by the pointer, or with keys by the cross in the middle.
+-- At a thing of the window's (a button, a row, a plate): the mouse is what points at those.
+function ns.Tip(owner, anchor, t, using)
+	Up(t, using, { owner = owner, side = SIDES[anchor] or 'right', pointer = anchor == 'ANCHOR_CURSOR' })
+end
+
+-- The same for a thing in the picture: a mark; or by the pointer, or with keys by the cross in the middle.
 local told                            -- what was said last of a thing in the picture
 function ns.TipHere(t)
 	told = t
-	local _, view, _, cross = G.Frames()
-	if G.ByKeys() then ns.Tip(cross, 'ANCHOR_BOTTOMRIGHT', t, ns.Using()) else ns.Tip(view, 'ANCHOR_CURSOR', t) end
+	local _, view, canvas, cross = G.Frames()
+	local mark = type(t.about) == 'table' and t.about.sx and t.about or nil
+	local keys = G.ByKeys()
+	Up(t, ns.Using(), { owner = mark and canvas or keys and cross or view, mark = mark, cross = keys and cross or nil, pointer = not mark and not keys, side = 'right' })
 end
+-- (it goes with what it tells of: a mark as the globe turns, the pointer as it moves; and it goes when that does)
+ns.GlobeOn('frame', function()
+	if not tip:IsShown() then return end
+	if at.owner.IsVisible and not at.owner:IsVisible() then return ns.TipOff() end
+	Lay()
+end)
 
 -- What a press does with it, in words; nil where nothing in the picture is told of.
 function ns.TipDoes()
@@ -100,6 +238,8 @@ end
 
 function ns.TipOff()
 	told = nil
-	local tip = rawget(_G, 'GameTooltip')
-	if type(tip) == 'table' then tip:Hide() end
+	tip:Hide()
 end
+ns.GlobeOn('hide', ns.TipOff)
+-- For the checks outside the game.
+function ns.TipState() return { frame = tip, side = laid.side, at = at, laid = laid } end

@@ -597,6 +597,7 @@ function CreateFrame(kind, name, parent, template)
     end
     function f:GetChildren() return unpack(self.kids or {}) end
     function f:SetFocus() end
+    f.SetScale = f.SetScale or function(self, s) assert(s > 0) self.scale = s end
     f.SetText = f.SetText or function(self, text) self.text = text end
     local fsMake = f.CreateFontString
     function f:CreateFontString(...)
@@ -719,6 +720,18 @@ PatchwerkForever.Trails:Changed()
 """
 
 
+# the globe's own tooltip (Tip.lua), told to the same record as the game's
+TIP = """
+    local ns = ...
+    local tip = ns.TipState().frame
+    local text, add, show, hide = tip.SetText, tip.AddLine, tip.Show, tip.Hide
+    function tip:SetText(words, ...) assert(type(words) == 'string') STUB.tip = { title = words, lines = {} } return text(self, words, ...) end
+    function tip:AddLine(words, ...) assert(type(words) == 'string') table.insert(STUB.tip.lines, words) return add(self, words, ...) end
+    function tip:Show() STUB.tip.shown, STUB.tip.at = true, ns.TipState().at return show(self) end
+    function tip:Hide() STUB.tip = { lines = {} } return hide(self) end
+"""
+
+
 def toc_files(folder, name):
     for line in open(os.path.join(folder, name + ".toc"), encoding="utf-8"):
         line = line.strip()
@@ -768,6 +781,7 @@ def main():
             load(open(path, encoding="utf-8").read(), "@" + addon + "/" + os.path.basename(path), addon, tables[addon])
         stub.Fire("ADDON_LOADED", addon)
     ns = tables[GLOBE]
+    lua.execute(TIP, ns)
     assert ns.linked, "the globe did not join the base"
     said = [0]
 
@@ -4998,7 +5012,7 @@ def main():
     qs, areas = quest_areas()
     hot = [a for a in areas if a["hot"]]
     assert qs.over == "Raptor Thieves" and len(hot) == 1 and hot[0]["spots"] == 2 and round(hot[0]["alpha"], 4) == 0.42, (qs.over, len(hot))
-    assert stub.tip.title == "Raptor Thieves" and list(stub.tip.lines.values()) == ["Quest Area", LASH, "Click: open the quest's page"] and stub.tip.anchor == "ANCHOR_CURSOR", (
+    assert stub.tip.title == "Raptor Thieves" and list(stub.tip.lines.values()) == ["Quest Area", LASH, "Click: open the quest's page"] and stub.tip.at.pointer, (
         stub.tip.title, list(stub.tip.lines.values()))
     assert FILL_HOT in {t.valpha for t in area_pictures()}
     stub.cursor[1], stub.cursor[2] = far["mid"][0], far["mid"][1] + ns.GlobeState().lift + 60
@@ -5011,7 +5025,7 @@ def main():
     ns.GlobeKey("in", False)
     frames(40)
     qs, areas = quest_areas()
-    assert ns.GlobeState().byKeys and qs.over == "Raptor Thieves" and stub.tip.title == "Raptor Thieves" and stub.tip.anchor == "ANCHOR_BOTTOMRIGHT", (
+    assert ns.GlobeState().byKeys and qs.over == "Raptor Thieves" and stub.tip.title == "Raptor Thieves" and not stub.tip.at.pointer, (
         "with keys, the area at the middle of the picture is not named", qs.over)
     stub.cursor[1], stub.cursor[2] = 0, 0
     view.scripts["OnMouseWheel"](view, -1)

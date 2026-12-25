@@ -205,3 +205,6 @@ Cycles 26 to 50 (`GLOBE-CYCLES-2.md`), built and checked outside the game and **
 | 40 | With it on, change one of its settings by hand, then turn it off | The one you changed stays, the rest go back |
 | 41 | Look at the whole globe at noon and at night, and at a zone full of quests | Outlines and courses are plain without being heavy; the seas' names are readable on the dark side |
 | 41 | Open the quest log on quests of several colors | Each level is readable on the paper, and its color still says how hard it is |
+| 42 | Set Text Size to 150 and point at marks near each edge of the picture, at the buttons and at lines of What Is Here | The words are large, beside the thing, wholly on the screen |
+| 42 | Hold the pointer on a mark while the globe turns or glides | The words go along with the mark and vanish when it does |
+| 42 | Point at another addon's pin, and at a reward in the quest log | Their own game tooltips as before |

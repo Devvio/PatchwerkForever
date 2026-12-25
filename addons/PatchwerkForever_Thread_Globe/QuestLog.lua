@@ -1076,6 +1076,7 @@ local function Text(i)
 	return fs
 end
 
+-- (what an item is, only the game's own tooltip can say)
 local function PrizeEnter(self)
 	local tip, it = rawget(_G, 'GameTooltip'), self.prize
 	if not (tip and it) then return end
@@ -1086,6 +1087,10 @@ local function PrizeEnter(self)
 	elseif it.currency and tip.SetCurrencyByID then done = pcall(tip.SetCurrencyByID, tip, it.currency) end
 	if not done then tip:SetText(it.name) end
 	tip:Show()
+end
+local function PrizeLeave()
+	local tip = rawget(_G, 'GameTooltip')
+	if tip then tip:Hide() end
 end
 
 -- (Shift-click: the item or spell linked in chat, as the game's own rewards do)
@@ -1125,7 +1130,7 @@ local function Prize(i, width)
 		b.lit:SetAllPoints(b)
 		b.lit:SetColorTexture(INK[1], INK[2], INK[3], 0.08)
 		b:SetScript('OnEnter', PrizeEnter)
-		b:SetScript('OnLeave', Leave)
+		b:SetScript('OnLeave', PrizeLeave)
 		b:SetScript('OnClick', PrizeClick)
 		prizes[i] = b
 	end

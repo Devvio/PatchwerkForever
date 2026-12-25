@@ -35,6 +35,8 @@ Worked by any hands, read by any eyes.
 - **Nothing faint that tells you something.** Every word and every line was measured against what it lies on, by day and by night, and the faint ones made clear: the outlines of quest areas, the boats' and zeppelins' courses, flights between flight points, quest levels in the quest log, and the small words on a lit line of a list.
 - The seas' names can be read at night and at the globe's rim, and are there whole or not at all.
 - Flights you have not learned are dotted, those you have are dashed: they used to differ only in faintness.
+- **Tooltips you can read.** What the globe says of a mark, a button or a line grows with Text Size, and lies beside what it is about: never over it, never off the screen, on the other side where there is no room. It goes along with a mark as the globe turns.
+- The quests' numbers have room on their marks at every Text Size.
 
 ### Heard and helped
 

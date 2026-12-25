@@ -505,8 +505,9 @@ local function Shine(m, r, x, y, z, scale)
 	placed[#placed + 1] = m
 end
 
--- How large a mark is drawn (points).
+-- How large a mark is drawn (points). One with a number on it grows with the number too (Text Size).
 local function Size(m, r, scale)
+	if m.text then scale = max(scale, ns.TextScale()) end
 	return m.yards and max(m.least or 12, min(m.most or 400, 2 * m.yards * Marks.PointsAYard(r))) or (m.size or 16) * scale
 end
 
@@ -868,9 +869,9 @@ local function Tip(was)
 	local m = hot
 	ns.TipHere({ name = m.name, what = m.what, far = Far(m), about = m, lines = m.lines, does = m.does or (ns.CardFits and ns.CardFits(m) and CARD) or nil,
 		last = m.more and not Opened(m) and function(own)      -- (what lies under it, while the stack is shut)
-			own:AddLine('Also here:', 0.7, 0.7, 0.7)
+			own:AddLine('Also here:', unpack(ns.WORDS.stone.small))
 			for i = 1, min(#m.more, 5) do own:AddLine(tostring(m.more[i].name), 1, 0.82, 0) end
-			if #m.more > 5 then own:AddLine(('and %d more'):format(#m.more - 5), 0.7, 0.7, 0.7) end
+			if #m.more > 5 then own:AddLine(('and %d more'):format(#m.more - 5), unpack(ns.WORDS.stone.small)) end
 		end or nil })
 	tipUp = true
 end

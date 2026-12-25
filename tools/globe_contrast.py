@@ -19,7 +19,7 @@ import numpy as np
 import globe_shot
 
 WORDS, LINES = 4.5, 3.0               # the least a word and a line are to have
-SCENES = ["whole", "night", "zone", "close", "book", "here", "find", "card", "ways", "said", "hints", "wherenext", "window", "firstwindow", "lists", "board", "group", "letters"]
+SCENES = ["whole", "night", "zone", "close", "book", "here", "find", "card", "ways", "said", "hints", "wherenext", "window", "firstwindow", "lists", "board", "group", "letters", "tip"]
 LINE_ART = ["Interface\\AddOns\\PatchwerkForever_Thread_Globe\\Art\\" + n for n in ("line",)]
 
 

@@ -1333,6 +1333,73 @@ def c41():
     # (what is read against what: tools/globe_contrast.py, `python lua_globe.py contrast`)
 
 
+def c42():
+    """What is said of a thing lies beside it and never over it, grows with Text Size, and goes when that goes"""
+    for full, size in ((True, 100), (True, 150), (False, 150)):
+        g = Hands(full=full)
+        ns = g.ns
+        g.set("globeTextSize", size)
+        g.frames(5)
+        rect = lambda f: [float(v) for v in g.lua.globals().SHOT.Rect(f)]
+        screen = g.w / g.k, g.h / g.k
+
+        def clear(what, L, B, R, T):
+            tip = ns.TipState()
+            assert tip.frame.IsShown(tip.frame), ("nothing is said of", what)
+            l, b, r, t = rect(tip.frame)
+            assert l >= -0.5 and b >= -0.5 and r <= screen[0] + 0.5 and t <= screen[1] + 0.5, (what, "is said off the screen", l, b, r, t)
+            assert r <= L + 0.5 or l >= R - 0.5 or t <= B + 0.5 or b >= T - 0.5, ("the words lie over", what, (l, b, r, t), (L, B, R, T))
+            return r - l, t - b
+        # every button and row of the window that says something when pointed at
+        n = 0
+        for f in list(g.stub.frames.values()):
+            s = f.scripts
+            if s is None or not s["OnEnter"] or not f.IsVisible(f) or f.rec is None:
+                continue
+            try:
+                box = rect(f)
+            except TypeError:
+                continue
+            s["OnEnter"](f)
+            if ns.TipState().frame.IsShown(ns.TipState().frame):
+                clear(f.text if isinstance(f.text, str) else "a thing of the window", *box)
+                n += 1
+            if s["OnLeave"]:
+                s["OnLeave"](f)
+            ns.TipOff()
+        assert n >= 12, ("the window's things say nothing", n)
+        # each mark in the picture, by the mouse: beside it, and it stays there as the pointer moves on it
+        g.go(-1100, -2600, 1500)
+        L, B, R, T = rect(ns.G.Frames()[2])
+        most = 0
+        for m in [m for m in ns.Marks.Shown().values() if m.name and m.sx and not m.pin][:14]:
+            x, y = (L + R) / 2 + m.sx, (B + T) / 2 + m.sy
+            g.stub.cursor[1], g.stub.cursor[2], g.stub.over = x, y, True
+            g.frames(3)
+            hot = ns.Marks.Hot()
+            if not hot or hot.pin:
+                continue
+            half = hot.shown / 2
+            x, y = (L + R) / 2 + hot.sx, (B + T) / 2 + hot.sy
+            clear(hot.name, x - half, y - half, x + half, y + half)
+            most += 1
+        assert most >= 5, ("too few marks were told of", most)
+        # a number stays on its mark
+        for m in ns.Marks.Shown().values():
+            if m.text and m.widget.fs:
+                assert m.widget.fs.size * 0.58 * len(str(m.text)) <= m.shown * 0.95, ("a number larger than its mark", m.text, m.widget.fs.size, m.shown)
+        # as large as Text Size says
+        heights = [f.size for f in (ns.TipState().frame.lines[1], ns.TipState().frame.lines[2])]
+        assert all(abs(h - w * size / 100) < 0.6 for h, w in zip(heights, (15, 12))), (size, heights)
+    # by gamepad: beside the cross; and gone with the globe
+    g.pad("PAD3")
+    g.frames(60)
+    cross = ns.G.Frames()[3]
+    clear("the cross", *rect(cross))
+    g.lua.globals().SlashCmdList.PATCHWERKFOREVER_GLOBE("")
+    assert not ns.TipState().frame.IsShown(ns.TipState().frame), "the words stay when the globe is closed"
+
+
 def run(name):
     began = time.time()
     try:
