@@ -1378,6 +1378,12 @@ def beenmini(g):
     g.frames(5)
 
 
+def ownmarks(g):
+    """your own marks on a dungeon's map"""
+    g.lua.execute("PatchwerkForever_Thread_GlobeDB.marks = { [230] = { { kind = 'boss', name = 'Plugger Spazzring', north = 865, west = -200 }, { kind = 'chest', name = 'The Vault', north = 700, west = -120 }, { kind = 'note', name = 'Pull These One By One', north = 1020, west = -190 }, { kind = 'meet', name = 'Meet Here', north = 560, west = 60 } } }")
+    _in(g, 230)
+
+
 def showing(g):
     """showing it the room you are in"""
     g.lua.execute("STUB.minimapZone = 'Shadowforge City'")
@@ -1386,7 +1392,7 @@ def showing(g):
     g.frames(5)
 
 
-SHOTS = {"been": (been, "rooms been in"), "beenmini": (beenmini, "the same in the minimap's colours"), "roomnames": (roomnames, "the rooms by name"), "guzzler": (guzzler, "a dungeon opened round the room you showed it"), "showing": (showing, "showing the map the room you are in"),
+SHOTS = {"ownmarks": (ownmarks, "your own marks"), "been": (been, "rooms been in"), "beenmini": (beenmini, "the same in the minimap's colours"), "roomnames": (roomnames, "the rooms by name"), "guzzler": (guzzler, "a dungeon opened round the room you showed it"), "showing": (showing, "showing the map the room you are in"),
          "city": (city, "a city's own map"), "field": (field, "a battleground"), "dungeon": (dungeon, "a small dungeon, on parchment, your place not known"),
          "wing": (wing, "one part of a dungeon in parts"), "maul": (maul, "another in parts, in the window"), "lair": (lair, "a raid whose map has other halls too"),
          "floors": (floors, "one floor of it picked"), "floorsmini": (floorsmini, "one floor of a large one, in the minimap's colours, in the window"),

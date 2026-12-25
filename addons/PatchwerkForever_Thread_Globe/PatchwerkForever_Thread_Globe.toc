@@ -54,6 +54,7 @@ Dungeons.lua
 Plaques.lua
 Indoors.lua
 Been.lua
+OwnMarks.lua
 Effects.lua
 Show.lua
 Chart.lua

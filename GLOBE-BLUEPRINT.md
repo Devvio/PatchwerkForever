@@ -737,6 +737,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-3.md`; here is how e
 
 **59.** Been.lua looks once a second while you are in an instance, and only then: `mine.been = { id, at, rooms = { [index * 4096 + picture] = true }, n }`. The key is the one a room is drawn under, so drawing asks one table. `ns.InsideAgain()` draws the rooms again where nothing moved: a plain repaint leaves them as they lie.
 
+**60.** OwnMarks.lua: `marks[map] = { { kind, name, north, west } }` in the saved data; every change goes through `Change(was, one)`, so one function puts in, alters, takes off and takes back. Names are asked for in Find A Place's own box (`ns.FindAPlace{ hint, names, about, Done }`): the box, the letters for a gamepad and Back were there already.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

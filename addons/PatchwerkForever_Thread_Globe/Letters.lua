@@ -26,6 +26,11 @@ ns.LettersOn = On
 -- What may come next: { [character] = true } for all names with a word that begins with what is written.
 local function Next(want)
 	local out = {}
+	if ns.FindBox().ask then              -- (a name of your own: any letter)
+		for i = 1, 26 do out[CELLS[i]] = true end
+		if want ~= '' then out[' '] = true end
+		return out
+	end
 	local function Look(low)
 		local from = 1
 		while from do
@@ -192,7 +197,7 @@ end
 function ns.LettersSay()
 	local box = ns.FindBox()
 	local c, one = CELLS[at], box.list and box.list[box.at or 1]
-	return live[at] and ('Write ' .. (SAID[c] or c:upper())) or nil, Written() == '' and 'Close' or 'Take a letter back', one and 'Go to ' .. one.name or nil
+	return live[at] and ('Write ' .. (SAID[c] or c:upper())) or nil, Written() == '' and 'Close' or 'Take a letter back', one and (box.ask and 'Call it ' or 'Go to ') .. one.name or nil
 end
 
 -- For the checks outside the game.

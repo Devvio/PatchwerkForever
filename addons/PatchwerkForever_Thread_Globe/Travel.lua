@@ -375,6 +375,7 @@ end
 
 -- The same at x, y of the picture (points from the globe's middle). True when there was a place there.
 local function SetPin(x, y)
+	if ns.OwnMarkAt and ns.OwnMarkAt(x, y) then return true end        -- (on a dungeon's map: a mark of your own)
 	local p = G.Under(x, y)
 	local map, wx, wy
 	if p then map, wx, wy = Marks.Place(p) end

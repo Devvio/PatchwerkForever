@@ -687,6 +687,151 @@ def c59():
     assert looks(g)["ink"] >= 1 and looks(g)["light ink"] > 30, looks(g)
 
 
+def spot(g, x0=100, y0=60):
+    """A point of the picture with a room under it and no mark near."""
+    marks = [m for m in g.ns.Marks.Shown().values()]
+    return next((x, y) for x in range(x0, 801, 20) for y in range(y0, 401, 20)
+        if g.lua.eval("function(ns, x, y) local n, w = ns.InsidePlace(x, y) return ns.InsideRoomAt(ns.FlatNow().inside, n, w, 0) ~= nil end")(g.ns, x, y)
+        and all(abs(m.sx - x) > 50 or abs(m.sy - y) > 50 for m in marks))
+
+
+def pick(g, what):
+    """The line of the menu that is up."""
+    [k for k in g.stub.menu.kids.values() if k.text and what in k.text][0].click()
+    g.frames(3)
+
+
+def c60():
+    """your own marks on a dungeon's map: a boss by its target's name or one written, a chest, a note, a place to meet, by mouse, by keys and by gamepad; kept; named anew, moved, taken off, and each taken back"""
+    g = Maps(230)
+    def put(what, at=None):
+        x, y = at or spot(g)
+        g.stub.menu = None
+        g.click(x, y)
+        lines = [k.text for k in g.stub.menu.kids.values() if k.text]
+        pick(g, what)
+        return x, y, lines
+    x, y, lines = put("Chest")
+    assert lines == ["A Boss ...", "A Chest", "A Note ...", "A Place To Meet"], lines
+    m = names(g, "own")["A Chest"]
+    assert abs(m.sx - x) < 1 and abs(m.sy - y) < 1 and m.icon.endswith("mark_chest")
+    # a click beside the rooms is nothing's; one with a boss targeted has its name
+    off = next((x, y) for x in range(-800, 801, 40) for y in range(-400, 401, 40)
+        if not g.lua.eval("function(ns, x, y) local n, w = ns.InsidePlace(x, y) return ns.InsideRoomAt(ns.FlatNow().inside, n, w, 8) ~= nil end")(g.ns, x, y))
+    g.stub.menu = None
+    g.click(*off)
+    assert g.stub.menu is None and g.flat
+    g.lua.execute("ZZ1, ZZ2 = UnitExists, UnitName UnitExists = function(u) return u == 'target' or ZZ1(u) end UnitName = function(u) if u == 'target' then return 'Plugger Spazzring' end return ZZ2(u) end")
+    _, _, lines = put("Plugger")
+    assert "A Boss: Plugger Spazzring" in lines
+    assert "Plugger Spazzring" in g.words() and names(g, "own")["Plugger Spazzring"].icon.endswith("mark_boss")
+    g.lua.execute("UnitExists, UnitName = ZZ1, ZZ2")
+    # a note written: typed as it is, and Enter
+    put("Note")
+    box = g.ns.FindBox()
+    assert g.ns.FindShown() and box.hint.GetText(box.hint) == "What does it say?"
+    box.edit.SetText(box.edit, "the bar's back door")
+    box.List()
+    assert box.list[1].name == "The bar's back door", box.list[1].name
+    box.Go()
+    g.frames(3)
+    assert "The bar's back door" in g.words(), g.words()
+    # Find A Place is itself again after
+    g.ns.FindAPlace()
+    assert box.hint.GetText(box.hint).startswith("Place, quest") and not box.ask
+    box.Hide(box)
+    # by keys: the cross, Enter, the list; the pin's key does the same
+    g.mouse(0, 0)
+    g.down("DOWN")
+    g.frames(12)
+    g.up("DOWN")
+    x, y = spot(g)
+    g.ns.InsideGo(*g.lua.eval("function(ns, x, y) local n, w = ns.InsidePlace(x, y) return { n, w } end")(g.ns, x, y).values())
+    g.frames(40)
+    g.key("ENTER")
+    assert g.ns.ListOn(), "Enter offered nothing"
+    for _ in range(12):
+        if "Meet" in (g.ns.HereLine().text or ""):
+            break
+        g.key("DOWN")
+    g.key("ENTER")
+    g.frames(4)
+    flag = names(g, "own").get("Meet Here")
+    assert flag and abs(flag.sx) < 1 and abs(flag.sy) < 1, "by keys the mark is not at the cross"
+    # by gamepad: letters pressed, any of them
+    g.pad("PADDRIGHT", hold=2)
+    at = spot(g)
+    g.ns.InsideGo(*g.lua.eval("function(ns, x, y) local n, w = ns.InsidePlace(x, y) return { n, w } end")(g.ns, *at).values())
+    g.frames(40)
+    g.pad("PAD1")
+    assert g.ns.ListOn()
+    for _ in range(12):
+        if "Boss" in (g.ns.HereLine().text or ""):
+            break
+        g.pad("PADDDOWN")
+    g.pad("PAD1")
+    g.frames(4)
+    assert g.ns.LettersOn() and all(g.ns.LettersState().live[i] for i in range(1, 27)), "not every letter can be pressed"
+    g.pad("PAD1")
+    g.pad("PADDRIGHT")
+    g.pad("PAD1")
+    wrote = box.list[1].name
+    assert len(wrote) == 2 and wrote[0].isupper(), wrote
+    assert g.lua.eval("function(ns) return (select(3, ns.LettersSay())) end")(g.ns) == "Call it " + wrote
+    g.pad("PAD3")
+    g.frames(4)
+    if wrote not in names(g, "own"):
+        g.ns.LettersStep("next")
+        g.frames(4)
+    assert wrote in names(g, "own"), (wrote, list(names(g, "own")))
+    # pressed: named anew, moved, taken off; each taken back
+    g.mouse(0, 0)
+    for _ in range(2):                    # (the way in, then the whole)
+        g.ns.CenterOnMe()
+        g.frames(40)
+    def menu(name, what):
+        m = names(g, "own")[name]
+        g.stub.menu = None
+        g.click(m.sx, m.sy)
+        pick(g, what)
+    menu("A Chest", "Another Name")
+    box.edit.SetText(box.edit, "The Vault")
+    box.List()
+    box.Go()
+    g.frames(3)
+    assert "The Vault" in g.words() and "A Chest" not in names(g, "own")
+    menu("The Vault", "Take It Off")
+    assert "The Vault" not in names(g, "own")
+    g.ns.Undo()
+    g.frames(3)
+    assert "The Vault" in names(g, "own")
+    g.ns.Undo()
+    g.frames(3)
+    assert "A Chest" in names(g, "own") and "The Vault" not in names(g, "own")
+    menu("A Chest", "Somewhere Else")
+    x, y = spot(g)
+    g.click(x, y, n=4)
+    m = names(g, "own")["A Chest"]
+    assert abs(m.sx - x) < 1 and abs(m.sy - y) < 1
+    # there from outside too, and not in another dungeon
+    g.enter()
+    g.ns.InsideOpen(230)
+    g.frames(4)
+    assert "Plugger Spazzring" in names(g, "own")
+    g.ns.InsideOpen(36)
+    g.frames(4)
+    assert not names(g, "own")
+    # where you stand, shown by the same press
+    g.enter(230)
+    g.stub.minimapZone = "The Grim Guzzler"
+    g.event("ZONE_CHANGED_INDOORS")
+    g.ns.InsideOpen(230)
+    g.frames(5)
+    put("I Am Here")
+    g.frames(40)
+    assert "You: The Grim Guzzler" in g.words()
+
+
 def main(only=()):
     globe_hands.main(only, "globe_maps", "its maps")
 

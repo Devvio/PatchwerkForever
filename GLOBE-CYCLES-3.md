@@ -189,14 +189,16 @@ Used where a cycle turns out not to be worth doing, or as the review says.
 | 56 | done | A door marks where you come into a dungeon, and Where I Am goes there while the game does not say where you are | `bacd364` |
 | 57 | done | Where the game does not give your place in a dungeon, show the map the room you stand in once; it knows it by name from then on, opens there and goes with you | `0f1d870` |
 | 58 | done | The rooms the map has learned have their names on it, on any visit; a press puts one right | `d50de16` |
-| 59 | done | In a dungeon, the rooms you have been in on this visit stand out, and the others are lighter | (cycle 59) |
-| 60 to 100 | to do | | |
+| 59 | done | In a dungeon, the rooms you have been in on this visit stand out, and the others are lighter | `9ae0130` |
+| 60 | done | Put a boss, a chest, a note or a place to meet on a dungeon's map with a press, by mouse, keys or gamepad | (cycle 60) |
+| 61 to 100 | to do | | |
 
 ### Reviews
 
 Written every fifth cycle.
 
 - **After 55.** A dungeon's map now says what it is, how large, for whom, and shows one floor or one wing at a time; it was a dark sheet with a name. Looking at what each dungeon opened on found two faults older than this run: Blackwing Lair opened on another hall, and the Deadmines without its cove. Both came from "the rooms nearest each other", which no one had looked at; the ways in are now a check on every dungeon (56). A map opened in the window kept its small size in the full screen; put right in 55. Seen and left for its cycle: the scroll says what a part is, but the parts are not in Go To (96). The queue stays as it is.
+- **After 60.** You can now be somewhere in a dungeon although the game does not say so: the way in, a room shown once, and the rooms been in all hang on it. Read as one player meets them, they are one thing: a press on a room offers "I Am Here" and the four marks in the same list, so the button under the scroll is only the hint that it can be done. Faults found on the way and put right: Tab and Enter did nothing until an arrow was pressed, which is meant (they are your keys until then) and is said in the keys' page; a rooms' look that changed without the map moving was not drawn again. Seen and left for their cycles: none of this is in How To Use yet (97), and the marks are not in What Is Here (61, which is next). The queue stays as it is.
 
 ## Choices taken
 
@@ -208,6 +210,7 @@ Each is one that could have gone another way. The cycle's commit can be turned b
 - **57.** The rooms you show are kept for all your characters: the dungeon is the same for each. A room's place is the spot you pressed, not a room's outline, as one name often covers several rooms.
 - **58.** No outline or tint of a room by its name: the game's pictures are of parts of the building, and a named room may be several of them.
 - **59.** It is for this visit and not for ever: in a dungeon the question is what is left to do now. No new setting: Fog Of War does the same out in the world.
+- **60.** A press on a room opens the list at once, with no key held: the rooms had nothing else to press for, and a gamepad has no Ctrl. The map pin's own key does the same there.
 
 ## End
 

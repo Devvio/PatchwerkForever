@@ -226,6 +226,7 @@ ns.PlaceAbout = About
 ---------------------------------------------------------------------------
 -- The box
 ---------------------------------------------------------------------------
+local HINT = 'Place, quest, dungeon, innkeeper ...'
 local box
 local function Box()
 	if box then return box end
@@ -249,7 +250,6 @@ local function Box()
 	box.hint = edit:CreateFontString(nil, 'OVERLAY', 'GameFontDisableSmall')
 	ns.PanelWords(box.hint, 'small', 'stone')
 	box.hint:SetPoint('LEFT', edit, 'LEFT', 4, 0)
-	box.hint:SetText('Place, quest, dungeon, innkeeper ...')
 	box.rows = {}
 	for i = 1, MOST do
 		local row = CreateFrame('Button', nil, box)
@@ -262,10 +262,7 @@ local function Box()
 		lit:SetAllPoints(row)
 		lit:SetColorTexture(1, 0.82, 0.3, 0.2)
 		row:SetScript('OnClick', function(self)
-			if self.one then
-				box:Hide()
-				Go(self.one)
-			end
+			box.Take(self.one)
 		end)
 		row:Hide()
 		box.rows[i] = row
@@ -296,8 +293,23 @@ local function Box()
 			ns.RowLit(row, i == box.at and row.one and 'lit' or nil)
 		end
 	end
+	-- (a name asked for: what is written, or its usual one; then those offered that begin with it)
+	local function Names(ask, text)
+		text = (text or ''):match('^%s*(.-)%s*$')
+		local low, out = text:lower(), {}
+		if text ~= '' then
+			-- (the pressed letters are all small: each word of a name begins with a large one)
+			if text == low then text = text:gsub(ns.LettersOn() and '%f[%w\']%l' or '^%l', string.upper) end
+			out[1] = { name = text, about = 'as you wrote it' }
+		end
+		for _, name in ipairs(ask.names) do
+			if name:lower():sub(1, #low) == low then out[#out + 1] = { name = name, about = ask.about } end
+		end
+		return out
+	end
 	local function List()
-		box.list = Matching(box.all or {}, edit:GetText())
+		box.list = box.ask and Names(box.ask, edit:GetText()) or Matching(box.all or {}, edit:GetText())
+		box.hint:SetText(box.ask and box.ask.hint or HINT)
 		if (edit:GetText() or '') == '' then box.hint:Show() else box.hint:Hide() end
 		-- (as large as its words are: Text Size)
 		local s = math.max(1, ns.TextScale())
@@ -315,7 +327,7 @@ local function Box()
 			row:ClearAllPoints()
 			row:SetPoint('TOPLEFT', box, 'TOPLEFT', 5, -down - (i - 1) * step)
 			if one then
-				row.text:SetText(('%s  ' .. ns.SOFT):format(one.name, About(one)))
+				row.text:SetText(('%s  ' .. ns.SOFT):format(one.name, one.about or About(one)))
 				row:Show()
 			else
 				row:Hide()
@@ -327,10 +339,14 @@ local function Box()
 	end
 	box.List, box.Choose = List, Choose
 	function box.Go()
-		local one = box.list and box.list[box.at or 1]
-		box:Hide()
-		if one then Go(one) end
+		box.Take(box.list and box.list[box.at or 1])
 	end
+	function box.Take(one)
+		local ask = box.ask
+		box:Hide()
+		if one and ask then ask.Done(one.name) elseif one then Go(one) end
+	end
+	box:SetScript('OnHide', function() box.ask = nil end)
 	edit:SetScript('OnTextChanged', function() List() end)
 	edit:SetScript('OnEnterPressed', box.Go)
 	if edit.SetAltArrowKeyMode then edit:SetAltArrowKeyMode(false) end      -- (Up and Down without Alt)
@@ -345,9 +361,13 @@ end
 function ns.FindBox() return Box() end
 function ns.FindShown() return box and box:IsShown() or false end
 
-function ns.FindAPlace()
+-- ask: a name is asked for in place of a place: { hint =, names = { those offered, the usual one first }, about = what they
+-- are, Done = function(name) }. The same box, so it is written with keys, pressed with the mouse or a gamepad (Letters.lua).
+function ns.FindAPlace(ask)
 	local b = Box()
-	b.all = Everything()
+	b:Hide()
+	b.ask = type(ask) == 'table' and ask or nil
+	b.all = b.ask and {} or Everything()
 	b.edit:SetText('')
 	b.List()
 	b:Show()

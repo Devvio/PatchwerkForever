@@ -19,6 +19,7 @@ Better maps, indoors and out.
 - I Am Here: the game does not give your place in most dungeons, but it has a name for the room you are in. Press I Am Here, then that room on the map, and the map knows it from then on: it marks it, opens round it, and goes with you from one such room to the next. The scroll says the room's name.
 - Rooms by name: every room the map has learned has its name on it, in the dungeon or looked at from outside. Press one to go closer, to say it is somewhere else, or to take it off; Undo brings it back.
 - Where you have been: in a dungeon, the rooms you have not been in yet are drawn lighter (darker with Minimap Pictures), whether the globe was open or not as you walked. Another dungeon, or half an hour away, starts over; so does Start Over in Tools. It goes with Fog Of War.
+- Your own marks: press a room and put a boss, a chest, a note or a place to meet there. A boss takes the name of your target, or one you write (with a gamepad, letters to press). They are there on every visit, for all your characters; press one to name it anew, move it or take it off, and Undo takes that back.
 
 ### Buildings and caves
 

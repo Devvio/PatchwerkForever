@@ -268,3 +268,4 @@ Cycles 51 to 100 (`GLOBE-CYCLES-3.md`), built and checked outside the game and *
 | 57 | In a dungeon, open the globe: under the scroll stands I Am Here. Press it, then the room you stand in. Walk to another named room and back | You: and the room's name on the map, which goes back to it by itself. If the button is never there, the game has no room names in that dungeon: say so, and the way in is all there is |
 | 58 | With two or three rooms shown to the map, open that dungeon from Go To, in town | Their names on the rooms; pressed, a short menu; Undo after Take It Off |
 | 59 | Walk through a few rooms of a dungeon with the globe closed, then open it | Those rooms in full, the rest lighter. Where the game does not give your place, only rooms you showed it with I Am Here count |
+| 60 | Target a boss, open the globe and press its room | A short list with A Boss: and its name first; then a skull with the name under it, still there after a reload |
