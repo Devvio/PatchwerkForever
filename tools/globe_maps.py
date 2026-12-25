@@ -161,6 +161,7 @@ def c52():
     for _ in range(4):
         g.view.scripts["OnMouseWheel"](g.view, 1)
         g.frames(2)
+    g.frames(40)
     bar, k = g.ns.ChartState().bar, g.flat.inside.k
     assert bar.yards < was and abs(bar.length - bar.yards * k) < 1e-6, "closer in, the bar says as many yards as before"
     # 60 yards east of you, by the pointer; no numbers of the zone outside
@@ -358,7 +359,7 @@ def c55():
     g.frames(5)
     assert g.flat.inside.k > small * 1.3, "full screen, and the map as small as in the window"
     g.view.scripts["OnMouseWheel"](g.view, 1)
-    g.frames(2)
+    g.frames(40)
     k = g.flat.inside.k
     g.ns.GlobeFull(False)
     g.frames(5)
@@ -1779,6 +1780,70 @@ def c74():
     g.ns.GlobeKey("fit")
     g.frames(60)
     assert g.ns.FlatNow().index == inn and g.scroll()[0] == "Lion's Pride Inn", g.scroll()
+
+
+def c75():
+    """in and out without a jump: zoomed in on from the globe a house's map begins as large as the globe had it, in the same place, and the wheel eases it closer; closed, the globe has it so again and goes on out from there; with Reduce Motion at once"""
+    g = Maps()
+    g.go(-9465.0, 24.0, 40000, 0)
+    g.frames(30)
+    place = lambda dn=0, dw=0: (0, -9465.0 + dn, 24.0 + dw)
+    seen = lambda *a: g.ns.PlaceSeen(*place(*a))
+    spots = [(0, 0), (60, 40), (-50, 90)]
+    before = [seen(*s) for s in spots]
+    assert all(before), before
+    g.mouse(80, -60)
+    g.frames(3)
+    under = g.ns.PlaceUnder(80, -60)
+    g.view.scripts["OnMouseWheel"](g.view, 1)
+    assert g.flat and g.ns.FlatNow().map == 0, "no map opened"
+    after = [seen(*s) for s in spots]
+    assert all(abs(a[0] - b[0]) < 3 and abs(a[1] - b[1]) < 3 for a, b in zip(before, after)), (before, after)
+    k0 = g.ns.FlatNow().k
+    ks = []
+    for _ in range(40):
+        g.frames(1)
+        ks.append(g.ns.FlatNow().k)
+    assert all(b >= a for a, b in zip(ks, ks[1:])) and k0 < ks[2] < ks[-1] and abs(ks[-1] / k0 - 1.25) < 0.01, (k0, ks)
+    still = g.ns.PlaceUnder(80, -60)
+    assert abs(still[1] - under[1]) < 2 and abs(still[2] - under[2]) < 2, (under, still)
+    # out again, by the wheel past its end and by a right-click: the globe begins as the map was
+    for how in ("wheel", "press"):
+        d = g.ns.FlatNow()
+        for _ in range(40):
+            was, k, r = [seen(*s) for s in spots], d.k, g.ns.FlatNow().r
+            if how == "press":
+                g.view.scripts["OnMouseUp"](g.view, "RightButton")
+            else:
+                g.view.scripts["OnMouseWheel"](g.view, -1)
+            if not g.flat:
+                break
+            g.frames(30)
+        assert not g.flat, how
+        look = g.ns.G.look
+        assert abs(look.r / min(r, g.ns.G.Most()) - 1) < 0.01, (how, look.r, r)
+        now = [seen(*s) for s in spots]
+        if r <= g.ns.G.Most():
+            assert all(a and b and abs(a[0] - b[0]) < 3 and abs(a[1] - b[1]) < 3 for a, b in zip(was, now)), (how, was, now)
+        rs = []
+        for _ in range(60):
+            g.frames(1)
+            rs.append(look.r)
+        assert rs[0] > rs[20] >= rs[-1] > r / 2, (how, r, rs[0], rs[-1])
+        if how == "wheel":
+            g.go(-9465.0, 24.0, 40000, 0)
+            g.frames(30)
+            g.mouse(0, 0)
+            g.view.scripts["OnMouseWheel"](g.view, 1)
+            g.frames(30)
+            assert g.flat
+    g.set("globeStill", True)
+    g.go(-9465.0, 24.0, 40000, 0)
+    g.frames(30)
+    g.view.scripts["OnMouseWheel"](g.view, 1)
+    k = g.ns.FlatNow().k
+    g.frames(10)
+    assert g.ns.FlatNow().k == k > k0
 
 
 def main(only=()):

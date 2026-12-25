@@ -333,6 +333,8 @@ function ns.InsideMine()
 	return Building(mp, place, index, ZoneWords(), north, west)
 end
 
+-- How many points a yard is at the middle of the globe.
+local function Same() return G.look.r * FRONT / RW end
 -- Zooming in on the globe, as close as it goes, over a building with rooms: its map, with the place
 -- under the pointer (p; x, y in the picture) left where it is.
 function ns.InsideAt(p, x, y)
@@ -344,9 +346,13 @@ function ns.InsideAt(p, x, y)
 	if not place then return false end
 	local _, zone = G.ZoneAt(p)
 	local d = Building(mp, place, index, zone and G.ZoneName(zone) or mp.name)
-	d.k, d.fit, d.most = OPENS, nil, nil
-	d.cn, d.cw = north - (y or 0) / OPENS, west + (x or 0) / OPENS
-	return ns.FlatShow(d, false)
+	-- (as large as the globe has it, and one notch closer from there, on the same place)
+	d.k, d.fit, d.most = Same(), nil, nil
+	d.cn, d.cw = north - (y or 0) / d.k, west + (x or 0) / d.k
+	if not ns.FlatShow(d, false) then return false end
+	ns.FlatOn()                        -- (laid out)
+	ns.FlatWheel(1, x or 0, y or 0)
+	return true
 end
 
 -- A dungeon's map by the game's number for it.
@@ -771,7 +777,7 @@ local function Changed(d)
 end
 
 -- The map is to stay where it is put now (moved by hand, or brought to a place): it goes with you no more.
-local function Stay(d) d.follow, d.near, d.guessed, d.go, d.fitted = nil, nil, nil, nil, nil end
+local function Stay(d) d.follow, d.near, d.guessed, d.go, d.fitted, d.aim = nil, nil, nil, nil, nil, nil end
 
 -- The floor drawn over the others (nil: all alike). By a step up (1) or down (-1): from all to the lowest and up to
 -- the highest, then all again; or the other way.
@@ -897,24 +903,38 @@ Marks.Source('parts', {
 	end,
 })
 
+-- Closer to what the wheel asks for, by this share of what is left.
+local function Zoom(d, share)
+	local aim = d.aim
+	local left = math.log(aim.k / d.k)
+	d.k = d.k * math.exp(left * share)
+	if abs(left * (1 - share)) < 0.002 then d.k, d.aim = aim.k, nil end
+	d.cn, d.cw = aim.north - aim.y / d.k, aim.west + aim.x / d.k
+	Changed(d)
+end
+
 -- The wheel: closer or further, with what is under the pointer (x, y) left there. Zoomed out past all
 -- there is, the map is left. False while no such map is up (the wheel is then Flat.lua's, or the globe's).
 function ns.FlatWheel(delta, x, y)
 	local d = Now()
 	if not d then return false end
 	if d.floors > 1 and IsControlKeyDown and IsControlKeyDown() then return ns.InsideFloor(delta > 0 and 1 or -1) end
-	local k = d.k * (delta > 0 and STEP or 1 / STEP)
+	local k = (d.aim and d.aim.k or d.k) * (delta > 0 and STEP or 1 / STEP)
 	if k < d.least then
 		ns.FlatClose()
 		return true
 	end
 	k = min(NEAREST, k)
-	local north, west = d.cn + y / d.k, d.cw - x / d.k
-	d.k, d.go, d.fitted = k, nil, nil
-	d.cn, d.cw = north - y / k, west + x / k
-	Changed(d)
+	-- (eased, as the globe's own zoom is; at once with Reduce Motion)
+	d.go, d.fitted = nil, nil
+	d.aim = { k = k, north = d.cn + y / d.k, west = d.cw - x / d.k, x = x, y = y }
+	if ns.Still() then Zoom(d, 1) end
 	return true
 end
+ns.GlobeOn('frame', function(elapsed)
+	local d = Now()
+	if d and d.aim then Zoom(d, min(1, (elapsed or 0) * 12)) end
+end)
 
 -- A drag: the map goes with the pointer.
 function ns.FlatDrag(dx, dy)
@@ -931,7 +951,7 @@ function ns.FlatKeys(tx, ty, tz, elapsed)
 	local d = Now()
 	if not d then return false end
 	if tx == 0 and ty == 0 and tz == 0 then return true end
-	d.go, d.fitted = nil, nil
+	d.go, d.fitted, d.aim = nil, nil, nil
 	if tz ~= 0 then
 		local k = d.k * math.exp(tz * KEY_ZOOM * elapsed)
 		if k < d.least then

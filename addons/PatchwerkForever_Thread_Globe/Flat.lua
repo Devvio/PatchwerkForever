@@ -390,7 +390,15 @@ local function Close(byHand)
 	flat = nil
 	Clear()
 	if byHand then declined = was.ui end
-	if was.map then
+	local at = was.inside and was.map and was.k and Marks.Where(was.map, was.cn, was.cw)
+	if at then
+		-- (a building's map is the globe's own land, seen from as close or closer: the globe has it as large, in the same
+		-- place, and goes on from there)
+		local look = G.look
+		look.lat, look.lon = math.asin(math.max(-1, math.min(1, at[3]))), math.atan2(at[2], at[1])
+		look.r = math.min(was.r, G.Most())
+		G.GlideTo(at, look.r / 1.3)
+	elseif was.map then
 		local mid = Marks.Where(was.map, (was.wx0 + was.wx1) / 2, (was.wy0 + was.wy1) / 2)
 		local corner = Marks.Where(was.map, was.wx0, was.wy0)
 		if mid and corner then

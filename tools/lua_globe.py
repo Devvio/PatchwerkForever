@@ -5351,7 +5351,7 @@ def main():
     stub.cursor[1], stub.cursor[2] = 100, 50
     under = (ins.north + 50 / ins.k, ins.west - 100 / ins.k)
     view.scripts["OnMouseWheel"](view, 1)
-    frames(2)
+    frames(40)
     zoomed = flat().inside
     assert abs(zoomed.k / ins.k - 1.25) < 1e-9, "the wheel did not zoom the dungeon's map"
     assert abs(zoomed.north + 50 / zoomed.k - under[0]) < 1e-6 and abs(zoomed.west - 100 / zoomed.k - under[1]) < 1e-6, \

@@ -2702,6 +2702,7 @@ ns.G = {
 		pic.points = nil
 	end,
 	FADE_DEEPEST = FADE_DEEPEST,
+	Most = function() return RMAX end,    -- and as close as it goes
 	Least = function() return RMIN end,   -- the globe's radius with the whole of it in the picture
 	Basis = function() return basis end,
 	Lift = function() return lift end,

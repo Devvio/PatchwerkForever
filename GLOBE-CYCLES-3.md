@@ -204,8 +204,9 @@ Used where a cycle turns out not to be worth doing, or as the review says.
 | 71 | done | The house a building's map is of stands out; the ground round it and the other houses are quieter, in the look you have chosen | `48f9922` |
 | 72 | done | A building's map opens on the floor you are on and goes with you, where your place says which that is; that floor's number has your arrow | `2e9db58` |
 | 73 | done | A building has its name: the game's own once you have heard it, else by who works there; What Is Here lists your quests in it and its folk, marked on its map | `c2d51f2` |
-| 74 | done | On a building's map the houses round it are named and light up; a press goes next door, by mouse, keys or gamepad | (cycle 74) |
-| 75 to 100 | to do | | |
+| 74 | done | On a building's map the houses round it are named and light up; a press goes next door, by mouse, keys or gamepad | `ad34bb6` |
+| 75 | done | The globe and a building's map meet at the same size and in the same place, both ways, and zooming such a map (a dungeon's too) is as smooth as the globe's | (cycle 75) |
+| 76 to 100 | to do | | |
 
 ### Reviews
 
@@ -217,6 +218,7 @@ Written every fifth cycle.
 - **After 65.** A dungeon can now be planned from the globe: which one, what for, what is left in it, and the way to its door and back. Read as one player meets it, the list is the way in and What Is Here the page; the menus Dungeon Maps and Raid Maps still list the same dungeons by letter, and go into the one list of 96. The four readers' largest finding is about what comes next: a place on a flat map is told in three ways (a direction on the globe, shares of a battleground's map, yards in a dungeon), and names, pings, a ruler and a way to walk would each have to know all three. So 66 begins with one kind of place for every flat map, and 67 to 70, 86 and the battlegrounds stand on it. The queue stays as it is.
 
 - **After 70.** The flat maps were pictures to look at; they are now something a group plays over: who is where, look here, my marks, how far, that way. All five stand on the one kind of place laid at the start of 66, which was the right order: each of the later four took a fraction of the code the first did, and each works on a battleground without a line of its own for it. Found on the way and put right: a long route shared with the group lost its later stops, as the game takes only so many messages at once; on a battleground nothing of ours was sent on the right channel; Alt-click on a mark opened its card and did not ping. Seen and left for their cycles: What Is Here is not on a battleground's or a city's map (88, 91), and the press on a place there has no menu as a dungeon's room has. All of it hangs on whether the game gives places inside a dungeon, which nobody has seen yet: every part has its answer for when it does not. The queue stays as it is.
+- **After 75.** A building's map was a picture of rooms with no name; now it says what the house is, which floor you are on and who is in it, and the one beside it is a press away. The five needed little drawing and much knowing: what the game says over the minimap, and who QuestieDB has standing where. The best of it is the last: with the globe and the map of a house meeting at the same size, the map is no longer another screen but the globe seen from closer, which is what 76 to 80 need. Found on the way: the house's name on the scroll was the zone's when it was opened by zooming in; and on parchment such a map kept the minimap's colors. What Is Here can now be brought by any flat map (`ns.HereFlat`), so 88 and 91 have less to do. Seen and left: a dungeon's map keeps all its floors, as there they show where you have been; the names by trade are English, like the addon. The queue stays as it is.
 
 ## Choices taken
 
@@ -243,6 +245,7 @@ Each is one that could have gone another way. The cycle's commit can be turned b
 - **72.** The globe works it out itself and does not ask Routes (Thread), which has levels of its own: that would tie the two addons' versions together. An upper floor that lies wholly over the lower one is not noticed; it is then one press away.
 - **73.** A house nobody knows is not called "House": it goes by the town, which is more use. Only the nearer of town and zone is on the scroll, which is narrow.
 - **74.** Next door keeps your zoom where the house fits it, instead of fitting each house anew: going round a town with the picture jumping in and out made one lose the way.
+- **75.** Closing a building's map leaves you close to the house, a notch further out, rather than fitted to the town as before: the way out is then one move.
 
 ## End
 

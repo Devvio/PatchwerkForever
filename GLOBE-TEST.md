@@ -288,3 +288,4 @@ Cycles 51 to 100 (`GLOBE-CYCLES-3.md`), built and checked outside the game and *
 | 72 | Go into an inn or a mine, open the globe, and go upstairs or deeper | The floor shown is the one you are on once you stand where only one floor is; a floor picked by hand stays |
 | 73 | Go into an inn, open the globe, press What Is Here; then zoom in on the houses beside it from outside | The inn has its own name and lists who works there; the houses are called by their trade, or by the town |
 | 74 | On the map of an inn, zoom out a little, point at a neighbor and press it | It lights up, then the map moves over to it, no closer than before, with its own name, floors and folk |
+| 75 | Zoom in on an inn as close as the globe goes and one notch more, then all the way out again | No jump in size or place either way; the wheel eases |

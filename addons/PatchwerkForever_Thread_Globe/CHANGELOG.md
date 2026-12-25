@@ -35,6 +35,7 @@ Better maps, indoors and out.
 - A building's or a mine's map opens on the floor you are on, wherever your place says which it is, and changes as you go to another. Your arrow stands beside that floor's number.
 - A building's map has the building's name: the one the game says when you are inside, or what it is by who works there (Inn, Smithy, Mage Trainer's House). What Is Here now works over it too, with your quests in the house and who works there, and they are marked on the map. (Who works there needs QuestieDB.)
 - From one building to the next without going back to the globe: the houses round the one you are looking at are named where they are known, light up as you point at them, and open with a press.
+- Zooming in from the globe to a building's rooms, and back out, no longer jumps: the map begins as large as the globe had it, in the same place.
 
 ### Cities and battlegrounds
 
@@ -50,6 +51,7 @@ Better maps, indoors and out.
 - Ping a place on a dungeon's or a battleground's map for your group: Alt-click, a press on a room, or Ping A Place in the Group menu. They see it on the same map; Show The Last Ping opens that map on it.
 - Measure works on every map: Alt-drag in a dungeon, a building, a city or on a battleground. By keys or a gamepad, pick Measure in Tools, press at the first place, go to the second and press again.
 - Show Me The Way in a dungeon: press a mark or a room and the map shows a line to it, how far it is and which way, and an arrow at the edge while it is out of the picture. Press one of your group to follow them, or a mark on a battleground.
+- The mouse wheel zooms a dungeon's or a building's map smoothly, as it does the globe.
 
 ## 1.15.0
 
