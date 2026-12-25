@@ -132,8 +132,9 @@ What is known already is given as a start, not as the answer. P numbers are from
 | 17 | done | Your selected quest's areas are gold, the others a thin line with the quest's number, so a full log covers no land; where several lie over each other all are named, and a click asks which | `7ff9905` |
 | 18 | done | From a quest's page to the globe and back in one step each way: Show On Globe fits all of the quest's areas in the picture, and Back To Its Page, a right-click or Step Out returns to the page and the view you left | `911e034` |
 | 19 | done | Ways From Here: one list of every way to travel from where you stand: your hearthstone and when it is ready, where the nearest flight point flies and how long that takes, the ships and where they go, and the flight points still to find | `fb866d5` |
-| 20 | done | A Group button while you are in one: who is where and how far, pinging a place without knowing Alt-click, sharing your route or view; and an arrow at the edge toward each of your party, and any ping, out of the picture. With the review of cycles 16 to 20 | (cycle 20) |
-| 21 to 25 | to do | | |
+| 20 | done | A Group button while you are in one: who is where and how far, pinging a place without knowing Alt-click, sharing your route or view; and an arrow at the edge toward each of your party, and any ping, out of the picture. With the review of cycles 16 to 20 | `e0f5594` |
+| 21 | done | As the globe opens, the board says two things without being asked: a sealed letter for each quest ready to hand in, and the hearthstone, lit when it is ready, dull with its minutes when it is not | (cycle 21) |
+| 22 to 25 | to do | | |
 
 (One row a cycle as each is done: done, swapped for something else, or taken back out.)
 
@@ -199,6 +200,8 @@ Scored from the globe shut, on a character standing at the Crossroads with twelv
 - **20.** A raid has the list but no arrows: up to 39 of them would ring the picture.
 - **20.** The Group button is there only while you are in a group. The other way, a button that is always there and greyed out when alone, takes room for nothing.
 - **20.** A right-click with a place's card open closes the card alone, as the Step Out key did already. Before, it closed the card and stepped out at once.
+- **21.** The board tells two things only. The storm glass (the weather is on the screen behind) and the hourglass (nothing to count) answer no question, so they stay unpainted on the board.
+- **21.** Each has its words under it. The other way, a picture alone as in the first plan, was prettier and said less: a dull stone does not say how long.
 
 ## The goal
 

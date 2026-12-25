@@ -58,6 +58,20 @@ local function Field(side)
 	return x, top, foot, wide
 end
 
+-- The same for what lies in a field when no panel does (Telltales.lua): nothing while one is at home there, or
+-- was dragged onto it.
+function ns.BoardField(side)
+	local x, top, foot, wide = Field(side)
+	if not x then return nil end
+	for _, p in ipairs(panels) do
+		if p.frame:IsShown() and p.x then
+			local w, h = (p.frame:GetWidth() or 0) / 2, (p.frame:GetHeight() or 0) / 2
+			if abs(p.x - x) < w + wide / 2 and p.y - h < foot and p.y + h > top then return nil end
+		end
+	end
+	return x, top, foot, wide
+end
+
 -- Where each panel that is at home lies on the board: the middle of each, by panel. One that is not in
 -- this list lies in its old corner.
 local function Homes()

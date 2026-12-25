@@ -33,6 +33,7 @@ Easier to see, easier to find, quicker to use.
 - **Ways From Here.** One list of every way to get about from where you stand, in Go To and at the foot of What Is Here: your hearthstone and when it is ready; the nearest flight point you know, where it flies and how long that takes; the boats, zeppelins and trams, and where each goes; and the nearest flight points you have not found yet. A click on a line shows the place on the globe.
 - **Your group in one place.** While you are in a party or raid a Group button lists everyone with how far away they are and in which zone; a click turns the globe there. In a party, anyone out of the picture has an arrow at its edge in their class's color, and so has a ping. Ping A Place, Ping Where I Am, Share My Route and Share This View are in the same menu.
 - **One way back.** A right-click and the Step Out key now do the same: what you opened last closes first (the quest log, a place's card), then the globe steps out.
+- **The board tells you something.** Between the scenes on the left lies a sealed letter for each quest you can hand in, with how many there are; a click goes to the nearest. On the right lies your hearthstone with the inn it is set to: glowing when it is ready, dull with how long it takes when it is not; a click shows the inn on the globe.
 
 ## 1.13.1
 

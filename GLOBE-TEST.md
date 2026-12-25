@@ -79,3 +79,8 @@ Written as the 25 cycles go (`GLOBE-CYCLES.md`). All of it is built and checked 
 | 20 | Group > Ping A Place, then click on a mark | It pings there; the other player (with the globe) sees the rings, or an arrow to them |
 | 20 | In a raid | No arrows for members, only the list |
 | 20 | Click a place so that its card opens, then right-click twice | The first closes the card, the second steps out |
+| 21 | Finish a quest, then open the globe zoomed out | A sealed letter lies on the left of the board with '1 quest to hand in'; pointed at, it names the quest; a click goes to where you hand it in |
+| 21 | Hand it in and open the globe again | The letter is gone |
+| 21 | Use your hearthstone, then open the globe | The stone on the right is dull with 'Ready in N min'; when it is ready it glows |
+| 21 | Open What Is Here while the letters lie there | The panel takes the letters' place, and they come back when it is closed |
+| 21 | Zoom in | Letters and stone slide off with the scenes; nothing is left on the map |

@@ -1400,6 +1400,10 @@ def main():
     pictures["candle"], numbers["candle"], hand = candle()
     if hand:
         mine.append("candle_wax")
+    # (what lies in the board's own field: Telltales.lua. The letter there is the post's own piece)
+    if os.path.exists(os.path.join(ART_IN, "hearthstone.png")):
+        pictures["hearthstone"] = with_shadow(in_the_middle(cut_magenta(os.path.join(ART_IN, "hearthstone.png")), THING, THING_PART), *SHADOW)
+        mine.append("hearthstone")
     pictures["flame"], pictures["pool"], pictures["daylight"], pictures["smoke"] = flame(), pool(), daylight(), smoke()
     scene = dict(pictures)
     for name, make in (("tab", tab), ("knob", knob), ("folio", folio)):

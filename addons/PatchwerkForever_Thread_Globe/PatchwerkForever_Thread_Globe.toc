@@ -67,6 +67,7 @@ Group.lua
 Photo.lua
 Table.lua
 Things.lua
+Telltales.lua
 Life.lua
 Fittings.lua
 Comfort.lua

@@ -651,6 +651,8 @@ The queue, the scores and the choices are in `GLOBE-CYCLES.md`; here is how each
 
 **20.** **Your group (`Group.lua`) and the pointers.** `ns.PointTo(rank, fn)` (Next.lua) registers what is pointed to when out of the picture; all are laid in one pass, by rank (next stop, ping 2, party 3), and a later one beside an earlier one is its arrow alone. `ns.GroupPeople()` (Places.lua) is the one walk of the group. **Going back.** `ns.GlobeBack` is Step Out for the right-click and the key: the quest log, the card, the `back` hooks, a flat map, the globe. `ns.GlobeNextPress(fn)` gives the next click on the globe to a function, before marks and places.
 
+**21.** **The first tell-tales (`Telltales.lua`).** Two things lie in the board's own fields, between the scenes: the letters (`ns.QuestPlaces()`, those done) and the hearthstone (`ns.HearthReady()`). They are asked every two seconds while they are there, take their light and fading from the scene above them, and give way to a panel (`ns.BoardField(side)`, Panels.lua). The letter is the post scene's own piece; `tools/globe_table.py` writes `Art/Table/hearthstone.blp` (88 KB).
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

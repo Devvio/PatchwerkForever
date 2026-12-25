@@ -1011,6 +1011,13 @@ def group(g):
     g.frames(90)
 
 
+def board(g):
+    """What the board tells: quests to hand in, the hearthstone ready."""
+    g.lua.execute("GetBindLocation = function() return 'Ratchet' end C_Container = C_Container or {} C_Container.GetItemCooldown = function() return 0, 0 end")
+    whole(g)
+    g.frames(60)
+
+
 def wherenext(g):
     """The zones for your level, a continent in view."""
     continent(g)
@@ -1047,7 +1054,7 @@ SHOTS = {"first": (first, "the first opening, full screen"), "firstwindow": (fir
          "whole": (whole, "the whole globe, full screen, by day"), "night": (night, "the same by night"),
          "window": (window, "as it first opens, in its window"), "continent": (continent, "a continent, full screen"),
          "zone": (zone, "a zone with a full quest log, full screen"), "close": (close, "close in on where you stand, in the window"),
-         "crowd": (crowd, "marks on each other, one stack open"), "find": (find, "Find A Place, nothing typed yet"), "card": (card, "the card of a place"), "here": (here, "what is here, in a zone"), "slip": (slip, "a quest shown from the book"), "ways": (ways, "every way to get about from here"), "group": (group, "your group, in the picture and out of it"), "wherenext": (wherenext, "the zones for your level"), "book": (book, "the quest log's book, full screen")}
+         "crowd": (crowd, "marks on each other, one stack open"), "find": (find, "Find A Place, nothing typed yet"), "card": (card, "the card of a place"), "here": (here, "what is here, in a zone"), "slip": (slip, "a quest shown from the book"), "ways": (ways, "every way to get about from here"), "group": (group, "your group, in the picture and out of it"), "board": (board, "the board telling of quests to hand in and the hearthstone"), "wherenext": (wherenext, "the zones for your level"), "book": (book, "the quest log's book, full screen")}
 
 
 def take(job):

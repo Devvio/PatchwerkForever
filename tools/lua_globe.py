@@ -6559,6 +6559,52 @@ def newer():
     b.ns.GlobeTools()
     assert "Your Group" not in [k.text for k in b.stub.menu.kids.values()]
     assert not list(b.problems()), list(b.problems())
+    step("cycle 21, the board tells you something: a letter for each quest to hand in, the hearthstone lit when it is ready")
+    b = globe_shot.Game()
+    b.open()
+    globe_shot.board(b)
+    told = b.ns.TelltalesState()
+    ready = [q.name for q in b.ns.QuestPlaces().values() if q.done]
+    assert len(ready) == 2 and told.letters.shown and told.letters.words == "2 quests to hand in", (ready, told.letters and told.letters.words)
+    assert [bool(p.shown) for p in told.letters.pics.values()] == [True, True, False], "not one letter for each"
+    assert told.hearthstone.shown and told.hearthstone.words == "Ratchet\nReady" and told.hearthstone.pics[2].shown, told.hearthstone.words
+    # (in the board's own field: clear of the scenes above and below, and of the mat)
+    scenes = b.ns.ThingsState().scenes
+    for name, one in told.items():
+        fx, fy = b.ns.BoardField("left" if name == "letters" else "right")[:2]
+        L, B, R, T = b.lua.globals().SHOT.Rect(one.frame)
+        vl, vb, vr, vt = b.lua.globals().SHOT.Rect(b.view)
+        assert abs((L + R) / 2 - vl - fx) < 2 and vt - T > fy, (name, L, R, fx)
+    # (pointed at, the quests by name; a click goes to the nearest)
+    f = told.letters.frame
+    f.scripts["OnEnter"](f)
+    f.scripts["OnLeave"](f)
+    r0 = b.ns.G.look.r
+    f.scripts["OnClick"](f)
+    b.frames(200)
+    assert b.ns.G.look.r > r0 * 2, "a click on the letters did not go to a quest"
+    assert not told.letters.frame.shown and not told.hearthstone.frame.shown, "they stayed over the map after leaning in"
+    # (not ready: dull, with how long; and it comes round by itself, with the globe at rest)
+    for _ in range(4):
+        b.ns.GlobeKey("back")
+        b.frames(150)
+    b.lua.execute("C_Container.GetItemCooldown = function() return GetTime() - 1, 1501 end")
+    b.frames(200)
+    told = b.ns.TelltalesState()
+    assert told.hearthstone.shown and told.hearthstone.words == "Ratchet\nReady in 25 min" and not told.hearthstone.pics[2].shown, told.hearthstone.words
+    # (a panel with its home there has the field to itself; the letters come back when it is closed)
+    b.ns.HereToggle()
+    b.frames(30)
+    assert not b.ns.TelltalesState().letters.shown and b.ns.TelltalesState().hearthstone.shown, "the letters lie under the panel"
+    b.ns.HereToggle()
+    b.frames(30)
+    assert b.ns.TelltalesState().letters.shown, "the letters did not come back"
+    # (nothing to hand in: no letter; the board off: neither)
+    b.ns.Set("globeThings", False)
+    b.frames(30)
+    told = b.ns.TelltalesState()
+    assert not told.letters.shown and not told.hearthstone.shown, "they stayed with the board off"
+    assert not list(b.problems()), list(b.problems())
     print("Globe (Thread), what is new: all passed.")
 
 
