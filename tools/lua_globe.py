@@ -1584,10 +1584,10 @@ def main():
     r = st.look.r
     frames(10)
     assert st.look.r == r, "it went on zooming after the trigger was let go"
-    down(catcher, "PADDUP")
+    down(catcher, "PADLSHOULDER")
     assert catcher.passes is True, "a button the globe has no use for was kept from its binding"
     assert holder.passes is False, "passing a button on let the sticks through to the game"
-    up(catcher, "PADDUP")
+    up(catcher, "PADLSHOULDER")
     assert catcher.passes is False
     stick(catcher, "Left", 1, 0)
     stub.combat = True
@@ -5901,6 +5901,42 @@ def main():
     print("Globe (Thread): all passed.")
 
 
+def eyes(b):
+    """The marks that come in two states, and the night's lights, as someone without red or green cones sees them."""
+    import itertools
+    import globe_marks
+    protan = ((0.152286, 1.052583, -0.204868), (0.114503, 0.786281, 0.099216), (-0.003882, -0.048116, 1.051998))
+    deutan = ((0.367322, 0.860646, -0.227968), (0.280085, 0.672501, 0.047413), (-0.011820, 0.042940, 0.968881))
+    line = lambda v: v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+
+    def seen(c, eye):
+        """A color as that eye has it, as lightness and two hues (CIE Lab)."""
+        c = [line(v) for v in c]
+        c = [min(1, max(0, sum(a * v for a, v in zip(row, c)))) for row in eye]
+        x, y, z = (sum(a * v for a, v in zip(row, c)) for row in ((0.4339, 0.3762, 0.1899), (0.2126, 0.7152, 0.0722), (0.0177, 0.1095, 0.8729)))
+        f = [v ** (1 / 3) if v > 0.008856 else 7.787 * v + 16 / 116 for v in (x, y, z)]
+        return 116 * f[1] - 16, 500 * (f[0] - f[1]), 200 * (f[1] - f[2])
+
+    # (the light and dark of the pictures alone, at the size they are drawn at)
+    def grey(name):
+        im = globe_marks.MARKS[name]().resize((18, 18), globe_marks.Image.LANCZOS)
+        under = globe_marks.Image.new("RGBA", im.size, (120, 105, 75, 255))
+        under.alpha_composite(im)
+        return list(under.convert("L").tobytes())
+    for one, other in (("flight", "flightoff"), ("pin", "pinoff"), ("person", "dead")):
+        p, q = grey(one), grey(other)
+        apart = sum(abs(a - c) > 45 for a, c in zip(p, q))
+        assert apart >= 20, ("told apart by color only", one, other, apart)
+    lights = b.ns.NightLights
+    b.ns.Set("globeLevelColors", "clear")
+    for eye in (protan, deutan):
+        tints = {k: seen(tuple(lights.Tint(k).values()), eye) for k in ("quest", "group", "pvp", "own")}
+        for one, other in itertools.combinations(tints, 2):
+            assert math.dist(tints[one], tints[other]) > 50, ("two lights look the same", one, other, math.dist(tints[one], tints[other]))
+    b.ns.Set("globeLevelColors", "game")
+    assert tuple(lights.Tint("pvp").values()) == (1, 0.28, 0.40), "the colors changed for those who did not ask"
+
+
 def newer():
     """What the 25 cycles brought (GLOBE-CYCLES.md, 1.14.0), in a session of its own: a player at the Crossroads
     with twelve quests, as globe_shot.py draws it. Quick to run alone: python lua_globe.py new"""
@@ -6740,6 +6776,173 @@ def newer():
                       if a[0] != c[0] and abs(a[1] - c[1]) < (a[3] + c[3]) * 0.4 and abs(a[2] - c[2]) < 7 * text / 100}
                 assert not on, ("names on each other", where, on)
             assert not list(b.problems()), list(b.problems())
+    step("cycle 24, everyone's hands: each of the ten questions answered with a gamepad alone, then with keys alone, no menu of the game's opened")
+    b = globe_shot.Game()
+    b.lua.execute("STUB.group = { party1 = { name = 'Kargal', class = 'WARRIOR', x = -500, y = -2700, map = 1 } }")
+    b.stub.Fire("GROUP_ROSTER_UPDATE")
+    globe_shot.folk(b)
+    b.open()
+    G, look = b.ns.G, b.ns.G.look
+    catcher = b.ns.PadState().catcher
+
+    def pad(button, n=6):
+        catcher.scripts["OnGamePadButtonDown"](catcher, button)
+        catcher.scripts["OnGamePadButtonUp"](catcher, button)
+        b.frames(n)
+
+    def key(what):
+        b.ns.GlobeKey(what)
+        b.ns.GlobeKey(what, False)
+        b.frames(6)
+
+    def pick(words, down=lambda: pad("PADDDOWN"), press=lambda: pad("PAD1")):
+        """Step to the line with these words, and press it: how many presses that took."""
+        seen = []
+        for n in range(60):
+            line = b.ns.ListState().line
+            if line and words in line.text:
+                rows = [r for r in b.ns.HereState().panel.rows.values() if r.shown and r.light.shown]
+                assert len(rows) == 1 and words in rows[0].text.text, "the line stepped to is not the one lit"
+                press()
+                return n + 1
+            seen.append(line and line.text)
+            down()
+        raise AssertionError((words, "is not reached", seen))
+
+    b.stub.menu = None
+    at = lambda: (look.lat, look.lon)
+    for hands in ("gamepad", "keys"):
+        go = pick if hands == "gamepad" else lambda w: pick(w, lambda: key("down"), lambda: key("fit"))
+        menu = (lambda: pad("PADDDOWN")) if hands == "gamepad" else (lambda: key("menu"))
+        back = (lambda: pad("PAD2")) if hands == "gamepad" else (lambda: key("back"))
+        away = lambda: (b.go(6000, 600, 3200), b.frames(10))
+        # 1 where am I, 2 where next, 6 how to get there (its card, by the same list)
+        away()
+        menu()
+        assert b.ns.ListState().title == "Globe" and b.ns.ListState().line, ("no list", hands)
+        go("Go To")
+        assert b.ns.ListState().deep == 2 and b.ns.ListState().title == "Go To"
+        p = at()
+        go("Where I Am")
+        b.frames(120)
+        assert at() != p and not b.ns.ListState().open, ("where I am", hands)
+        assert b.ns.InPicture(G.MyPlace()[1])
+        away()
+        menu()
+        go("Go To")
+        go("Next Stop")
+        b.frames(120)
+        assert b.ns.NextState().seen, "the next stop"
+        menu()
+        go("Nearest Innkeeper")
+        b.frames(60)
+        go("Innkeeper")
+        b.frames(120)
+        assert b.ns.CardState() and b.ns.CardState().shown, "no card at the inn"
+        menu()
+        go("Take Me There" if hands == "gamepad" else "Stop Leading Me")
+        # (the second button shuts the card, and goes back a list at a time)
+        back()
+        assert not b.ns.CardState() or not b.ns.CardState().shown
+        menu()
+        go("Go To")
+        back()
+        assert b.ns.ListState().deep == 1 and "Go To" in b.ns.ListState().line.text, "back did not return to the line left"
+        back()
+        assert not b.ns.ListState().open
+        # 4 which zone, by its continent; 3 what is here
+        menu()
+        go("Go To")
+        go("Kalimdor")
+        go("Ashenvale")
+        b.frames(120)
+        assert G.ZoneName(b.ns.ZoneInView(look.r)) == "Ashenvale", hands
+        # 5 the nearest innkeeper, 6 the ways from here
+        menu()
+        go("Nearest Innkeeper")
+        b.frames(60)
+        assert b.ns.ListState().title == "Nearest"
+        back()
+        back()
+        menu()
+        go("Ways From Here")
+        assert b.ns.HereShowing() and not b.ns.ListState().open and b.ns.HereLine(), "the ways cannot be stepped through"
+        b.ns.HereShow(None)
+        b.frames(10)
+        # 7 the quests: from one to the next, the page's buttons, and shown on the globe
+        menu()
+        go("Quest Log")
+        b.frames(60)
+        turn = (lambda w: pad("PADD" + w.upper())) if hands == "gamepad" else key
+        one = b.ns.QuestLogState().picked
+        turn("down")
+        two = b.ns.QuestLogState().picked
+        turn("up")
+        assert two != one, "the book cannot be paged"
+        p = at()
+        lit = []
+        for _ in range(7):
+            turn("right")
+            lit.append(b.ns.QuestLogState().book.lit.text)
+        assert len({t if isinstance(t, str) else "order" for t in lit}) == 7, ("not every button of the page is reached", lit)
+        assert at() == p, "the globe turned behind the book"
+        (lambda: pad("PAD1") if hands == "gamepad" else key("fit"))()
+        b.frames(120)
+        assert not b.ns.GlobeCovered() and b.ns.SlipState().back, "show on globe was not pressed"
+        back()
+        assert b.ns.GlobeCovered()
+        back()
+        b.frames(60)
+        # 8 the group
+        menu()
+        go("Your Group")
+        go("Kargal")
+        b.frames(120)
+        assert b.ns.InPicture(b.ns.GroupPeople()[1].p), "not turned to the group"
+        back()
+        # 9 and 10: what is shown
+        menu()
+        go("Show")
+        go("Exploring")
+        assert b.ns.Get("globeDiscover") and not b.ns.Get("globeQuests") and b.ns.ListState().open, "a look cannot be chosen, or shut the list"
+        go("Questing")
+        assert b.ns.Get("globeQuests")
+        back()
+        back()
+        assert not b.ns.ListState().open
+    assert b.stub.menu is None, "a menu of the game's was opened for one who has no pointer"
+    # (the stick turns the globe all the while, and puts the light out)
+    pad("PADDDOWN")
+    b.ns.PadState().holder.scripts["OnGamePadStick"](b.ns.PadState().holder, "Left", 1, 0)
+    b.frames(3)
+    assert not b.ns.HereLine()
+    b.ns.PadState().holder.scripts["OnGamePadStick"](b.ns.PadState().holder, "Left", 0, 0)
+    # (the mouse has the game's menus as before)
+    b.ns.HereShow(None)
+    b.view.scripts["OnMouseWheel"](b.view, 1)
+    b.frames(3)
+    assert b.ns.Using() == "mouse"
+    b.ns.GoToMenu(b.view)
+    assert b.stub.menu and not b.ns.ListState().open, "the mouse lost its menu"
+    # (in the smallest window the list is wholly in the picture, and stepping on brings the rest)
+    b = globe_shot.Game()
+    b.open()
+    window, view = b.ns.G.Frames()[0], b.view
+    window.SetSize(window, 340, 384)
+    window.scripts["OnSizeChanged"](window, 340, 384)
+    b.frames(30)
+    b.ns.GlobeKey("menu")
+    b.frames(6)
+    pick("Go To", lambda: key("down"), lambda: key("fit"))
+    pick("The Whole Globe", lambda: key("down"), lambda: None)
+    panel, rect = b.ns.HereState().panel, b.lua.globals().SHOT.Rect
+    p, v = rect(panel), rect(view)
+    assert p[0] >= v[0] and p[1] >= v[1] and p[2] <= v[2] and p[3] <= v[3], ("the list stands out of the picture", tuple(p), tuple(v))
+    assert panel.count.shown and " of " in panel.count.text, "it does not say there is more"
+    assert not list(b.problems()), list(b.problems())
+
+    step("cycle 24, everyone's eyes: what is told by color is told by shape or light too, for one who does not see red and green")
+    eyes(b)
     print("Globe (Thread), what is new: all passed.")
 
 

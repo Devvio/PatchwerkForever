@@ -114,9 +114,9 @@ ns.settings = {
 		desc = 'How much the fog hides of the map under it.' },
 	{ page = MAP, key = 'globeLevels', default = false, name = 'Zones Colored By Level',
 		desc = 'Lay a thin wash of color over each zone that shows how its levels compare to yours: gray far below you, then green, yellow, orange, and red far above. A key to the colors is shown in the corner. It fades out as you zoom in to the ground. Cities, and zones the game gives no levels for, are left as they are.' },
-	{ page = MAP, key = 'globeLevelColors', default = 'game', name = 'Level Colors',
+	{ page = MAP, key = 'globeLevelColors', default = 'game', name = 'Colors',
 		choices = { { 'game', "The Game's" }, { 'clear', 'For Color Blindness' } },
-		desc = "The colors that say how a zone's levels stand to yours, in the wash, its key and by a zone's name. For Color Blindness: magenta, orange, yellow, teal and blue, which are told apart without red and green." },
+		desc = "The colors that say how a zone's levels stand to yours, and what kind of quest lights the night side. For Color Blindness: colors that are told apart without red and green." },
 	{ page = MAP, key = 'globeNames', default = true, name = 'Names',
 		desc = 'Show the names of the continents when the whole globe is in view, and of the zones as you zoom in.' },
 	{ page = MAP, key = 'globeNameEdge', default = 'outline', name = 'Name Style',
@@ -337,6 +337,7 @@ end
 -- zooming ones work while their key is held (down: it went down; false: it was let go).
 BINDING_HEADER_PATCHWERKFOREVER_GLOBE = ns.TITLE
 BINDING_NAME_PATCHWERKFOREVER_GLOBE_TOGGLE = 'Open Or Close The Globe'
+BINDING_NAME_PATCHWERKFOREVER_GLOBE_MENU = "The Globe's Menu"
 BINDING_NAME_PATCHWERKFOREVER_GLOBE_ME = 'Where I Am'
 BINDING_NAME_PATCHWERKFOREVER_GLOBE_FULL = 'Full Screen Or Window'
 BINDING_NAME_PATCHWERKFOREVER_GLOBE_GOTO = 'Go To'

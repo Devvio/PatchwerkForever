@@ -94,3 +94,10 @@ Written as the 25 cycles go (`GLOBE-CYCLES.md`). All of it is built and checked 
 | 23 | Text Size at 160%, in the window and in full screen | The buttons' words are larger, also in the quest log; none is cut off |
 | 23 | Zoom right out and look at the names of the seas | No two on each other; in a tiny window one of them may be missing |
 | 23 | Full screen: look at the close knob in the upper right corner | It is whole. (Seen cut off in 1.10.0; the cause is still not known, and it cannot be seen outside the game) |
+| 24 | Gamepad: open the globe, press the D-pad down | The globe's menu at the left, its first line lit; down and up go through it, the first button presses, the second goes back; your character's action bar does nothing meanwhile |
+| 24 | Gamepad: Show, Exploring; then Go To, a continent, a zone | The look changes and the list stays; the globe turns to the zone and the list goes |
+| 24 | Gamepad: the quest log. D-pad up and down, left and right, the first button, the right stick | From quest to quest; along the page's buttons, each with its words; Show On Globe; the page scrolls |
+| 24 | Bind The Globe's Menu to a key; the same with that key and the keys that turn the globe | The same. With the light out the keys turn the globe again |
+| 24 | With the mouse: Go To, Show, Tools, Route | The game's own menus, as before |
+| 24 | Options, The Map, Colors: For Color Blindness, at night with QuestieDB | The four quest lights and their key change: yellow, blue, dark red and near white |
+| 24 | A flight point not found beside one that is; a pin with Stop Leading Me; someone of your group dead | Told apart at a glance, without looking at the color |

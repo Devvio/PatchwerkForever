@@ -186,14 +186,19 @@ local LIGHT = {                       -- by kind: its colour, how bright it is, 
 	dream = { tint = { 0.30, 1, 0.60 }, alpha = 0.75, least = 12 },
 	lamp = { tint = { 1, 0.78, 0.36 }, alpha = 0.7, size = 9 },
 	-- (the quests' lights, QuestLights.lua: an ordinary quest, a group's, PvP, your class's or a profession's)
-	quest = { tint = { 1, 0.82, 0.42 }, alpha = 1 },
-	group = { tint = { 0.36, 0.60, 1 }, alpha = 1 },
-	pvp = { tint = { 1, 0.28, 0.40 }, alpha = 1 },
-	own = { tint = { 0.28, 0.95, 0.88 }, alpha = 1 },
+	-- (clear: its colour For Color Blindness)
+	quest = { tint = { 1, 0.82, 0.42 }, clear = { 1, 0.85, 0.20 }, alpha = 1 },
+	group = { tint = { 0.36, 0.60, 1 }, clear = { 0.15, 0.42, 1 }, alpha = 1 },
+	pvp = { tint = { 1, 0.28, 0.40 }, clear = { 0.80, 0.15, 0.35 }, alpha = 1 },
+	own = { tint = { 0.28, 0.95, 0.88 }, clear = { 0.80, 1, 1 }, alpha = 1 },
 }
 local OF_ITSELF = { fire = true, fel = true, arcane = true, dream = true }     -- (lit whatever the lamplight is)
 -- (for the legend, Legend.lua: the kinds' looks, the lamp's picture, and the kinds lit this night)
 ns.NightLights = { looks = LIGHT, lamp = LAMP, lit = nil }
+function ns.NightLights.Tint(kind)
+	local look = LIGHT[kind]
+	return look.clear and ns.Get('globeLevelColors') == 'clear' and look.clear or look.tint
+end
 local LAMPS_EVERY = 300               -- seconds the flight points and docks are good for (they may come late)
 
 local function XY(position)
@@ -270,7 +275,7 @@ Marks.Source('lamps', {
 			local look = LIGHT[kind]
 			local deep = min(1, (d - cosDark) / 0.25)
 			lit[kind] = true
-			mark({ p = p, icon = LAMP, glow = true, tint = look.tint,
+			mark({ p = p, icon = LAMP, glow = true, tint = ns.NightLights.Tint(kind),
 				alpha = look.alpha * (bright or 1) * (0.3 + 0.7 * deep) * fade,
 				size = look.size, yards = yards and yards * SPREAD, least = least or look.least, most = GLOW_MOST,
 				under = true, light = kind, quests = count })
@@ -288,6 +293,8 @@ Marks.Source('lamps', {
 		end
 	end,
 })
+
+ns.OnSetting(function(key) if key == 'globeLevelColors' then Marks.Changed('lamps') end end)
 
 ---------------------------------------------------------------------------
 -- Ships under way

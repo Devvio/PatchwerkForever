@@ -179,6 +179,16 @@ function Lay()
 	c:SetSize(wide + 2 * PAD, y + 22 + PAD)
 end
 
+-- The same in a menu (Lists.lua): what its buttons do.
+function ns.CardLines(root)
+	if not (at and card and card:IsShown()) then return end
+	for i, one in ipairs(BUTTONS) do
+		if not one.on or one.on() then
+			root:CreateButton(type(one.words) == 'function' and one.words() or one.words, function() if at then one.click(card.buttons[i]) end end)
+		end
+	end
+end
+
 -- Beside its place, on the side where there is room, and wholly in the picture; gone while its place is out
 -- of view (and back with it).
 local function Place()

@@ -135,8 +135,9 @@ What is known already is given as a start, not as the answer. P numbers are from
 | 20 | done | A Group button while you are in one: who is where and how far, pinging a place without knowing Alt-click, sharing your route or view; and an arrow at the edge toward each of your party, and any ping, out of the picture. With the review of cycles 16 to 20 | `e0f5594` |
 | 21 | done | As the globe opens, the board says two things without being asked: a sealed letter for each quest ready to hand in, and the hearthstone, lit when it is ready, dull with its minutes when it is not | `47f4bec` |
 | 22 | done | The globe keeps up with you: a short hop takes a third of a second instead of over a second, pressing on goes on without a stop, the quest book opens a third faster and at once if touched; and with Reduce Motion nothing turns or slides any more | `096f9c4` |
-| 23 | done | The globe fits the window you give it: from the smallest to an ultrawide screen, at any Text Size, no button, scroll, scale, name or panel lies on another, and the buttons' words grow with Text Size too | (cycle 23) |
-| 24 to 25 | to do | | |
+| 23 | done | The globe fits the window you give it: from the smallest to an ultrawide screen, at any Text Size, no button, scroll, scale, name or panel lies on another, and the buttons' words grow with Text Size too | `07bdc1b` |
+| 24 | done | Everything on the globe can be done with a gamepad or keys alone: the D-pad (or one key) opens a list of it all, stepped through line by line; and what was told by red and green only is told by shape, or by the colors for color blindness | (cycle 24) |
+| 25 to 25 | to do | | |
 
 (One row a cycle as each is done: done, swapped for something else, or taken back out.)
 
@@ -208,6 +209,9 @@ Scored from the globe shut, on a character standing at the Crossroads with twelv
 - **22.** The longest glide stays 1.1 seconds, as the pulling back needs it to be followed by eye. Only short ways are quicker.
 - **23.** In the smallest window the scroll is not drawn at all. The other way, a scroll shrunk to fit, would have had words too small to read.
 - **23.** The words on a button grow to 130% at most, however large Text Size is: larger ones would need higher buttons, and a higher row takes that from the map in every window.
+- **24.** Menus become a list in the globe's own panel, for a gamepad and for the one key. The other way, a pointer moved by the stick over the game's menus, would have been less work, but the game lets no addon move the pointer, and small lines are hard to hit with a stick.
+- **24.** The D-pad is the globe's while it is open (it was passed on to what it is bound to, often the action bar). The other way, a shoulder button held with it, would have had to be told to everyone.
+- **24.** With keys, Go To, Show and Tools by their own bindings still open the game's menus: who uses the keyboard mostly has a mouse too. The Globe's Menu is the way without one.
 
 ## The goal
 

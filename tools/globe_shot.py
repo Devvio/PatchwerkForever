@@ -944,14 +944,19 @@ def crowd(g):
     g.stack()
 
 
-def find(g):
-    """Find A Place, with who offers what from QuestieDB and nothing typed yet."""
+def folk(g):
+    """Who offers what, from QuestieDB."""
     g.lua.execute("""
         local folk = { { 'Boorand Plainswind', 'Innkeeper', 52, 30 }, { 'Traugh', 'Weaponsmith', 51, 29 }, { 'Uzzek', 'Warrior Trainer', 55, 40 }, { 'Jahan Hawkwing', 'Mage Trainer', 53, 31 } }
         for i, f in ipairs(folk) do SHOT.npcs[4000 + i] = { name = f[1], subName = f[2], friendlyToFaction = 'H', spawns = { [17] = { { f[3], f[4] } } } } end
         rawset(LibQuestieDB.Npc, 'GetAllIds', function() local out = {} for id in pairs(SHOT.npcs) do out[#out + 1] = id end return out end)
         UnitFactionGroup = function() return 'Horde' end
     """)
+
+
+def find(g):
+    """Find A Place, with who offers what and nothing typed yet."""
+    folk(g)
     zone(g)
     g.ns.Mine().found = g.lua.table_from([g.lua.table_from({"name": "Ratchet", "kind": "Place", "p": g.ns.Marks.Where(1, -977, -3788), "reach": 0.012})])
     g.ns.FindAPlace()
@@ -1012,6 +1017,15 @@ def group(g):
     g.frames(90)
 
 
+def lists(g):
+    """Go To as a gamepad has it: a list in the panel, a line of it lit."""
+    group(g)
+    catcher = g.ns.PadState().catcher
+    for button in ("PADDDOWN", "PAD1") + ("PADDDOWN",) * 6:
+        catcher.scripts["OnGamePadButtonDown"](catcher, button)
+        g.frames(5)
+
+
 def board(g):
     """What the board tells: quests to hand in, the hearthstone ready."""
     g.lua.execute("GetBindLocation = function() return 'Ratchet' end C_Container = C_Container or {} C_Container.GetItemCooldown = function() return 0, 0 end")
@@ -1055,7 +1069,7 @@ SHOTS = {"first": (first, "the first opening, full screen"), "firstwindow": (fir
          "whole": (whole, "the whole globe, full screen, by day"), "night": (night, "the same by night"),
          "window": (window, "as it first opens, in its window"), "continent": (continent, "a continent, full screen"),
          "zone": (zone, "a zone with a full quest log, full screen"), "close": (close, "close in on where you stand, in the window"),
-         "crowd": (crowd, "marks on each other, one stack open"), "find": (find, "Find A Place, nothing typed yet"), "card": (card, "the card of a place"), "here": (here, "what is here, in a zone"), "slip": (slip, "a quest shown from the book"), "ways": (ways, "every way to get about from here"), "group": (group, "your group, in the picture and out of it"), "board": (board, "the board telling of quests to hand in and the hearthstone"), "wherenext": (wherenext, "the zones for your level"), "book": (book, "the quest log's book, full screen")}
+         "crowd": (crowd, "marks on each other, one stack open"), "find": (find, "Find A Place, nothing typed yet"), "card": (card, "the card of a place"), "here": (here, "what is here, in a zone"), "slip": (slip, "a quest shown from the book"), "ways": (ways, "every way to get about from here"), "group": (group, "your group, in the picture and out of it"), "lists": (lists, "Go To as a gamepad has it"), "board": (board, "the board telling of quests to hand in and the hearthstone"), "wherenext": (wherenext, "the zones for your level"), "book": (book, "the quest log's book, full screen")}
 
 
 def take(job):

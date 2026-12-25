@@ -93,6 +93,7 @@ function CreateFrame(kind, name, parent, template)
 	function frame:RegisterEvent(event) STUB.events[event] = STUB.events[event] or {}; STUB.events[event][self] = true end
 	function frame:UnregisterEvent(event) if STUB.events[event] then STUB.events[event][self] = nil end end
 	function frame:SetScript(what, fn) self.scripts[what] = fn end
+	function frame:GetScript(what) return self.scripts[what] end
 	function frame:HookScript(what, fn)
 		self.scripts['hook' .. what] = fn
 		self.hooks[what] = self.hooks[what] or {}

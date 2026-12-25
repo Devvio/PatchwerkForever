@@ -114,7 +114,7 @@ local function Lay()
 			y = y + high + GAP
 		end
 	end
-	p.more:SetText(offer and 'That is all you need. Open the globe\nin place of the world map from now on?' or left == 0 and 'That is all you need.' or MORE)
+	p.more:SetText(offer and 'That is all you need. Open the globe\nin place of the world map from now on?' or left == 0 and 'That is all you need.' or how == 'pad' and 'The D-pad opens all the rest.' or MORE)
 	p.more:ClearAllPoints()
 	p.more:SetPoint('TOPLEFT', p, 'TOPLEFT', PAD, -(y + 3))
 	wide = max(wide, ns.TextWide(p.more))

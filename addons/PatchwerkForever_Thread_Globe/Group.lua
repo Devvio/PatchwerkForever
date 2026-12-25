@@ -48,6 +48,8 @@ local function Build(root)
 	ns.GroupMenu(root)
 end
 
+function ns.GlobeGroupMenu(owner) G.Menu(owner, Build) end
+
 local made
 local function Button()
 	made = made or ns.GlobeButton('group', 'Group', function(self) G.Menu(self, Build) end,

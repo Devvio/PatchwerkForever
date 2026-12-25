@@ -23,6 +23,9 @@
 -- A click on the zone's scroll opens it, and closes it again; so does What Is Here in the Tools menu. Left open
 -- it follows the globe from zone to zone, and is there the next time. A click on a line goes there, or shows
 -- more of it.
+--
+-- Its lines are stepped through with a gamepad or keys too (ns.HereStep, ns.HerePress: Lists.lua), and one with
+-- more lines than the picture has room for is scrolled, by the wheel or by stepping on.
 local ADDON, ns = ...
 if not (ns.linked and ns.G and ns.Marks and ns.GlobePanel and ns.ZoneInView) then return end
 local G, Marks = ns.G, ns.Marks
@@ -197,11 +200,18 @@ end
 -- The panel
 ---------------------------------------------------------------------------
 local panel
-local shown                           -- what it was last laid for: { what, lines, at, made, stale }
+local shown                           -- what it was last laid for: { what, lines, at, made, stale, from (the first line in it), rows (how many) }
+local sel                             -- the line stepped to by a gamepad or keys (its number), or nil
+local MOST_ROWS = 16                  -- lines in the panel at once, where the picture is high enough
 local want                            -- what is wanted in it at the last drawing: the zone in the picture, false for the zones for your level, or another list
 
 -- Something of it changed: it is worked out again soon (else only how far things are).
 function ns.HereStale() if shown then shown.stale = true end end
+
+local function Lit(row, over)
+	row.light:SetAlpha(sel == row.n and 1 or 0.4)
+	row.light:SetShown(over or sel ~= nil and sel == row.n)
+end
 
 local function Row(i)
 	local row = panel.rows[i]
@@ -217,23 +227,24 @@ local function Row(i)
 	ns.PanelWords(row.far, 'small', 'stone')
 	row.light = row:CreateTexture(nil, 'BACKGROUND', nil, 2)
 	row.light:SetAllPoints(row)
-	row.light:SetColorTexture(1, 0.82, 0.3, 0.14)
+	row.light:SetColorTexture(1, 0.82, 0.3, 0.36)          -- (fainter under the pointer: Lit)
 	row.light:Hide()
 	row:SetScript('OnClick', function(self)
 		local line = self.line
 		ns.TipOff()
 		if not (line and line.click) then return end
+		if sel then sel = self.n end
 		ns.Try('the globe', line.click)
 		ns.HereStale()
 	end)
 	row:SetScript('OnEnter', function(self)
 		local line = self.line
 		if not line or not (line.click or line.tip) then return end
-		if line.click then self.light:Show() end
+		if line.click then Lit(self, true) end
 		ns.Tip(self, 'ANCHOR_RIGHT', { name = self.text:GetText(), lines = line.tip, does = line.click and { line.does } or nil })
 	end)
 	row:SetScript('OnLeave', function(self)
-		self.light:Hide()
+		Lit(self)
 		ns.TipOff()
 	end)
 	panel.rows[i] = row
@@ -243,7 +254,7 @@ end
 local list                            -- another list laid in the panel in place of What Is Here (Ways.lua): { title, Lines }
 -- Another list in the panel, or none (What Is Here again, if it was open): laid anew; and the one there.
 function ns.HereShow(one)
-	list, shown = one, nil
+	list, shown, sel = one, nil, nil
 	G.Changed()
 end
 function ns.HereShowing() return list end
@@ -266,19 +277,32 @@ local function Panel()
 		corner = function(w, h) return 10 + w / 2, (ns.CartoucheHigh() or 0) + 12 + h / 2 end })
 	panel.levels = panel:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
 	ns.PanelWords(panel.levels, 'small', 'stone')
+	panel.count = panel:CreateFontString(nil, 'OVERLAY', 'GameFontDisableSmall')
+	ns.PanelWords(panel.count, 'small', 'stone')
 	panel.rows = {}
+	if panel.EnableMouseWheel then
+		panel:EnableMouseWheel(true)
+		panel:SetScript('OnMouseWheel', function(_, delta) ns.HereScroll(-3 * delta) end)
+	end
 	return panel
 end
 
-local function Lay(what)
+-- (from: the first line in it; kept: the lines as they were, only others of them in the panel)
+local function Lay(what, from, kept)
 	local zone = what ~= list and what
 	local p = Panel()
 	local s = ns.TextScale()
 	local ui = zone and ns.MapOfZone(zone)
-	local lines = list and list.Lines() or zone and Lines(zone, ui) or Next()
-	shown = { what = what, lines = lines, at = GetTime(), made = GetTime() }
+	local was = shown
+	local lines = kept and was.lines or list and list.Lines() or zone and Lines(zone, ui) or Next()
+	shown = { what = what, lines = lines, at = GetTime(), made = kept and was.made or GetTime(), wide = kept and was.wide or 0 }
+	if sel then
+		if not (was and was.what == what) then sel = nil end
+		while sel and sel > 0 and not (lines[sel] and lines[sel].click) do sel = sel - 1 end
+		if sel == 0 then sel = nil end
+	end
 	if list then
-		p.title:SetText(list.title)
+		p.title:SetText(type(list.title) == 'function' and list.title() or list.title)
 	elseif not zone then
 		p.title:SetText(('Zones For Level %d'):format(ns.MyLevel() or 0))
 	else                                               -- (the zone's scroll, where there is one, has its name)
@@ -293,11 +317,18 @@ local function Lay(what)
 	p.levels:SetPoint('TOPLEFT', p, 'TOPLEFT', PAD, -y)
 	if p.levels:GetText() ~= '' then y = y + ceil(ns.TextHigh(p.levels)) end
 	y = y + 5
-	local wide = max(LEAST * s, ns.TextWide(p.title) + 18, ns.TextWide(p.levels))
+	-- (as many lines as there is room for; the one stepped to among them)
+	local wide = max(LEAST * s, ns.TextWide(p.title) + 18, ns.TextWide(p.levels), shown.wide)
 	local icon = floor(ICON * s + 0.5)
-	for i, line in ipairs(lines) do
+	local _, vh = G.Size()
+	local rows = min(#lines, MOST_ROWS, max(5, floor((vh * 0.86 - y - (ns.CartoucheHigh() or 0)) / (max(icon, 13 * s) + GAP))))
+	from = max(1, min(from or was and was.what == what and was.from or 1, #lines - rows + 1))
+	shown.from, shown.rows = from, rows
+	for i = 1, rows do
+		local line = lines[from + i - 1]
 		local row = Row(i)
-		row.line = line
+		row.line, row.n = line, from + i - 1
+		Lit(row)
 		row.icon:SetSize(icon, icon)
 		row.icon:SetShown(line.icon and true or false)
 		if line.icon then
@@ -316,9 +347,10 @@ local function Lay(what)
 		y = y + high
 		row:Show()
 	end
+	shown.wide = wide
 	wide = floor(wide + 4)
 	for i, row in ipairs(p.rows) do
-		if lines[i] then
+		if i <= rows then
 			row:SetSize(wide, row.high)
 			row:ClearAllPoints()
 			row:SetPoint('TOPLEFT', p, 'TOPLEFT', PAD, -row.y)
@@ -327,11 +359,65 @@ local function Lay(what)
 			row:Hide()
 		end
 	end
+	p.count:Hide()
+	if rows < #lines then
+		p.count:Show()
+		p.count:SetText(('%d to %d of %d'):format(from, from + rows - 1, #lines))
+		p.count:ClearAllPoints()
+		p.count:SetPoint('TOPRIGHT', p, 'TOPLEFT', PAD + wide - 2, -(y + 2))
+		y = y + ceil(ns.TextHigh(p.count)) + 2
+	end
 	p:SetSize(wide + 2 * PAD, y + PAD - GAP)
+	ns.GlobePanelsPlace()
+end
+
+function ns.HereScroll(by)
+	if shown and panel and panel:IsShown() then Lay(shown.what, (shown.from or 1) + by, true) end
+end
+
+-- The next line that can be pressed, `by` 1 on or -1 back (from the last the first again). False with none.
+function ns.HereStep(by)
+	if not (shown and panel and panel:IsShown()) then return false end
+	local n = #shown.lines
+	local at = sel or (by > 0 and 0 or n + 1)
+	for _ = 1, n do
+		at = (at - 1 + by) % n + 1
+		if shown.lines[at].click then
+			sel = at
+			local from = shown.from
+			-- (a line of what comes next is seen too)
+			if at <= from then from = at - 1 elseif at >= from + shown.rows - 1 then from = at - shown.rows + 2 end
+			Lay(shown.what, from, true)
+			return true
+		end
+	end
+	return false
+end
+-- The line stepped to, pressed; or let go of (the globe is worked again). False with none.
+function ns.HerePress()
+	local line = sel and shown and panel:IsShown() and shown.lines[sel]
+	if not (line and line.click) then return false end
+	ns.Try('the globe', line.click)
+	ns.HereStale()
+	return true
+end
+function ns.HereSel() return sel end
+function ns.HereAt(n)
+	sel = n
+	Lay(shown.what, max(1, n - 3), true)
+end
+function ns.HereLaid() return shown ~= nil and panel:IsShown() and shown.what == want end
+function ns.HereFresh() if shown then Lay(shown.what) end end
+function ns.HereLine() return sel and shown and shown.lines[sel] or nil end
+function ns.HereLetGo()
+	if not sel then return false end
+	sel = nil
+	if shown and panel:IsShown() then Lay(shown.what, nil, true) end
+	return true
 end
 
 ns.GlobeOn('paint', function(r)
-	local on = (On() or list) and not (ns.FlatOn and ns.FlatOn()) and not (ns.GlobeCovered and ns.GlobeCovered())
+	local on = (On() or list) and (list and list.flat or not (ns.FlatOn and ns.FlatOn())) and not (ns.GlobeCovered and ns.GlobeCovered())
 	if not on then
 		if panel then panel:Hide() end
 		return
@@ -351,11 +437,12 @@ ns.GlobeOn('frame', function()
 	if GetTime() - shown.at < EVERY then return end
 	if shown.stale or GetTime() - shown.made > AGAIN then return Lay(want) end
 	shown.at = GetTime()
-	for i, line in ipairs(shown.lines) do
+	for i = 1, shown.rows do
+		local line = shown.lines[shown.from + i - 1]
 		if line.p and not line.far then panel.rows[i].far:SetText((ns.AwayFrom(line.p))) end
 	end
 end)
-ns.GlobeOn('hide', function() shown = nil end)
+ns.GlobeOn('hide', function() shown, sel = nil, nil end)
 for _, event in ipairs({ 'QUEST_LOG_UPDATE', 'QUEST_ACCEPTED', 'QUEST_REMOVED', 'QUEST_TURNED_IN', 'PLAYER_LEVEL_UP', 'MAP_EXPLORATION_UPDATED' }) do
 	Marks.On(event, ns.HereStale)
 end
@@ -368,7 +455,7 @@ function ns.HereState()
 	local out = { on = On(), shown = panel and panel:IsShown() or false, panel = panel, lines = {} }
 	if not out.shown then return out end
 	out.title, out.levels = panel.title:GetText(), panel.levels:GetText()
-	for i in ipairs(shown and shown.lines or {}) do
+	for i = 1, shown and shown.rows or 0 do
 		local row = panel.rows[i]
 		out.lines[i] = { text = row.text:GetText(), far = row.far:GetText(), row = row, says = row.line.does }
 	end

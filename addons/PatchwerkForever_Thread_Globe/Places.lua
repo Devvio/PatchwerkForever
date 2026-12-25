@@ -272,7 +272,7 @@ Marks.Source('people', {
 	Fill = function(mark)
 		for _, one in ipairs(ns.GroupPeople()) do
 			if one.p then
-				mark({ map = one.map, x = one.x, y = one.y, icon = Marks.Icon('person'), size = 16, rank = 75, name = one.name,
+				mark({ map = one.map, x = one.x, y = one.y, icon = Marks.Icon(one.dead and 'dead' or 'person'), size = 16, rank = 75, name = one.name,
 					lines = one.dead and { Word('DEAD', 'Dead') } or {}, what = one.class and (one.class .. ', In Your Group') or 'In Your Group',
 					tint = one.dead and GREY or one.colour })
 			end

@@ -4,8 +4,8 @@
 -- size of the window takes the gamepad: the left stick turns the globe, the right stick (up and down)
 -- and the triggers zoom, the first button fits the zone at the middle of the picture (or presses the
 -- mark there), the second steps out, and closes the window from the whole globe, the third turns the
--- globe to the next mark, the fourth sets or clears the map pin at the middle. Every other button
--- is passed on to whatever it is bound to. In combat the frame is hidden and the gamepad is the game's
+-- globe to the next mark, the fourth sets or clears the map pin at the middle. The D-pad steps through the
+-- lists: the globe's menu, or the one that is open (Lists.lua). Every other button is passed on to whatever it is bound to. In combat the frame is hidden and the gamepad is the game's
 -- again: taking and passing on buttons are things the game lets an addon do only out of combat.
 --
 -- The sticks and the buttons are taken by two frames. The sticks' frame stands over everything and never
@@ -22,6 +22,7 @@ local G = ns.G
 local abs = math.abs
 local DEAD = 0.18                     -- a stick this near its rest is at rest
 local PRESS = { PAD1 = 'fit', PAD2 = 'back', PAD3 = 'next', PAD4 = 'pin' }
+local STEP = { PADDUP = 'up', PADDDOWN = 'down', PADDLEFT = 'left', PADDRIGHT = 'right' }      -- (through a list: Lists.lua)
 local HOLD = { PADLTRIGGER = 'out', PADRTRIGGER = 'in' }
 local TURNS = { Movement = true, Left = true }
 local ZOOMS = { Camera = true, Right = true }
@@ -74,11 +75,12 @@ local function ButtonDown(self, button)
 	state.by = 'pad'
 	if PRESS[button] then
 		Pass(self, false)
-		if button == 'PAD2' and G.Whole() then
-			ns.Toggle(false)
-		else
-			Press(PRESS[button])
-		end
+		-- (the second closes the globe where there is nothing to go back from)
+		local whole = G.Whole()
+		if Press(PRESS[button]) and button == 'PAD2' and whole then ns.Toggle(false) end
+	elseif STEP[button] and ns.ListStep then
+		Pass(self, false)
+		Press('step', STEP[button])
 	elseif HOLD[button] then
 		Pass(self, false)
 		Press(HOLD[button], true)
@@ -156,7 +158,7 @@ end)
 
 -- Console Port's binding list, when Console Port is here. (Its LinkEnv hands back its database; the
 -- table given is not kept.)
-local LISTED = { 'TOGGLE', 'ME', 'FULL', 'GOTO', 'FIT', 'BACK', 'LEFT', 'RIGHT', 'UP', 'DOWN', 'IN', 'OUT', 'PIN', 'NEXT', 'ROUTE', 'LEVELS', 'QUESTLOG', 'NEXTQUEST' }
+local LISTED = { 'TOGGLE', 'MENU', 'ME', 'FULL', 'GOTO', 'FIT', 'BACK', 'LEFT', 'RIGHT', 'UP', 'DOWN', 'IN', 'OUT', 'PIN', 'NEXT', 'ROUTE', 'LEVELS', 'QUESTLOG', 'NEXTQUEST' }
 local listed = false
 ns.On('PLAYER_LOGIN', function()
 	local api = rawget(_G, 'CPAPI')

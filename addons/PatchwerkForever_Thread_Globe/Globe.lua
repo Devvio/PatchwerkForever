@@ -1987,11 +1987,14 @@ end
 
 -- Step Out: whatever was opened last closes first (the quest log, a place's card, what 'back' has), then a flat
 -- map, then the globe steps out.
+-- True when it was the globe itself that stepped out.
 function ns.GlobeBack(byKey)
 	if ns.WelcomeTick then ns.WelcomeTick('back') end
-	if ns.QuestLogClose and ns.QuestLogClose() or ns.CardClose and ns.CardClose() or Fire('back') then return end
+	if ns.QuestLogClose and ns.QuestLogClose() or ns.ListStep and ns.ListStep('back') or ns.CardClose and ns.CardClose()
+		or ns.HereLetGo and ns.HereLetGo() or Fire('back') then return end
 	if byKey and ns.FlatOn and ns.FlatOn() and Fire('press', 'RightButton', 0, 0, true) then return end
 	StepOut()
+	return true
 end
 
 local function MouseUp(_, button)
@@ -2232,6 +2235,8 @@ end
 -- A menu at the pointer, made with the game's own menus. build(root) adds the entries.
 local toldNoMenu
 local function Menu(owner, build)
+	-- (with a gamepad, or from the list the keys step through: a list of its lines in the panel, Lists.lua)
+	if ns.MenuAsList and ns.MenuAsList(build) then return true end
 	local util = rawget(_G, 'MenuUtil')
 	if not (type(util) == 'table' and type(util.CreateContextMenu) == 'function') then
 		if not toldNoMenu then
@@ -2256,6 +2261,16 @@ function ns.GlobeKey(what, down)
 			held[axis[1]] = 0
 			return
 		end
+		-- (while a line of a list is lit, the keys that turn the globe step through the list instead)
+		-- (and those that zoom scroll the open quest log's page)
+		if axis[1] == 'z' and ns.QuestPull and (ns.GlobeCovered() or down == false) then
+			ns.QuestPull(down ~= false and axis[2] or 0)
+			if down ~= false then return end
+		end
+		if down ~= false and axis[1] ~= 'z' and ns.ListHeld and ns.ListHeld() then
+			ns.ListStep(what)
+			return Changed()
+		end
 		-- (letting go of one of a pair stops it only if it is the one that is turning)
 		if down ~= false then
 			held[axis[1]] = axis[2]
@@ -2267,6 +2282,12 @@ function ns.GlobeKey(what, down)
 		return
 	end
 	if down == false then return end
+	if what == 'menu' then
+		ns.Toggle(true)
+		byKeys = true
+		if ns.ListStep then ns.ListStep('menu') end
+		return Changed()
+	end
 	if what == 'me' then
 		ns.Toggle(true)
 		ns.CenterOnMe()
@@ -2274,7 +2295,10 @@ function ns.GlobeKey(what, down)
 	end
 	if not (window and window:IsShown()) then return end
 	byKeys = true
-	if what == 'fit' then
+	if what == 'step' then
+		ns.ListStep(down)
+	elseif what == 'fit' then
+		if ns.ListStep and ns.ListStep('press') then return Changed() end
 		if Fire('press', 'LeftButton', 0, -lift, true) then
 			Changed()
 			return
@@ -2289,7 +2313,9 @@ function ns.GlobeKey(what, down)
 			aim.r, aim.p = min(RMAX, aim.r * 1.6), nil
 		end
 	elseif what == 'back' then
-		ns.GlobeBack(true)
+		local out = ns.GlobeBack(true)
+		Changed()
+		return out
 	elseif what == 'full' then
 		Full()
 	elseif what == 'goto' then
@@ -2302,9 +2328,16 @@ end
 
 -- A gamepad's sticks (Pad.lua): the view's way east and north, and the zoom, each -1 to 1.
 function ns.GlobePad(x, y, z)
+	-- (over the open quest log the sticks are its page's)
+	if ns.QuestPull and (z or x) then
+		local covered = ns.GlobeCovered()
+		if z then ns.QuestPull(covered and z or 0) end
+		if covered then x, y, z = 0, 0, 0 end
+	end
 	pad.x, pad.y, pad.z = x or pad.x, y or pad.y, z or pad.z
 	if window and window:IsShown() and (pad.x ~= 0 or pad.y ~= 0 or pad.z ~= 0) then
 		byKeys = true
+		if ns.HereLetGo then ns.HereLetGo() end        -- (the first button is the globe's again)
 		idleSince = GetTime()
 		Changed()
 	end

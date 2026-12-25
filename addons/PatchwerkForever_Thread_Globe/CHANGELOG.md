@@ -37,6 +37,8 @@ Easier to see, easier to find, quicker to use.
 - **Quicker on its feet.** A glide of the globe now takes as long as its way: a third of a second to the next mark, not over a second every time. Another place picked on the way goes on from there without a stop. The quest log opens faster, and at once if you click or scroll it.
 - **Reduce Motion, gone through from end to end.** The globe is at a place at once and comes up gently, instead of rushing past; it stops where you let go of it; opening it, pings and the dashes of a flight are still too.
 - **Any window, any text size.** Text Size now reaches the buttons too. In a small window the buttons that find no room at the top go to the foot instead of lying on each other; the scroll takes no more than half the map (in the smallest window it stays away); the scale keeps off the coordinates; two sea names no longer print over each other; and the gold frame follows the corner as you drag it.
+- **All of it by gamepad or keys.** The D-pad, or the new key binding **The Globe's Menu**, opens a list at the side with everything the globe does: Go To, What Is Here, the nearest innkeeper, Ways From Here, your quests, your group, Route, Show and Tools. Step through it, press, go back. The quest log is paged and pressed the same way. No menu needs the mouse any more.
+- **Told apart without red and green.** A flight point you have not found, a pin you are not led to and anyone who is dead have a shape of their own. The setting Level Colors is now **Colors**, and For Color Blindness reaches the night's quest lights too. What you had set is kept.
 
 ## 1.13.1
 

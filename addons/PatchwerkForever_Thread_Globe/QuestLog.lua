@@ -45,6 +45,7 @@ local ROUND_MASK = 'Interface\\CharacterFrame\\TempPortraitAlphaMask'
 local ASPECT = 1.5                    -- the open book, its width to its height
 local FILLS = 0.95                    -- of the picture the open book takes at most
 local RIM = 0.024                     -- the boards round the pages (parts of the book's width)
+local PULL = 420                      -- points a second the page is scrolled with a stick or key held
 local OPEN, CLOSE, TURN = 0.6, 0.3, 0.3   -- seconds: the book opening, shutting, and a page turning
 local DIM = 0.5                       -- how dark the globe is behind the open book
 local ROW, LINE = 20, 16              -- a quest's or stop's row, and an objective's line
@@ -585,6 +586,7 @@ local function DrawList()
 		r:SetPoint('TOPLEFT', child, 'TOPLEFT', indent + 8, -y)
 		r:SetPoint('RIGHT', child, 'RIGHT', 0, 0)
 		r:SetHeight(h)
+		r.top, r.high = y, h
 		r:Show()
 		y = y + h
 	end
@@ -1971,7 +1973,9 @@ local function Apply()
 		Pose()
 		Refresh()
 	elseif dim:IsShown() then
-		target, asking = 0, false
+		target, asking, book.pull = 0, false, 0
+		if book.lit and book.lit.UnlockHighlight then book.lit:UnlockHighlight() end
+		book.lit = nil
 		dim:EnableMouse(false)              -- (while it shuts, the globe can be used already)
 		book:EnableMouse(false)
 		if Still() then
@@ -2052,6 +2056,9 @@ ns.GlobeOn('frame', function(elapsed)
 		return
 	end
 	PortraitFrame(elapsed)
+	if (book.pull or 0) ~= 0 and dscroll then
+		dscroll:SetVerticalScroll(max(0, min(dscroll:GetVerticalScrollRange(), dscroll:GetVerticalScroll() - book.pull * elapsed * PULL)))
+	end
 	since = since + elapsed
 	if dirty or since >= EVERY then ns.Try('the quest log', Draw) end
 end)
@@ -2063,27 +2070,73 @@ end
 if type(Choice) == 'table' and Choice.OnChange then Choice:OnChange(Stale) end
 if type(Following) == 'table' and Following.OnChange then Following:OnChange(Stale) end
 
--- Keys: open or shut the book; select the next quest of the list (from the last one, the first again):
--- in the open book its page turns to it, else the globe is turned to it.
+-- The next quest of the list, `by` 1 on or -1 back (from the last one the first again): in the open book its page
+-- turns to it, else the globe is turned to it.
+local function Turn(by)
+	local ids, at = {}, nil
+	for _, row in ipairs(Read()) do
+		if row.kind == 'quest' then
+			ids[#ids + 1] = row.id
+			if row.id == picked then at = #ids end
+		end
+	end
+	if #ids == 0 then return ns.Print('No quests.') end
+	local id = ids[at and ((at - 1 + by) % #ids + 1) or by > 0 and 1 or #ids]
+	if not Open() then return ShowQuest(id) end
+	Select(id)
+	-- (its line in view in the list)
+	for _, r in ipairs(rows) do
+		if r:IsShown() and r.row and r.row.id == id and r.top then
+			local at, room = scroll:GetVerticalScroll(), scroll:GetHeight()
+			if r.top < at then scroll:SetVerticalScroll(r.top) elseif r.top + r.high > at + room then scroll:SetVerticalScroll(r.top + r.high - room) end
+		end
+	end
+end
+
+-- The open book by keys or a gamepad (Lists.lua): up and down turn from quest to quest, left and right go along the
+-- page's buttons (and the list's order), and 'press' presses the one that is lit, Show On Globe first.
+local function Light(b)
+	if book.lit == b then return end
+	if book.lit then
+		if book.lit.UnlockHighlight then book.lit:UnlockHighlight() end
+		ns.TipOff()
+	end
+	book.lit = b
+	if b and b.LockHighlight then b:LockHighlight() end
+end
+function ns.QuestStep(what)
+	if what == 'up' or what == 'down' then
+		Turn(what == 'down' and 1 or -1)
+		return true
+	elseif what == 'back' then
+		return false
+	end
+	local all = asking and { noButton, yesButton } or shown and { showButton, routeButton, mineButton, trackButton, shareButton, abandonButton, left.order } or { left.order }
+	local at
+	for i, b in ipairs(all) do if b == book.lit then at = i end end
+	if what == 'press' then
+		local b = all[at or 1]
+		Light(b)
+		if not b.IsEnabled or b:IsEnabled() then b:GetScript('OnClick')(b) end
+		if not (asking or Open()) then Light(nil) elseif asking then Light(noButton) end
+	else
+		at = at and (at - 1 + (what == 'right' and 1 or -1)) % #all + 1 or what == 'right' and min(2, #all) or #all
+		Light(all[at])
+		local enter = all[at]:GetScript('OnEnter')
+		if enter then enter(all[at]) end
+	end
+	return true
+end
+-- The page scrolled while a stick or key is held: how fast, -1 (down) to 1 (up).
+function ns.QuestPull(z) if book then book.pull = z end end
+
+-- Keys: open or shut the book; the next quest.
 ns.GlobeOn('key', function(what)
 	if what == 'questlog' then
 		ns.Set('globeQuestLog', not ns.Get('globeQuestLog'))
 		return true
 	elseif what == 'nextquest' then
-		local out = Read()
-		local ids, at = {}, nil
-		for _, row in ipairs(out) do
-			if row.kind == 'quest' then
-				ids[#ids + 1] = row.id
-				if row.id == picked then at = #ids end
-			end
-		end
-		if #ids == 0 then
-			ns.Print('No quests.')
-		else
-			local id = ids[at and (at % #ids + 1) or 1]
-			if Open() then Select(id) else ShowQuest(id) end
-		end
+		Turn(1)
 		return true
 	end
 	return false

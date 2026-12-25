@@ -8,14 +8,15 @@ Every shape is drawn from the numbers in this file: none is copied from anywhere
 
     badge     a pale disc with an ink rim: a numbered stop or quest (the game tints it)
     pin       a red map pin
-    pinoff    the same, grey: the pin while it is not the one tracked
+    pinoff    the same as an outline, hollow: the pin while it is not the one tracked
     boat      an anchor on a blue disc
     zeppelin  an airship on a tan disc
     flight    a wing on a green disc (where the game has no picture of its own for a flight point)
-    flightoff the same, grey: a flight point you have not found
+    flightoff a dark disc with a pale rim and wing: a flight point you have not found
     bang      a gold !: a quest to pick up
     ask       a gold ?: a quest to hand in
     person    a small pale disc with an ink rim: one of your group (tinted with their class's colour)
+    dead      the person's disc with a cross through it: one of your group, or a rare, that is dead
     grave     a headstone: where you died
     place     a pale diamond: a place with no picture of its own
     ring      a soft ring: the area a quest is done in (tinted)
@@ -89,13 +90,16 @@ def badge():
     return img
 
 
-def pin(colour):
+def pin(colour, hollow=False):
     def shape(d, fill):
         d.ellipse([at(-0.46, 0.84), at(0.46, -0.08)], fill=fill)
         d.polygon([at(-0.40, 0.18), at(0.40, 0.18), at(0, -0.86)], fill=fill)
     img = outlined(shape, colour)
     d = ImageDraw.Draw(img)
-    d.ellipse([at(-0.17, 0.55), at(0.17, 0.21)], fill=PALE)
+    if hollow:
+        d.ellipse([at(-0.29, 0.67), at(0.29, 0.09)], fill=INK)
+    else:
+        d.ellipse([at(-0.17, 0.55), at(0.17, 0.21)], fill=PALE)
     return img
 
 
@@ -147,12 +151,16 @@ def lift():
     return img
 
 
-def flight(colour):
+def flight(colour, wing=INK):
     img, d = canvas()
-    disc(d, 0.86, colour)
+    if wing != INK:                                              # (not yours yet: told by its face and rim, not its color)
+        disc(d, 0.86, wing)
+        disc(d, 0.64, colour, rim=colour)
+    else:
+        disc(d, 0.86, colour)
     # a wing: three feathers swept back from a shoulder
     for i, (reach, drop) in enumerate(((0.62, 0.34), (0.50, 0.08), (0.36, -0.16))):
-        line(d, [(-0.46, 0.20 - i * 0.04), (-0.10, drop + 0.10), (reach - 0.12, drop)], 0.17)
+        line(d, [(-0.46, 0.20 - i * 0.04), (-0.10, drop + 0.10), (reach - 0.12, drop)], 0.17, wing)
     return img
 
 
@@ -178,6 +186,14 @@ def ask():
 def person():
     img, d = canvas()
     disc(d, 0.66, PALE, width=0.17)
+    return img
+
+
+def dead():
+    img = person()
+    d = ImageDraw.Draw(img)
+    line(d, [(-0.30, 0.30), (0.30, -0.30)], 0.17)
+    line(d, [(-0.30, -0.30), (0.30, 0.30)], 0.17)
     return img
 
 
@@ -244,16 +260,17 @@ def point():
 MARKS = {
     "badge": badge,
     "pin": lambda: pin((206, 44, 32, 255)),
-    "pinoff": lambda: pin((150, 146, 140, 255)),
+    "pinoff": lambda: pin(PALE, hollow=True),
     "boat": boat,
     "zeppelin": zeppelin,
     "tram": tram,
     "lift": lift,
     "flight": lambda: flight((118, 190, 96, 255)),
-    "flightoff": lambda: flight((160, 158, 150, 255)),
+    "flightoff": lambda: flight((58, 50, 42, 255), (186, 180, 168, 255)),
     "bang": bang,
     "ask": ask,
     "person": person,
+    "dead": dead,
     "grave": grave,
     "place": place,
     "ring": lambda: soft(0.62, 0.98, 0.86),

@@ -109,8 +109,8 @@ local function Lay(lit, key)
 			local row = Row(n)
 			if row.text.SetWidth then row.text:SetWidth(2000) end      -- (measured whole, not as it was cut before)
 			row.text:SetText(kind[2])
-			local look = Lights.looks[kind[1]]
-			row.dot:SetVertexColor(look.tint[1], look.tint[2], look.tint[3], 1)
+			local tint = Lights.Tint(kind[1])
+			row.dot:SetVertexColor(tint[1], tint[2], tint[3], 1)
 			widest = max(widest, WideOf(row.text, kind[2]))
 			tall = max(tall, HighOf(row.text, kind[2]))
 			state.rows[n] = kind[2]
@@ -184,8 +184,8 @@ ns.GlobeOn('hide', Hide)
 ns.OnSetting(function(key)
 	if key == 'globeLegend' then
 		G.Changed()
-	elseif key == 'globeTextSize' then
-		shownKey = nil                             -- (laid out again at the next drawing, by the new size)
+	elseif key == 'globeTextSize' or key == 'globeLevelColors' then
+		shownKey = nil                             -- (laid out again at the next drawing, by the new size or colors)
 		G.Changed()
 	end
 end)
