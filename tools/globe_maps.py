@@ -67,17 +67,16 @@ def c51():
     g = Maps(36)
     assert g.scroll() == ("Deadmines", "About levels 17-26", "Your place is not given"), g.scroll()
     assert not g.ns.G.ZoneText().shown and g.ns.ChartState().scroll.north.rec.turn == 0, "loose words over the rooms, or north not up"
-    # the buttons are under the scroll, side by side, and what is opened in that corner is under them
-    row = [f for f in g.stub.frames.values() if f.shown and f.GetText and f.GetText(f) in ("Globe", "All Floors") and f.fits]
+    # the button is under the scroll, and what is opened in that corner is under it
+    row = [f for f in g.stub.frames.values() if f.shown and f.GetText and f.GetText(f) == "Globe" and f.fits]
     low = g.rect(g.ns.ChartState().scroll)[1]
-    boxes = sorted(g.rect(f) for f in row)
-    assert len(boxes) == 2 and all(b[3] <= low for b in boxes) and boxes[0][2] < boxes[1][0], (low, boxes)
+    assert len(row) == 1 and g.rect(row[0])[3] <= low, low
     assert g.ns.CornerHigh() > g.ns.CartoucheHigh() + 20
     # in the window, the buttons are over the rooms, not under them
     small = Maps(36, full=False)
     canvas = small.ns.G.Frames()[2]
     for f in small.stub.frames.values():
-        if f.shown and f.GetText and f.GetText(f) in ("Globe", "All Floors") and f.fits:
+        if f.shown and f.GetText and f.GetText(f) in ("Globe", "All") and f.fits:
             assert f.GetFrameLevel(f) > canvas.GetFrameLevel(canvas), (f.GetText(f), "is under the rooms")
     # the game says where you are after all: the scroll no longer says it does not
     g.stub.noPlace = False
@@ -190,6 +189,71 @@ def c53():
         g.ns.InsideOpen(id)
         g.frames(3)
         assert not shown(g).open, id
+    g.said()
+
+
+def c54():
+    """floor by floor: a column with a button a floor, the highest at the top; the one picked drawn over the others, which are faint; by mouse, wheel, keys and gamepad; not where there is one floor"""
+    g = Maps(36)
+    st = g.ns.FloorsState()
+    words = [st.list[i].GetText(st.list[i]) for i in range(1, st.many + 2)]
+    assert words == ["All", "4", "3", "2", "1"], words
+    boxes = [g.rect(st.list[i]) for i in range(1, st.many + 2)]
+    globe = next(g.rect(f) for f in g.stub.frames.values() if f.shown and f.GetText and f.GetText(f) == "Globe" and f.fits)
+    assert all(a[1] >= b[3] and a[0] == b[0] for a, b in zip([globe] + boxes, boxes)), "not one under the other"
+    drawn = lambda: [t for t in g.lua.globals().SHOT.all.values() if t.rec.vis and t.globePass]
+    lit = lambda: [st.list[i].GetText(st.list[i]) for i in range(1, st.many + 2) if st.list[i].light and st.list[i].light.rec.vis]
+    many = len(drawn())
+    assert g.flat.inside.faint == 0 and lit() == ["All"]
+    seen = 0
+    for i in range(2, st.many + 2):
+        st.list[i].scripts["OnClick"](st.list[i], "LeftButton")
+        g.frames(2)
+        now = g.flat.inside
+        assert now.floor == st.many + 2 - i and lit() == [str(now.floor)], (i, now.floor, lit())
+        full = [t for t in drawn() if t.rec.layer == "BORDER"]
+        faint = [t for t in drawn() if t.rec.layer == "BACKGROUND"]
+        assert full and len(full) + len(faint) == many and now.faint == len(faint), (len(full), len(faint), many)
+        assert min(t.rec.alpha for t in full) > 3 * max(t.rec.alpha for t in faint), "the other floors are as strong"
+        seen += len(full)
+    assert seen == many, "a room on two floors, or on none"
+    # the wheel with Ctrl, the keys, the gamepad: one up, and round
+    g.stub.ctrl = True
+    k = g.flat.inside.k
+    g.view.scripts["OnMouseWheel"](g.view, 1)
+    g.frames(2)
+    assert g.flat.inside.floor == 2 and g.flat.inside.k == k, "the wheel with Ctrl zoomed"
+    g.stub.ctrl = False
+    g.key("DOWN", ctrl=True)
+    g.key("DOWN", ctrl=True)
+    assert g.flat.inside.floor is None and not g.flat.inside.faint
+    for want in (1, 2, 3, 4, None):
+        g.pad("PADDUP")
+        assert g.flat.inside.floor == want and not g.ns.ListOn(), (g.flat.inside.floor, want)
+    foot = [tuple(x.values()) for x in g.ns.HintsState().shown.values()]
+    assert any(x[1] == "Next floor" for x in foot), foot
+    g.said()
+    # the highest dungeons have no more floors than can be gone through, and the column stays in a small window
+    for id in (90, 109, 531, 429, 349):
+        g.ns.InsideOpen(id)
+        g.frames(2)
+        assert 2 <= g.ns.FloorsState().many <= 8, (id, g.ns.FloorsState().many)
+    g.ns.GlobeFull(False)
+    g.ns.GlobeWindow()[0].SetSize(g.ns.GlobeWindow()[0], 420, 464)
+    g.frames(5)
+    g.ns.InsideOpen(90)
+    g.frames(5)
+    st, pic = g.ns.FloorsState(), g.rect(g.view)
+    for i in range(1, st.many + 2):
+        r = g.rect(st.list[i])
+        assert r[0] >= pic[0] and r[1] >= pic[1] and r[2] <= pic[2] and r[3] <= pic[3], (i, r, pic)
+    # what is opened at the left stands beside the column; one floor has none
+    g.ns.InsideOpen(389)
+    g.frames(3)
+    assert g.ns.FloorsWide() > 30
+    g.ns.FlatClose()
+    g.frames(5)
+    assert g.ns.FloorsState() is None and g.ns.FloorsWide() == 0, "the column stayed on the globe"
     g.said()
 
 

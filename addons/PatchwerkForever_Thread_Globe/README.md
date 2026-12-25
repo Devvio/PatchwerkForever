@@ -101,12 +101,13 @@ This game has no maps of dungeons, but it has a minimap picture of every room of
 - It opens when you open the globe, or press **Where I Am**, while you are in a dungeon or inside a building (**Dungeon And Building Maps** turns that off). In a dungeon it is the first thing you see; the **Globe** button is one click away.
 - Where the game gives your position in a dungeon, a large dungeon's map opens around you and keeps you in its middle as you walk. Drag it and it stays where you put it; **Where I Am** takes it back to you. A small dungeon is shown whole, and follows you once you zoom in.
 - Where the game gives no position, the map opens on the dungeon's middle and says so under the dungeon's name.
-- With **Map Style** set to Parchment, a dungeon's map is drawn in brown ink on paper; with Minimap Pictures, in the minimap's own colors on a dark ground. A building's map keeps the minimap's colors, like the ground it lies on.
+- With **Map Style** set to Parchment, a dungeon's rooms are drawn in brown ink on paper, the ground around them a faint wash; with Minimap Pictures, in the minimap's own colors over darker ground. A dungeon under the open sky (Zul'Farrak, Zul'Gurub) keeps its ground strong, as it is the dungeon. A building's map keeps the minimap's colors, like the ground it lies on.
+- The scroll in the corner has its name, its levels (the group finder's where the game has them, else the old world's, said as "about") and north; the scale bar and how far the pointer is from you work here too.
 - **Go To** lists the dungeons and raids. A click on a dungeon's entrance on the globe opens its map too.
 - Zoom in on a building once the globe is as close as it goes, and the globe opens out into its rooms.
 - Drag the map to move it. The mouse wheel zooms on what is under the pointer; the zoom keys and a gamepad work as on the globe.
 - A right-click, Step Out, the **Globe** button, or zooming out past all there is to see goes back to the globe.
-- The game does not say which floor you are on, so every floor is drawn, the higher over the lower. **All Floors** takes the top floor off at each click, and a right-click puts it back.
+- **Floors**: the numbers under the **Globe** button, the highest at the top. Press one and that floor is drawn over the others, which go faint; **All** has them all alike, the higher over the lower. Also with the wheel and Ctrl, Ctrl with the up and down arrows, or up on a gamepad's D-pad. The game does not say which floor you are on.
 - Out in the world, the route, quests and other marks are drawn on it as on the globe. Inside a dungeon, you and your group are drawn where the game says where you are, which many game clients do not.
 - No route is drawn inside a dungeon: Routes (Thread) has map data for the open world only.
 

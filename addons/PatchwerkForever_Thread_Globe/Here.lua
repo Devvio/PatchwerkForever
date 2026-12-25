@@ -280,7 +280,7 @@ local function Panel()
 	if panel then return panel end
 	panel = ns.StonePanel(7, Shut)
 	ns.GlobePanel(panel, 'here', { side = 'left', rank = 3, name = 'What Is Here',
-		corner = function(w, h) return 10 + w / 2, ns.CornerHigh() + 12 + h / 2 end })
+		corner = function(w, h) return 10 + (ns.FloorsWide and ns.FloorsWide() or 0) + w / 2, ns.CornerHigh() + 12 + h / 2 end })
 	panel.levels = panel:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
 	ns.PanelWords(panel.levels, 'small', 'stone')
 	panel.count = panel:CreateFontString(nil, 'OVERLAY', 'GameFontDisableSmall')

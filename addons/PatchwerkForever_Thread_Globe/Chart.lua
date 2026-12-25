@@ -546,7 +546,8 @@ local function PaintCartouche(r)
 	if f.fitted ~= fitted then
 		f.fitted = fitted
 		ns.TextMost(f.name, s)
-		ns.TextMost(f.name, s * max(0.72, min(1, f.nameWide / max(1, ns.TextWide(f.name)))))
+		local fits = f.nameWide / max(1, ns.TextWide(f.name))
+		if fits < 1 then ns.TextMost(f.name, s * max(0.72, fits * 0.96)) end      -- (sizes are whole numbers: a little under)
 	end
 	if lore then
 		f.lines:SetText(lore.short)

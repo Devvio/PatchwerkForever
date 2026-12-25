@@ -725,6 +725,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-3.md`; here is how e
 
 **53.** **Ink and paper.** The ground of a dungeon is drawn in one of four looks (`FAINT`), chosen by whether the dungeon lies under the open sky: its rooms then cover less than four tenths of what its map opens on. The hard edge is hidden by strips of the paper's own color laid over the ground's ends, which go from all to nothing over 110 yards; fading the pieces themselves was tried first and failed at corners and in Zul'Farrak, where one piece is half the city.
 
+**54.** **Floors.** The pictures' heights come in up to 21 steps. Steps that lie over less than three tenths of the floor under them are the same floor (`Floors.lua`), and that share rises until a model has eight or fewer. The one picked goes on a layer over the others instead of taking the higher ones off: taking floors off could never show a low room without losing the way to it.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

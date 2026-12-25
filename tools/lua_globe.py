@@ -109,7 +109,7 @@ local function Bendable(t)
         self.masks[m] = nil
     end
     function t:SetDrawLayer(layer, sub)
-        assert((layer == 'BACKGROUND' or layer == 'ARTWORK' or layer == 'OVERLAY') and sub >= -8 and sub <= 7)
+        assert((layer == 'BACKGROUND' or layer == 'BORDER' or layer == 'ARTWORK' or layer == 'OVERLAY') and sub >= -8 and sub <= 7)
         self.layer, self.sub = layer, sub
     end
     function t:SetAtlas(name) assert(type(name) == 'string') self.atlas, self.icon = name, nil end
@@ -5352,18 +5352,18 @@ def main():
     dragged = flat().inside
     assert abs(dragged.west - zoomed.west - 60 / zoomed.k) < 1e-6 and abs(dragged.north - zoomed.north - 30 / zoomed.k) < 1e-6, \
         "the map did not go with the pointer"
-    # (floors: all at first; a click takes the top one off, a right-click puts it back)
+    # (floors: all alike at first; one picked is drawn over the others, which are faint)
     if dragged.floors >= 2:
-        assert dragged.button == "All Floors" and dragged.cap is None
+        assert dragged.floor is None and dragged.faint == 0 and ns.FloorsState().many == dragged.floors
         ns.InsideFloor(-1)
         frames(2)
         fewer = flat().inside
-        assert fewer.cap == dragged.floors - 1 and fewer.rooms <= dragged.rooms and fewer.button != "All Floors"
+        assert fewer.floor == dragged.floors and fewer.rooms == dragged.rooms and fewer.faint > 0
         ns.InsideFloor(1)
         frames(2)
-        assert flat().inside.cap is None and flat().inside.rooms == dragged.rooms
+        assert flat().inside.floor is None and flat().inside.faint == 0
     else:
-        assert dragged.button is None
+        assert ns.FloorsState() is None
     # (where the game does say where you are, you are drawn there)
     lua.execute("STUB.noPlace = false")
     stub.player.map, stub.player.x, stub.player.y = 409, dragged.north + 20, dragged.west - 30

@@ -16,7 +16,7 @@
 --   it moves     by dragging; the wheel (or the zoom keys, or a stick) zooms on what is under the pointer
 --   it closes    as any flat map does, and by zooming out past all there is to see
 --   floors       the game does not say how high you are, so every floor is drawn, the higher over the
---                lower; the Floors button takes the top one off at each click (a right-click puts it back)
+--                lower, until you pick one: that is then drawn over the others, which are faint (Floors.lua)
 --
 -- Out in the world it is a place on the globe, so the route, quests and other marks are drawn on it. A
 -- dungeon is no part of that world: there you and your group are drawn, where the game says where you
@@ -55,6 +55,7 @@ local INK = { 1, 0.85, 0.62, 0.92 }   -- a dungeon's rooms on parchment: without
 -- The ground round a dungeon's rooms (red, green, blue, how much of it shows): faint, so that the rooms are what is
 -- read; as strong as they are where the dungeon is the ground itself (OPEN).
 local FAINT = { ink = { 1, 0.85, 0.62, 0.26 }, plain = { 0.52, 0.52, 0.56, 1 }, openInk = { 1, 0.85, 0.62, 0.92 }, open = { 1, 1, 1, 1 } }
+local UNDER = 0.2                     -- how much shows of a dungeon's floors that are not the one picked
 local EDGE_IN = 110                   -- yards over which that ground thins out at its ends
 local OPEN = 0.4                      -- a dungeon whose rooms cover less than this share of what its map opens on is one under the sky
 local WORDS = { 0.24, 0.15, 0.08 }    -- words on that paper
@@ -89,7 +90,7 @@ end
 local function Map(id)
 	local mp = ROOMS.maps[id]
 	if not mp or mp.list then return mp end
-	mp.id, mp.list, mp.floors = id, {}, 1
+	mp.id, mp.list = id, {}
 	local raw = mp.places
 	local n0, n1, w0, w1 = huge, -huge, huge, -huge
 	for i = 1, #raw, 5 do
@@ -101,7 +102,6 @@ local function Map(id)
 			place.mw = place.w + place.s * m.cx + place.c * m.cy
 			place.reach = m.reach * scale
 			mp.list[#mp.list + 1] = place
-			mp.floors = max(mp.floors, m.floors)
 			n0, n1 = min(n0, place.mn - place.reach), max(n1, place.mn + place.reach)
 			w0, w1 = min(w0, place.mw - place.reach), max(w1, place.mw + place.reach)
 		end
@@ -160,12 +160,22 @@ local function At(mp, north, west, slack)
 	return best, bestIndex
 end
 
+-- How many floors a map has: those of the building it is of, or of the model with most.
+local function Many(mp, place)
+	if place then return select(2, ns.FloorsOf(place.model)) end
+	if not mp.floors then
+		mp.floors = 1
+		for _, one in ipairs(mp.list) do mp.floors = max(mp.floors, (select(2, ns.FloorsOf(one.model)))) end
+	end
+	return mp.floors
+end
+
 ---------------------------------------------------------------------------
 -- A map to show (what Flat.lua is given: ns.FlatShow)
 ---------------------------------------------------------------------------
 -- inside: the map's models and ground; cn, cw: the place at the middle of the picture (north, west);
--- k: points a yard (worked out from span, the yards to fit, when it is first laid out); cap: the
--- highest floor drawn (nil: all); floors: how many there are to take off. For a place out in the
+-- k: points a yard (worked out from span, the yards to fit, when it is first laid out); floor: the
+-- one drawn over the others (nil: all alike); floors: how many there are. For a place out in the
 -- world, map is its continent, and Flat.lua's wx0 to wy1 are kept as the picture's edges, so the marks
 -- are laid on it as on a city's map.
 -- Whether a place the game gives is one of this dungeon's map (and not somewhere its rooms are not,
@@ -179,7 +189,7 @@ end
 local function Dungeon(id, north, west)
 	local mp = Map(id)
 	if not (mp and mp.fit) or G.continents[id] then return nil end
-	local d = { ui = 'inside:' .. id, inside = mp, name = mp.name, cn = mp.fit[1], cw = mp.fit[2], span = mp.fit[3], floors = mp.floors }
+	local d = { ui = 'inside:' .. id, inside = mp, name = mp.name, cn = mp.fit[1], cw = mp.fit[2], span = mp.fit[3], floors = Many(mp) }
 	if north and Within(mp, north, west) then
 		d.follow, d.north, d.west = true, north, west
 		if d.span > AROUND then d.cn, d.cw, d.span = north, west, AROUND end
@@ -188,7 +198,7 @@ local function Dungeon(id, north, west)
 end
 
 local function Building(mp, place, index, name, north, west)
-	local d = { ui = 'inside:' .. mp.id .. ':' .. index, inside = mp, map = mp.id, name = name, floors = place.model.floors }
+	local d = { ui = 'inside:' .. mp.id .. ':' .. index, inside = mp, map = mp.id, name = name, floors = Many(mp, place), index = index }
 	if place.reach > LARGE and north then
 		d.cn, d.cw, d.k = north, west, OPENS
 	else
@@ -304,20 +314,22 @@ end
 ---------------------------------------------------------------------------
 -- Drawing
 ---------------------------------------------------------------------------
-local back, floorButton, note
+local back, note
 local ground, groundUsed = {}, 0
-local rooms, spare, pass, roomsShown = {}, {}, 0, 0
+local rooms, spare, pass, roomsShown, faint = {}, {}, 0, 0, 0
 
 -- A picture of the map in the map's look: without its colours and in brown ink (a dungeon's, on
 -- parchment), or as the minimap has it.
-local function Tint(t, ink)
-	if t.globeInk == ink then return end
-	t.globeInk = ink
+local function Tint(t, ink, under)
+	local key = ink and (under and 'faint ink' or 'ink') or under and 'faint' or 'plain'
+	if t.globeInk == key then return end
+	t.globeInk = key
 	if t.SetDesaturated then t:SetDesaturated(ink) end
 	if ink then
-		t:SetVertexColor(INK[1], INK[2], INK[3], INK[4])
+		t:SetVertexColor(INK[1], INK[2], INK[3], under and UNDER or INK[4])
 	else
-		t:SetVertexColor(1, 1, 1, 1)
+		local v = under and 0.55 or 1
+		t:SetVertexColor(v, v, v, under and 0.45 or 1)
 	end
 end
 
@@ -442,17 +454,20 @@ function ns.InsideLay(d, view, canvas, vw, vh)
 	for i = stripsUsed + 1, stripsBefore do strips[i]:Hide() end
 
 	pass = pass + 1
-	roomsShown = 0
-	local cap = d.cap or huge
+	roomsShown, faint = 0, 0
 	local right, top = vw / 2, vh / 2
 	for index, place in ipairs(mp.list) do
 		if abs(place.mn - d.cn) <= hn + place.reach and abs(place.mw - d.cw) <= hw + place.reach then
 			local m = place.model
 			local c, s = place.c * k, place.s * k
 			local ox, oy = (d.cw - place.w) * k, (place.n - d.cn) * k
+			-- (a floor picked: the others are under it, faint. Out in the world that is the building's own)
+			local steps, stories = nil, 1
+			if d.floor and (not d.index or d.index == index) then steps, stories = ns.FloorsOf(m) end
+			local mine = steps and min(d.floor, stories)
 			for i = 0, m.n - 1 do
 				local at = i * PER
-				if m[at + 6] <= cap then
+				do
 					local x, y, w, h = m[at + 2], m[at + 3], m[at + 4], m[at + 5]
 					-- (its lower left corner, then along its width and up its height)
 					local x2, y2 = ox - (s * x + c * y), oy + (c * x - s * y)
@@ -480,11 +495,18 @@ function ns.InsideLay(d, view, canvas, vw, vh)
 							end
 							rooms[key] = t
 							t:SetTexture(m[at + 1])
-							t:SetDrawLayer('BACKGROUND', min(7, m[at + 7] - 8))        -- (the higher room over the lower)
+							t.globeLayer = nil
 							t:Show()
 						end
 						t.globePass = pass
-						Tint(t, ink)
+						local under = steps and steps[i] ~= mine or false
+						local layer = steps and not under and 'BORDER' or 'BACKGROUND'
+						if t.globeLayer ~= layer then
+							t.globeLayer = layer
+							t:SetDrawLayer(layer, min(7, m[at + 7] - 8))        -- (the higher room over the lower)
+						end
+						Tint(t, ink, under)
+						if under then faint = faint + 1 end
 						t:SetVertexOffset(1, x1 + half, y1 - half)
 						t:SetVertexOffset(2, x2 + half, y2 + half)
 						t:SetVertexOffset(3, x3 - half, y3 - half)
@@ -515,7 +537,7 @@ function ns.InsideClear()
 		spare[#spare + 1] = t
 	end
 	roomsShown = 0
-	if floorButton then floorButton:Hide() end
+	ns.FloorsHide()
 	if note then note:Hide() end
 end
 
@@ -613,36 +635,10 @@ local function Look(d, view)
 	return north, west
 end
 
--- The Floors button, by the Globe button (Flat.lua asks as it paints).
-local function FloorWords(d)
-	if not d.cap then return 'All Floors' end
-	return d.cap == 1 and 'Floor 1' or 'Floors 1-' .. d.cap
-end
 function ns.InsidePaint(d, view)
 	Look(d, view)
-	if (d.floors or 1) < 2 then
-		if floorButton then floorButton:Hide() end
-		return
-	end
-	if not floorButton then
-		floorButton = CreateFrame('Button', nil, view, 'UIPanelButtonTemplate')
-		floorButton:SetSize(96, 22)
-		floorButton:SetFrameLevel(view:GetFrameLevel() + 6)
-		if floorButton.RegisterForClicks then floorButton:RegisterForClicks('LeftButtonUp', 'RightButtonUp') end
-		floorButton:SetScript('OnClick', function(_, button) ns.Try('the globe', ns.InsideFloor, button == 'RightButton' and 1 or -1) end)
-		floorButton:SetScript('OnEnter', function(self)
-			ns.Tip(self, 'ANCHOR_BOTTOMRIGHT', { name = 'Floors', does = { 'take the top floor off', right = 'put it back' },
-				lines = { 'The game does not say which floor you are on, so every floor is drawn, the higher over the lower.' } })
-		end)
-		floorButton:SetScript('OnLeave', ns.TipOff)
-		ns.GlobeFit(floorButton, 'tab')
-	end
-	floorButton:SetText(FloorWords(d))
-	ns.ButtonFit(floorButton)
-	floorButton:Show()
+	ns.FloorsPaint(d.floors, d.floor)
 end
-
-function ns.InsideButton() return floorButton end
 
 ---------------------------------------------------------------------------
 -- Moving about it
@@ -662,15 +658,21 @@ local function Changed(d)
 	G.Changed()
 end
 
--- One floor fewer (-1) or more (1) drawn.
+-- The floor drawn over the others (nil: all alike). By a step up (1) or down (-1): from all to the lowest and up to
+-- the highest, then all again; or the other way.
+function ns.InsideFloorTo(floor)
+	local d = Now()
+	if not d or d.floors < 2 then return false end
+	d.floor = floor
+	Changed(d)
+	ns.FloorsPaint(d.floors, floor)
+	return true
+end
 function ns.InsideFloor(step)
 	local d = Now()
-	if not d or (d.floors or 1) < 2 then return false end
-	local cap = (d.cap or d.floors) + step
-	if cap < 1 or cap >= d.floors then cap = nil end
-	d.cap = cap
-	Changed(d)
-	return true
+	if not d or d.floors < 2 then return false end
+	local to = ((d.floor or 0) + step) % (d.floors + 1)
+	return ns.InsideFloorTo(to > 0 and to or nil)
 end
 
 -- The wheel: closer or further, with what is under the pointer (x, y) left there. Zoomed out past all
@@ -678,6 +680,7 @@ end
 function ns.FlatWheel(delta, x, y)
 	local d = Now()
 	if not d then return false end
+	if d.floors > 1 and IsControlKeyDown and IsControlKeyDown() then return ns.InsideFloor(delta > 0 and 1 or -1) end
 	local k = d.k * (delta > 0 and STEP or 1 / STEP)
 	if k < d.least then
 		ns.FlatClose()
@@ -775,10 +778,10 @@ function ns.InsideState()
 	if not d then return nil end
 	local inked = 0
 	for _, t in pairs(rooms) do
-		if t.globeInk and (t.desaturated == nil or t.desaturated) then inked = inked + 1 end
+		if (t.globeInk == 'ink' or t.globeInk == 'faint ink') and (t.desaturated == nil or t.desaturated) then inked = inked + 1 end
 	end
-	return { id = d.inside.id, inked = inked, rooms = roomsShown, ground = groundUsed, k = d.k, north = d.cn, west = d.cw, cap = d.cap,
-		floors = d.floors, least = d.least, button = floorButton and floorButton:IsShown() and FloorWords(d) or nil,
+	return { id = d.inside.id, inked = inked, rooms = roomsShown, ground = groundUsed, k = d.k, north = d.cn, west = d.cw, floor = d.floor, faint = faint,
+		floors = d.floors, least = d.least,
 		spare = #spare, strips = stripsUsed, open = d.inside.open or false, follow = d.follow or false, ink = d.ink or false, paper = back and back.globeInk or false,
 		note = d.unplaced and NO_PLACE or nil }
 end

@@ -1225,6 +1225,20 @@ def dungeonwindow(g):
     _in(g, 36, full=False)
 
 
+def floors(g):
+    """One floor of the Deadmines picked, on parchment."""
+    _in(g, 36)
+    g.ns.InsideFloorTo(3)
+    g.frames(3)
+
+
+def floorsmini(g):
+    """One floor of the Blackrock Depths, in the minimap's colours, in the window, with What Is Here open."""
+    _in(g, 230, style="minimap", full=False)
+    g.ns.InsideFloorTo(4)
+    g.frames(3)
+
+
 def dungeonmini(g):
     """The Deadmines in the minimap's colours, with you in them."""
     _in(g, 36, -100, -480, "minimap")
@@ -1315,6 +1329,7 @@ def firstwindow(g):
 
 
 SHOTS = {"city": (city, "a city's own map"), "field": (field, "a battleground"), "dungeon": (dungeon, "a small dungeon, on parchment, your place not known"),
+         "floors": (floors, "one floor of it picked"), "floorsmini": (floorsmini, "one floor of a large one, in the minimap's colours, in the window"),
          "dungeonwindow": (dungeonwindow, "the same in the window"), "dungeonmini": (dungeonmini, "the same in the minimap's colours, with you in it"),
          "monastery": (monastery, "a dungeon in four parts"), "depths": (depths, "a large dungeon, opened round you"), "farrak": (farrak, "a dungeon under the open sky"),
          "core": (core, "a raid"), "inn": (inn, "inside a building"), "cave": (cave, "inside a mine"), "zonemini": (zonemini, "a zone in the minimap's pictures"),

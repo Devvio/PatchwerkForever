@@ -147,6 +147,10 @@ local function Now(pad)
 		local undo = ns.UndoSays(true)
 		if undo and not pad then Add(nil, 'UNDO', 'Undo') end
 		Add('PAD3', 'NEXT', 'Next mark')
+		if ns.FloorsHere and ns.FloorsHere() then
+			local a, b = ns.GlobeKeyName('FLOORUP'), ns.GlobeKeyName('FLOORDOWN')
+			if pad then out[#out + 1] = { 'D-pad up', 'Next floor' } elseif a and b then out[#out + 1] = { a .. ', ' .. b, 'Floors' } end
+		end
 		if pad then
 			out[#out + 1] = { ns.PadName('PADLSHOULDER') .. ', ' .. ns.PadName('PADRSHOULDER'), 'Mark left, right' }
 		end

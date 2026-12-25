@@ -10,6 +10,8 @@ Better maps, indoors and out.
 - In a dungeon the line at the foot says how far the pointer is from you, and which way. It no longer shows coordinates of the zone outside.
 - On parchment the rooms of a dungeon stand out: the ground round them is a faint wash that thins out at its ends, where it was a dark square. Zul'Farrak, Zul'Gurub and others under the open sky keep their ground strong, as it is the dungeon.
 - With Minimap Pictures the ground round the rooms is darker than they are.
+- Floors: under the Globe button there is a number for every floor, the highest at the top. Press one and it is drawn over the others, which go faint, so you still see where the way goes on. The wheel with Ctrl, Ctrl with the up and down arrows, or up on a gamepad's D-pad go through them too.
+- A dungeon has as many floors as you would count, where every step in height was one (Gnomeregan had 21).
 
 ### Buildings and caves
 

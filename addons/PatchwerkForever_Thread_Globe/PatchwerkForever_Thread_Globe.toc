@@ -48,6 +48,7 @@ Wash.lua
 Flat.lua
 Rooms.lua
 Inside.lua
+Floors.lua
 Dungeons.lua
 Effects.lua
 Show.lua

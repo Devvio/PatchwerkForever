@@ -12,7 +12,7 @@ local HEAD = 'PATCHWERKFOREVER_GLOBE_'
 local HANDS = { { 'mouse', 'Mouse' }, { 'keys', 'Keys' }, { 'pad', 'Gamepad' } }
 -- What a line here can do: the rest only means something on the globe (turning, choosing), or with the page away.
 local CAN = {}
-for _, action in ipairs({ 'ME', 'WHOLE', 'QUESTLOG', 'HERE', 'FIND', 'UNDO', 'ALOUD', 'NEXT', 'MARKLEFT', 'MARKRIGHT', 'MARKBACK', 'PIN', 'MENU',
+for _, action in ipairs({ 'ME', 'WHOLE', 'QUESTLOG', 'HERE', 'FIND', 'UNDO', 'ALOUD', 'NEXT', 'MARKLEFT', 'MARKRIGHT', 'MARKBACK', 'FLOORUP', 'FLOORDOWN', 'PIN', 'MENU',
 	'GOTO', 'FULL', 'LEVELS', 'ROUTE', 'SHOW', 'TOOLS', 'PHOTO', 'NEXTQUEST', 'VIEW1', 'VIEW2', 'VIEW3', 'VIEW4' }) do CAN[action] = true end
 -- The actions that have no key of the globe's own: told only where you bound one.
 local ONLY = { 'TOGGLE', 'PEEK', 'FULL', 'GOTO', 'PIN', 'ROUTE', 'SHOW', 'TOOLS', 'LEVELS', 'NEXTQUEST', 'PHOTO', 'VIEW1', 'VIEW2', 'VIEW3', 'VIEW4', 'SAVE1', 'SAVE2', 'SAVE3', 'SAVE4' }
@@ -22,7 +22,7 @@ local MOUSE = {
 	{ 'Turn it', 'Drag' }, { 'Closer, further away', 'Wheel' }, { 'Go to a zone, or see how to get to a place', 'Click' },
 	{ 'Step out, or close what is open', 'Right-click' }, { 'The same', 'Back button of the mouse' },
 	{ 'Set your map pin, or clear it', 'Ctrl-click' }, { 'Link the map pin in chat', 'Shift-click it' },
-	{ 'Ping a place for your group', 'Alt-click' }, { 'Measure from one place to another', 'Alt-drag' },
+	{ 'Floor by floor, on the map of a dungeon', 'Ctrl-wheel' }, { 'Ping a place for your group', 'Alt-click' }, { 'Measure from one place to another', 'Alt-drag' },
 	{ 'With One Button' },
 	{ 'Back, closer, further away, turning', 'The knobs at the foot' }, { 'What a mark is', 'Point at it' }, { 'Move a panel', 'Drag its title' },
 }
@@ -30,6 +30,7 @@ local KEYS = {
 	{ 'On The Globe' },
 	{ 'Turn it', 'LEFT', 'RIGHT', 'UP', 'DOWN' }, { 'Closer, further away', 'IN', 'OUT' }, { 'Step out, or close what is open', 'BACK' },
 	{ 'Where I am', 'ME' }, { 'The whole globe', 'WHOLE' }, { 'The mark to the left', 'MARKLEFT' }, { 'The mark to the right', 'MARKRIGHT' },
+	{ 'On the map of a dungeon: the floor above', 'FLOORUP' }, { 'The floor below', 'FLOORDOWN' },
 	{ 'Quest log', 'QUESTLOG' }, { 'What is here', 'HERE' }, { 'Find a place', 'FIND' }, { 'Undo', 'UNDO' }, { 'Read aloud', 'ALOUD' }, { 'This page', 'CONTROLS' },
 	{ 'Once You Use Keys' },
 	{ 'Press what is at the middle, or the lit line', 'FIT' }, { 'The next mark', 'NEXT' }, { 'The mark before', 'MARKBACK' }, { "The globe's menu", 'MENU' },
@@ -42,6 +43,7 @@ local PAD = {
 	{ 'Step out, or close what is open', '', 'PAD2' }, { 'The next mark', 'NEXT', 'PAD3' }, { 'Set your map pin, or clear it', 'PIN', 'PAD4' },
 	{ 'The mark to the left', 'MARKLEFT', 'PADLSHOULDER' }, { 'The mark to the right', 'MARKRIGHT', 'PADRSHOULDER' },
 	{ "The globe's menu", 'MENU', 'D-pad down' }, { 'Quest log', 'QUESTLOG', 'D-pad left' }, { 'What is here', 'HERE', 'D-pad right' },
+	{ 'On the map of a dungeon: the next floor', 'FLOORUP', 'D-pad up' },
 	{ 'Where I am', 'ME', 'PADLSTICK' }, { 'The whole globe', 'WHOLE', 'PADRSTICK' }, { 'This page', '', 'PADBACK' },
 	{ 'In A List' },
 	{ 'Up and down', '', 'D-pad' }, { 'Choose', '', 'PAD1' }, { 'Back', '', 'PAD2' }, { 'A page back or on', '', 'PADLSHOULDER', 'PADRSHOULDER' },
