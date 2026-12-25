@@ -20,10 +20,16 @@ Every shape is drawn from the numbers in this file: none is copied from anywhere
     place     a pale diamond: a place with no picture of its own
     ring      a soft ring: the area a quest is done in (tinted)
     dot       a small soft dot: the end of a stretch of trail (tinted)
+    you       an ivory arrowhead on a blue glow: your place, turned the way you face
+    next      a ring with four points turned in: round the place you go next
+    point     a gold arrowhead, pointing up: at the picture's edge, the way to a place out of view
+
+With names after it, only those pictures are written: python globe_marks.py you next
 """
 import math
 import os
 import struct
+import sys
 
 from PIL import Image, ImageDraw, ImageFilter
 
@@ -207,6 +213,34 @@ def soft(inner, outer, peak):
     return img
 
 
+def you():
+    img = soft(-0.2, 1.0, 0.25)                                  # (a glow, so it is found at a glance among gold marks)
+    glow = Image.new("RGBA", img.size, (90, 190, 255, 255))
+    glow.putalpha(img.getchannel("A").point(lambda a: int(a * 0.75)))
+
+    def shape(d, fill):
+        d.polygon([at(0, 0.74), at(0.50, -0.56), at(0, -0.30), at(-0.50, -0.56)], fill=fill)
+    glow.alpha_composite(outlined(shape, (255, 252, 240, 255), grow=0.10))
+    d = ImageDraw.Draw(glow)
+    d.polygon([at(0, 0.74), at(0.50, -0.56), at(0, -0.30)], fill=(196, 222, 240, 255))      # (its far side in shade)
+    return glow
+
+
+def next_ring():
+    def shape(d, fill):
+        d.ellipse([at(-0.74, 0.74), at(0.74, -0.74)], outline=fill, width=int(0.11 * BIG / 2))
+        for k in range(4):
+            c, s = math.cos(k * math.pi / 2), math.sin(k * math.pi / 2)
+            d.polygon([at(0.92 * c - 0.15 * s, 0.92 * s + 0.15 * c), at(0.92 * c + 0.15 * s, 0.92 * s - 0.15 * c), at(0.52 * c, 0.52 * s)], fill=fill)
+    return outlined(shape, (255, 214, 70, 255), grow=0.06)
+
+
+def point():
+    def shape(d, fill):
+        d.polygon([at(0, 0.80), at(0.66, -0.52), at(0, -0.22), at(-0.66, -0.52)], fill=fill)
+    return outlined(shape, (255, 214, 70, 255), grow=0.10)
+
+
 MARKS = {
     "badge": badge,
     "pin": lambda: pin((206, 44, 32, 255)),
@@ -224,6 +258,9 @@ MARKS = {
     "place": place,
     "ring": lambda: soft(0.62, 0.98, 0.86),
     "dot": lambda: soft(-0.2, 0.9, 0.0001),
+    "you": you,
+    "next": next_ring,
+    "point": point,
 }
 
 
@@ -250,7 +287,8 @@ def main():
         # bring a dark fringe in from them)
         big = MARKS[name]()
         small = big.resize((SIZE, SIZE), Image.LANCZOS)
-        write_tga(os.path.join(MEDIA, "mark_%s.tga" % name), small)
+        if len(sys.argv) == 1 or name in sys.argv[1:]:
+            write_tga(os.path.join(MEDIA, "mark_%s.tga" % name), small)
         for row in range(3):
             sheet.alpha_composite(small, (n * 80 + 8, row * 80 + 8))
             tiny = big.resize((20, 20), Image.LANCZOS)

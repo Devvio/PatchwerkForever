@@ -210,8 +210,8 @@ local function PaintMe()
 		local _, _, canvas = G.Frames()
 		arrow = canvas:CreateTexture(nil, 'OVERLAY')
 		arrow:SetDrawLayer('OVERLAY', 1)
-		arrow:SetSize(28, 28)
-		arrow:SetTexture('Interface\\Minimap\\MinimapArrow')
+		arrow:SetSize(34, 34)
+		arrow:SetTexture('Interface\\AddOns\\' .. ADDON .. '\\Media\\mark_you')
 	end
 	local x, y
 	if flat.inside then

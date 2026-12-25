@@ -7,6 +7,9 @@ Easier to see, easier to find, quicker to use.
 - **The globe is much larger.** Its gold ring is drawn finer, with the same knotwork, studs and points, round a larger hole, and takes more of the window: with the whole globe in view, the ball covers about 70 percent more of the screen than before, in full screen and in a window.
 - **The globe opens facing you.** The first time you open it in a session, your own continent is in front and you are near its middle, instead of the open sea between the continents. After that it is as you left it.
 - **The table stands back**: the cloth, its gold cord and the board beside it are drawn a little darker by day, so the map is the brightest thing in the window.
+- **Your next stop, at a glance.** One gold ring lies round the place you are going to, with its name and how far it is under it. Out of view, a gold arrowhead at the edge of the picture points the way; click it and the globe turns there. It is what Routes (Thread) follows, or else the pin you track, the quest you chose, the first stop of My Route, your guide's step, or the quest the game's arrow is on. **Show My Route** turns it off with the route.
+- **You are easy to find**: your arrow is white on a blue glow, not the same gold as the marks around it.
+- **Gold is for what matters now**: the numbers of your other quests are plain and a little smaller.
 
 ## 1.13.1
 

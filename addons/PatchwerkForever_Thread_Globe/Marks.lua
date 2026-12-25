@@ -680,6 +680,9 @@ function Marks.At(x, y, reach)
 	return best
 end
 
+-- The marks shown at the last drawing (each: source, sx, sy, shown: how large).
+function Marks.Placed() return placed end
+
 -- The tooltip of the mark pointed at (was: the one pointed at before). A mark may put up one of its
 -- own (tip: a function told the mark and whether the pointer came or went), as another addon's pin does.
 local function Tip(was)

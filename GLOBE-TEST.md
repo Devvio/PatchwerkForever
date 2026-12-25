@@ -7,3 +7,6 @@ Written as the 25 cycles go (`GLOBE-CYCLES.md`). All of it is built and checked 
 | 1 | Open the globe in full screen, then as a window, zoomed right out | The ball fills most of the height; the finer ring is sharp, its studs round, and no join shows in the knotwork |
 | 1 | Log in, open the globe for the first time, on each continent | Your continent faces you. Close, turn it, open again: it is as you left it |
 | 1 | Look at the hour circle at the top of the ring, by day and by night | It sits on the north point and its hand can be read at its smaller size |
+| 2 | Follow a route, track a quest, set and track a map pin, in turn | The ring moves to each, with the right name; the distance falls as you run toward it |
+| 2 | Turn the globe until the next stop is out of view, zoomed in and with the whole globe showing | The arrowhead stands at the edge on the right side, its words inside the picture; a click turns the globe there |
+| 2 | Look for yourself in a city, on snow and on sand | The white arrow with its blue glow is seen at once, and turns the way you face |

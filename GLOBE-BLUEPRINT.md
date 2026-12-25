@@ -611,6 +611,8 @@ The queue, the scores and the choices are in `GLOBE-CYCLES.md`; here is how each
 
 **1.** **The globe is the hero.** The ring's painting is redrawn by `slim_ring` in `tools/globe_art.py`: the painted band, studs and points at 0.56 of their size round a hole a third larger, the stretch from stud to stud laid three times more in each quarter so that nothing is drawn out, the joins in the middle of a stud. `Art.lua`'s numbers follow, and with them everything laid by the ring. `Table.lua`: `ROOM` 0.95, `MAT` 1.03, `QUIET` darkens the cloth; `Things.lua`: `DAY` 0.80 is the one number P8 asked for. `ns.FaceMe` (`Globe.lua`) turns the globe once a session. Only `ring.blp` and `ringshadow.blp` were rewritten: no picture more.
 
+**2.** **You, and what is next.** `Next.lua` is new: `ns.Next()` gives the one place you are going to, in a fixed order (what the planner says in `Following`, whose key ends in the place; the tracked pin; the chosen quest; My Route's first stop; the guide's step; the quest the game's arrow is on), looked up at most twice a second. The ring is a mark of its own source under the others; the label and `ns.WayPointer` are laid at each drawing after the marks. `ns.WayPointer(id, p, name, words, colour)` and `ns.Away(map, x, y)` are shared: later cycles use them. Three small pictures of ours (`mark_you`, `mark_next`, `mark_point`, `tools/globe_marks.py`), which can now write only the ones named.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

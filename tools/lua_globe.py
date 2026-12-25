@@ -1147,7 +1147,7 @@ def main():
     step("Where I Am glides to the Crossroads: the arrow there, turned the way you face; the zone's name")
     slash("me")
     frames(20)
-    arrows = [t for t in stub.allTextures.values() if t.icon == "Interface\\Minimap\\MinimapArrow"]
+    arrows = [t for t in stub.allTextures.values() if (t.icon or "").endswith("mark_you")]
     assert arrows and not (arrows[0].shown and abs(arrows[0].x) < 2 and abs(arrows[0].y) < 2), "it jumped there"
     frames(70)
     a = arrows[0]
@@ -1855,7 +1855,7 @@ def main():
     pools, attacks, menace = named(ms, "The Forgotten Pools"), named(ms, "Disrupt the Attacks"), named(ms, "Plainstrider Menace")
     at(pools, -1100, -2900)
     assert (pools.text, attacks.text, menace.text) == ("1", "2", None), (pools.text, attacks.text, menace.text)
-    assert pools.icon.endswith("mark_badge") and menace.icon.endswith("mark_ask") and pools.size == 20
+    assert pools.icon.endswith("mark_badge") and menace.icon.endswith("mark_ask") and pools.size == 18
     assert not [m for m in marks() if m.name == "The Crossroads"], "the flight point was kept over the quest handed in beside it"
     stub.cursor[1], stub.cursor[2] = pools.x, pools.y + ns.GlobeState().lift
     frames(2)
@@ -2237,7 +2237,7 @@ def main():
     assert not ns.Get("globeQuestLog") and ns.QuestLogState().shown and not ns.QuestLogState().open, "the key did not shut the book"
     frames(40)
     assert not ns.QuestLogState().shown and ns.GlobeState().w == 680, "the book did not go"
-    assert named([m for m in marks("quests") if m.name], "Disrupt the Attacks").size == 20, "shut, the book's pick stayed on the globe"
+    assert named([m for m in marks("quests") if m.name], "Disrupt the Attacks").size == 18, "shut, the book's pick stayed on the globe"
     st = size(400, 500)
     assert st.w == 380
     slash("quests")
@@ -5885,6 +5885,28 @@ def newer():
     st = ns.GlobeState()
     assert 2 * st.look.r > 0.62 * 768, ("in full screen the ball takes too little of the screen's height", 2 * st.look.r)
     assert abs(st.look.lon - math.atan2(ns.G.MyPlace()[1][2], ns.G.MyPlace()[1][1])) < 1e-6, "it does not face you"
+
+    step("cycle 2, you and what is next: one ring, its name and how far; out of view, a pointer at the edge that turns the globe there")
+    shown = lambda: list(ns.Marks.Placed().values())
+    g.go(-442, -2598, 3200)
+    st = ns.NextState()
+    assert st.at and st.at.quest == 801 and st.seen and not st.pointing, "the quest followed is not the next place"
+    assert st.label.startswith("Raptor Thieves\n") and "yards" in st.label, st.label
+    assert len([m for m in shown() if m.source == "next"]) == 1, "not one ring"
+    gold = [m for m in shown() if m.source == "quests" and not m.done and tuple(m.tint.values())[0] == 1]
+    assert [m.quest for m in gold] == [801], ("gold is not kept for the quest that is next", [m.quest for m in gold])
+    assert gold[0].size > 1.3 * max(m.size for m in shown() if m.source == "quests" and not m.done and m.quest != 801)
+    g.go(6000, 600, 3200)
+    st = ns.NextState()
+    assert st.pointing and not st.seen and st.pointer.text.text.startswith("Next: Raptor Thieves"), "out of view, and not pointed to"
+    st.pointer.scripts.OnClick(st.pointer)
+    g.frames(60)
+    assert ns.NextState().seen, "a click on the pointer did not turn the globe there"
+    g.lua.execute("PatchwerkForever.Following:Set(nil) STUB.superQuest = nil STUB.time = STUB.time + 1")
+    ns.Set("globeRoute", False)
+    g.frames()
+    assert not ns.NextState().at and not ns.NextState().pointer, "with the route off, the next place is still pointed to"
+    ns.Set("globeRoute", True)
     assert not list(g.problems()), list(g.problems())
     print("Globe (Thread), what is new: all passed.")
 

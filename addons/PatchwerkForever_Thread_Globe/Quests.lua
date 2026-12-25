@@ -27,7 +27,8 @@ local Guides, Choice, Following, Focus, MyRoute = Base.Guides, Base.Choice, Base
 local VIEW = G.VIEW
 local ZONE_FROM = VIEW * 1.2          -- offers, and the ring, are shown from this zoom in
 local TURN_TO = VIEW * 2.4            -- a quest chosen from further out than this is zoomed in on, to here
-local GOLD, GUIDE = { 1, 0.84, 0.25 }, { 0.55, 0.95, 0.78 }
+-- (gold is for the quest picked out: the rest are plain, so the one that matters now is found at once)
+local GOLD, PLAIN, GUIDE = { 1, 0.84, 0.25 }, { 0.90, 0.85, 0.72 }, { 0.55, 0.95, 0.78 }
 local RING_YARDS = 90
 
 local function Ask(fn, ...)
@@ -121,8 +122,8 @@ Marks.Source('quests', {
 						mark({ map = map, x = x, y = y, icon = Marks.Icon('ring'), tint = GOLD, alpha = 0.85, yards = RING_YARDS, least = 34,
 							most = 260, from = ZONE_FROM, under = true })
 					end
-					mark({ map = map, x = x, y = y, icon = Marks.Icon(done and 'ask' or 'badge'), tint = (not done) and GOLD or nil,
-						size = (done and 22 or 20) + (mine and 6 or 0), text = (not done) and tostring(n) or nil,
+					mark({ map = map, x = x, y = y, icon = Marks.Icon(done and 'ask' or 'badge'), tint = (not done) and (mine and GOLD or PLAIN) or nil,
+						size = (done and 22 or 18) + (mine and 8 or 0), text = (not done) and tostring(n) or nil,
 						rank = (mine and 80 or 50) + (done and 3 or 0), keep = mine,
 						name = title, quest = id, done = done, picked = mine, lines = QuestLines, click = QuestClick })
 				end

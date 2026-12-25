@@ -249,7 +249,7 @@ Marks.Source('stops', {
 		for _, e in ipairs(entries) do
 			if type(e.map) == 'number' and type(e.x) == 'number' and type(e.y) == 'number' then
 				local name = e.name or e.label or 'Stop'
-				mark({ map = e.map, x = e.x, y = e.y, icon = Marks.Icon('badge'), tint = STOP_TINT, size = 20,
+				mark({ map = e.map, x = e.x, y = e.y, icon = Marks.Icon('badge'), tint = STOP_TINT, size = e.index == 1 and 24 or 18,
 					text = tostring(e.index), rank = 70 - math.min(e.index, 20), keep = e.index == 1,
 					name = name, index = e.index, count = #entries,
 					lines = { ('My Route: stop %d of %d'):format(e.index, #entries), e.zone, 'Click for options.' },
@@ -305,6 +305,12 @@ local function CanSet(uiMap)
 	if not C_Map.CanSetUserWaypointOnMap then return true end
 	local ok, can = pcall(C_Map.CanSetUserWaypointOnMap, uiMap)
 	return ok and can and true or false
+end
+
+-- (for Next.lua: the pin's place, while it is the one tracked)
+function ns.TrackedPin()
+	if not Tracked() then return nil end
+	return Pin()
 end
 
 -- Set the pin at x, y of the picture (points from the globe's middle): on the zone's own map where
