@@ -176,6 +176,71 @@ function ns.StonePanel(above, onClose)
 	return panel
 end
 
+-- A line of a list on such a panel. how: 'lit' (chosen by keys or a gamepad: a gold bar at its left and a gold line
+-- over and under it, so it is told by its shape and not by its shade alone), 'over' (under the pointer) or nil.
+function ns.RowLit(row, how)
+	if not row.light then
+		if not how then return end
+		row.light = row:CreateTexture(nil, 'BACKGROUND', nil, 2)
+		row.light:SetAllPoints(row)
+		row.light:SetColorTexture(1, 0.82, 0.3, 0.08)
+		row.marks = {}
+		for i, at in ipairs({ { 'TOPRIGHT', 'TOPLEFT' }, { 'TOPLEFT', 'TOPRIGHT' }, { 'BOTTOMLEFT', 'BOTTOMRIGHT' } }) do
+			local t = row:CreateTexture(nil, 'ARTWORK')
+			t:SetColorTexture(1, 0.82, 0.3, 1)
+			t:SetPoint(at[1], row, i == 1 and 'TOPLEFT' or at[1], i == 1 and -1 or 0, 0)
+			if i == 1 then
+				t:SetPoint('BOTTOMRIGHT', row, 'BOTTOMLEFT', -1, 0)
+				t:SetWidth(4)
+			else
+				t:SetPoint(at[2], row, at[2], 0, 0)
+				t:SetHeight(1)
+			end
+			row.marks[i] = t
+		end
+	end
+	row.light:SetShown(how ~= nil)
+	row.light:SetAlpha(how == 'lit' and 1 or 0.7)
+	for _, t in ipairs(row.marks) do t:SetShown(how == 'lit') end
+end
+
+-- How far down a long list you are: a rail at its right with a gold piece on it, as long as the part of the list
+-- that is there. Clicked over or under the piece it goes a page back or on (by): there may be no wheel.
+function ns.Rail(panel, by)
+	local rail = CreateFrame('Button', nil, panel)
+	rail:SetWidth(10)
+	rail:SetFrameLevel(panel:GetFrameLevel() + 4)
+	ns.Reach(rail, 7)
+	local groove = rail:CreateTexture(nil, 'BACKGROUND')
+	groove:SetPoint('TOP', rail, 'TOP', 0, 0)
+	groove:SetPoint('BOTTOM', rail, 'BOTTOM', 0, 0)
+	groove:SetWidth(4)
+	groove:SetColorTexture(0.42, 0.38, 0.42, 1)
+	local piece = rail:CreateTexture(nil, 'ARTWORK')
+	piece:SetWidth(8)
+	piece:SetColorTexture(1, 0.82, 0.3, 1)
+	rail:SetScript('OnClick', function(self)
+		local _, y = GetCursorPosition()
+		local top = self:GetTop() or 0
+		by(y / self:GetEffectiveScale() < top - self.at - self.long / 2 and 1 or -1)
+	end)
+	rail:SetScript('OnEnter', function(self) ns.Tip(self, 'ANCHOR_RIGHT', { name = self.words, does = { 'a page back or on' } }) end)
+	rail:SetScript('OnLeave', ns.TipOff)
+	-- lines from `from` on, `rows` of `all`, on a rail this high (or none: all are there)
+	function rail:Say(from, rows, all, high)
+		if rows >= all then return self:Hide() end
+		self:SetHeight(high)
+		self.long = math.max(14, high * rows / all)
+		self.at = (high - self.long) * (from - 1) / (all - rows)
+		self.words = ('%d to %d of %d'):format(from, from + rows - 1, all)
+		piece:SetHeight(self.long)
+		piece:SetPoint('TOP', self, 'TOP', 0, -self.at)
+		self:Show()
+	end
+	rail:Hide()
+	return rail
+end
+
 function ns.GlobePanel(frame, id, how)
 	local p = { frame = frame, id = id, side = how.side, rank = how.rank or 1, corner = how.corner, name = how.name }
 	panels[#panels + 1] = p

@@ -32,6 +32,7 @@ local G, Marks = ns.G, ns.Marks
 
 local floor, ceil, max, min = math.floor, math.ceil, math.max, math.min
 local PAD, ICON, GAP, LEAST = 9, 14, 3, 190
+local ABOVE, IN = 6, 8                -- more room over a heading, and what is under it this much further in
 local LOW = 22                        -- a line is no lower than this (points, at Text Size 100): it is something to press
 local MOST, HANDED = 14, 3            -- lines at most; quests to hand in named
 local EVERY, AGAIN = 2, 30            -- seconds: how far things are told again; and all of it worked out again
@@ -211,8 +212,7 @@ local want                            -- what is wanted in it at the last drawin
 function ns.HereStale() if shown then shown.stale = true end end
 
 local function Lit(row, over)
-	row.light:SetAlpha(sel == row.n and 1 or 0.4)
-	row.light:SetShown(over or sel ~= nil and sel == row.n)
+	ns.RowLit(row, sel ~= nil and sel == row.n and 'lit' or over and 'over' or nil)
 end
 
 local function Row(i)
@@ -227,10 +227,12 @@ local function Row(i)
 	row.far = row:CreateFontString(nil, 'OVERLAY', 'GameFontDisableSmall')
 	row.far:SetPoint('RIGHT', row, 'RIGHT', -2, 0)
 	ns.PanelWords(row.far, 'small', 'stone')
-	row.light = row:CreateTexture(nil, 'BACKGROUND', nil, 2)
-	row.light:SetAllPoints(row)
-	row.light:SetColorTexture(1, 0.82, 0.3, 0.18)          -- (fainter under the pointer: Lit)
-	row.light:Hide()
+	-- (a heading: a gold line from its words to the row's end)
+	row.rule = row:CreateTexture(nil, 'ARTWORK')
+	row.rule:SetHeight(1)
+	row.rule:SetPoint('LEFT', row.text, 'RIGHT', 8, 0)
+	row.rule:SetPoint('RIGHT', row, 'RIGHT', 0, 0)
+	row.rule:SetColorTexture(0.72, 0.56, 0.26, 1)
 	row:SetScript('OnClick', function(self)
 		local line = self.line
 		ns.TipOff()
@@ -283,6 +285,7 @@ local function Panel()
 	ns.PanelWords(panel.levels, 'small', 'stone')
 	panel.count = panel:CreateFontString(nil, 'OVERLAY', 'GameFontDisableSmall')
 	ns.PanelWords(panel.count, 'small', 'stone')
+	panel.rail = ns.Rail(panel, function(by) if shown then ns.HereScroll(by * max(1, shown.rows - 1)) end end)
 	panel.rows = {}
 	if panel.EnableMouseWheel then
 		panel:EnableMouseWheel(true)
@@ -317,12 +320,17 @@ local function Draw(from)
 	local wide = max(LEAST * s, ns.TextWide(p.title) + 18, ns.TextWide(p.levels), shown.wide or 0)
 	local icon = floor(ICON * s + 0.5)
 	local _, vh = G.Size()
-	local rows = min(#lines, MOST_ROWS, max(5, floor((vh * 0.86 - y - (ns.CartoucheHigh() or 0)) / max(LOW * s, icon + GAP))))
+	local heads = 0
+	for _, line in ipairs(lines) do if line.head or line.apart then heads = heads + 1 end end
+	local rows = min(#lines, MOST_ROWS, max(5, floor((vh * 0.86 - y - heads * ABOVE - (ns.CartoucheHigh() or 0)) / max(LOW * s, icon + GAP))))
 	from = max(1, min(from, #lines - rows + 1))
 	shown.from, shown.rows, shown.at = from, rows, GetTime()
+	local top, headed = y, false
+	for i = 1, from - 1 do headed = lines[i].head or headed and not lines[i].apart end
 	for i = 1, rows do
 		local line = lines[from + i - 1]
 		local row = Row(i)
+		headed = line.head or headed and not line.apart
 		row.line, row.n = line, from + i - 1
 		Lit(row)
 		row.icon:SetSize(icon, icon)
@@ -333,12 +341,15 @@ local function Draw(from)
 			row.icon:SetVertexColor(tint[1], tint[2], tint[3])
 		end
 		row.text:ClearAllPoints()
-		row.text:SetPoint('LEFT', row, 'LEFT', line.icon and icon + 6 or line.inset and icon + 14 or 1, 0)
-		row.text:SetText(line.text)
+		row.text:SetPoint('LEFT', row, 'LEFT', (line.icon and icon + 6 or line.inset and icon + 14 or 1) + (headed and not line.head and IN or 0), 0)
+		row.text:SetText(line.head and ns.Coloured(ns.WORDS.stone.title, line.text) or line.text)
+		row.rule:SetShown(line.head or false)
 		local far = line.far or line.p and ns.AwayFrom(line.p) or ''
 		row.far:SetText(far)
-		wide = max(wide, icon + (line.inset and 14 or 6) + ns.TextWide(row.text) + (far ~= '' and ns.TextWide(row.far) + 14 or 0))
+		wide = max(wide, icon + (line.inset and 14 or 6) + (headed and IN or 0) + ns.TextWide(row.text) + (far ~= '' and ns.TextWide(row.far) + 14 or 0))
 		local high = max(floor(LOW * s), icon + GAP, ceil(ns.TextHigh(row.text)) + GAP)
+		-- (a heading stands further from what is over it than from its own lines; what follows them stands apart)
+		if (line.head or line.apart) and i > 1 then y = y + ABOVE end
 		row.y, row.high = y, high
 		y = y + high
 		row:Show()
@@ -355,6 +366,8 @@ local function Draw(from)
 			row:Hide()
 		end
 	end
+	p.rail:SetPoint('TOPLEFT', p, 'TOPLEFT', PAD + wide + 5, -top)
+	p.rail:Say(from, rows, #lines, y - top)
 	p.count:Hide()
 	if rows < #lines then
 		p.count:Show()
@@ -363,7 +376,7 @@ local function Draw(from)
 		p.count:SetPoint('TOPRIGHT', p, 'TOPLEFT', PAD + wide - 2, -(y + 2))
 		y = y + ceil(ns.TextHigh(p.count)) + 2
 	end
-	p:SetSize(wide + 2 * PAD, y + PAD - GAP)
+	p:SetSize(wide + 2 * PAD + (rows < #lines and 12 or 0), y + PAD - GAP)
 	ns.GlobePanelsPlace()
 end
 
@@ -482,7 +495,7 @@ function ns.HereState()
 	out.title, out.levels = panel.title:GetText(), panel.levels:GetText()
 	for i = 1, shown and shown.rows or 0 do
 		local row = panel.rows[i]
-		out.lines[i] = { text = row.text:GetText(), far = row.far:GetText(), row = row, says = row.line.does }
+		out.lines[i] = { text = row.text:GetText(), far = row.far:GetText(), row = row, says = row.line.does, head = row.line.head }
 	end
 	return out
 end

@@ -261,9 +261,6 @@ local function Box()
 		local lit = row:CreateTexture(nil, 'HIGHLIGHT')
 		lit:SetAllPoints(row)
 		lit:SetColorTexture(1, 0.82, 0.3, 0.2)
-		row.on = row:CreateTexture(nil, 'BACKGROUND', nil, 2)
-		row.on:SetAllPoints(row)
-		row.on:SetColorTexture(1, 0.82, 0.3, 0.18)
 		row:SetScript('OnClick', function(self)
 			if self.one then
 				box:Hide()
@@ -296,7 +293,7 @@ local function Box()
 	local function Choose(n)
 		box.at = max(1, min(n, max(1, box.rowsShown or #box.list)))
 		for i, row in ipairs(box.rows) do
-			if i == box.at and row.one then row.on:Show() else row.on:Hide() end
+			ns.RowLit(row, i == box.at and row.one and 'lit' or nil)
 		end
 	end
 	local function List()
@@ -314,9 +311,9 @@ local function Box()
 		for i, row in ipairs(box.rows) do
 			local one = i <= room and box.list[i] or nil
 			row.one = one
-			row:SetSize(280 * s - 10, step)
+			row:SetSize(280 * s - 13, step)
 			row:ClearAllPoints()
-			row:SetPoint('TOPLEFT', box, 'TOPLEFT', 2, -down - (i - 1) * step)
+			row:SetPoint('TOPLEFT', box, 'TOPLEFT', 5, -down - (i - 1) * step)
 			if one then
 				row.text:SetText(('%s  ' .. ns.SOFT):format(one.name, About(one)))
 				row:Show()

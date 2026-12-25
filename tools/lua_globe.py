@@ -2620,10 +2620,10 @@ def main():
     assert ns.PlacesState().area is None, ("a smaller place named in the open Barrens", ns.PlacesState().area)
     stub.level = 5
     stub.Fire("PLAYER_LEVEL_UP")
-    assert words() == "The Barrens |cffff1a1a(10-25)|r", zone_text.text
+    assert words() == "The Barrens |cffff8585(10-25)|r", zone_text.text
     stub.level = 40
     stub.Fire("PLAYER_LEVEL_UP")
-    assert words() == "The Barrens |cff808080(10-25)|r", zone_text.text
+    assert words() == "The Barrens |cffababab(10-25)|r", zone_text.text
     stub.level = 20
     stub.Fire("PLAYER_LEVEL_UP")
     point_at(*CROSSROADS)
@@ -6842,7 +6842,7 @@ def newer():
         for n in range(60):
             line = b.ns.ListState().line
             if line and words in line.text:
-                rows = [r for r in b.ns.HereState().panel.rows.values() if r.shown and r.light.shown]
+                rows = [r for r in b.ns.HereState().panel.rows.values() if r.shown and r.light and r.light.shown]
                 assert len(rows) == 1 and words in rows[0].text.text, "the line stepped to is not the one lit"
                 press()
                 return n + 1

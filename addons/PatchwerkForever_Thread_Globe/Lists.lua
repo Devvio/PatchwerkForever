@@ -36,9 +36,12 @@ local function New(one)
 	return setmetatable(one, meta)
 end
 local function Add(self, one)
+	one.apart, self.apart = self.apart, nil
 	self.kids[#self.kids + 1] = one
 	return one
 end
+-- (what comes after it stands apart from what is before)
+function Node:CreateDivider() self.apart = true end
 function Node:CreateTitle(text) return Add(self, New({ kind = 'title', text = text })) end
 function Node:CreateButton(text, fn) return Add(self, New({ kind = 'button', text = text, fn = fn })) end
 function Node:CreateCheckbox(text, is, fn) return Add(self, New({ kind = 'check', text = text, is = is, fn = fn })) end
@@ -100,17 +103,17 @@ function LIST.Lines()
 	for _, one in ipairs(level.entries) do checks = checks or one.kind == 'check' end
 	for i, one in ipairs(level.entries) do
 		if one.kind == 'title' then
-			if i > 1 then out[#out + 1] = { text = ns.Coloured(ns.WORDS.stone.title, one.text) } end
+			if i > 1 then out[#out + 1] = { text = one.text, head = true } end
 		else
 			local on = one.kind == 'check' and one.is()
 			local can = not one.off and (one.fn or #one.kids > 0)
 			out[#out + 1] = { text = one.text, inset = checks and one.kind ~= 'check', far = (#one.kids > 0 or one.more) and '>' or '',
 				icon = one.kind == 'check' and 'box' or nil, file = one.kind == 'check' and (on and BOX .. 'Check' or BOX .. 'Up') or nil,
 				click = can and function() Click(one) end or nil, does = one.kind == 'check' and (on and 'turn it off' or 'turn it on') or 'choose it',
-				more = #one.kids > 0 or one.more }
+				more = #one.kids > 0 or one.more, apart = one.apart }
 		end
 	end
-	if #stack > 1 then out[#out + 1] = { text = 'Back', inset = checks, far = '<', click = Back, does = 'go back' } end
+	if #stack > 1 then out[#out + 1] = { text = 'Back', inset = checks, apart = true, far = '<', click = Back, does = 'go back' } end
 	return out
 end
 

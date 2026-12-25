@@ -25,6 +25,7 @@ Worked by any hands, read by any eyes.
 - **Easier to hit.** Every button, close button and corner is at least 24 points to the pointer, and every line of a list at least 22 (they went down to 16). Small marks are taken from a little further off, the nearest of several.
 - **A press takes as long as you need.** One held longer than a moment did nothing before; now it is a click however long you hold it. A hand that trembles no longer turns the globe instead of clicking: it turns only once the pointer has clearly gone somewhere.
 - **Escape closes one thing.** It used to shut the whole globe, whatever you had open on it. Now it closes what you opened last (a list, a card, Find A Place, the quest log, the ledger, a measure) and the globe only when nothing is left. The mouse's back button does the same over the globe, and steps out where nothing is open.
+- A long list is paged by clicking its rail: no wheel needed.
 
 ### Easier to read
 
@@ -37,6 +38,8 @@ Worked by any hands, read by any eyes.
 - Flights you have not learned are dotted, those you have are dashed: they used to differ only in faintness.
 - **Tooltips you can read.** What the globe says of a mark, a button or a line grows with Text Size, and lies beside what it is about: never over it, never off the screen, on the other side where there is no room. It goes along with a mark as the globe turns.
 - The quests' numbers have room on their marks at every Text Size.
+- **Lists with a shape.** Headings stand apart, with a line after them; the line you have stepped to has a gold bar at its left; and a list longer than its panel has a rail that shows how far down you are.
+- The red of zones far above your level is paler on the dark panels, where it was hard to read.
 
 ### Heard and helped
 

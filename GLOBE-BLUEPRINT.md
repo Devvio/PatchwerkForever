@@ -699,6 +699,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-2.md`; here is how e
 
 **42.** **The tooltip is ours.** `Tip.lua` makes a frame of its own in place of the game's `GameTooltip`: that one's size belongs to the whole interface, its words cannot follow Text Size without changing every other tooltip, and `ANCHOR_CURSOR` lays it over what is pointed at. Ours asks for a side and takes the next that has room (`ORDER`). The game's own is still used for items, for other addons' pins and in the game's menus, where only it knows the words. What other addons add to the game's tooltip is not added to ours; the globe's words are its own, so nothing is known to be missed.
 
+**43.** **Lists.** `ns.RowLit(row, how)` and `ns.Rail(panel, by)` in `Panels.lua` serve every list on a stone panel. A line of a list says what it is: `head` (a heading), `apart` (it follows a divider), else it belongs to the heading over it and is set in. A menu's dividers, lost in its list until now, are these.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

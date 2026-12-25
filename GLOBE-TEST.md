@@ -208,3 +208,5 @@ Cycles 26 to 50 (`GLOBE-CYCLES-2.md`), built and checked outside the game and **
 | 42 | Set Text Size to 150 and point at marks near each edge of the picture, at the buttons and at lines of What Is Here | The words are large, beside the thing, wholly on the screen |
 | 42 | Hold the pointer on a mark while the globe turns or glides | The words go along with the mark and vanish when it does |
 | 42 | Point at another addon's pin, and at a reward in the quest log | Their own game tooltips as before |
+| 43 | Open Go To by gamepad or keys, step through it, open Kalimdor | Headings, the gold bar and the rail; the bar stays in view as the list moves |
+| 43 | With the mouse only, click the rail under and over its gold piece | A page on, a page back, to the list's ends |

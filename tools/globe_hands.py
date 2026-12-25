@@ -1400,6 +1400,70 @@ def c42():
     assert not ns.TipState().frame.IsShown(ns.TipState().frame), "the words stay when the globe is closed"
 
 
+def c43():
+    """A list has a shape: headings with room over them and a line, what is chosen marked by more than its shade, and a rail that says how far down you are and turns the page by a click"""
+    g = Hands(full=True)
+    ns = g.ns
+    g.go(-1100, -2600, 1500)
+    g.pad("PADDDOWN")
+    g.frames(5)
+    state = ns.HereState()
+    rows = [l.row for l in state.lines.values()]
+    heads = [l for l in state.lines.values() if l.head]
+    assert state.shown, "no list"
+    gap = lambda i: rows[i].y - rows[i - 1].y - rows[i - 1].high
+    # (the menu of all: from here to one that has headings, Go To)
+    while not heads:
+        if ns.HereLine() and "Go To" in str(ns.HereLine().text):
+            g.pad("PAD1")
+        else:
+            g.pad("PADDDOWN")
+        g.frames(5)
+        state = ns.HereState()
+        rows = [l.row for l in state.lines.values()]
+        heads = [l for l in state.lines.values() if l.head]
+    kinds = [bool(l.head) for l in state.lines.values()]
+    for i in range(1, len(rows)):
+        assert abs(gap(i) - (6 if kinds[i] or rows[i].line.apart else 0)) < 0.01, ("a heading has no room over it", i, gap(i))
+        assert bool(rows[i].rule.IsShown(rows[i].rule)) == kinds[i], "a line that is no heading is ruled, or a heading is not"
+    # the chosen line: a bar and two lines, not on the others, nor where the pointer only passes
+    lit = [r for r in rows if r.marks and r.marks[1].IsShown(r.marks[1])]
+    assert len(lit) == 1 and lit[0].n == ns.HereSel(), "not one line is marked as chosen"
+    other = next(r for r in rows if r.n != ns.HereSel() and r.line.click)
+    other.scripts["OnEnter"](other)
+    assert other.light.IsShown(other.light) and not other.marks[1].IsShown(other.marks[1]), "the pointer's line looks chosen"
+    other.scripts["OnLeave"](other)
+    ns.TipOff()
+    # a long list: the rail tells how far down, and a click under its piece turns the page
+    ns.HereShow(g.lua.table(title="Long", Lines=g.lua.eval("function() local out = {} for i = 1, 60 do out[i] = { text = 'Line ' .. i, click = function() end } end return out end")), True)
+    g.frames(6)
+    rail = ns.HereState().panel.rail
+    assert rail.IsShown(rail) and rail.at == 0
+    first = ns.HereState().lines[1].text
+    L, B, R, T = g.lua.globals().SHOT.Rect(rail)
+    long = rail.long
+    g.stub.cursor[1], g.stub.cursor[2] = (L + R) / 2, B + 3
+    seen = [first]
+    for _ in range(12):
+        rail.scripts["OnClick"](rail, "LeftButton")
+        g.frames(2)
+        seen.append(ns.HereState().lines[1].text)
+        if seen[-1] == seen[-2]:
+            break
+    rows = len(list(ns.HereState().lines.values()))
+    assert seen[-1] == "Line %d" % (61 - rows), ("the rail does not lead to the end", seen, rows)
+    assert abs(rail.at + rail.long - (T - B)) < 0.5 and rail.long == long, "the piece is not at the rail's end"
+    assert abs(long / (T - B) - rows / 60) < 0.05, "the piece is not as long as the part that is there"
+    g.stub.cursor[2] = T - 3
+    rail.scripts["OnClick"](rail, "LeftButton")
+    g.frames(2)
+    assert ns.HereState().lines[1].text != seen[-1], "a click over the piece does not go back"
+    # nothing of it where all is there
+    ns.HereShow(g.lua.table(title="Short", Lines=g.lua.eval("function() return { { text = 'One' } } end")))
+    g.frames(6)
+    assert not rail.IsShown(rail)
+
+
 def run(name):
     began = time.time()
     try:
