@@ -67,6 +67,7 @@ QuestLights.lua
 Legend.lua
 Flights.lua
 Hearth.lua
+Towns.lua
 Measure.lua
 Services.lua
 Find.lua

@@ -1,0 +1,139 @@
+-- Globe (Thread): the towns, camps and landmarks of the zones, named on the land.
+--
+-- The painted map names a zone; what is in it was named only under the pointer. Here every smaller place of the globe's map
+-- data (Hearth.lua) has its name written at its middle, the larger first: a name comes in once its place is wide enough in
+-- the picture to have it. Towns (those lit at night: Lights.lua) come before the rest, and in larger, lighter letters. So a
+-- zone in the picture shows its towns and landmarks, and closer in the farms and camps between them. A name keeps clear of the marks, of the zones' names and of the others, a line up or down; with no room it waits
+-- until you are closer. On the ground's own map (Inside.lua) as on the globe. Part of Names On The Globe.
+local _, ns = ...
+if not (ns.linked and ns.G and ns.Marks and ns.NamedPlaces) then return end
+local G, Marks = ns.G, ns.Marks
+local min, max, abs, sqrt = math.min, math.max, math.abs, math.sqrt
+
+local CHUNK = 100 / 3                 -- yards across one of the squares the places are told by
+local FROM, FULL = 62, 88             -- points a place is wide when its name comes in, and when it is all there
+local GONE = 4000                     -- wider than this you are in the midst of it, and the scroll says where that is
+local CLOSE = G.VIEW * 2               -- not from further than a few zones across
+local MOST = 26                       -- names at once
+local TRIES = { 0, 1.15, -1.15, 2.2, -2.2 }     -- where a name is tried, in its own heights up from its place
+local COLOUR, TOWN = { 1, 0.88, 0.66 }, { 1, 0.97, 0.88 }
+local SIZE, LARGER = 12, 14
+local BEFORE = 2.4                    -- a town's name comes in as if it were so much wider
+local PLATE_W, PLATE_H = 90, 32       -- points at the foot of the picture that the coordinates have
+
+local places                          -- { name, p, town, wide (yards) }, the largest first
+local function Places()
+	if places then return places end
+	places = {}
+	local towns, seas = {}, {}
+	for _, label in ipairs(G.Labels()) do if label.kind == 'sea' then seas[label.text] = true end end
+	for map, list in pairs(ns.LIGHTS or {}) do
+		for _, light in ipairs(list) do
+			local p = (light[4] == 'town' or light[4] == 'city') and Marks.Where(map, light[1], light[2])
+			local _, _, area = nil, nil, nil
+			if p then _, _, area = G.ZoneAt(p) end
+			local name = area and ns.AreaName(area)
+			if name then towns[name] = true end
+		end
+	end
+	for _, one in ipairs(ns.NamedPlaces()) do
+		local _, zone = G.ZoneAt(one.p)
+		if not (seas[one.name] or zone and G.ZoneName(zone) == one.name) then
+			local town = towns[one.name] or false
+			places[#places + 1] = { name = one.name, p = one.p, town = town, wide = CHUNK * sqrt(one.n) * (town and BEFORE or 1) }
+		end
+	end
+	table.sort(places, function(a, b)
+		if a.wide ~= b.wide then return a.wide > b.wide end
+		return a.name < b.name
+	end)
+	return places
+end
+
+local texts, used = {}, 0
+local function Text(i, canvas)
+	local t = texts[i]
+	if not t then
+		t = canvas:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
+		texts[i] = t
+	end
+	return t
+end
+ns.OnSetting(function(key)
+	if key == 'globeTextSize' or key == 'globeNameEdge' or key == 'globeBold' then for _, t in ipairs(texts) do t.of = nil end end
+end)
+
+-- Where a place is seen, and how many points a yard is there; nothing on a map that has none.
+local function Seeing(r)
+	if not (ns.FlatOn and ns.FlatOn()) then
+		local basis, k = G.Basis(), r * G.EYE / (G.EYE - 1) / G.RW
+		return basis and k, function(p)
+			if G.Dot(p, basis) < 0.5 then return nil end
+			return G.Seen(p, r)
+		end
+	end
+	local d = ns.FlatNow()
+	if d.map and d.inside then return d.k, ns.FlatProject end
+	return nil
+end
+
+ns.GlobeOn('paint', function(r)
+	local before = used
+	used = 0
+	local k, Seen = nil, nil
+	if ns.Get('globeNames') then k, Seen = Seeing(r) end
+	if k and r > CLOSE then
+		local right, low, high = G.Edges()
+		local _, _, canvas = G.Frames()
+		local Room = Marks.Room
+		Room.Take(-PLATE_W, PLATE_W, low, low + PLATE_H)
+		for _, one in ipairs(Places()) do
+			local across = one.wide * k
+			if across < FROM or used >= MOST then break end
+			local x, y = nil, nil
+			if across < GONE then x, y = Seen(one.p) end
+			if x and abs(x) < right and y > low and y < high then
+				local t = Text(used + 1, canvas)
+				if t.of ~= one then
+					t.of = one
+					if t.town ~= one.town then
+						t.town = one.town
+						local colour = one.town and TOWN or COLOUR
+						ns.GlobeText(t, 'Fonts\\FRIZQT__.TTF', one.town and LARGER or SIZE)
+						t:SetTextColor(colour[1], colour[2], colour[3])
+					end
+					t:SetText(one.name)
+					t.w, t.h = ns.TextWide(t, one.name) / 2 + 2, (select(2, t:GetFont()) or 12) / 2 + 2
+				end
+				local w, h = t.w, t.h
+				-- (where it was last comes first, so it stays there while there is room)
+				local at
+				for i = 0, #TRIES do
+					local try = i == 0 and (one.tried or 0) or TRIES[i]
+					local ty = y + try * 2 * h
+					if Room.Under(x - w, x + w, ty - h, ty + h, 1) < 1 then
+						at, one.tried = ty, try
+						break
+					end
+				end
+				if at and x - w > -right and x + w < right and at - h > low and at + h < high then
+					used = used + 1
+					Room.Take(x - w, x + w, at - h, at + h)
+					t:ClearAllPoints()
+					t:SetPoint('CENTER', canvas, 'CENTER', x, at)
+					t.x, t.y = x, at
+					t:SetAlpha(G.Smooth(FROM - 8, FULL, across))
+					t:Show()
+				end
+			end
+		end
+	end
+	for i = used + 1, max(before, used + 1) do if texts[i] then texts[i]:Hide() end end
+end)
+
+-- For the checks outside the game.
+function ns.TownsState()
+	local out = {}
+	for i = 1, used do out[i] = { name = texts[i].of.name, town = texts[i].of.town, wide = texts[i].of.wide, w = texts[i].w, h = texts[i].h, x = texts[i].x, y = texts[i].y } end
+	return out
+end

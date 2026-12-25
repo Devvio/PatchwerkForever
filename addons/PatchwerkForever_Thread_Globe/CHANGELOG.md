@@ -48,6 +48,7 @@ Better maps, indoors and out.
 - Closer still: past the closest the globe goes, you now see the ground itself, anywhere there is land, with every house on it. Drag it about, press a house to see inside, zoom out and it is the globe again. With the wheel, the keys, a stick or the + button.
 - Towns have houses: on parchment the buildings of a town, a farm or a camp now come up in ink as you zoom in, where they stand and as large as they are. (Minimap pictures always had their roofs.)
 - It walks with you: zoom in on yourself and the land from close up keeps you in its middle as you walk. Step into a house and its map is up, step out and it is the ground again. Drag it and it stays put; Where I Am, lit while it follows, brings it back.
+- Towns by name: with a zone in the picture, its towns, camps and landmarks are now named on the land. Towns come first and in larger letters; closer in come the farms and camps between them. Names keep clear of the marks and of each other.
 
 ### All maps
 

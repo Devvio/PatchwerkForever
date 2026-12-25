@@ -779,6 +779,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-3.md`; here is how e
 
 **80.** Kinds.lua says which models are caves and the like; WaysIn.lua marks them and keeps the ways in you walk through (`ns.Kept().ways`). `place.town` in Inside.lua is now what tells a town built as one from a building.
 
+**81.** Towns.lua writes the smaller places' names (Hearth.lua's list) in the 'paint' hook, after marks and zone names, by `Marks.Room`; what counts as a town is what is lit at night (Lights.lua).
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

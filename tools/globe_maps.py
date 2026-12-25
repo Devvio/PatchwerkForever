@@ -2164,6 +2164,48 @@ def c80():
     assert not list(big.values())
 
 
+def c81():
+    """towns by name: with a zone in the picture its towns and its larger places are named on the land, towns first and larger, more of them closer in; clear of each other and of the marks; not from far, not with Names off; on the ground's own map too"""
+    g = Maps()
+    n, w = -9600.0, 200.0
+    state = lambda: [t for t in g.ns.TownsState().values()]
+    near = lambda r, *a: (g.go(*(a or (n, w)), r, 0), g.frames(20), {t.name for t in state()})[2]
+    assert not near(600 * 1.9)
+    assert not any(name.endswith(" Sea") for name in near(600 * 2.2))
+    far, mid, close = near(600 * 4), near(600 * 7), near(600 * 12)
+    assert "Goldshire" in far and "The Stonefield Farm" not in far, far
+    assert "Goldshire" in mid and "Goldshire" in close and "The Stonefield Farm" in close, (mid, close)
+    towns = {t.name: t for t in state()}
+    assert towns["Goldshire"].town and not towns["The Stonefield Farm"].town and towns["Goldshire"].h > towns["The Stonefield Farm"].h
+    # clear of one another, and of the marks
+    boxes = [(t.x, t.y, t.w, t.h, t.name) for t in state()]
+    for i, a in enumerate(boxes):
+        for b in boxes[i + 1:]:
+            assert abs(a[0] - b[0]) >= a[2] + b[2] - 1 or abs(a[1] - b[1]) >= a[3] + b[3] - 1, (a, b)
+    assert len(boxes) <= 26
+    # a name does not hop about as the globe is turned a little
+    tried = {t.name: (t.x, t.y) for t in state()}
+    for i in range(6):
+        near(600 * 12, n + i, w)
+        for t in state():
+            x, y = t.x, t.y
+            if t.name in tried:
+                assert abs(x - tried[t.name][0]) < 6 and abs(y - tried[t.name][1]) < 6, (t.name, x, y, tried[t.name])
+            tried[t.name] = (x, y)
+    g.set("globeNames", False)
+    g.frames(3)
+    assert not state()
+    g.set("globeNames", True)
+    near(40000, -9440.0, 60.0)
+    g.ns.GlobeZoom(1.3)
+    g.frames(40)
+    assert g.ns.FlatNow().kind == "ground" and "Goldshire" in {t.name for t in state()}, [t.name for t in state()]
+    # a dungeon has none
+    g.ns.InsideOpen(36)
+    g.frames(10)
+    assert not state()
+
+
 def main(only=()):
     globe_hands.main(only, "globe_maps", "its maps")
 
