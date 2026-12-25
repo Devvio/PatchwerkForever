@@ -627,6 +627,8 @@ The queue, the scores and the choices are in `GLOBE-CYCLES.md`; here is how each
 
 **8.** **The Show menu.** `Show.lua`: looks first (`LOOKS`, which set only what is in `LOOKED`: marks, fog and the level wash, never light, table or lettering), then ten groups of at most seven boxes. A look is no setting: the one the settings match is ticked, and a box changed by hand makes it your own choice. What was there before a look is kept in `Kept().own`.
 
+**9.** **The options.** `Core.lua`: the tool's own page is the everyday one; a setting's `page` puts it on another. The Show menu takes its words from the same list (`ns.NameOf`), so the two cannot drift apart. Folded settings (`FOLDED`) are still asked for by their old key: `ns.Get` gives what was saved under it until the player changes the one it went into. `Kept().folded` marks that this was done once.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

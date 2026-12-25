@@ -10,78 +10,18 @@ local ADDON, ns = ...
 if not (ns.linked and ns.G) then return end
 local G = ns.G
 
--- The groups: { setting, words } each.
+-- The groups, as on the options page (Core.lua), which has the names too.
 local GROUPS = {
-	{ 'Quests And Route', {
-		{ 'globeRoute', 'Your Route' },
-		{ 'globeQuests', 'Quests' },
-		{ 'globeQuestAreas', 'Quest Areas' },
-		{ 'globeQuestLights', 'Quest Lights At Night' },
-		{ 'globeLegend', 'Night Lights Legend' },
-	} },
-	{ 'Places And Finds', {
-		{ 'globePlaces', 'Places' },
-		{ 'globeDiscover', 'Places To Discover' },
-		{ 'globeNodes', 'Herb And Ore Nodes' },
-		{ 'globeRares', 'Rares And Treasures' },
-		{ 'globeWeather', 'The Weather' },
-		{ 'globePins', "Other Addons' Pins" },
-	} },
-	{ 'Travel', {
-		{ 'globeFlights', 'Flight Points' },
-		{ 'globeNetwork', 'The Flight Network' },
-		{ 'globeCrossings', 'Boats And Zeppelins' },
-		{ 'globeShips', 'Ships Under Way' },
-		{ 'globeDock', 'Dock Board' },
-		{ 'globeHearth', 'Your Hearthstone' },
-	} },
-	{ 'People', {
-		{ 'globePeople', 'Your Group' },
-		{ 'globePings', 'Pings From Your Group' },
-		{ 'globeGuild', 'Guild Members' },
-		{ 'globeFriends', 'Friends' },
-	} },
-	{ 'Your Story', {
-		{ 'globeSteps', 'Where You Have Walked' },
-		{ 'globeStory', 'Deaths And Levels' },
-	} },
-	{ 'The Map', {
-		{ 'globeExplore', 'Fog Of War' },
-		{ 'globeLevels', 'Zones Colored By Level' },
-		{ 'globeNames', 'Names' },
-		{ 'globeCurved', 'Curved Names' },
-		{ 'globeCoords', 'Coordinates' },
-		{ 'globeCartouche', 'Cartouche' },
-		{ 'globeScale', 'Scale Bar' },
-	} },
-	{ 'Ink And Paper', {
-		{ 'globeAge', 'Aged Paper' },
-		{ 'globeChart', 'Chart Lines' },
-		{ 'globeTide', 'Tide Lines' },
-		{ 'globeRaise', 'Raised Land' },
-		{ 'globeFloat', 'Floating Clouds And Marks' },
-	} },
-	{ 'Light', {
-		{ 'globeLight', 'Shade The Globe' },
-		{ 'globeFxLight', 'Candlelight' },
-		{ 'globeNight', 'Night Side' },
-		{ 'globeSeasons', 'Seasons And Holidays' },
-	} },
-	{ 'The Table', {
-		{ 'globeTable', 'Table' },
-		{ 'globeThings', 'Things On The Table' },
-		{ 'globeBrass', 'Brass Buttons' },
-		{ 'globeDial', 'Hour Circle' },
-	} },
-	{ 'Movement And Sound', {
-		{ 'globeStill', 'Reduce Motion' },
-		{ 'globeFxMove', 'Moving Sea And Sky' },
-		{ 'globeTableMove', 'Moving Things' },
-		{ 'globeFxPing', 'Pulse Where You Are' },
-		{ 'globeFxOpen', 'Animate Opening And Closing' },
-		{ 'globeTurntable', 'Turn When Left Alone' },
-		{ 'globeFxSound', 'Map Sounds' },
-	} },
+	{ 'Quests And Route', { 'globeRoute', 'globeQuests', 'globeQuestAreas', 'globeQuestLights', 'globeLegend' } },
+	{ 'Places And Finds', { 'globePlaces', 'globeDiscover', 'globeNodes', 'globeRares', 'globeWeather', 'globePins' } },
+	{ 'Travel', { 'globeFlights', 'globeNetwork', 'globeCrossings', 'globeShips', 'globeDock', 'globeHearth' } },
+	{ 'People', { 'globePeople', 'globePings', 'globeGuild', 'globeFriends' } },
+	{ 'Your Story', { 'globeSteps', 'globeStory' } },
+	{ 'The Map', { 'globeExplore', 'globeLevels', 'globeNames', 'globeCurved', 'globeCoords', 'globeCartouche', 'globeScale' } },
+	{ 'Ink And Paper', { 'globeAge', 'globeChart', 'globeRaise', 'globeFloat' } },
+	{ 'Light', { 'globeLight', 'globeFxLight', 'globeNight', 'globeSeasons' } },
+	{ 'The Table', { 'globeTable', 'globeThings', 'globeBrass', 'globeDial' } },
+	{ 'Movement And Sound', { 'globeStill', 'globeFxMove', 'globeFxPing', 'globeFxOpen', 'globeTurntable', 'globeFxSound' } },
 }
 
 -- What a look sets, and the looks: { name, what it is for, what is on (the rest of LOOKED is off) }.
@@ -146,7 +86,8 @@ local function Told(entry, words)
 	end
 end
 
-local function Box(menu, key, words)
+local function Box(menu, key)
+	local words = ns.NameOf(key)
 	local function Is() return ns.Get(key) and true or false end
 	local function Flip() ns.Set(key, not ns.Get(key)) end
 	if menu.CreateCheckbox then
@@ -173,10 +114,10 @@ local function ShowMenu(owner)
 			Radio(root, 'My Own Choice', function() return not Look() end, Own, 'What you turned on and off yourself, in the groups below. It is kept while you try a look.')
 		end
 		Line()
-		Box(root, 'globeQuestLog', 'Quest Log')
+		Box(root, 'globeQuestLog')
 		for _, group in ipairs(GROUPS) do
 			local sub = root:CreateButton(group[1])
-			for _, one in ipairs(group[2]) do Box(sub, one[1], one[2]) end
+			for _, one in ipairs(group[2]) do Box(sub, one) end
 		end
 		Line()
 		root:CreateButton('All Settings', ns.GlobeOptions)

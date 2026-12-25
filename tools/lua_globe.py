@@ -2678,13 +2678,13 @@ def main():
     assert ns.Get("globeRares") is False and boxes["Rares And Treasures"].selected() is False, "a tick did not turn the setting off"
     boxes["Rares And Treasures"].click()
     assert ns.Get("globeRares") is True
-    for text in ("Candlelight", "Moving Sea And Sky", "Animate Opening And Closing", "Pulse Where You Are", "Map Sounds",
-                 "Shade The Globe", "Raised Land", "Floating Clouds And Marks", "Night Side", "Quest Lights At Night", "Night Lights Legend",
-                 "Seasons And Holidays", "Hour Circle", "Table", "Things On The Table", "Moving Things", "Brass Buttons",
+    for text in ("Candlelight", "Moving Sea, Sky And Candle", "Animate Opening And Closing", "Pulse Where You Are", "Map Sounds",
+                 "Shade The Globe", "Raised Land", "Floating Clouds And Marks", "Night Side", "Quest Lights At Night", "Key To The Quest Lights",
+                 "Seasons And Holidays", "Clock On The Ring", "Table", "Board And Scenes", "Gold Buttons",
                  "Turn When Left Alone", "Reduce Motion", "Dock Board"):
         assert text in boxes and boxes[text].selected, (text, "is not in the menu as a tick box")
     for text in ("The Flight Network", "Ships Under Way", "Your Hearthstone", "Places To Discover", "Deaths And Levels",
-                 "Where You Have Walked", "Pings From Your Group", "Curved Names", "Chart Lines", "Cartouche", "Scale Bar"):
+                 "Where You Have Walked", "Pings From Your Group", "Curved Names", "Chart Lines", "Zone Scroll", "Scale Bar"):
         assert text in boxes and boxes[text].selected, (text, "is not in the menu as a tick box")
     show_button = [f for f in stub.frames.values() if f.text == "Show"]
     assert len(show_button) == 1 and show_button[0].scripts["OnClick"], "no Show button on the window"
@@ -4249,7 +4249,7 @@ def main():
          "window's light; what moves, and what is still; opening; a thing's sound")
     life = ns.LifeState
     st, ts = screen_of(1920, 1080)
-    ns.Set("globeTableMove", True)
+    ns.Set("globeFxMove", True)
     stub.hour = 12
     frames(80)
     th = ns.ThingsState()
@@ -4371,11 +4371,11 @@ def main():
     assert life().lit == 1 and life().flame
     ns.Set("globeStill", False)
     # (Moving Things off: the same stillness, but the candle still catches and goes out in its time)
-    ns.Set("globeTableMove", False)
+    ns.Set("globeFxMove", False)
     frames(12)
     lf = life()
     assert not lf.moving and lf.frame == 0 and lf.dust == 0 and lf.lit == 1
-    ns.Set("globeTableMove", True)
+    ns.Set("globeFxMove", True)
     frames(12)
     assert life().moving and life().dust > 0
     # (Candlelight off: no light on the table at all, though the candlestick stands there; a click turns it on again)
@@ -4747,7 +4747,7 @@ def main():
     legend_close[0].scripts["OnClick"](legend_close[0])
     frames(3)
     assert ns.Get("globeLegend") is False and not ns.LegendState().shown, "closed, the legend stayed or its setting is still on"
-    assert "Night Lights Legend" in chat(), "closed, the legend does not say how to get it back"
+    assert "Key To The Quest Lights" in chat(), "closed, the legend does not say how to get it back"
     ns.Set("globeLegend", True)
     frames(3)
     assert ns.LegendState().shown and legend_in() == home, "turned on again after its close button, the legend is not back at its place"
@@ -6084,6 +6084,34 @@ def newer():
     m["Questing"].click()
     b.ns.Set("globeGuild", True)
     assert m["My Own Choice"].selected(), "a box changed by hand left the look ticked"
+    assert not list(b.problems()), list(b.problems())
+    step("cycle 9, the options: everyday things first, four pages, one name for a thing; and what was set before 1.14 is kept")
+    b = globe_shot.Game()
+    b.open()
+    ns = b.ns
+    pages = {}
+    for d in ns.settings.values():
+        if not d.header:
+            pages.setdefault(d.page or "first", []).append(d.name)
+    assert len(pages) == 4 and len(pages["first"]) <= 13 and max(map(len, pages.values())) <= 28, {k: len(v) for k, v in pages.items()}
+    flat = [n for v in pages.values() for n in v]
+    assert len(flat) == len(set(flat)) and not [n for n in flat if n.startswith("Show ")], "two settings of one name, or a name that says Show"
+    lua = b.lua
+    def before(**saved):
+        db = lua.globals().PatchwerkForever_Thread_GlobeDB
+        db.folded, db.numbers, db.settings = None, None, lua.table_from(saved)
+        ns.frame.scripts["OnEvent"](ns.frame, "ADDON_LOADED", "PatchwerkForever_Thread_Globe")
+        b.frames(2)
+    before(globeTide=False, globePlaque=True, globeStats=True)
+    assert ns.Get("globeChart") and not ns.Get("globeTide"), "Tide Lines, turned off before, came back"
+    assert ns.Get("globeNameEdge") == "plate" and ns.Kept().numbers, "Name Backing or the drawing numbers were lost"
+    ns.Set("globeChart", False)
+    ns.Set("globeChart", True)
+    assert ns.Get("globeTide"), "Chart Lines does not bring the tide lines back"
+    before(globeFxMove=False)
+    assert ns.Get("globeTableMove") and not ns.Get("globeFxMove"), "the candle stopped for one who had only stilled the sea"
+    before()
+    assert ns.Get("globeTide") and ns.Get("globeNameEdge") == "outline" and not ns.Kept().numbers
     assert not list(b.problems()), list(b.problems())
     print("Globe (Thread), what is new: all passed.")
 

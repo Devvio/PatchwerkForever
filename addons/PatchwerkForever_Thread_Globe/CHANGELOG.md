@@ -17,6 +17,9 @@ Easier to see, easier to find, quicker to use.
 - **A welcome.** The first time you open the globe, a small panel says the five things that work it: turn, zoom, go to a zone, step back out, ask what a mark is. Each is ticked as you do it, and the panel goes by itself. It speaks of the mouse, your own keys or the gamepad, whichever you are using. At the end it offers to open the globe with your map key. **Tools > How To Use The Globe** brings it back.
 - **The buttons in order.** Where you are and where you go at the upper left: Where I Am, Go To, Route, Quest Log. What is on the globe, Show and Tools, and the window itself, World Map and Full Screen, at the upper right (Show and Tools at the lower right in a small window). Point at a button for what it does and the key it is bound to.
 - **Show, by purpose.** The Show menu was fifty tick boxes in two lists. It now begins with four looks: **Questing**, **Exploring**, **Traveling** and **Clean Map**. One click sets what is on the globe for that. What you had turned on and off yourself is kept as **My Own Choice**. Every single box is still there under the looks, in ten short groups, and All Settings opens the options page.
+- **The options in order.** Seventy settings on one page are now four pages. The first has the twelve you may want every day: how the globe opens, sizes, the gamepad, Reduce Motion. The rest are What Is Shown, The Map, and Light And Table, in the same groups and under the same names as in the Show menu.
+- **Four settings fewer.** Tide Lines went into Chart Lines, Moving Things into Moving Sea, Sky And Candle, and Name Backing into Name Style (Dark Plate). The drawing numbers are now `/globe stats on`. What you had set stays as you had it.
+- **Clearer names.** Brass Buttons is Gold Buttons, Things On The Table is Board And Scenes, Hour Circle is Clock On The Ring, Cartouche is Zone Scroll, and Night Lights Legend is Key To The Quest Lights.
 
 ## 1.13.1
 

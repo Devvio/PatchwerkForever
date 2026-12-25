@@ -1,7 +1,7 @@
 -- Globe (Thread): the window's fittings (GLOBE-TABLE-BLUEPRINT.md, milestone T2).
 --
 -- The buttons stay the buttons they are, with their words, their scripts and their places; they stop
--- looking like the game's red ones (Brass Buttons, on as it comes). They are of the board's materials
+-- looking like the game's red ones (Gold Buttons, on as it comes). They are of the board's materials
 -- (Things.lua): the bright gold of its scenes' rims, and its dusky purple-grey stone.
 --
 --   a button     a plate of gold: a left end, a middle drawn out to the button's width, a right end. Its
@@ -22,7 +22,7 @@
 --                much of day there is), so they do not glare beside a darkened table; their words stay
 --
 -- Every one is told to ns.GlobeFit as it is made (Core.lua). Nothing of the game's is changed but how
--- see-through it is and which font a button's word is in, and Brass Buttons off puts both back: for those
+-- see-through it is and which font a button's word is in, and Gold Buttons off puts both back: for those
 -- whose interface addon skins the game's buttons. Menus and tooltips are the game's own.
 -- The pictures are ours (tools/globe_table.py, which writes TableArt.lua).
 local ADDON, ns = ...

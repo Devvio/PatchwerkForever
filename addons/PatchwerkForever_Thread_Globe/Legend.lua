@@ -1,13 +1,13 @@
 -- Globe (Thread): the legend of the night's lights.
 --
--- With Night Lights Legend (on as it comes), a small panel in the picture says what the lights on the
+-- With Key To The Quest Lights (on as it comes), a small panel in the picture says what the lights on the
 -- night side stand for: a dot in each colour that is lit this night, with what it is. While the lights are
 -- the quests' (Quest Lights At Night), a line under them says what a light's size and brightness mean. It
 -- is there only while a light is in the picture (the night in view, zoomed out), and not in photo mode.
 --   Where it lies: on the board's right side, in the plain field between its two scenes, while the board
 -- is there and it fits between them; else in the picture's lower right corner. It is dragged to anywhere
 -- in the picture and stays there, and a right-click puts it back: all of that is Panels.lua's, which the
--- level colors' key and the dock board use too. Its close button turns Night Lights Legend off.
+-- level colors' key and the dock board use too. Its close button turns Key To The Quest Lights off.
 --   The panel is as wide and as high as its text is at the Text Size set: every line is measured, and the
 -- panel laid out again when the size changes. (At a fixed size, larger text ran out of it at the right
 -- and below.)
@@ -50,7 +50,7 @@ local function Panel()
 	close:SetPoint('TOPRIGHT', panel, 'TOPRIGHT', 1, 1)
 	close:SetScript('OnClick', function()
 		ns.Set('globeLegend', false)
-		ns.Print('Night Lights Legend is off. To turn it on again, click Show, then Quests And Route.')
+		ns.Print('Key To The Quest Lights is off. To turn it on again, click Show, then Quests And Route.')
 	end)
 	ns.GlobeFit(close, 'knob')
 	-- (dark, so that the colours are read as light, with an ink line round it)

@@ -459,8 +459,8 @@ local hooks = { paint = {}, frame = {}, press = {}, key = {}, show = {}, hide = 
 -- A text on the globe: its font, and how it is set off from the map under it. The game's fonts come
 -- with a drop shadow, and an outline over that is twice as heavy down and to the right: it clogs small
 -- letters, and a number looks pushed off the middle of its mark. So a text has an outline and no
--- shadow, or (Name Outline: Shadow) a shadow and no outline, never both.
---   how    nil: a name (as Name Outline says); 'paper': ink on the map's paper, neither; 'plain': ink on a
+-- shadow, or (Name Style: Shadow) a shadow and no outline, never both.
+--   how    nil: a name (as Name Style says); 'paper': ink on the map's paper, neither; 'plain': ink on a
 --          panel, neither, but heavier with Bolder Text; 'always': an outline
 --          whatever the setting (a number on a mark)
 --   back   the size in the game's plain font, where this client lacks the font asked for
@@ -1452,7 +1452,7 @@ local function PaintLabels(r)
 	if not labels then MakeLabels() end
 	local on = ns.Get('globeNames')
 	local curved = ns.Get('globeCurved')
-	local backed = ns.Get('globePlaque')
+	local backed = ns.Get('globeNameEdge') == 'plate'
 	for _, label in ipairs(labels) do
 		local style = NAMES[label.kind]
 		local a = on and Smooth(style.from, style.full, r) * (1 - Smooth(style.fade, style.gone, r)) or 0
@@ -1472,7 +1472,7 @@ local function PaintLabels(r)
 				label.fs:SetAlpha(min(1, a))
 				label.fs:Show()
 				label.shown, label.x, label.y, label.alpha = true, x, y, a
-				-- (Name Backing: a plate of paper behind a name that is not ink on the paper)
+				-- (Name Style, Dark Plate: a plate of paper behind a name that is not ink on the paper)
 				if backed and not style.plain then
 					if not label.back then
 						label.back = canvas:CreateTexture(nil, 'OVERLAY', nil, -6)
@@ -1589,7 +1589,7 @@ end
 -- (The drawing's time part by part: the map and the ground; what is laid over them, the fog, the wash, the
 -- paper's age, the clouds and the night; the names and the zone pointed at; the marks and the rest.)
 local function Stats()
-	if not ns.Get('globeStats') then statsText:Hide(); return end
+	if not ns.Kept().numbers or (ns.PhotoOn and ns.PhotoOn()) then statsText:Hide(); return end
 	local marks = ns.Marks and ns.Marks.Shown and #ns.Marks.Shown() or 0
 	statsText:SetText(('%d pieces (%d map, %d ground, %d over), %d marks, %.1f ms (map %.1f, over %.1f, names %.1f, marks %.1f), %d fps, zoom %.1fx%s%s')
 		:format(last.drawn, last.map, last.drawn - last.map - (last.over or 0), last.over or 0, marks,

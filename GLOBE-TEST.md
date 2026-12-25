@@ -27,3 +27,6 @@ Written as the 25 cycles go (`GLOBE-CYCLES.md`). All of it is built and checked 
 | 8 | Turn one box off by hand, try a look, then My Own Choice | Your boxes are as you had them |
 | 8 | Point at a look in the menu | A line says what it shows |
 | 8 | All Settings, with the globe in full screen and in a window | The options page is seen: in full screen the globe closes for it |
+| 9 | Options > AddOns > Patchwerk Forever > Globe (Thread) | The everyday page first; What Is Shown, The Map, and Light And Table under it; a box that hangs from another is greyed when that one is off |
+| 9 | On an account that had Tide Lines or Moving Things off, or Name Backing on, before 1.14.0 | It still looks as it did |
+| 9 | /globe stats on, then off | The drawing numbers under the globe come and go; a photo has none |

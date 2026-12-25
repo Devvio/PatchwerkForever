@@ -13,7 +13,7 @@
 --                 and dawn take twenty seconds.
 --   what moves    twelve times a second: the flame's sixteen frames, the pool's flicker, the ring's shadow
 --                 swaying with it, and a dozen specks of dust drifting in the light at the left of the
---                 mat. Not with Reduce Motion, nor with Moving Things off, nor leant right in.
+--                 mat. Not with Reduce Motion, nor with Moving Sea, Sky And Candle off, nor leant right in.
 --   opening       with Animate Opening And Closing, the candle catches as the window opens
 --
 -- All of it is under Candlelight, with the table on. Nothing here is an animation of the game's: what moves
@@ -514,7 +514,7 @@ ns.GlobeOn('paint', Lights)
 
 ns.OnSetting(function(key)
 	if key == 'globeFxLight' and not On(key) then state.hand = nil end
-	if (key == 'globeFxLight' or key == 'globeTable' or key == 'globeTableMove' or key == 'globeStill') and pool and G.Frames() then
+	if (key == 'globeFxLight' or key == 'globeTable' or key == 'globeFxMove' or key == 'globeStill') and pool and G.Frames() then
 		Lights()
 		Flame()
 	end

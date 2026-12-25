@@ -30,7 +30,7 @@
 --   opening       with Animate Opening And Closing, the scenes settle one after another as the window opens.
 --   sounds        pressed, an icon makes a sound of its own stuff (Map Sounds).
 --
--- Things On The Table turns the scenes and the board off. A photo, and a city's or a dungeon's map, put
+-- Board And Scenes turns the scenes and the board off. A photo, and a city's or a dungeon's map, put
 -- them away.
 local ADDON, ns = ...
 if not (ns.linked and ns.G and ns.TABLE and ns.TABLE.scenes and ns.TABLE.side and ns.TableWing) then return end

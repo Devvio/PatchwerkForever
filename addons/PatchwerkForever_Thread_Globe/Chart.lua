@@ -4,7 +4,7 @@
 --                 the compass rose a fan of rhumb lines across the open sea, as on an old sea chart; gone
 --                 as you zoom in to a zone (Chart Lines)
 --   the tide      a second set of ripple lines off every coast, breathing slowly in and out while the
---                 world or a continent is in view (with Moving Sea And Sky)
+--                 world or a continent is in view (with Moving Sea, Sky And Candle)
 --   scale bar     a checkered bar at the lower left, as long as a round number of yards, with how long it
 --                 takes on foot (Scale Bar); not while the whole globe is in view, where it would not hold
 --   cartouche     once a zone or a continent fills the picture, an ink frame in its upper left corner holds
@@ -13,7 +13,7 @@
 --                 you point at the frame, and Read Aloud where Spoken has a voice for it. The lore is Spoken
 --                 Places' own (from warcraft.wiki.gg, CC BY-SA 4.0), read from it where it is installed: none
 --                 of it is in this addon
---   hour circle   a small brass dial at the top of the ring, its hand at the game's time (Hour Circle);
+--   hour circle   a small brass dial at the top of the ring, its hand at the game's time (Clock On The Ring);
 --                 point at it for the time, day or night as the game has it, and the weather where you are
 --
 -- The pictures are our own (tools/globe_more.py).
