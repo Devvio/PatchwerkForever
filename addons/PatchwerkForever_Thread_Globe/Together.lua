@@ -159,11 +159,10 @@ local shared = {}                     -- by who: { stops = { { map, x, y, name }
 local function CopyRoute(from)
 	local route = shared[from]
 	if not (route and MyRoute and MyRoute.Add) then return end
-	local added = 0
-	for _, s in ipairs(route.stops) do
-		if MyRoute:Add({ kind = 'spot', map = s.map, x = s.x, y = s.y, label = s.name }) then added = added + 1 end
-	end
-	ns.Say(('%d of %s\'s stops added to My Route.'):format(added, Short(from)))
+	local stops = {}
+	for i, s in ipairs(route.stops) do stops[i] = { kind = 'spot', map = s.map, x = s.x, y = s.y, label = s.name } end
+	local function Words(n) return ('%d of %s\'s stops added to My Route.'):format(n, Short(from)) end
+	if ns.RouteAdd(stops, Words) == 0 then ns.Say(Words(0)) end
 end
 
 Marks.Source('shared', {
@@ -242,6 +241,7 @@ function ns.SeeSharedView()
 	end
 	ns.Toggle(true)
 	if ns.FlatLeave then ns.FlatLeave() end
+	ns.UndoLook()
 	G.GlideTo({ cos(view.lat) * cos(view.lon), cos(view.lat) * sin(view.lon), sin(view.lat) }, max(G.Least(), view.zoom * G.Least()))
 end
 

@@ -33,6 +33,8 @@ Worked by any hands, read by any eyes.
 
 ### Heard and helped
 
+- **Undo.** The map pin set, moved or removed, a stop added to My Route, removed or moved, a saved view replaced, a jump across the globe: one press takes it back, and again the one before, up to twelve. It is a button beside the message, `Ctrl-Z` over the globe, a key of its own, a line in Tools, and with a gamepad the first line of the globe's menu for a minute after.
+
 ## 1.14.0
 
 Easier to see, easier to find, quicker to use. The globe fills its window and opens facing you, with your next stop ringed. One click on a place says how to get there, one on a zone's scroll what is in it for you. Show sets a whole look at once. And all of it works with a gamepad or keys alone. What you had set stays set.

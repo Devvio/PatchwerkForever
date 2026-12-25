@@ -203,6 +203,7 @@ Marks.Source('found', {
 local function Go(one, plain)
 	found = not plain and { name = one.name, p = one.p, at = GetTime(), kind = one.kind } or nil
 	Marks.Changed('found')
+	ns.UndoLook()
 	G.GlideTo(one.p, G.FitRadius(one.reach or SPOT))
 	if one.kind == 'Next Stop' then return end           -- (it is another tomorrow, and has a ring and a tooltip of its own)
 	local last = Last()
@@ -373,9 +374,9 @@ local function Views()
 end
 
 local function Save(i)
-	local look = G.look
+	local look, was = G.look, Views()[i]
 	Views()[i] = { lat = look.lat, lon = look.lon, zoom = look.r / G.Least() }
-	ns.Say(('This view is kept as view %d.'):format(i))
+	ns.Did(('This view is kept as view %d.'):format(i), ('view %d as it was'):format(i), function() Views()[i] = was end)
 end
 
 local function Back(i)
@@ -385,6 +386,7 @@ local function Back(i)
 		return
 	end
 	ns.Toggle(true)
+	ns.UndoLook()
 	G.GlideTo({ cos(v.lat) * cos(v.lon), cos(v.lat) * sin(v.lon), sin(v.lat) }, max(G.Least(), (tonumber(v.zoom) or 1) * G.Least()))
 end
 

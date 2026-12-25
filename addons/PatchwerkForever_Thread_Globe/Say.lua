@@ -38,27 +38,50 @@ local function Lay()
 		plate.text:SetPoint('LEFT', plate, 'LEFT', SIDES, 0)
 		plate.text:SetJustifyH('LEFT')
 		plate:SetScript('OnClick', function() now, laid = {}, {} plate:Hide() end)
+		local undo = CreateFrame('Button', nil, plate, 'UIPanelButtonTemplate')
+		undo:SetPoint('BOTTOMRIGHT', plate, 'BOTTOMRIGHT', -8, 5)      -- (beside the last line, whose it is)
+		undo:SetScript('OnClick', function()
+			ns.TipOff()
+			ns.GlobeByMouse()
+			ns.Undo(undo.one)
+		end)
+		undo:SetScript('OnEnter', function(self) ns.Tip(self, 'ANCHOR_TOP', { name = 'Undo', lines = 'Takes it back.', far = ns.GlobeKeyName('UNDO') and 'Key: ' .. ns.GlobeKeyName('UNDO') or nil }) end)
+		undo:SetScript('OnLeave', ns.TipOff)
+		ns.GlobeFit(undo, 'tab')
+		undo:SetText('Undo')
+		plate.undo = undo
 		plate:Hide()
 	end
 	local room = view:GetWidth() - 2 * SIDES - 24
 	local scale, bold = ns.TextScale(), ns.Get('globeBold')
 	if room == laid[1] and scale == laid[2] and bold == laid[3] then return end
 	laid[1], laid[2], laid[3] = room, scale, bold
-	local list = {}
+	local list, undo = {}, now[#now].undo
 	for i, one in ipairs(now) do list[i] = one.words end
+	plate.undo.one = undo
+	local aside = 0
+	if undo then
+		aside = ns.ButtonWide(plate.undo, 60, 22)
+		plate.undo:SetSize(aside, 26)
+		aside = aside + 10
+		room = room - aside
+	end
+	plate.undo:SetShown(undo ~= nil)
 	local words = table.concat(list, '\n')
 	plate.text:SetWidth(0)
 	plate.text:SetText(words)
 	local wide = min(ns.TextWide(plate.text) + 1, WIDE * max(1, scale), room)
 	plate.text:SetWidth(wide)
-	plate:SetSize(ceil(wide) + 2 * SIDES, ceil(ns.TextHigh(plate.text)) + 14)
+	plate:SetSize(ceil(wide) + 2 * SIDES + aside, max(undo and 36 or 0, ceil(ns.TextHigh(plate.text)) + 14))
 	plate:ClearAllPoints()
 	plate:SetPoint('BOTTOM', view, 'BOTTOM', 0, UP)
 end
 
 -- Says it: on the globe, where it is open, and in the chat.
-function ns.Say(words)
-	ns.Print(words)
+-- undo: how it is taken back (Undo.lua); it has the button while it is the last that was said.
+function ns.Say(words, undo)
+	-- (what can be taken back is seen on the globe itself: it is no news for the chat)
+	if not (undo and ns.GlobeShown()) then ns.Print(words) end
 	if said[1] and said[1].words == words then table.remove(said, 1) end
 	table.insert(said, 1, { words = words, at = GetTime() })
 	said[KEPT + 1] = nil
@@ -68,8 +91,20 @@ function ns.Say(words)
 		if one.words == words then table.remove(now, i) break end
 	end
 	if #now >= LINES then table.remove(now, 1) end
-	now[#now + 1] = { words = words, left = min(MOST, LEAST + LETTER * #words) }
+	now[#now + 1] = { words = words, undo = undo, left = min(MOST, LEAST + LETTER * #words) }
 	laid = {}
+end
+
+-- It was taken back: its message goes.
+function ns.SayDone(undo)
+	for i, one in ipairs(now) do
+		if one.undo == undo then
+			table.remove(now, i)
+			laid = {}
+			break
+		end
+	end
+	if #now == 0 and plate then plate:Hide() end
 end
 
 ns.GlobeOn('frame', function(elapsed)

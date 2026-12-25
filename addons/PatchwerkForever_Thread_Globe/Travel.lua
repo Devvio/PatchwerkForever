@@ -246,9 +246,9 @@ local function StopMenu(_, m)
 	G.Menu(view, function(root)
 		root:CreateTitle(m.name)
 		root:CreateButton('Go Here First', function() MyRoute:Lead(index) end)
-		if index > 1 then root:CreateButton('Move Earlier', function() MyRoute:Move(index, index - 1) end) end
-		if index < count then root:CreateButton('Move Later', function() MyRoute:Move(index, index + 1) end) end
-		root:CreateButton('Remove From My Route', function() MyRoute:Remove(index) end)
+		if index > 1 then root:CreateButton('Move Earlier', function() ns.RouteMove(index, index - 1) end) end
+		if index < count then root:CreateButton('Move Later', function() ns.RouteMove(index, index + 1) end) end
+		root:CreateButton('Remove From My Route', function() ns.RouteRemove(index) end)
 	end)
 end
 
@@ -277,7 +277,8 @@ end
 ---------------------------------------------------------------------------
 -- The map pin
 ---------------------------------------------------------------------------
-local function Pin()
+-- (as the game has it: { uiMapID, position })
+local function Point()
 	-- (your own pin: kept by the base while the game's is lent to Routes to mark the way ahead)
 	local marker = ns.Base and ns.Base.Marker
 	local ok, point
@@ -287,7 +288,11 @@ local function Pin()
 		if not (C_Map and C_Map.GetUserWaypoint) then return nil end
 		ok, point = pcall(C_Map.GetUserWaypoint)
 	end
-	if not (ok and type(point) == 'table' and type(point.uiMapID) == 'number') then return nil end
+	return ok and type(point) == 'table' and type(point.uiMapID) == 'number' and point or nil
+end
+local function Pin()
+	local point = Point()
+	if not point then return nil end
 	local x, y = XY(point.position)
 	if not x then return nil end
 	return World(point.uiMapID, x, y)
@@ -305,11 +310,26 @@ local function Track(on)
 	if type(track) == 'table' and track.SetSuperTrackedUserWaypoint then pcall(track.SetSuperTrackedUserWaypoint, on) end
 end
 
-local function ClearPin()
+local function NoPin()
 	if C_Map and C_Map.ClearUserWaypoint then pcall(C_Map.ClearUserWaypoint) end
 	Track(false)
 	Sound('UI_MAP_WAYPOINT_REMOVE')
 	Marks.Changed('pin')
+end
+-- Puts the pin back as it was before it was set or cleared: a function, made before that.
+local function PinBack()
+	local was, tracked = Point(), Tracked()
+	return function()
+		if not was then return NoPin() end
+		pcall(C_Map.SetUserWaypoint, was)
+		Track(tracked)
+		Marks.Changed('pin')
+	end, was ~= nil
+end
+local function ClearPin()
+	local back, was = PinBack()
+	NoPin()
+	if was then ns.Did('The map pin is removed.', 'the map pin where it was', back) end
 end
 
 local function CanSet(uiMap)
@@ -344,10 +364,12 @@ local function PinAt(map, wx, wy)
 		end
 	end
 	if not (uiMap and px and CanSet(uiMap)) then return false end
+	local back, was = PinBack()
 	if not pcall(C_Map.SetUserWaypoint, { uiMapID = uiMap, position = CreateVector2D(px, py) }) then return false end
 	Track(false)
 	Sound('UI_MAP_WAYPOINT_CONTROL_CLICK')
 	Marks.Changed('pin')
+	ns.Did(was and 'The map pin is moved here.' or 'The map pin is set.', was and 'the map pin where it was' or 'no map pin again', back)
 	return true
 end
 

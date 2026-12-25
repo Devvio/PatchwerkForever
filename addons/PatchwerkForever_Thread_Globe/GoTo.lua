@@ -27,6 +27,7 @@ local function Continent(root, land)
 	local sub = root:CreateButton(land.name)
 	if sub.SetScrollMode then sub:SetScrollMode(420) end
 	sub:CreateButton('All Of ' .. land.name, function()
+		ns.UndoLook()
 		G.GlideTo({ G.OnGlobe(c, data.middle[1], data.middle[2]) }, G.FitRadius(data.reach * G.TILE / G.RW))
 	end)
 	local zones = {}
@@ -39,6 +40,7 @@ local function Continent(root, land)
 end
 
 local function Whole()
+	ns.UndoLook()
 	local mid = G.Basis()
 	G.GlideTo({ mid[1], mid[2], mid[3] }, G.Least())
 end
@@ -122,6 +124,7 @@ function ns.JumpTo(what)
 		before = nil
 	elseif There(what) then
 		if before and before.what == what then
+			ns.UndoLook()
 			G.GlideTo(before.p, before.r)
 			before = nil
 			return

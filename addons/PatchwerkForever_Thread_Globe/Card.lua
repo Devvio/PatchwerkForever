@@ -62,9 +62,8 @@ local function Lead()
 end
 
 local function Route()
-	if MyRoute:Add({ kind = 'spot', map = at.map, x = at.x, y = at.y, label = at.name }) then
-		ns.Say(('%s is in My Route.'):format(at.name))
-	else
+	local function Words() return ('%s is in My Route.'):format(at.name) end
+	if ns.RouteAdd({ { kind = 'spot', map = at.map, x = at.x, y = at.y, label = at.name } }, Words) == 0 then
 		ns.Say(('%s is already in My Route.'):format(at.name))
 	end
 end

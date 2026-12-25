@@ -96,12 +96,14 @@ local function Now(pad)
 		Add('PAD1', 'FIT', Pressed())
 		Add('PAD2', 'BACK', ns.BackSays(pad))
 		if ns.CardPress() then out[#out + 1] = { pad and 'D-pad' or ns.KeyText('LEFT') .. ', ' .. ns.KeyText('RIGHT'), 'Its other buttons' } end
+		local undo = ns.UndoSays(true)
+		if undo and not pad then Add(nil, 'UNDO', 'Undo') end
 		Add('PAD3', 'NEXT', 'Next mark')
 		if pad then
 			out[#out + 1] = { ns.PadName('PADLSHOULDER') .. ', ' .. ns.PadName('PADRSHOULDER'), 'Mark left, right' }
 		end
 		if pad then
-			out[#out + 1] = { 'D-pad down', 'Menu' }
+			out[#out + 1] = { 'D-pad down', undo and 'Undo, menu' or 'Menu' }
 			if not ns.CardPress() then
 				out[#out + 1] = { 'D-pad left', 'Quest log' }
 				out[#out + 1] = { 'D-pad right', 'What is here' }

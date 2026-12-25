@@ -285,7 +285,7 @@ local function RouteMenu(owner)
 			local map, x, y = Pin()
 			if map then
 				root:CreateButton('Add Map Pin To My Route', function()
-					if not MyRoute:Add({ kind = 'spot', map = map, x = x, y = y, label = 'Map Pin' }) then
+					if ns.RouteAdd({ { kind = 'spot', map = map, x = x, y = y, label = 'Map Pin' } }, function() return 'The map pin is in My Route.' end) == 0 then
 						ns.Say('The map pin is already in My Route.')
 					end
 				end)

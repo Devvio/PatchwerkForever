@@ -981,6 +981,7 @@ def said(g):
     zone(g)
     g.ns.Say("The Crossroads is in My Route.")
     g.ns.Say("Drag on the globe from one place to another to measure the way between them. Alt-drag does it at any time.")
+    g.ns.PinAt(1, -900.0, -2590.0)
     g.frames(5)
 
 

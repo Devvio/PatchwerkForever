@@ -8,6 +8,7 @@
 --     Home                      Where I Am
 --     Backspace                 step back out
 --     Ctrl-F                    Find A Place
+--     Ctrl-Z                    Undo
 --   and once you are using keys (the cross is in the middle of the picture):
 --     Enter                     choose what the cross is on, or the line that is lit
 --     Tab                       the next mark
@@ -26,7 +27,7 @@ local G = ns.G
 
 -- The key of each action (its name in Bindings.xml), which it is told by too, where none is bound to it.
 local SAID = { LEFT = 'LEFT', RIGHT = 'RIGHT', UP = 'UP', DOWN = 'DOWN', IN = 'PAGEUP', OUT = 'PAGEDOWN', ME = 'HOME', BACK = 'BACKSPACE',
-	WHOLE = 'END', QUESTLOG = 'CTRL-L', HERE = 'CTRL-H', FIND = 'CTRL-F', MARKLEFT = 'SHIFT-LEFT', MARKRIGHT = 'SHIFT-RIGHT', MARKBACK = 'SHIFT-TAB', FIT = 'ENTER', NEXT = 'TAB', MENU = 'SPACE' }
+	WHOLE = 'END', QUESTLOG = 'CTRL-L', HERE = 'CTRL-H', FIND = 'CTRL-F', UNDO = 'CTRL-Z', MARKLEFT = 'SHIFT-LEFT', MARKRIGHT = 'SHIFT-RIGHT', MARKBACK = 'SHIFT-TAB', FIT = 'ENTER', NEXT = 'TAB', MENU = 'SPACE' }
 local LATE = { FIT = true, NEXT = true, MENU = true, MARKBACK = true }      -- (only while keys are used)
 -- key = { what it does (Globe.lua's GlobeKey), only while keys are used }: those, and some that do the same
 local KEYS = { NUMPADPLUS = { 'in' }, NUMPADMINUS = { 'out' }, ['SHIFT-UP'] = { 'in' }, ['SHIFT-DOWN'] = { 'out' },

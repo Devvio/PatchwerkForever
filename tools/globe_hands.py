@@ -1084,8 +1084,9 @@ def c38():
     ns.Card(g.lua.table(name="Here", p=ns.G.Under(0, 0), map=1, x=-450.0, y=-2650.0))
     route = ns.CardState().buttons["route"]
     route.scripts["OnClick"](route)
+    route.scripts["OnClick"](route)
     g.frames(3)
-    assert say().shown and "Here is" in say().words, say().words
+    assert say().shown and "Here is already" in say().words, say().words
     assert len(list(g.stub.messages.values())) == n + 1
 
     def stays(words):
@@ -1145,6 +1146,107 @@ def c38():
     g.pad("PAD1")
     texts = [str(x.text) for x in ns.HereState().lines.values()]
     assert any("Said with the globe closed. (just now)" in x for x in texts), texts
+    g.said()
+
+
+def c39():
+    """undo: the pin, a stop of My Route, a view kept over, a jump: each taken back with one press, by button, key and gamepad"""
+    g = Hands(full=False)
+    ns, look = g.ns, g.look
+    route = lambda: [str(e.name) for e in ns.Base.MyRoute.Entries(ns.Base.MyRoute).values()]
+    pin = lambda: None if g.stub.pin is None else (g.stub.pin.uiMapID, round(g.stub.pin.position.x, 4), round(g.stub.pin.position.y, 4))
+    say = ns.SayState
+    g.go(-450, -2590, 2600)
+    g.mouse(0, 0)
+
+    def press():
+        g.frames(2)
+        b = say().plate.undo
+        assert say().shown and b.shown, ("no Undo", say().words)
+        b.scripts["OnClick"](b)
+        g.frames(2)
+    # the pin: set, moved, cleared; and back, each step
+    g.stub.pin = None
+    ns.PinAt(1, -450.0, -2590.0)
+    first = pin()
+    ns.PinTrack(True)
+    ns.PinAt(1, -1000.0, -2300.0)
+    second = pin()
+    ns.PinTrack(False)
+    ns.PinClear()
+    assert first and second and first != second and pin() is None
+    press()
+    assert pin() == second and not g.stub.tracked
+    ns.Undo()
+    assert pin() == first and g.stub.tracked, "the pin is back, and you are not led to it as you were"
+    ns.Undo()
+    assert pin() is None
+    n = len(list(ns.UndoState().values()))
+    ns.PinClear()
+    assert len(list(ns.UndoState().values())) == n, "no pin removed is nothing to take back"
+    # My Route: added from a card, moved, removed
+    was = route()
+    for name, x in (("Here", -450.0), ("There", -900.0)):
+        ns.Card(g.lua.table(name=name, p=ns.G.Under(0, 0), map=1, x=x, y=-2650.0))
+        b = ns.CardState().buttons["route"]
+        b.scripts["OnClick"](b)
+    now = route()
+    assert now == was + ["Here", "There"], now
+    ns.RouteMove(len(now), 1)
+    assert route()[0] == "There"
+    press()
+    assert route() == now
+    ns.RouteRemove(len(was) + 1)
+    assert route() == was + ["There"]
+    press()
+    assert route() == now, route()
+    # (its message gone, the key takes back the one before, one at a time)
+    ns.CardClose()
+    g.key("LEFT", 5)
+    assert g.key("Z", ctrl=True) and route() == was + ["Here"], route()
+    g.key("Z", ctrl=True)
+    assert route() == was
+    # a jump: no words said, and back to the view before, exactly
+    g.frames(1500)
+    assert not say().shown
+    at = g.at()
+    ns.JumpTo("whole")
+    g.frames(150)
+    assert ns.G.Whole() and not say().shown
+    g.key("Z", 200, ctrl=True)
+    assert max(abs(a - b) for a, b in zip(at, g.at())) < 1e-3 * at[2], (at, g.at())
+    # a view kept over another
+    ns.SaveView(1)
+    kept = ns.Kept().views[1]
+    g.go(-5600, 700, 6000)
+    ns.SaveView(1)
+    assert ns.Kept().views[1].lat != kept.lat
+    ns.Undo()
+    assert ns.Kept().views[1].lat == kept.lat
+    # by gamepad: the first line of the globe's menu, while it is fresh
+    ns.PinAt(1, -450.0, -2590.0)
+    g.pad("PADDDOWN")
+    assert "Undo" in str(ns.HereLine().text), str(ns.HereLine().text)
+    g.pad("PAD1")
+    assert pin() is None
+    # nothing left: it says so, and does nothing
+    for _ in range(14):
+        ns.Undo()
+    g.frames(2)
+    assert "nothing to take back" in say().words
+    # the button beside the words, in the plate, at any size
+    rect = lambda f: [float(v) for v in g.lua.globals().SHOT.Rect(f)]
+    window = ns.GlobeWindow()[0]
+    for w, size in ((420, 160), (840, 100)):
+        window.SetSize(window, w, 664)
+        g.set("globeTextSize", size)
+        ns.PinAt(1, -450.0, -2590.0)
+        g.frames(3)
+        L, B, R, T = rect(say().plate.undo)
+        l, b, r, t = rect(say().plate)
+        tl, _, tr, _ = rect(say().plate.text)
+        v = rect(g.view)
+        assert l < L and R < r and b <= B and T <= t and tr <= L and v[0] <= l and r <= v[2], (w, size, (L, B, R, T), (l, b, r, t), tr)
     g.said()
 
 

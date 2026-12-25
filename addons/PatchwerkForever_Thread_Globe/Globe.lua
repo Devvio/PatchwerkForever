@@ -2584,6 +2584,7 @@ function ns.CenterOnMe()
 		return
 	end
 	-- glide there: the short way round, zooming in to see the land round you
+	ns.UndoLook()
 	GlideTo(me, max(look.r, VIEW * 4))
 end
 

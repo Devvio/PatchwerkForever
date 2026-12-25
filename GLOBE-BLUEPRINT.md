@@ -691,6 +691,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-2.md`; here is how e
 
 **38.** **Said on the globe.** `ns.Say` (Say.lua) in place of `ns.Print` for every answer to a press; `ns.Print` stays for what is only ever asked for in the chat (the help, the numbers, the probe) and for faults. Time: 4 seconds and 0.075 for each letter, at most 15. That is about 13 letters a second, near half as fast as most people read, since the eye has to find it first. **After four readers** of cycles 26 to 38: what can be open over the globe, how it closes and what Back says stood in three lists that no longer agreed (with a card open and a line lit, the foot said one thing and Back did another; Escape did nothing on Ways From Here); it is one table in Escape.lua now. A mark's nearest is found by one function, a key is written once, the plate and the knobs are laid only when something changed. Left as they are: the routing of a press through list, card and book (it works, and one more stepped panel is not planned), and the two passes over the names at a letter pressed.
 
+**39.** **Undo.** `Undo.lua`. What was done is kept as how to take it back, by the stop's own key, not as a copy of the whole list: a quest handed in meanwhile stays out. `ns.Did(words, what, back)` says it with the button. A jump calls `ns.UndoLook` before it, silently. What can be taken back is not written in the chat while the globe is open: setting a pin said nothing there before, and it is seen.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

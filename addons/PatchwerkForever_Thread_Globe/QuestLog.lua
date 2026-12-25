@@ -254,6 +254,7 @@ local function ShowQuest(id)
 	if p then
 		-- (as wide as its areas reach and a little more; no closer than a spot is shown)
 		local reach = math.sqrt((g.X1 - g.X0) ^ 2 + (g.Y1 - g.Y0) ^ 2) / 2 * 1.3
+		ns.UndoLook()
 		G.GlideTo(p, min(TURN_TO, G.FitRadius(max(reach, 100) / G.RW)))
 		if ns.QuestSlip then ns.QuestSlip(id, Ask(log.GetTitleForQuestID, id), p, view) end
 	else
@@ -267,7 +268,10 @@ local function ShowStop(row)
 	Marks.Changed('quests')
 	if Open() then CloseBook() end
 	local p = row.map and Marks.Where(row.map, row.x, row.y)
-	if p then G.GlideTo(p, max(G.look.r, TURN_TO)) end
+	if p then
+		ns.UndoLook()
+		G.GlideTo(p, max(G.look.r, TURN_TO))
+	end
 	Refresh()
 end
 
@@ -286,6 +290,11 @@ local function Share(id)
 	if not (index and type(push) == 'function' and pcall(push, index)) then ns.Say('The quest could not be shared on this client.') end
 end
 
+local function AddStop(kind, id, name)
+	local function Words() return ('"%s" is in My Route.'):format(name) end
+	if ns.RouteAdd({ { kind = kind, id = id } }, Words) == 0 then ns.Say(('"%s" is already in My Route.'):format(name)) end
+end
+
 -- The My Route entry for a quest of your log or of the journal's list (kind 'quest' or the journal's
 -- own), or nothing: My Route is not there, or the quest is in it already.
 local function RouteEntry(root, kind, id, name)
@@ -293,7 +302,7 @@ local function RouteEntry(root, kind, id, name)
 	if kind ~= 'quest' and not (type(MyRoute.kinds) == 'table' and MyRoute.kinds[kind]) then return end
 	if Ask(MyRoute.Has, MyRoute, kind, id) then return end
 	root:CreateButton('Add To My Route', function()
-		if not MyRoute:Add({ kind = kind, id = id }) then ns.Say(('"%s" is already in My Route.'):format(name)) end
+		AddStop(kind, id, name)
 		Refresh()
 	end)
 end
@@ -1699,7 +1708,7 @@ local function BuildButtons()
 	showButton:SetPoint('LEFT', routeButton, 'RIGHT', 4, 0)
 	mineButton = Button('Add To My Route', function()
 		local d = shown
-		if d and not MyRoute:Add({ kind = 'quest', id = d.id }) then ns.Say(('"%s" is already in My Route.'):format(d.title)) end
+		if d then AddStop('quest', d.id, d.title) end
 		Refresh()
 	end, function(self)
 		local why = type(MyRoute) == 'table' and MyRoute.Add and 'This quest is already in My Route.' or 'Needs Routes (Thread).'

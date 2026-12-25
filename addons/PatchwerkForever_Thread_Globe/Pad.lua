@@ -196,7 +196,7 @@ end)
 
 -- Console Port's binding list, when Console Port is here. (Its LinkEnv hands back its database; the
 -- table given is not kept.)
-local LISTED = { 'TOGGLE', 'MENU', 'ME', 'FULL', 'GOTO', 'FIT', 'BACK', 'LEFT', 'RIGHT', 'UP', 'DOWN', 'IN', 'OUT', 'PIN', 'NEXT', 'MARKLEFT', 'MARKRIGHT', 'MARKBACK', 'ROUTE', 'LEVELS', 'WHOLE', 'HERE', 'QUESTLOG', 'NEXTQUEST' }
+local LISTED = { 'TOGGLE', 'MENU', 'ME', 'FULL', 'GOTO', 'FIT', 'BACK', 'LEFT', 'RIGHT', 'UP', 'DOWN', 'IN', 'OUT', 'PIN', 'UNDO', 'NEXT', 'MARKLEFT', 'MARKRIGHT', 'MARKBACK', 'ROUTE', 'LEVELS', 'WHOLE', 'HERE', 'QUESTLOG', 'NEXTQUEST' }
 local listed = false
 ns.On('PLAYER_LOGIN', function()
 	local api = rawget(_G, 'CPAPI')

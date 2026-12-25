@@ -146,6 +146,8 @@ end)
 
 local function First(root)
 	root:CreateTitle('Globe')
+	local undo = ns.UndoSays(true)
+	if undo then root:CreateButton(undo, function() ns.Undo() end) end
 	local _, view = G.Frames()
 	local function More(text, fn) root:CreateButton(text, fn).more = true end
 	if ns.CardLines then ns.CardLines(root) end

@@ -198,3 +198,6 @@ Cycles 26 to 50 (`GLOBE-CYCLES-2.md`), built and checked outside the game and **
 | 38 | In full screen, add a place to My Route from its card, twice | The plate says it is in My Route, then that it is in it already; it goes after a few seconds |
 | 38 | Put the pointer on the plate | It stays until the pointer leaves |
 | 38 | Tools, What Was Said, by mouse and by gamepad | The last answers with how long ago; choosing one says it again |
+| 39 | Remove your map pin with a Ctrl-click, then press Undo beside the message | The pin is where it was, and leads you if it did before |
+| 39 | Remove a stop from My Route, then Ctrl-Z | It is back in its place in the list |
+| 39 | Go To a far zone, then Ctrl-Z; the same with a gamepad: D-pad down, first line | The globe goes back to the view before |
