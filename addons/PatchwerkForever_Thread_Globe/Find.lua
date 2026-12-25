@@ -60,7 +60,7 @@ local function Dungeons()
 		end
 	end
 	local spots = ns.DungeonSpots and ns.DungeonSpots()
-	again = not spots and GetTime() + 5 or nil
+	again = not spots and rawget(_G, 'LibQuestieDB') and GetTime() + 5 or nil
 	for _, one in ipairs(spots or {}) do
 		local id = ns.InsideNamed and ns.InsideNamed(one.name)
 		local p = id and not known[id] and Marks.Where(one.map, one.x, one.y)

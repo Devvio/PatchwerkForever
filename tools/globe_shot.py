@@ -1324,6 +1324,39 @@ def nextdoor(g):
     g.frames(30)
 
 
+def _ground(g, n, w, style="parchment"):
+    g.set("globeStyle", style)
+    g.open()
+    g.ns.GlobeFull(True)
+    g.go(n, w, 40000, 0)
+    g.frames(30)
+    g.ns.GlobeZoom(1.3)
+    g.frames(40)
+
+
+def town(g, r=36000):
+    """a town on the globe as close as it goes"""
+    g.open()
+    g.ns.GlobeFull(True)
+    g.go(-9440.0, 60.0, r, 0)
+    g.frames(30)
+
+
+def townfar(g):
+    """the same from further out"""
+    town(g, 16000)
+
+
+def ground(g):
+    """past the globe's closest: the ground itself, Goldshire"""
+    _ground(g, -9440.0, 60.0)
+
+
+def groundmini(g):
+    """the same in the minimap's pictures"""
+    _ground(g, -9440.0, 60.0, "minimap")
+
+
 def inn(g):
     """An inn out in the world."""
     _inside(g, 0, -9465.0, 24.0, "Lion's Pride Inn")
@@ -1606,7 +1639,7 @@ SHOTS = {"thatway": (thatway, "the way to a boss"), "thatwayout": (thatwayout, "
          "floors": (floors, "one floor of it picked"), "floorsmini": (floorsmini, "one floor of a large one, in the minimap's colours, in the window"),
          "dungeonwindow": (dungeonwindow, "the same in the window"), "dungeonmini": (dungeonmini, "the same in the minimap's colours, with you in it"),
          "monastery": (monastery, "a dungeon in four parts"), "depths": (depths, "a large dungeon, opened round you"), "farrak": (farrak, "a dungeon under the open sky"),
-         "core": (core, "a raid"), "inn": (inn, "inside a building"), "innfolk": (innfolk, "who works in an inn"), "nextdoor": (nextdoor, "the houses round it"), "cave": (cave, "inside a mine"), "zonemini": (zonemini, "a zone in the minimap's pictures"),
+         "core": (core, "a raid"), "inn": (inn, "inside a building"), "innfolk": (innfolk, "who works in an inn"), "ground": (ground, "the ground itself"), "town": (town, "a town on the globe"), "townfar": (townfar, "the same from further out"), "groundmini": (groundmini, "the same in the minimap's pictures"), "nextdoor": (nextdoor, "the houses round it"), "cave": (cave, "inside a mine"), "zonemini": (zonemini, "a zone in the minimap's pictures"),
          "zoneclose": (zoneclose, "as close as the globe goes"),
          "first": (first, "the first opening, full screen"), "firstwindow": (firstwindow, "the first opening, in its window"),
          "whole": (whole, "the whole globe, full screen, by day"), "night": (night, "the same by night"),

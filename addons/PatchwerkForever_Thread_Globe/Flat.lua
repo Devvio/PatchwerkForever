@@ -163,8 +163,8 @@ function ns.PlaceUnder(x, y)
 	return Marks.Place(p)
 end
 -- Where such a place is seen in the picture: x, y from its middle, on whichever map is up; nil out of the picture, and
--- on a map it is not on. (up: raised over the land by so much, on the globe.)
-function ns.PlaceSeen(land, x, y, up)
+-- on a map it is not on.
+function ns.PlaceSeen(land, x, y)
 	local right, low, high = G.Edges()
 	local sx, sy, on
 	if flat and not flat.map then
@@ -179,7 +179,7 @@ function ns.PlaceSeen(land, x, y, up)
 			sx, sy, on = ns.FlatProject(p)
 		else
 			local z
-			sx, sy, z = G.Seen(p, G.look.r, up)
+			sx, sy, z = G.Seen(p, G.look.r)
 			on = z > G.SEEN + 0.03
 		end
 	end
@@ -318,7 +318,8 @@ local function PaintMe()
 	end
 	local x, y
 	if flat.inside then
-		x, y = ns.InsideUnit(flat, 'player')
+		local land, north, west = ns.UnitGround('player')
+		if land == flat.inside.id then x, y = ns.InsidePoint(flat, north, west) end
 	else
 		local u, v = XY(Ask(C_Map.GetPlayerMapPosition, flat.ui, 'player'))
 		if u and u >= 0 and u <= 1 and v >= 0 and v <= 1 then x, y = Points(u, v) end
@@ -382,6 +383,9 @@ function ns.ShowPlace(land, x, y, name, kind)
 	return ns.InsideGo(x, y, 200)
 end
 
+-- The globe turned to a direction outright, with no drawing asked for.
+function ns.LookToward(p) G.look.lat, G.look.lon = math.asin(math.max(-1, math.min(1, p[3]))), math.atan2(p[2], p[1]) end
+
 -- Back to the globe, turned to where the flat map's place is (or left as it was, for a place that is
 -- not on it).
 local function Close(byHand)
@@ -394,19 +398,17 @@ local function Close(byHand)
 	if at then
 		-- (a building's map is the globe's own land, seen from as close or closer: the globe has it as large, in the same
 		-- place, and goes on from there)
-		local look = G.look
-		look.lat, look.lon = math.asin(math.max(-1, math.min(1, at[3]))), math.atan2(at[2], at[1])
-		look.r = math.min(was.r, G.Most())
-		G.GlideTo(at, look.r / 1.3)
+		ns.LookToward(at)
+		G.look.r = math.min(was.r, G.Most())
+		G.GlideTo(at, G.look.r / 1.3)
 	elseif was.map then
 		local mid = Marks.Where(was.map, (was.wx0 + was.wx1) / 2, (was.wy0 + was.wy1) / 2)
 		local corner = Marks.Where(was.map, was.wx0, was.wy0)
 		if mid and corner then
 			local reach = math.acos(math.max(-1, math.min(1, G.Dot(mid, corner))))
-			local look = G.look
 			-- (set there outright, a little closer in, and eased out: the city's map opens out into the land)
-			look.lat, look.lon = math.asin(math.max(-1, math.min(1, mid[3]))), math.atan2(mid[2], mid[1])
-			look.r = G.FitRadius(reach * 0.45)
+			ns.LookToward(mid)
+			G.look.r = G.FitRadius(reach * 0.45)
 			G.GlideTo(mid, G.FitRadius(reach * 0.8))
 		end
 	end

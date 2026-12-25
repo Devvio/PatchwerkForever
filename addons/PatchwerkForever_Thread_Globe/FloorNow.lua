@@ -34,11 +34,12 @@ end
 
 -- Looks where you are: true where the floor, or how sure it is, is another than before.
 local function Look()
-	local id, n, w = ns.UnitGround('player')
-	local mp = id and Indoors() and ns.InsideMapOf(id)
+	local id, n, w
+	if Indoors() then id, n, w = ns.UnitGround('player') end
+	local mp = id and ns.InsideMapOf(id)
 	if not mp then
 		local was = here.index
-		here = {}
+		if here.id then here = {} end
 		return was ~= nil
 	end
 	if here.id == id and here.n and (here.n - n) ^ 2 + (here.w - w) ^ 2 < MOVED ^ 2 then return false end

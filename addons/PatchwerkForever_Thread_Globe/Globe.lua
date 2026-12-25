@@ -1924,7 +1924,7 @@ local function GlideTo(p, r)
 		local low = min(log(look.r), log(r))
 		if wide < low then glide.dip = (low - wide) * min(1, (angle - MOVES.LIFT_OUT) / 0.3) end
 	end
-	aim.p = nil
+	aim.p, aim.r = nil, look.r
 	Changed()
 end
 
@@ -2043,6 +2043,11 @@ local function MouseUp(_, button)
 	drag = nil
 end
 
+-- As close as the globe goes, and closer still asked for (at x, y of the picture): the ground there, or the rooms of the
+-- house on it (Inside.lua). False where there is none.
+function MOVES.Closer(x, y)
+	return aim.r >= RMAX and look.r >= RMAX * 0.97 and ns.InsideAt and ns.InsideAt(Under(x, y), x, y + lift) or false
+end
 local function MouseWheel(_, delta)
 	glide, coast = nil, nil
 	ns.GlobeByMouse()
@@ -2056,8 +2061,7 @@ local function MouseWheel(_, delta)
 		return
 	end
 	local x, y = Pointer()
-	-- (as close as the globe goes, and closer still asked for over a building: its rooms, Inside.lua)
-	if delta > 0 and aim.r >= RMAX and look.r >= RMAX * 0.97 and ns.InsideAt and ns.InsideAt(Under(x, y), x, y + lift) then return end
+	if delta > 0 and MOVES.Closer(x, y) then return end
 	aim.r = max(RMIN, min(RMAX, aim.r * (delta > 0 and 1.3 or 1 / 1.3)))
 	aim.p, aim.x, aim.y = Under(x, y), x, y + lift
 	Changed()
@@ -2134,7 +2138,7 @@ local function Update(_, elapsed)
 	end
 	if tz ~= 0 then
 		glide = nil
-		aim.r, aim.p = max(RMIN, min(RMAX, aim.r * exp(tz * KEY_ZOOM * elapsed))), nil
+		if tz < 0 or not MOVES.Closer(0, -lift) then aim.r, aim.p = max(RMIN, min(RMAX, aim.r * exp(tz * KEY_ZOOM * elapsed))), nil end
 	end
 	if glide then
 		glide.t = min(1, glide.t + elapsed / glide.time)
@@ -2304,8 +2308,10 @@ end
 -- So much closer (over 1) or further away, about the middle of the picture.
 function ns.GlobeZoom(by)
 	glide, coast = nil, nil
-	aim.r, aim.p = max(RMIN, min(RMAX, aim.r * by)), nil
 	Touched()
+	if ns.FlatOn and ns.FlatOn() then return ns.FlatWheel(by > 1 and 1 or -1, 0, 0) end
+	if by > 1 and MOVES.Closer(0, -lift) then return end
+	aim.r, aim.p = max(RMIN, min(RMAX, aim.r * by)), nil
 	Changed()
 end
 function ns.GlobeKey(what, down)

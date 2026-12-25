@@ -158,6 +158,12 @@ local function PickUp(id, name)
 	end }, true)
 end
 
+-- One of your quests as a line of What Is Here.
+function ns.QuestLine(one, far, tip)
+	return { icon = one.done and 'ask' or 'badge', text = one.done and one.name .. GREY:format(', to hand in') or one.name, far = far, tip = tip,
+		does = 'open it in the quest log', click = function() ns.QuestDetails(one.id) end }
+end
+
 -- What Is Here for a dungeon: its lines (Here.lua lays them).
 function ns.DungeonLines(id)
 	local out = {}
@@ -168,8 +174,7 @@ function ns.DungeonLines(id)
 		local tip = {}
 		for _, part in ipairs(one.parts) do if type(part.text) == 'string' and part.text ~= '' then tip[#tip + 1] = ns.LineSays(part) end end
 		if not one.done then for _, words in ipairs(Who(one.id, id)) do tip[#tip + 1] = words end end
-		out[#out + 1] = { icon = one.done and 'ask' or 'badge', text = one.done and one.name .. GREY:format(', to hand in') or one.name, far = HowFar(one), tip = tip,
-			does = 'open it in the quest log', click = function() ns.QuestDetails(one.id) end }
+		out[#out + 1] = ns.QuestLine(one, HowFar(one), tip)
 	end
 	if #quests > MOST then out[#out + 1] = { inset = true, text = GREY:format(('and %d more'):format(#quests - MOST)) } end
 	local door = not ns.InDungeon(id) and ns.DungeonDoor(id)
@@ -178,8 +183,7 @@ function ns.DungeonLines(id)
 	end
 	local to = ns.Walking and ns.Walking()
 	if to and to.map == id then
-		local name, far = ns.WalkSays()
-		table.insert(out, 1, { icon = 'next', text = 'To ' .. name, far = far, does = 'show the way there no longer', click = ns.WalkStop })
+		table.insert(out, 1, { icon = 'next', text = 'To ' .. to.name, far = ns.WalkSays(), does = 'show the way there no longer', click = ns.WalkStop })
 	end
 	local left, now = ns.QuestsInto(id)
 	if left and #left > 0 then

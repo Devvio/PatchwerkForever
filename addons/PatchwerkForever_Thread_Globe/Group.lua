@@ -18,12 +18,14 @@ local TOGETHER, TOGETHER_IN = 250, 50 -- yards: members this near each other sha
 local LISTED = 15                     -- members listed at most
 
 -- Those whose place is known first, the nearest first; then the rest by name.
-local function Listed()
+-- (dead: those who are down before all others)
+local function Listed(dead)
 	local out = ns.GroupPeople()
 	for _, one in ipairs(out) do
 		one.words, one.yards, one.near = ns.GroupWhere(one)
 	end
 	table.sort(out, function(a, b)
+		if dead and a.dead ~= b.dead then return a.dead end
 		if a.yards ~= b.yards then return (a.yards or 1e9) < (b.yards or 1e9) end
 		return a.name < b.name
 	end)
@@ -53,34 +55,40 @@ end
 
 -- Your group in a dungeon's What Is Here (DungeonHere.lua): who is down first, then the nearest; add(line) for each.
 local HERE = 10
-local told                            -- (what it said last)
-function ns.GroupLines(add)
-	local people = Listed()
-	told = nil
-	if #people == 0 then return end
-	add({ head = true, text = 'Your Group' })
-	local n = 0
-	for pass = 1, 2 do
-		for _, one in ipairs(people) do
-			if (one.dead and 1 or 2) == pass then
-				n = n + 1
-				if n <= HERE then
-					add({ icon = one.dead and 'dead' or 'person', tint = not one.dead and one.colour or nil, text = one.dead and one.name .. ', dead' or one.name, far = one.near or one.words,
-						tip = one.class and { one.class } or nil, does = Shows(one) and 'show where' or nil, click = Shows(one) and function() Show(one) end or nil })
-				end
-			end
-		end
-	end
-	if n > HERE then add({ inset = true, text = ('and %d more'):format(n - HERE) }) end
-	told = true
+local told                            -- (who was in it last, and who of them was down)
+local function Who(people)
+	local out = {}
+	for i, one in ipairs(people) do out[i] = one.name .. (one.dead and '+' or '') .. (one.off and '-' or '') end
+	table.sort(out)
+	return table.concat(out, ' ')
 end
--- (they walk, and fall: the list is written again every two seconds while it is up)
+local function HowFar(one)
+	one.map, one.x, one.y = ns.UnitGround(one.unit)
+	one.p = ns.Marks.Where(one.map, one.x, one.y)
+	local words, _, near = ns.GroupWhere(one)
+	return near or words
+end
+function ns.GroupLines(add)
+	local people = Listed(true)
+	told = #people > 0 and Who(people) or nil
+	if told then add({ head = true, text = 'Your Group' }) end
+	for i, one in ipairs(people) do
+		if i > HERE then
+			add({ inset = true, text = ('and %d more'):format(#people - HERE) })
+			break
+		end
+		add({ icon = one.dead and 'dead' or 'person', tint = not one.dead and one.colour or nil, text = one.dead and one.name .. ', dead' or one.name, far = one.near or one.words, Far = function() return HowFar(one) end,
+			tip = one.class and { one.class } or nil, does = Shows(one) and 'show where' or nil, click = Shows(one) and function() Show(one) end or nil })
+	end
+end
+-- (they walk: only how far they are is written again, by Here.lua. They fall, or come: the list is made anew)
 local since = 0
 ns.GlobeOn('frame', function(elapsed)
+	if not told then return end
 	since = since + (elapsed or 0)
-	if since < 2 then return end
+	if since < 1 then return end
 	since = 0
-	if told and ns.DungeonUp() then ns.HereStale() end
+	if ns.DungeonUp() and Who(ns.GroupPeople()) ~= told then ns.HereStale() end
 end)
 
 function ns.GlobeGroupMenu(owner) G.Menu(owner, Build) end
@@ -101,7 +109,6 @@ end)
 ---------------------------------------------------------------------------
 -- Out of the picture
 ---------------------------------------------------------------------------
-local NEAR = math.cos(TOGETHER / G.RW)
 local bands, bandsAt = {}, 0           -- the party, those who stand together as one: read again each second, as their marks are
 local function Bands()
 	if GetTime() - bandsAt < 1 then return bands end
@@ -109,16 +116,12 @@ local function Bands()
 	for _, one in ipairs(ns.GroupPeople()) do
 		local with
 		for _, band in ipairs(one.map and bands or {}) do
-			if one.p and not band.p.land then
-				if G.Dot(band.p, one.p) > NEAR then with = band end
-			elseif band.p.land == one.map and not one.p then
-				if (band.p.x - one.x) ^ 2 + (band.p.y - one.y) ^ 2 < TOGETHER_IN ^ 2 then with = band end
-			end
+			if band.map == one.map and (band.x - one.x) ^ 2 + (band.y - one.y) ^ 2 < (one.p and TOGETHER or TOGETHER_IN) ^ 2 then with = band end
 		end
 		if with then
 			with.name = with.name .. ', ' .. one.name
 		elseif one.map then
-			bands[#bands + 1] = { id = 'group' .. (#bands + 1), p = one.p or { land = one.map, x = one.x, y = one.y }, name = one.name, colour = one.colour or LIGHT, words = (ns.Away(one.map, one.x, one.y)) }
+			bands[#bands + 1] = { id = 'group' .. (#bands + 1), map = one.map, x = one.x, y = one.y, p = one.p or { land = one.map, x = one.x, y = one.y }, name = one.name, colour = one.colour or LIGHT, words = (ns.Away(one.map, one.x, one.y)) }
 		end
 	end
 	return bands

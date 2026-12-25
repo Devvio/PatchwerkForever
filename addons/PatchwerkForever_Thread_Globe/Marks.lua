@@ -312,8 +312,8 @@ local function Refresh(s)
 	end
 	for _, l in ipairs(lines) do
 		local first = l.ps[1]
-		l.key = ('%s:%d:%d:%d'):format(s.name, #l.ps, math.floor(first[1] * 2e4), math.floor(first[2] * 2e4))
-		if not born[l.key] then born[l.key] = now end
+		l.key = l.on and s.name or ('%s:%d:%d:%d'):format(s.name, #l.ps, math.floor(first[1] * 2e4), math.floor(first[2] * 2e4))
+		if not l.on and not born[l.key] then born[l.key] = now end
 	end
 	s.filled = true
 end

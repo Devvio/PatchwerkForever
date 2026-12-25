@@ -9,10 +9,10 @@
 --
 -- What Is Here, over a building's map, lists your quests in it and those who work there, and they are marked on the map.
 local _, ns = ...
-if not (ns.linked and ns.InsideRoomAt and ns.HereFlat and ns.UnitGround) then return end
+if not (ns.linked and ns.InsideRoomAt and ns.HereFlat and ns.UnitGround and ns.QuestLine) then return end
 local G, Marks = ns.G, ns.Marks
 
-local TOWN = 200                      -- a model reaching further than this (yards) is a whole town: its rooms have names, it has none
+local TOWN = ns.TOWN                  -- a model reaching further than this is a whole town: its rooms have names, it has none
 local SLACK = 3                       -- yards outside its rooms that someone is still taken to be in it
 -- What a house is by a trade in it, those that say most first; any other trade is said as it is.
 local IS = { { 'innkeeper', 'Inn' }, { 'banker', 'Bank' }, { 'auctioneer', 'Auction House' }, { 'stable master', 'Stables' },
@@ -35,6 +35,14 @@ local function Elsewhere(words)
 	return others[words] or false
 end
 
+-- The names of the zone and of the smaller place in it at a place of a land; nil where it is in none.
+local function Around(id, n, w)
+	local p = Marks.Where(id, n, w)
+	if not p then return nil end
+	local _, zone, area = G.ZoneAt(p)
+	return zone and G.ZoneName(zone), area and ns.AreaName and ns.AreaName(area) or nil
+end
+
 -- The game's words where you are indoors, kept as the name of the house you are in.
 local function Hear()
 	local words = GetMinimapZoneText and GetMinimapZoneText()
@@ -45,10 +53,8 @@ local function Hear()
 	if not mp then return end
 	local place, index = ns.InsideRoomAt(mp, n, w, 2)
 	if not place or place.reach > TOWN then return end
-	local p = Marks.Where(id, n, w)
-	local _, zone, area = nil, nil, nil
-	if p then _, zone, area = G.ZoneAt(p) end
-	if zone and G.ZoneName(zone) == words or area and C_Map.GetAreaInfo and C_Map.GetAreaInfo(area) == words then return end
+	local zone, area = Around(id, n, w)
+	if words == zone or words == area then return end
 	local key = id .. ':' .. index
 	if Names()[key] then return end    -- (a keep's rooms have names too: it goes by the first)
 	Names()[key] = words
@@ -59,27 +65,31 @@ for _, event in ipairs({ 'ZONE_CHANGED_INDOORS', 'ZONE_CHANGED', 'PLAYER_ENTERIN
 end
 ns.GlobeOn('show', function() ns.Try('the globe', Hear) end)
 
--- Those who work in a house, by name: { { id, name, trade, n, w }, ... }; and whether that is all there is to know.
-local folk = {}
+-- Those who work in a house, by name: { { id, name, trade, n, w }, ... }; and whether that is all there is to know. Each is
+-- put in their house as Services.lua places them.
+local folk = {}                       -- by house ("0:12")
+local function Key(id, index) return id .. ':' .. index end
+function ns.WorkerPlaced(land, one)
+	local mp = ns.InsideMapOf(land)
+	local place, index = nil, nil
+	if mp then place, index = ns.InsideRoomAt(mp, one.x, one.y, SLACK) end
+	if not place or place.reach > TOWN then return end
+	local key = Key(land, index)
+	folk[key] = folk[key] or {}
+	table.insert(folk[key], { id = one.id, trade = one.trade, n = one.x, w = one.y })
+end
+local NOBODY = {}
 function ns.HouseFolk(id, index)
-	local key = id .. ':' .. index
-	if folk[key] then return folk[key], true end
-	local out = {}
-	local mp = ns.InsideMapOf(id)
-	local place = mp and mp.list[index]
-	local all, whole = nil, true
-	if place and ns.Workers then all, whole = ns.Workers(id) end
-	for _, one in ipairs(all or {}) do
-		if (one.x - place.mn) ^ 2 + (one.y - place.mw) ^ 2 <= (place.reach + SLACK) ^ 2 and select(2, ns.InsideRoomAt(mp, one.x, one.y, SLACK)) == index then
-			out[#out + 1] = { id = one.id, name = ns.WorkerName(one.id) or one.trade, trade = one.trade, n = one.x, w = one.y }
-		end
+	local list, whole = folk[Key(id, index)] or NOBODY, not ns.Workers or select(2, ns.Workers(id))
+	if whole and not list.sorted and list[1] then
+		list.sorted = true
+		for _, one in ipairs(list) do one.name = ns.WorkerName(one.id) or one.trade end
+		table.sort(list, function(a, b)
+			if a.trade ~= b.trade then return a.trade < b.trade end
+			return a.name < b.name
+		end)
 	end
-	table.sort(out, function(a, b)
-		if a.trade ~= b.trade then return a.trade < b.trade end
-		return a.name < b.name
-	end)
-	if whole then folk[key] = out end
-	return out, whole
+	return whole and list or NOBODY, whole
 end
 
 local function ByWork(list)
@@ -97,16 +107,16 @@ end
 function ns.HouseName(id, index)
 	local place = ns.InsideMapOf(id).list[index]
 	if place.reach > TOWN then return nil end
-	return Names()[id .. ':' .. index] or ByWork((ns.HouseFolk(id, index)))
+	local name = Names()[Key(id, index)]
+	if name then return name end
+	local list, whole = ns.HouseFolk(id, index)
+	if whole and list[1] and not list.is then list.is = ByWork(list) end
+	return list.is
 end
 
 -- The scroll's words for a building's map: its name, and where it stands.
 function ns.HousePage(d)
-	local p = Marks.Where(d.map, d.cn, d.cw)
-	local _, zone, area = nil, nil, nil
-	if p then _, zone, area = G.ZoneAt(p) end
-	zone = zone and G.ZoneName(zone)
-	area = area and (C_Map.GetAreaInfo and C_Map.GetAreaInfo(area) or ns.AREAS and ns.AREAS[area]) or nil
+	local zone, area = Around(d.map, d.cn, d.cw)
 	local name = d.index and ns.HouseName(d.map, d.index) or area or d.name
 	-- (the scroll is narrow: the nearer of the two says enough)
 	local where = area ~= name and area or zone ~= name and zone
@@ -116,19 +126,22 @@ end
 ---------------------------------------------------------------------------
 -- What Is Here, and the marks
 ---------------------------------------------------------------------------
-local function Up()
+-- The map of the land from close up, of a house or of the ground; and that of a house alone.
+local function Land()
 	local d = ns.FlatNow()
-	if d and d.inside and d.map and d.index and d.inside.list[d.index].reach <= TOWN then return d end
-	return nil
+	return d and (d.kind == 'house' or d.kind == 'ground' or d.kind == 'town') and d or nil
 end
-local GREY = '|cffa0a0a0%s|r'
+local function Up()
+	local d = Land()
+	return d and d.kind == 'house' and d or nil
+end
+local GREY = ns.SOFT
 local function Lines(id, index)
 	local out = {}
 	local mp = ns.InsideMapOf(id)
 	for _, one in ipairs(ns.QuestPlaces()) do
 		if one.map == id and select(2, ns.InsideRoomAt(mp, one.x, one.y, SLACK)) == index then
-			out[#out + 1] = { icon = one.done and 'ask' or 'badge', text = one.done and one.name .. GREY:format(', to hand in') or one.name,
-				does = 'open it in the quest log', click = function() ns.QuestDetails(one.id) end }
+			out[#out + 1] = ns.QuestLine(one)
 		end
 	end
 	local list, whole = ns.HouseFolk(id, index)
@@ -141,10 +154,11 @@ local function Lines(id, index)
 end
 local lists = {}                      -- one table for each house, so that the same is the same
 ns.HereFlat(function()
-	local d = Up()
+	local d = Land()
 	if not d then return nil end
+	if d.kind ~= 'house' then return ns.ZoneInView(d.r) or nil end      -- (over open ground it is the zone's own list)
 	local id, index = d.map, d.index
-	local key = id .. ':' .. index
+	local key = Key(id, index)
 	lists[key] = lists[key] or { Lines = function() return Lines(id, index) end }
 	return lists[key]
 end)
@@ -181,13 +195,13 @@ local ROUND = 500                     -- yards round the middle of the picture w
 local STEP = 200                      -- moved by so much they are looked for anew
 Marks.Source('houses', {
 	order = 28, plain = true,
-	Shown = function() return Up() ~= nil end,
+	Shown = function() return Land() ~= nil end,
 	Key = function()
-		local d = Up()
+		local d = Land()
 		return d and ('%s:%d:%d'):format(d.ui, math.floor((d.cn or 0) / STEP), math.floor((d.cw or 0) / STEP)) or nil
 	end,
 	Fill = function(mark)
-		local d = Up()
+		local d = Land()
 		if not (d and d.cn) then return end
 		for index, one in ipairs(d.inside.list) do
 			if index ~= d.index and one.reach <= TOWN and (one.mn - d.cn) ^ 2 + (one.mw - d.cw) ^ 2 < ROUND ^ 2 then
@@ -198,7 +212,7 @@ Marks.Source('houses', {
 		end
 	end,
 	Press = function(button, x, y, byKey)
-		local d = Up()
+		local d = Land()
 		if button ~= 'LeftButton' or not d then return false end
 		if byKey then x, y = 0, 0 end
 		local n, w = ns.InsidePlace(x, y)
@@ -206,14 +220,16 @@ Marks.Source('houses', {
 		return index and ns.InsideHouse(index) or false
 	end,
 })
-local lit = 0
+local lit, atN, atW = 0, nil, nil
 ns.GlobeOn('frame', function(elapsed)
-	local d = Up()
-	if not (d and d.k) or ns.Using() ~= 'mouse' then return end
+	local d = Land()
+	if not (d and d.k and d.index) or ns.Using() ~= 'mouse' then return end
 	lit = lit + (elapsed or 0)
 	if lit < 0.05 then return end
 	lit = 0
 	local n, w = ns.InsidePlace(G.Pointer())
+	if n == atN and w == atW then return end
+	atN, atW = n, w
 	local place, index = ns.InsideRoomAt(d.inside, n, w, 1)
 	ns.InsideOver(place and place.reach <= TOWN and index ~= d.index and index or nil)
 end)

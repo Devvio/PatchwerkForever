@@ -471,7 +471,7 @@ function ns.HereLetGo()
 end
 
 -- What Is Here over a flat map: fn gives the list of the one that is up, { Lines, dungeon (its number, for its levels) }, nil
--- where it is none of its own; the same table each time for the same map. With no fn: the list there is now.
+-- where it is none of its own, or a zone, for What Is Here of that; the same table each time for the same map. With no fn: the list there is now.
 local flats = {}
 function ns.HereFlat(fn)
 	if fn then
@@ -527,7 +527,7 @@ ns.GlobeOn('frame', function()
 	shown.at = GetTime()
 	for i = 1, shown.rows do
 		local line = shown.lines[shown.from + i - 1]
-		if line.p and not line.far then panel.rows[i].far:SetText((ns.AwayFrom(line.p))) end
+		if line.Far then panel.rows[i].far:SetText(line.Far()) elseif line.p and not line.far then panel.rows[i].far:SetText((ns.AwayFrom(line.p))) end
 	end
 end)
 -- What there is to say of the line stepped to, beside it, as with the pointer on it.

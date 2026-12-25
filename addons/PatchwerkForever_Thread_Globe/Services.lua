@@ -32,10 +32,49 @@ local function Begin()
 	if #ids == 0 then ready = true end
 end
 
--- Some more of them; true when that was the last. (Called each frame by the box, while it is open.)
+-- Where those of a trade stand, of your side: { { id, map, x, y }, ... }, worked out once.
+local function Stands(trade)
+	if trade.stands then return trade.stands end
+	local stands = {}
+	for _, id in ipairs(trade.npcs) do
+		if not db.Friendly or db.Friendly(id) then
+			for _, spot in ipairs(db.NpcSpots(id)) do stands[#stands + 1] = { id, spot[1], spot[2], spot[3] } end
+		end
+	end
+	if ready then trade.stands = stands end        -- (not while they are still being read)
+	return stands
+end
+
+-- All of your side who offer something, by land: { { id, trade, x, y }, ... }; placed a few trades a frame once all are read.
+local on, left = {}, nil
+local SPOTS = 40                      -- places worked out in one frame, about
+local function Place()
+	if not left then
+		left = {}
+		for _, trade in pairs(trades) do left[#left + 1] = trade end
+	end
+	local done = 0
+	while done < SPOTS and #left > 0 do
+		local trade = table.remove(left)
+		for _, stand in ipairs(Stands(trade)) do
+			on[stand[2]] = on[stand[2]] or {}
+			local list = on[stand[2]]
+			list[#list + 1] = { id = stand[1], trade = trade.name, x = stand[3], y = stand[4] }
+			if ns.WorkerPlaced then ns.WorkerPlaced(stand[2], list[#list]) end
+			done = done + 1
+		end
+	end
+	return #left == 0
+end
+-- Those of a land; and whether they are all there yet.
+function ns.Workers(land) return on[land] or {}, left ~= nil and #left == 0 end
+function ns.WorkerName(id) return db.Get('Npc', id, 'name') end
+
+-- Some more of them read, and then placed; true when either is done. (Called each frame by what needs them, while it is up.)
 function ns.ServicesRead()
 	Begin()
-	if ready or not ids then return false end
+	if ready then return not (left and #left == 0) and Place() end
+	if not ids then return false end
 	for i = at + 1, min(at + EACH, #ids) do
 		local trade = db.Get('Npc', ids[i], 'subName')
 		if type(trade) == 'string' and trade ~= '' then
@@ -52,35 +91,6 @@ function ns.ServicesRead()
 	ready = at >= #ids
 	return ready
 end
-
--- Where those of a trade stand, of your side: { { id, map, x, y }, ... }, worked out once.
-local function Stands(trade)
-	if trade.stands then return trade.stands end
-	local stands = {}
-	for _, id in ipairs(trade.npcs) do
-		if not db.Friendly or db.Friendly(id) then
-			for _, spot in ipairs(db.NpcSpots(id)) do stands[#stands + 1] = { id, spot[1], spot[2], spot[3] } end
-		end
-	end
-	if ready then trade.stands = stands end        -- (not while they are still being read)
-	return stands
-end
-
--- All of your side who offer something on a land: { { id, trade, x, y }, ... }; and whether they have all been read.
-local on = {}
-function ns.Workers(land)
-	if on[land] then return on[land], true end
-	local out = {}
-	if not ready then return out, false end
-	for _, trade in pairs(trades) do
-		for _, stand in ipairs(Stands(trade)) do
-			if stand[2] == land then out[#out + 1] = { id = stand[1], trade = trade.name, x = stand[3], y = stand[4] } end
-		end
-	end
-	on[land] = out
-	return out, true
-end
-function ns.WorkerName(id) return db.Get('Npc', id, 'name') end
 
 -- The nearest of a trade, of your side and on your continent: { { name, kind, p, reach, yards }, ... }.
 local function Nearest(trade, most)

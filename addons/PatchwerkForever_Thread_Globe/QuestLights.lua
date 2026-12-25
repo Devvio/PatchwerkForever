@@ -167,6 +167,10 @@ function ns.DungeonOfArea(area)
 	return id ~= true and id or nil
 end
 
+-- A place as QuestieDB has it (an area, and percent across and down its map; below 0: none known), in the world: map, x, y.
+local function Spot(area, x, y)
+	if type(x) == 'number' and type(y) == 'number' and x >= 0 and y >= 0 then return Guides.WorldOf(db.MapOfArea(area), x / 100, y / 100) end
+end
 -- Where the dungeons' doors are by that list: { { name, map, x, y (yards) }, ... }; nil while it is not there to ask.
 function ns.DungeonSpots()
 	Dungeons()
@@ -174,11 +178,8 @@ function ns.DungeonSpots()
 	local out = {}
 	for _, entry in pairs(entries) do
 		for _, at in ipairs(type(entry) == 'table' and type(entry[4]) == 'table' and entry[4] or {}) do
-			local x, y = at[2], at[3]
-			if type(entry[1]) == 'string' and type(x) == 'number' and type(y) == 'number' and x >= 0 and y >= 0 then
-				local map, wx, wy = Guides.WorldOf(db.MapOfArea(at[1]), x / 100, y / 100)
-				if map then out[#out + 1] = { name = entry[1], map = map, x = wx, y = wy } end
-			end
+			local map, wx, wy = Spot(at[1], at[2], at[3])
+			if map and type(entry[1]) == 'string' then out[#out + 1] = { name = entry[1], map = map, x = wx, y = wy } end
 		end
 	end
 	return out
@@ -223,11 +224,8 @@ local function ObjectSpots(id)
 	if type(db.MapOfArea) == 'function' then
 		for area, points in pairs(db.Get('Object', id, 'spawns') or {}) do
 			for _, point in ipairs(type(points) == 'table' and points or {}) do
-				local x, y = point[1], point[2]
-				if type(x) == 'number' and type(y) == 'number' and x >= 0 and y >= 0 then
-					local map, wx, wy = Guides.WorldOf(db.MapOfArea(area), x / 100, y / 100)
-					if map then list[#list + 1] = { map, wx, wy } end
-				end
+				local map, wx, wy = Spot(area, point[1], point[2])
+				if map then list[#list + 1] = { map, wx, wy } end
 			end
 		end
 	end

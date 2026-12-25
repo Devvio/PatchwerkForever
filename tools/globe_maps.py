@@ -1577,7 +1577,7 @@ def c71():
         assert set(looks) == {own, beside}, (style, set(looks))
         mine = d.inside.list[d.index].model.n
         assert looks.count(own) == mine, (looks.count(own), mine)
-        assert state.ground > 0 and g.ns.InsideGroundLook() == ground, (style, g.ns.InsideGroundLook())
+        assert state.ground > 0 and state.groundLook == ground, (style, state.groundLook)
         # (a floor picked: the house's own others are faint, the neighbours still quiet)
         g.ns.InsideFloorTo(2)
         g.frames(3)
@@ -1844,6 +1844,82 @@ def c75():
     k = g.ns.FlatNow().k
     g.frames(10)
     assert g.ns.FlatNow().k == k > k0
+
+
+def c76():
+    """closer still, anywhere: past the globe's closest it is the ground itself, by the wheel, the keys, the gamepad's stick and the + button; every house on it alike, one pressed is that house's map; the zone's list and marks stay; back out it is the globe again; no ground on the open sea"""
+    def close(g, n, w, keys=False):
+        g.go(n, w, 40000, 0)
+        g.frames(30)
+        if not keys:
+            g.mouse(0, 0)
+            g.frames(2)
+    g = Maps()
+    field = (-9560.0, -100.0)
+    close(g, *field)
+    g.view.scripts["OnMouseWheel"](g.view, 1)
+    d = g.ns.FlatNow()
+    assert d and d.ui == "ground:0" and d.index is None, d and d.ui
+    g.frames(30)
+    assert g.ns.InsideState().ground > 0 and g.scroll()[0] == "Elwynn Forest" and d.k > 2.6, (g.scroll(), d.k)
+    # every house alike; one pressed is its own map
+    d.k = 2.6
+    g.ns.InsideGo(INN[1], INN[2], None)
+    g.frames(40)
+    assert set(looks(g)) == {"ink"}, looks(g)
+    # the zone's own list is there, and what the globe marks
+    g.ns.HereToggle()
+    g.frames(20)
+    state = g.ns.HereState()
+    assert state.shown and state.title == "What Is Here" and "Levels 1-10" in state.levels, (state.shown, state.title, state.levels)
+    g.ns.HereToggle()
+    g.frames(3)
+    assert g.scroll()[2] == "What Is Here"
+    g.ns.Marks.AllChanged()
+    g.frames(3)
+    spot = next((x, y) for x in range(-300, 301, 10) for y in range(-200, 201, 10)
+        if g.lua.eval("function(ns, x, y) local n, w = ns.InsidePlace(x, y) return ns.InsideRoomAt(ns.FlatNow().inside, n, w, 0) ~= nil end")(g.ns, x, y) and not g.ns.Marks.At(x, y))
+    g.click(*spot, n=60)
+    assert g.ns.FlatNow().ui.startswith("inside:0:") and g.ns.FlatNow().index, g.ns.FlatNow().ui
+    # out: one notch from the ground is as large as the globe, the next is the globe
+    g.ns.FlatClose()
+    close(g, *field)
+    g.view.scripts["OnMouseWheel"](g.view, 1)
+    g.frames(30)
+    n = 0
+    while g.flat:
+        g.view.scripts["OnMouseWheel"](g.view, -1)
+        g.frames(30)
+        n += 1
+    assert n == 2, n
+    # the keys: held closer, on through to the ground; held out, back on the globe and further
+    close(g, *field, keys=True)
+    g.ns.GlobeKey("in", True)
+    g.frames(30)
+    assert g.ns.FlatNow() and g.ns.FlatNow().ui == "ground:0" and g.ns.FlatNow().k > 3
+    g.ns.GlobeKey("in", False)
+    g.ns.GlobeKey("out", True)
+    g.frames(60)
+    g.ns.GlobeKey("out", False)
+    assert not g.flat and g.ns.G.look.r < g.ns.G.Most() * 0.8, g.ns.G.look.r
+    rs = g.ns.G.look.r
+    g.frames(30)
+    assert g.ns.G.look.r <= rs * 1.01, "it came back in by itself"
+    # the + and - buttons
+    close(g, *field, keys=True)
+    g.ns.GlobeZoom(1.3)
+    g.frames(30)
+    assert g.ns.FlatNow() and g.ns.FlatNow().ui == "ground:0"
+    k = g.ns.FlatNow().k
+    g.ns.GlobeZoom(1.3)
+    g.frames(30)
+    assert g.ns.FlatNow().k > k
+    # where the land has no picture, the globe stays as it is
+    g.ns.FlatClose()
+    close(g, -9500.0, 6000.0)
+    g.view.scripts["OnMouseWheel"](g.view, 1)
+    g.frames(10)
+    assert not g.flat, g.ns.FlatNow() and g.ns.FlatNow().ui
 
 
 def main(only=()):

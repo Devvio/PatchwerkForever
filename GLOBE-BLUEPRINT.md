@@ -769,6 +769,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-3.md`; here is how e
 
 **75.** `d.aim` in Inside.lua: what the wheel eases toward, with the place held under the pointer. Closed, the globe is set to the map's own middle and size (Flat.lua's Close) and glides out from there.
 
+**76.** The land from close up is a flat map of kind 'ground' (`d.kind`: dungeon has none, 'house', 'town', 'ground'). `MOVES.Closer(x, y)` in Globe.lua is the one way from the globe into it.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

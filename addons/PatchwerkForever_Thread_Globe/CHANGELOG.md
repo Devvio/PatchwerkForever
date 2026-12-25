@@ -43,6 +43,8 @@ Better maps, indoors and out.
 
 ### Out in the world
 
+- Closer still: past the closest the globe goes, you now see the ground itself, anywhere there is land, with every house on it. Drag it about, press a house to see inside, zoom out and it is the globe again. With the wheel, the keys, a stick or the + button.
+
 ### All maps
 
 - The scroll at the top left is on every map now: a dungeon's name and levels, the zone a building stands in, whose a city is, how many a side a battleground has, and which way is north.

@@ -122,9 +122,11 @@ Marks.Source('places', {
 		end
 		-- (those the journal leaves out: Find.lua)
 		for _, one in ipairs(ns.DungeonDoors()) do
-			local _, at = nil, nil
-			if one.old and not seen[one.dungeon] then _, at = ns.G.ZoneAt(one.p) end
-			if at and ns.MapOfZone(at) == zone then
+			if one.old and one.zone == nil then
+				local _, at = ns.G.ZoneAt(one.p)
+				one.zone = at and ns.MapOfZone(at) or false
+			end
+			if one.old and one.zone == zone and not seen[one.dungeon] then
 				mark({ p = one.p, icon = Marks.Icon('door'), size = 20, rank = 28, from = ZONE_FROM, name = one.name, what = one.kind, does = { 'open its map' }, click = function() ns.InsideOpen(one.dungeon) end })
 			end
 		end
@@ -247,7 +249,8 @@ local function InGroup()
 end
 
 -- The others of your group: { { unit, name, class (its word, or nil), colour (its class's, or nil), dead, off (not online),
--- party (they are in your own party, in a raid too), map, x, y (the land and place), p (that on the globe) }, ... };
+-- party (they are in your own party, in a raid too), map, x, y (the land and place), p (that on the globe), there (the zone
+-- a raid's roster has for them) }, ... };
 -- no place for one the game says nothing of: ns.GroupWhere has what else there is to say.
 function ns.GroupPeople()
 	local out = {}
@@ -255,11 +258,12 @@ function ns.GroupPeople()
 	local raid = IsInRaid ~= nil and IsInRaid() and true or false
 	local colours = rawget(_G, 'RAID_CLASS_COLORS')
 	local roster = raid and rawget(_G, 'GetRaidRosterInfo')
-	local parties, mine = {}, nil
+	local mine
 	for i = 1, raid and (GetNumGroupMembers and GetNumGroupMembers() or 40) or 4 do
 		local unit = (raid and 'raid' or 'party') .. i
 		if UnitExists(unit) then
-			local party = roster and select(4, pcall(roster, i)) or nil
+			local party, there
+			if roster then _, _, _, party, _, _, _, there = pcall(roster, i) end
 			if UnitIsUnit(unit, 'player') then
 				mine = party
 			else
@@ -267,16 +271,16 @@ function ns.GroupPeople()
 				local class, token = UnitClass(unit)
 				local colour = Plain(token) and type(colours) == 'table' and colours[token]
 				local on = UnitIsConnected and UnitIsConnected(unit)
-				local one = { unit = unit, name = Plain(name) and type(name) == 'string' and name ~= '' and name or 'Group member', dead = Dead(unit),
+				local one = { unit = unit, name = Plain(name) and type(name) == 'string' and name ~= '' and name or 'Group member', dead = Dead(unit), party = party, there = there,
 					off = Plain(on) and on == false or false,
 					class = Plain(class) and type(class) == 'string' and class or nil, colour = type(colour) == 'table' and { colour.r, colour.g, colour.b } or nil }
 				one.map, one.x, one.y = ns.UnitGround(unit)
 				one.p = Marks.Where(one.map, one.x, one.y)
-				out[#out + 1], parties[one] = one, party
+				out[#out + 1] = one
 			end
 		end
 	end
-	for _, one in ipairs(out) do one.party = not raid or mine ~= nil and parties[one] == mine end
+	for _, one in ipairs(out) do one.party = not raid or mine ~= nil and one.party == mine end
 	return out
 end
 
@@ -287,8 +291,7 @@ function ns.GroupWhere(one)
 	if yards then return yards < 20 and 'beside you' or far, yards, yards < 20 and 'beside you' or near end
 	local zone = one.p and select(2, G.ZoneAt(one.p))
 	if zone then return 'in ' .. G.ZoneName(zone), nil end
-	local index = one.unit:match('^raid(%d+)$')
-	local there = index and rawget(_G, 'GetRaidRosterInfo') and select(8, pcall(GetRaidRosterInfo, tonumber(index))) or nil
+	local there = one.there
 	local here = GetRealZoneText and GetRealZoneText()
 	if Plain(there) and type(there) == 'string' and there ~= '' and not (Plain(here) and there == here) then return 'in ' .. there, nil end
 	local within, told = Ask(UnitInRange, one.unit)

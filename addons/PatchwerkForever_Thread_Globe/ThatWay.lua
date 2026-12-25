@@ -34,11 +34,11 @@ function ns.WalkStop()
 	Changed()
 end
 function ns.Walking() return at end
--- What is walked to, and how far that is in short words ('' where the game does not give your place).
+-- How far what is walked to is, in short words ('' where the game does not give your place).
 function ns.WalkSays()
 	local map, x, y = Place()
 	if not map then return nil end
-	return at.name, select(3, ns.Away(map, x, y)) or ''
+	return select(3, ns.Away(map, x, y)) or ''
 end
 
 -- The way shown to a place: one = { map, x, y, name, unit }.
@@ -77,7 +77,7 @@ function ns.WalkLine(root, map, x, y, name)
 end
 
 Marks.Source('walk', {
-	order = 96, every = 0.5, plain = true,
+	order = 96, plain = true,
 	Shown = function() return at ~= nil end,
 	Fill = function(mark, line)
 		local map, x, y = Place()
@@ -98,6 +98,7 @@ end)
 
 -- There, or gone from that land.
 local since = 0
+local function Moved(a, b) return a ~= b and (not a or not b or math.abs(a - b) > 1) end
 ns.GlobeOn('frame', function(elapsed)
 	since = since + (elapsed or 0)
 	if since < 0.5 or not at then return end
@@ -105,6 +106,12 @@ ns.GlobeOn('frame', function(elapsed)
 	local map, x, y = Place()
 	local land, mx, my = ns.UnitGround('player')
 	if land and land ~= map and at.been then return ns.WalkStop() end
+	-- (drawn again once you, or who is walked to, have moved)
+	if land ~= map then mx, my = nil, nil end
+	if Moved(x, at.x0) or Moved(y, at.y0) or Moved(mx, at.mx) or Moved(my, at.my) then
+		at.x0, at.y0, at.mx, at.my = x, y, mx, my
+		Marks.Changed('walk')
+	end
 	if land ~= map then return end
 	at.been = true
 	if not at.unit and (mx - x) ^ 2 + (my - y) ^ 2 < THERE ^ 2 then

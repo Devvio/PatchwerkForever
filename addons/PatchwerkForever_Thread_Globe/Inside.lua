@@ -14,6 +14,7 @@
 --                a dungeon's entrance; and by zooming in on a building once the globe is as close as
 --                it goes
 --   it moves     by dragging; the wheel (or the zoom keys, or a stick) zooms on what is under the pointer
+--   the ground   zoomed in on where no building is, the land itself is such a map: its ground, and every house on it
 --   it closes    as any flat map does, and by zooming out past all there is to see
 --   floors       the game does not say how high you are, so every floor is drawn, the higher over the
 --                lower, until you pick one: that is then drawn over the others, which are faint (Floors.lua)
@@ -46,8 +47,9 @@ local FARTHEST = 0.6                  -- and, out in the world, at the farthest:
 local OPENS = 2.5                     -- points a yard a building's map opens at from the globe (about the globe's own closest)
 local ROOMY = 4                       -- a small building is not opened closer than this
 local FILLS = 0.9                     -- what is opened on takes up this much of the picture
-local LARGE = 200                     -- a model reaching further than this (yards) is a town of its own: opened round you, not whole
-local NEAR = 40                       -- yards from a building's rooms that still count as at it, zooming in on the globe
+ns.TOWN = 200
+local LARGE = ns.TOWN                 -- a model reaching further than this (yards) is a town of its own: opened round you, not whole
+local NEAR = 8                        -- yards from a building's rooms that still count as at it, zooming in on the globe
 local KEY_PAN, KEY_ZOOM = 420, 1.6    -- points a second, and how fast the keys zoom
 local BACK = { 0.06, 0.055, 0.07 }    -- what is behind a map with nothing under it
 local PAPER = { 0.80, 0.72, 0.55 }    -- and behind a dungeon's map on parchment
@@ -256,10 +258,8 @@ end
 -- Where the game says you are, when that is in this map's dungeon: north, west, true. Nil, nil, false
 -- while you are in that dungeon and the game does not say where; nothing while you are somewhere else.
 local function Here(mp)
-	local ok, north, west, _, map = pcall(UnitPosition, 'player')
-	if ok and Plain(north) and Plain(west) and type(north) == 'number' and type(west) == 'number' and map == mp.id then
-		return north, west, true
-	end
+	local land, north, west = ns.UnitGround('player')
+	if land == mp.id then return north, west, true end
 	if IsInInstance and IsInInstance() and GetInstanceInfo then
 		local got = select(8, GetInstanceInfo())
 		if Plain(got) and got == mp.id then return nil, nil, false end
@@ -295,13 +295,14 @@ end
 
 -- A building's map is of this one of the models.
 local function Of(d, place, index)
+	d.kind = place.reach > LARGE and 'town' or 'house'
 	d.ui, d.index, d.floors, d.floor = 'inside:' .. d.inside.id .. ':' .. index, index, Many(d.inside, place), nil
 	d.fit, d.most = { place.mn, place.mw, place.reach * 2.4, place.reach * 1.2, place.reach * 1.2 }, ROOMY
 end
 local function Building(mp, place, index, name, north, west)
 	local d = { inside = mp, map = mp.id, name = name }
 	Of(d, place, index)
-	if place.reach > LARGE and north then d.cn, d.cw, d.k, d.fit, d.most = north, west, OPENS, nil, nil end
+	if d.kind == 'town' and north then d.cn, d.cw, d.k, d.fit, d.most = north, west, OPENS, nil, nil end
 	return d
 end
 
@@ -314,11 +315,8 @@ end
 -- The map for where you are: of the dungeon you are in, or of the building you are inside. Nil out in
 -- the open, and where the game has no pictures.
 function ns.InsideMine()
-	local id, north, west
-	local ok, x, y, _, map = pcall(UnitPosition, 'player')
-	if ok and Plain(x) and Plain(y) and type(x) == 'number' and type(y) == 'number' and type(map) == 'number' then
-		id, north, west = map, x, y
-	elseif IsInInstance and IsInInstance() and GetInstanceInfo then
+	local id, north, west = ns.UnitGround('player')
+	if not id and IsInInstance and IsInInstance() and GetInstanceInfo then
 		-- (inside a dungeon many game clients do not say where you are, only which it is)
 		local got = select(8, GetInstanceInfo())
 		if Plain(got) and type(got) == 'number' then id = got end
@@ -335,17 +333,25 @@ end
 
 -- How many points a yard is at the middle of the globe.
 local function Same() return G.look.r * FRONT / RW end
--- Zooming in on the globe, as close as it goes, over a building with rooms: its map, with the place
--- under the pointer (p; x, y in the picture) left where it is.
+-- Zooming in on the globe past as close as it goes: the ground there from closer, with the place under the pointer (p; x, y
+-- in the picture) left where it is. Over a building with rooms it is that building's map; else the land's own, with all the
+-- houses on it alike. False where there is no picture of the ground (the open sea).
 function ns.InsideAt(p, x, y)
 	if not p then return false end
 	local map, north, west = Marks.Place(p)
 	local mp = map and Map(map)
 	local place, index = nil, nil
 	if mp then place, index = At(mp, north, west, NEAR) end
-	if not place then return false end
 	local _, zone = G.ZoneAt(p)
-	local d = Building(mp, place, index, zone and G.ZoneName(zone) or mp.name)
+	local name = zone and G.ZoneName(zone) or mp and mp.name
+	local d
+	if place then
+		d = Building(mp, place, index, name)
+	elseif mp and Ground(mp) and Ground(mp)[floor((EDGE - north) / TILE) * 64 + floor((EDGE - west) / TILE)] then
+		d = { kind = 'ground', ui = 'ground:' .. map, inside = mp, map = map, name = name, floors = 1, least = Same() / STEP * 1.001 }
+	else
+		return false
+	end
 	-- (as large as the globe has it, and one notch closer from there, on the same place)
 	d.k, d.fit, d.most = Same(), nil, nil
 	d.cn, d.cw = north - (y or 0) / d.k, west + (x or 0) / d.k
@@ -518,7 +524,7 @@ function ns.InsideLay(d, view, canvas, vw, vh)
 		-- (the globe is kept turned to the same place: what asks for the zone at its middle is answered
 		-- for here, and the globe is there already when the map is left)
 		local p = Marks.Where(d.map, d.cn, d.cw)
-		if p then G.look.lat, G.look.lon = math.asin(max(-1, min(1, p[3]))), math.atan2(p[2], p[1]) end
+		if p then ns.LookToward(p) end
 	end
 
 	local ink = ns.Get('globeStyle') ~= 'minimap'
@@ -665,15 +671,6 @@ function ns.InsidePoint(d, north, west, any)
 	local x, y = (d.cw - west) * d.k, (north - d.cn) * d.k
 	if not any and (abs(x) > d.w / 2 or abs(y) > d.h / 2) then return nil end
 	return x, y
-end
-
--- Someone (you, one of your group) as a point of the picture; nil where the game does not say where
--- they are, on another map, or off the picture.
-function ns.InsideUnit(d, unit)
-	if not d.w then return nil end
-	local ok, north, west, _, map = pcall(UnitPosition, unit)
-	if not (ok and Plain(north) and Plain(west) and type(north) == 'number' and type(west) == 'number' and map == d.inside.id) then return nil end
-	return ns.InsidePoint(d, north, west)
 end
 
 -- The place at x, y of the picture (north, west), and where you are, on such a map.
@@ -857,7 +854,7 @@ function ns.InsideHouse(index)
 	local place = d and d.map and d.inside.list[index]
 	if not place or index == d.index or place.reach > LARGE then return false end
 	Of(d, place, index)
-	d.over, d.floorPicked = nil, nil
+	d.over, d.floorPicked, d.least = nil, nil, nil
 	local k = select(3, Fit(d, d.fit, d.w, d.h))
 	Marks.AllChanged()
 	Go(d, d.fit, true, max(k * SMALLEST, min(k, d.k)))
@@ -867,8 +864,15 @@ end
 function ns.InsideOver(index)
 	local d = Now()
 	if not d or d.over == index then return end
+	local look = d.ink and { 'light ink', 'beside ink' } or { 'dark', 'beside' }
+	for i, one in pairs({ index or false, d.over or false }) do
+		local place = one and d.inside.list[one]
+		for n = 0, place and place.model.n - 1 or -1 do
+			local t = rooms[one * 4096 + n]
+			if t then Dress(t, look[i]) end
+		end
+	end
 	d.over = index
-	Changed(d)
 end
 -- Going back, from a part: the whole dungeon. False where there is nothing on this map to go back to.
 function ns.InsideOut() return Now() ~= nil and Now().part ~= nil and ns.InsidePart(nil) end
@@ -1043,7 +1047,6 @@ function ns.InsideLooks(light)
 	end
 	return out
 end
-function ns.InsideGroundLook() return groundUsed > 0 and ground[1].globeInk or nil end
 function ns.InsideState()
 	local d = Now()
 	if not d then return nil end
@@ -1051,7 +1054,7 @@ function ns.InsideState()
 	for _, t in pairs(rooms) do
 		if (t.globeInk == 'ink' or t.globeInk == 'faint ink' or t.globeInk == 'light ink') and (t.desaturated == nil or t.desaturated) then inked = inked + 1 end
 	end
-	return { id = d.inside.id, inked = inked, rooms = roomsShown, ground = groundUsed, k = d.k, north = d.cn, west = d.cw, floor = d.floor, faint = faint,
+	return { id = d.inside.id, inked = inked, rooms = roomsShown, ground = groundUsed, groundLook = groundUsed > 0 and ground[1].globeInk or nil, k = d.k, north = d.cn, west = d.cw, floor = d.floor, faint = faint,
 		floors = d.floors, least = d.least,
 		spare = #spare, strips = stripsUsed, open = d.inside.open or false, follow = d.follow or false, ink = d.ink or false, paper = back and back.globeInk or false,
 		note = d.unplaced and NO_PLACE or nil }
