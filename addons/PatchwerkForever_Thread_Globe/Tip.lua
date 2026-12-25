@@ -236,6 +236,22 @@ function ns.TipDoes()
 	return type(does) == 'table' and does[1] or nil
 end
 
+-- What is on the tooltip, to be read out: its first line, and all of it; nil with none.
+function ns.TipWords()
+	if not tip:IsShown() then return nil end
+	local out = {}
+	for i = 1, tip.n do out[i] = tip.lines[i]:GetText() or '' end
+	return out[1], ns.Sentences(out)
+end
+-- Lines one after the other, each a sentence.
+function ns.Sentences(lines)
+	local out = ''
+	for _, line in ipairs(lines) do
+		if line ~= '' then out = out .. (out == '' and '' or out:find('[%.!%?:]$') and ' ' or '. ') .. line end
+	end
+	return out
+end
+
 function ns.TipOff()
 	told = nil
 	tip:Hide()

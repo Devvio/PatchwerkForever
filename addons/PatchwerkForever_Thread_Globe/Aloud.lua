@@ -1,0 +1,199 @@
+-- Globe (Thread): the globe read out, by the game's own voice (its Text to Speech)
+--
+-- Read To Me: what you step to in a list, what the middle's cross or the pointer is on, the quest you turn to, and
+-- what the globe answers, each a moment after it is there, and cut off by the next. It is on by itself for who has
+-- the game's Text to Speech on; the line in Tools turns it on or off for the globe alone.
+-- Read Aloud: for everyone. On a quest's page, its whole page; and by its key, whatever is told of now.
+--
+-- The voice, its speed and how loud it is are those of the game's Text to Speech options. Where the game has no voice
+-- for this computer nothing of it is seen.
+local ADDON, ns = ...
+if not (ns.linked and ns.G) then return end
+local G = ns.G
+
+local REST = 0.30                     -- seconds a thing is told of before it is read: what is stepped past is not
+local LOOK = 0.10                     -- seconds between two looks at what that is
+local PIECE = 220                     -- letters read at a time, by whole sentences: a long page is no one breath
+local LATE = 2.5                      -- seconds longer than a piece can take, after which the next is read anyway
+
+---------------------------------------------------------------------------
+-- The voice
+---------------------------------------------------------------------------
+local pieces = {}                     -- what is still to be read
+local speaking                        -- when the piece being read must have ended, at the latest; nil in silence
+local current                         -- the game's number for that piece, once it has begun
+local reading                         -- the quest whose page is read by the button
+
+local function Ask(where, name, ...)
+	local api = rawget(_G, where)
+	local ok, out = pcall(type(api) == 'table' and api[name] or error, ...)
+	return ok and out or nil
+end
+local function Voice()
+	local id = Ask('C_TTSSettings', 'GetVoiceOptionID', 0)
+	local all = Ask('C_VoiceChat', 'GetTtsVoices')
+	local first
+	for _, one in ipairs(type(all) == 'table' and all or {}) do
+		if one.voiceID == id then return id end
+		first = first or one.voiceID
+	end
+	return first
+end
+function ns.CanRead() return Voice() ~= nil end
+
+-- Words as they are said: no colours or pictures, '4/12' and '10-25' in words, no marks a voice would trip on.
+local function Plain(words)
+	return (words:gsub('|c%x%x%x%x%x%x%x%x', ''):gsub('|r', ''):gsub('|[TA].-|[ta]', ''):gsub('|n', '. ')
+		:gsub('%[(%d+)%]', 'level %1'):gsub('(%d+)%s*/%s*(%d+)', '%1 of %2'):gsub('(%d),(%d%d%d)', '%1%2')
+		:gsub('(%d)%-(%d)', '%1 to %2'):gsub('[<>&]', ' '):gsub('^%s*%- ', ''):gsub('  +', ', '):gsub('^%s+', ''))
+end
+
+local function Next()
+	local piece = table.remove(pieces, 1)
+	current = nil
+	if not piece then
+		speaking, reading = nil, nil
+		return ns.QuestReadSays()
+	end
+	speaking = GetTime() + #piece * 0.12 + LATE
+	Ask('C_VoiceChat', 'SpeakText', Voice() or 0, piece, Ask('C_TTSSettings', 'GetSpeechRate') or 0, Ask('C_TTSSettings', 'GetSpeechVolume') or 100, false)
+end
+local function Hush()
+	pieces, reading = {}, nil
+	-- (only what the globe is saying: the game may be reading the chat)
+	if speaking then Ask('C_VoiceChat', 'StopSpeakingText') end
+	speaking, current = nil, nil
+	ns.QuestReadSays()
+end
+-- Reads it now, in place of what the globe was reading.
+local function Read(words)
+	Hush()
+	words = Plain(words)
+	while #words > PIECE do
+		local cut
+		for at in words:sub(1, PIECE):gmatch('[%.!%?]+()%s') do cut = at end
+		cut = cut or words:sub(1, PIECE):match('^.*()%s') or PIECE
+		-- (never through the middle of a letter of more than one byte)
+		while cut > 1 and (words:byte(cut) or 0) >= 128 and words:byte(cut) < 192 do cut = cut - 1 end
+		pieces[#pieces + 1] = words:sub(1, cut - 1)
+		words = words:sub(cut):gsub('^%s+', '')
+	end
+	if words ~= '' then pieces[#pieces + 1] = words end
+	Next()
+end
+-- (by its number: a piece that was cut off tells that it ended only after the next has begun)
+local function Ended(id) if speaking and current and id == current then Next() end end
+ns.Marks.On('VOICE_CHAT_TTS_PLAYBACK_STARTED', function(id) if speaking and not current then current = id end end)
+ns.Marks.On('VOICE_CHAT_TTS_PLAYBACK_FINISHED', Ended)
+ns.Marks.On('VOICE_CHAT_TTS_PLAYBACK_FAILED', Ended)
+
+---------------------------------------------------------------------------
+-- What is told of now
+---------------------------------------------------------------------------
+-- What it is (so that a distance that changes as you walk is not news), and the words. Nil with nothing.
+local function Told()
+	if ns.LettersOn() then
+		local write = ns.LettersSay()
+		return write, write
+	end
+	local name, words = ns.TipWords()
+	if ns.GlobeCovered() then
+		if name then return name, words end
+		return ns.QuestWords(false)
+	end
+	local line = ns.HereLine()
+	if line then
+		local title = ns.HereTitle()
+		return title .. line.text, line.text .. (line.far and line.far ~= '' and ', ' .. line.far or line.p and ', ' .. ns.AwayFrom(line.p) or ''), title
+	end
+	local press = ns.CardPress()
+	if press then
+		local title = ns.CardWords()
+		return title .. press, press, title
+	end
+	if name then return name, words end
+	-- (nothing under the cross: the zone it is over)
+	if not G.ByKeys() then return nil end
+	local p = G.Under(0, -G.Lift())
+	local zone = p and select(2, G.ZoneAt(p))
+	name = zone and G.ZoneName(zone)
+	return name, name
+end
+
+---------------------------------------------------------------------------
+-- Read To Me
+---------------------------------------------------------------------------
+local function On()
+	local mine = ns.Kept().aloud
+	if mine == nil then
+		local ok, on = pcall(rawget(_G, 'GetCVarBool') or error, 'textToSpeech')
+		mine = ok and on and true or false
+	end
+	return mine and ns.CanRead()
+end
+local last, under                     -- what was read last, and the list or card it stood in
+local wait, since, seen = 0, 0, nil   -- until the next look; how long what is told has been the same
+ns.GlobeOn('frame', function(elapsed)
+	elapsed = elapsed or 0
+	if speaking and GetTime() > speaking then Next() end
+	if reading and reading ~= ns.QuestPageId() then Hush() end
+	wait = wait - elapsed
+	since = since + elapsed
+	if wait > 0 then return end
+	wait = LOOK
+	if not On() then last = nil return end
+	local key = Told()
+	if key ~= seen then seen, since = key, 0 end
+	if not key then last = nil return end
+	if key == last or since < REST or reading or G.Turning() then return end
+	local _, words, title = Told()
+	last = key
+	-- (which list it is, once, as it is come to)
+	if title and title ~= under then words = title .. '. ' .. words end
+	under = title
+	Read(words)
+end)
+ns.GlobeOn('hide', function()
+	Hush()
+	last, under, seen = nil, nil, nil
+end)
+
+-- What the globe answers (Say.lua) is read at once.
+function ns.AloudSay(words)
+	if On() then Read(words) end
+end
+
+-- Read Aloud: the page of the quest in the open book, or what is told of now; pressed again, it stops.
+function ns.ReadAloud()
+	if not ns.CanRead() then return ns.Say('The game has no voice to read with. Its options have Text to Speech under Accessibility.') end
+	if speaking then return Hush() end
+	local page = ns.GlobeCovered() and ns.QuestPageId()
+	if page then
+		local _, words = ns.QuestWords(true)
+		Read(words)
+		reading = page
+		return ns.QuestReadSays()
+	end
+	local _, words, title = Told()
+	if not words then return ns.Say('Nothing is pointed at.') end
+	Read(title and title .. '. ' .. words or words)
+end
+function ns.Reading() return reading end
+
+ns.GlobeOn('key', function(what)
+	if what ~= 'aloud' then return false end
+	ns.ReadAloud()
+	return true
+end)
+local function Flip()
+	local on = not On()
+	ns.Kept().aloud = on
+	if on then Read('The globe is read to you.') else Hush() end
+end
+ns.GlobeOn('tools', function(root)
+	if not ns.CanRead() then return end
+	if root.CreateCheckbox then root:CreateCheckbox('Read To Me', On, Flip) else root:CreateButton('Read To Me', Flip) end
+end)
+
+-- For the checks outside the game.
+function ns.AloudState() return { on = On(), pieces = pieces, speaking = speaking ~= nil, last = last } end

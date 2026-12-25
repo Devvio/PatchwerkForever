@@ -817,6 +817,8 @@ class Game:
                     meta[addon][key.strip()] = value.strip()
         lua.globals().C_AddOns.GetAddOnMetadata = lambda name, field: meta.get(name, {}).get(field)
         lua.execute("tinsert = table.insert; print = function(...) STUB.messages[#STUB.messages + 1] = tostring((...)) end")
+        # (a voice for the game's Text to Speech, as Windows and macOS have; it says nothing here)
+        lua.execute("C_VoiceChat = { GetTtsVoices = function() return { { voiceID = 0 } } end, SpeakText = function() end, StopSpeakingText = function() end }")
         load = lua.eval("function(code, name, addon, ns) return assert(loadstring(code, name))(addon, ns) end")
         self.stub, self.G = lua.globals().STUB, lua.globals()
         lua.execute(before or "")

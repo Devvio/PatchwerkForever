@@ -705,6 +705,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-2.md`; here is how e
 
 **45.** **Which way** (`Next.lua`, `ns.WhichWay`): one of eight words, from the game's own coordinates (north is x, west is y). `ns.Away` gives the words, the yards, and short words for a narrow column. The words are kept by distance and way, so that telling them again makes no new ones.
 
+**46.** **The voice** (`Aloud.lua`) looks ten times a second at what is told of now: the letters, the tooltip, the book, the list's line, the card, or the zone under the cross, in that order, each asked of its own file. What has stayed the same for three tenths of a second is read, once. A long page is read by whole sentences, the next when the game says the one before has ended; the game's number for each keeps a late "ended" of one that was cut off from ending the next. Whether to read by itself is the game's own option (`textToSpeech`) until it is chosen in Tools, which is kept with the character's other choices of what is open, and is no setting.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

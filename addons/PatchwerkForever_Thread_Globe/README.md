@@ -237,6 +237,7 @@ Everything can be reached with the left button alone, with no wheel, no right bu
 | Ctrl-L, Ctrl-H | the quest log; What Is Here |
 | Ctrl-F | Find A Place |
 | Ctrl-Z | Undo |
+| Ctrl-R | Read Aloud: the quest's page, or whatever is pointed at; again: stop |
 | Shift with left and right | the mark to the left, to the right |
 | Enter, Tab, Space, + and - | once you are using keys: choose, the next mark (with Shift: the one before), the globe's menu, closer and further away |
 
@@ -247,6 +248,8 @@ To choose your own: everything the mouse does has a key binding, under **Options
 **What each button does now** is said at the foot of the window while you use a gamepad or keys: the first few that do something where you are, by the name printed on them, such as *Enter: Go to The Barrens*, *Backspace: Step out*. It goes by what the cross is on and by what is open.
 
 **Find A Place without a keyboard.** With a gamepad a grid of letters lies under the box: the D-pad goes from letter to letter, the first button writes it, the second takes it back, the shoulder buttons choose from the list and the third button goes there. Letters that lead to no name are faint and passed over. With the mouse, the box's **ABC** button brings the same letters.
+
+**Read To Me**: with the game's own Text to Speech on (**Options → Accessibility**), the globe is read to you as well: the line you step to in a list, what the cross or the pointer is on, the quest you turn to, and what the globe answers. The line **Read To Me** in Tools turns it on or off for the globe alone. For everyone there is **Read Aloud** on a quest's page, which reads the whole page, and a key for it. The voice, its speed and how loud it is are the ones you chose in the game's options; where the game has no voice, none of this is there.
 
 **Lists** have headings with a line after them, and the line you have stepped to has a gold bar at its left. A list longer than its panel has a rail at its right that shows how far down you are: the wheel, the shoulder buttons or Page Up and Page Down turn the page, and so does a click on the rail over or under its gold piece.
 

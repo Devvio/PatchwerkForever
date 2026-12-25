@@ -443,6 +443,7 @@ function ns.HerePress()
 	return true
 end
 function ns.HereSel() return sel end
+function ns.HereTitle() return panel.title:GetText() or '' end
 function ns.HereLight(at) wish = at end
 function ns.HereFresh() if shown then Lay(shown.what) end end
 function ns.HereLine() return sel and shown and shown.lines[sel] or nil end

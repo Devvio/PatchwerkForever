@@ -74,6 +74,7 @@ Hints.lua
 Knobs.lua
 Escape.lua
 Say.lua
+Aloud.lua
 Undo.lua
 Photo.lua
 Table.lua

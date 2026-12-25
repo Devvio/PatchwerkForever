@@ -214,3 +214,6 @@ Cycles 26 to 50 (`GLOBE-CYCLES-2.md`), built and checked outside the game and **
 | 44 | Click "more below" on both pages until the end | The page moves on, then back to the top; the wheel and the scroll bar still work |
 | 45 | Stand in the open, read which way your next stop is, and walk that way by the minimap | The direction is right; it changes as you go round the place |
 | 45 | Measure from one town to another | The way named is from the first to the second |
+| 46 | Open a quest's page and press Read Aloud; press it again; turn to another quest while it reads | It reads the title, what to do, the text and the rewards; it stops at once |
+| 46 | Turn on Text to Speech in the game's Accessibility options; step through the globe's menu quickly, then slowly | Only the lines you rest on are read, each once, and never two at a time |
+| 46 | Have the game read a chat message while the globe reads | Neither cuts the other off for good |

@@ -116,6 +116,9 @@ function ns.CardStep(what)
 end
 -- What the lit button does, in words; nil with none lit. And whether the card is open and seen.
 function ns.CardPress() return lit and card:IsShown() and Words(lit) or nil end
+function ns.CardWords()
+	return ns.Sentences({ card.title:GetText() or '', card.what:GetText() or '', (card.far:GetText() or ''):gsub('\n', '. ') .. '' })
+end
 function ns.CardShown() return at and card and card:IsShown() or false end
 
 ---------------------------------------------------------------------------

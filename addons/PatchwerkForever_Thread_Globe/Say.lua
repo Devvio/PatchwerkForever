@@ -80,6 +80,7 @@ end
 -- Says it: on the globe, where it is open, and in the chat.
 -- undo: how it is taken back (Undo.lua); it has the button while it is the last that was said.
 function ns.Say(words, undo)
+	if ns.GlobeShown() then ns.AloudSay(words) end
 	-- (what can be taken back is seen on the globe itself: it is no news for the chat)
 	if not (undo and ns.GlobeShown()) then ns.Print(words) end
 	if said[1] and said[1].words == words then table.remove(said, 1) end

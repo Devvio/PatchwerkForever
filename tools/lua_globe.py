@@ -3592,7 +3592,7 @@ def main():
     ns.Set("globeTextSize", 100)
     frames(3)
     reader = [f for f in stub.frames.values() if f.kind == "Button" and lua.eval(
-        "function(f) return type(f.text) == 'table' and f.text.text == 'Read Aloud' end")(f)]
+        "function(f) return type(f.text) == 'table' and f.text.text == 'Read Aloud' end")(f) and f.shown]
     assert reader and reader[0].shown, "no Read Aloud"
     reader[0].scripts.OnClick(reader[0])
     assert stub.played == 1413, stub.played
@@ -6922,10 +6922,10 @@ def newer():
         assert two != one, "the book cannot be paged"
         p = at()
         lit = []
-        for _ in range(7):
+        for _ in range(8):
             turn("right")
             lit.append(b.ns.QuestLogState().book.lit.text)
-        assert len({t if isinstance(t, str) else "order" for t in lit}) == 7, ("not every button of the page is reached", lit)
+        assert len({t if isinstance(t, str) else t.text for t in lit}) == 8, ("not every button of the page is reached", lit)
         assert at() == p, "the globe turned behind the book"
         (lambda: pad("PAD1") if hands == "gamepad" else key("fit"))()
         b.frames(120)

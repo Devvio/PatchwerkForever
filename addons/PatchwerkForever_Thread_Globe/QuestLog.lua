@@ -1205,6 +1205,9 @@ local function DrawDetails()
 	local d = type(picked) == 'number' and Gather(picked) or nil
 	shown = d
 	for _, part in ipairs(DETAIL_PARTS) do Showing(part, d ~= nil) end
+	Showing(right.read, d ~= nil and ns.CanRead())
+	local say = {}
+	right.say = say
 	Showing(emptyText, d == nil)
 	if not d then
 		asking = false
@@ -1225,6 +1228,7 @@ local function DrawDetails()
 	local width = dchild:GetWidth()
 	local y, t, p = 2, 0, 0
 	local function Put(text, font, fallback, colour, gap, line)
+		say[#say + 1] = line and ns.LineSays(line) or text
 		t = t + 1
 		local fs = Text(t)
 		-- (headings in the game's quest title font as it is; what is read at length a little larger)
@@ -1250,6 +1254,7 @@ local function DrawDetails()
 			if b.icon.SetDesaturated then b.icon:SetDesaturated(not it.usable) end
 			b.count:SetText(it.count > 1 and tostring(it.count) or '')
 			b.name:SetText(it.name)
+			say[#say + 1] = it.count > 1 and it.count .. ' ' .. it.name or it.name
 			local r, g, bl
 			if it.quality and it.quality >= 2 then r, g, bl = Ask(rawget(_G, 'GetItemQualityColor'), it.quality) end
 			local k = type(r) == 'number' and min(0.6, DARKEST / max(r, g, bl, 0.01))
@@ -1618,7 +1623,11 @@ local function Layout()
 	child:SetWidth(max(1, lw - 22))
 	-- the right page: title, the line under it, the overview and the portrait side by side, then the rest
 	head:SetWidth(lw)
-	kinds:SetWidth(lw)
+	right.read:SetPoint('TOPRIGHT', right, 'TOPRIGHT', -2, -Room(24))
+	right.read.text:SetText('Stop Reading')                    -- (the longer of the two)
+	right.read:SetSize(ns.TextWide(right.read.text) + 4, Room(18))
+	ns.QuestReadSays()
+	kinds:SetWidth(lw - right.read:GetWidth() - 8)
 	local ovW = floor(lw * 0.6)
 	local ovH = floor(min(lh * 0.34, ovW * 0.72))
 	overview:SetSize(ovW, ovH)
@@ -1668,6 +1677,16 @@ local function BuildLines()
 	end)
 	b:SetScript('OnLeave', ns.TipOff)
 	left.order = b
+	ns.Reach(b, 4)
+	b = CreateFrame('Button', nil, right)
+	b.text = b:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
+	b.text:SetPoint('RIGHT', b, 'RIGHT', 0, 0)
+	b:SetScript('OnClick', function() ns.ReadAloud() end)
+	b:SetScript('OnEnter', function(self)
+		ns.Tip(self, 'ANCHOR_LEFT', { name = 'Read Aloud', lines = { "The game's voice reads this page to you." }, does = { ns.Reading() and 'stop' or 'read it' } })
+	end)
+	b:SetScript('OnLeave', ns.TipOff)
+	right.read = b
 	ns.Reach(b, 4)
 	right.now = right:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
 	right.now:SetJustifyH('LEFT')
@@ -1950,6 +1969,8 @@ local function Inks()
 	Font(left.order.text, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1)
 	Font(right.now, 'GameFontNormal', 'GameFontNormal', 1.0)
 	Ink(left.order.text, RUBRIC)
+	Font(right.read.text, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1)
+	Ink(right.read.text, RUBRIC)
 	Ink(right.now, INK)
 	Font(emptyText, 'GameFontHighlight', 'GameFontHighlight', 1.04)
 	Font(overview.none, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1)
@@ -2063,6 +2084,19 @@ end
 -- Opens a quest's details in the journal (a click on its area on the globe: QuestAreas.lua).
 function ns.QuestDetails(id) return Select(id) end
 
+-- For the voice (Aloud.lua): the quest whose page is open; its number and its words, in short or the whole page;
+-- and what the button beside them does now.
+function ns.QuestPageId() return Open() and shown and shown.id or nil end
+function ns.QuestWords(all)
+	if not (Open() and shown) then return nil end
+	local out = { head:GetText() or '', kinds:GetText() or '', right.now:GetText() or '' }
+	for _, words in ipairs(all and right.say or {}) do out[#out + 1] = words end
+	return shown.id, ns.Sentences(out)
+end
+function ns.QuestReadSays()
+	if right and right.read then right.read.text:SetText(ns.Reading() and 'Stop Reading' or 'Read Aloud') end
+end
+
 ---------------------------------------------------------------------------
 -- When it is drawn again
 ---------------------------------------------------------------------------
@@ -2153,6 +2187,7 @@ function ns.QuestStep(what, held, far)
 		return true
 	end
 	local all = asking and { noButton, yesButton } or shown and { showButton, routeButton, mineButton, trackButton, shareButton, abandonButton, left.order } or { left.order }
+	if shown and not asking and right.read:IsShown() then table.insert(all, #all, right.read) end
 	local at
 	for i, b in ipairs(all) do if b == book.lit then at = i end end
 	if what == 'press' then
@@ -2171,7 +2206,7 @@ end
 -- What the first button (Enter) presses in the open book: the lit button's words.
 function ns.QuestLit()
 	local b = book.lit or asking and noButton or shown and showButton or left.order
-	return b == left.order and 'Change the order' or b.GetText and b:GetText() or nil
+	return b == left.order and 'Change the order' or b == right.read and b.text:GetText() or b.GetText and b:GetText() or nil
 end
 -- The page scrolled while a stick or key is held (Globe.lua's Update): up by so many seconds of it.
 function ns.QuestPull(z)

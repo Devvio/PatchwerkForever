@@ -1560,6 +1560,121 @@ def c45():
                 assert not bad.search(words), (path.name, n, words)
 
 
+VOICE = """
+STUB.spoken, STUB.stops, STUB.tts, STUB.utter = {}, 0, false, 0
+C_VoiceChat = {
+    GetTtsVoices = function() return STUB.voices end,
+    SpeakText = function(voice, text, rate, volume, overlap)
+        assert(voice == 3 and type(text) == 'string' and rate == 2 and volume == 70 and overlap == false, 'spoken wrongly')
+        assert(not text:find('|') and #text <= 240 and text:find('%S'), text)
+        STUB.spoken[#STUB.spoken + 1] = text
+        STUB.utter = STUB.utter + 1
+        STUB.Fire('VOICE_CHAT_TTS_PLAYBACK_STARTED', STUB.utter)
+    end,
+    StopSpeakingText = function() STUB.stops = STUB.stops + 1 end,
+}
+C_TTSSettings = { GetVoiceOptionID = function(kind) return kind == 0 and 3 or 1 end, GetSpeechRate = function() return 2 end, GetSpeechVolume = function() return 70 end }
+local before = GetCVarBool
+function GetCVarBool(name) if name == 'textToSpeech' then return STUB.tts end return before and before(name) end
+"""
+
+
+def c46():
+    """Read to me: what is stepped to, what the cross is on and a quest's page are spoken by the game's voice; by itself where that is on, by a button and a key for everyone, and never where there is no voice"""
+    g = Hands(full=True)
+    ns, stub = g.ns, g.stub
+    said = lambda: list(stub.spoken.values())
+    # no voice at all: nothing of it is seen, and the key says why
+    g.lua.execute("C_VoiceChat = nil")
+    g.set("globeQuestLog", True)
+    g.frames(40)
+    read = lambda: ns.QuestLogState().right.read
+    assert not ns.CanRead() and not read().shown
+    g.key("R", ctrl=True)
+    assert "no voice" in ns.SayState().words, ns.SayState().words
+    g.lua.execute(VOICE)
+    stub.voices = g.lua.eval("{ { voiceID = 1 }, { voiceID = 3 } }")
+    # a voice, the game's option off: silence, but a button on the page, by the mouse and by the pad
+    ns.QuestDetails([r.id for r in ns.QuestLogState().rows.values() if r.text == "Raptor Thieves"][0])
+    g.frames(40)
+    assert ns.CanRead() and read().shown and said() == [] and not ns.AloudState().on, said()
+    read().scripts["OnClick"](read())
+    assert said()[0].startswith("Raptor Thieves. Level 13, easy. Raptor Head: 4 of 12, 520 yards south. "), said()
+    assert read().text.text == "Stop Reading"
+    for _ in range(12):
+        stub.Fire("VOICE_CHAT_TTS_PLAYBACK_FINISHED", stub.utter)
+    whole = " ".join(said())
+    assert "Description. The raptors that prowl" in whole and "until something is done." in whole and "Rewards" in whole and len(said()) > 2, whole
+    assert read().text.text == "Read Aloud", "it does not say that it is done"
+    # an end told of late, of what was cut off, does not end what is read now; another quest does
+    read().scripts["OnClick"](read())
+    n, old = len(said()), stub.utter
+    read().scripts["OnClick"](read())
+    assert stub.stops == 1 and read().text.text == "Read Aloud"
+    read().scripts["OnClick"](read())
+    n = len(said())
+    stub.Fire("VOICE_CHAT_TTS_PLAYBACK_FINISHED", old)
+    assert len(said()) == n
+    g.pad("PADDDOWN")
+    g.frames(10)
+    assert stub.stops == 2 and read().text.text == "Read Aloud", "it reads on where the page is another"
+    for _ in range(8):
+        if ns.QuestLit() == "Read Aloud":
+            break
+        g.pad("PADDRIGHT")
+    n = len(said())
+    g.pad("PAD1")
+    assert ns.QuestLit() == "Stop Reading" and len(said()) == n + 1, ns.QuestLit()
+    ns.Set("globeQuestLog", False)
+    g.frames(40)
+    assert not ns.AloudState().speaking, "it reads on with the book shut"
+    # the key, with nothing else on: what is under the cross
+    g.pad("PADRSHOULDER")
+    g.frames(40)
+    n = len(said())
+    assert g.down("R", ctrl=True)
+    g.up("R")
+    name = ns.TipWords()[0]
+    assert len(said()) == n + 1 and said()[-1].startswith(name.split(",")[0]), (name, said()[n:])
+    g.key("R", ctrl=True)
+    # the game's own Text to Speech on: the lines stepped to, after a rest and not those stepped past
+    stub.tts = True
+    assert ns.AloudState().on
+    g.frames(40)
+    n = len(said())
+    g.pad("PADDDOWN")
+    g.frames(40)
+    line = ns.HereLine().text
+    got = said()[n:]
+    assert len(got) == 1 and got[0].startswith("Globe. ") and line in got[0], (got, line)
+    for _ in range(3):
+        g.pad("PADDDOWN", n=1)
+    g.frames(40)
+    got = said()[n + 1:]
+    assert len(got) == 1 and got[0].startswith(ns.HereLine().text) and not got[0].startswith("Globe"), got
+    g.frames(200)
+    assert len(said()) == n + 2, ("it says it again", said()[n:])
+    # what the globe answers, and the zone under the cross
+    ns.Say("Stop 1/3 is in My Route.")
+    assert said()[-1] == "Stop 1 of 3 is in My Route."
+    # turned off for the globe alone, in Tools
+    for _ in range(12):
+        if ns.HereLine().text == "Tools":
+            break
+        g.pad("PADDDOWN")
+    g.pad("PAD1")
+    for _ in range(30):
+        if ns.HereLine().text == "Read To Me":
+            break
+        g.pad("PADDDOWN")
+    g.pad("PAD1")
+    assert ns.Kept().aloud is False, ns.HereLine().text
+    n = len(said())
+    g.pad("PADDUP")
+    g.frames(40)
+    assert len(said()) == n and not ns.AloudState().on, said()[n:]
+
+
 def run(name):
     began = time.time()
     try:
