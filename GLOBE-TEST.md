@@ -290,3 +290,4 @@ Cycles 51 to 100 (`GLOBE-CYCLES-3.md`), built and checked outside the game and *
 | 74 | On the map of an inn, zoom out a little, point at a neighbor and press it | It lights up, then the map moves over to it, no closer than before, with its own name, floors and folk |
 | 75 | Zoom in on an inn as close as the globe goes and one notch more, then all the way out again | No jump in size or place either way; the wheel eases |
 | 76 | Zoom in anywhere on land as far as it goes, and on; press a house; zoom out | The ground comes up as large as the globe had it, houses open, and zooming out goes back to the globe |
+| 77 | On parchment, zoom in on Goldshire or any town, and drag about | Its houses fade in, in ink, stay on their places as you turn, and are the same ones as on the ground's own map past the closest |

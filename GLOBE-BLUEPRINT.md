@@ -771,6 +771,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-3.md`; here is how e
 
 **76.** The land from close up is a flat map of kind 'ground' (`d.kind`: dungeon has none, 'house', 'town', 'ground'). `MOVES.Closer(x, y)` in Globe.lua is the one way from the globe into it.
 
+**77.** Houses.lua draws the rooms of the buildings on the globe itself (ARTWORK sublevel 1, under the fog): three places a house, at most 260 rooms, a room keeps its texture while it is in the picture.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

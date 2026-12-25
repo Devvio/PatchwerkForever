@@ -147,6 +147,7 @@ local function Texture(t, parent, layer, sub)
     Anchors(t) Alpha(t) Seen(t)
     r.corner = {}
     t.SetVertexOffset = function(_, i, x, y) r.corner[i] = { x, y } end
+    t.GetVertexOffset = function(_, i) local at = r.corner[i] return at and at[1] or 0, at and at[2] or 0 end
     local coord, tex, ctex, vert, grad, rot, blend, lay, desat, atlas =
         t.SetTexCoord, t.SetTexture, t.SetColorTexture, t.SetVertexColor, t.SetGradient, t.SetRotation, t.SetBlendMode, t.SetDrawLayer, t.SetDesaturated, t.SetAtlas
     t.SetTexCoord = function(self, a, b, c, d, e, f, g, h)
@@ -949,6 +950,8 @@ class Game:
         c = Canvas(self.w, self.h, self.k)
         if self.ns.FlatOn and self.ns.FlatOn():
             c.flat = self.flat_pictures()
+        elif self.ns.HousesState and self.ns.HousesState().used:
+            c.flat = {n: kind for n, kind in self.flat_pictures().items() if kind == "room"}
         c.draw(self.lua.globals().SHOT.Scene())
         im = Image.fromarray((np.clip(c.a, 0, 1) * 255 + 0.5).astype(np.uint8))
         im.save(path)

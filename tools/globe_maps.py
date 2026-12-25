@@ -1922,6 +1922,53 @@ def c76():
     assert not g.flat, g.ns.FlatNow() and g.ns.FlatNow().ui
 
 
+def c77():
+    """towns have houses: on parchment, close in, every building's rooms are drawn on the globe where they stand, as the ground's own map has them; not from far, not with the game's pictures, not on a flat map; no more than so many at once"""
+    g = Maps()
+    state = g.ns.HousesState
+    g.go(INN[1], INN[2], 600 * 12, 0)
+    g.frames(30)
+    assert state().used == 0
+    g.go(INN[1], INN[2], 600 * 40, 0)
+    g.frames(30)
+    assert state().used > 8 and state().alpha == 1, (state().used, state().alpha)
+    # where they are seen is where they stand: the four corners of a room of the inn, against the ground's own map
+    index = g.lua.eval("function(ns, n, w) return (select(2, ns.InsideRoomAt(ns.InsideMapOf(0), n, w, 2))) end")(g.ns, INN[1], INN[2])
+    place = g.ns.InsideMapOf(0).list[index]
+    m = place.model
+    want = []
+    for i in range(int(m.n)):
+        x, y, w, h = (m[i * 7 + j] for j in (2, 3, 4, 5))
+        quad = []
+        for a, b in ((x, y), (x + w, y), (x, y + h), (x + w, y + h)):
+            seen = g.ns.PlaceSeen(0, place.n + place.c * a - place.s * b, place.w + place.s * a + place.c * b)
+            quad.append(seen)
+        if all(quad):
+            want.append(sorted(quad))
+    got = [sorted(q) for q in ([(p[1], p[2]) for p in room.values()] for room in g.ns.HousesState(True).quads.values())]
+    off = [min(max(abs(a[0] - b[0]) + abs(a[1] - b[1]) for a, b in zip(q, k)) for k in got) for q in want]
+    assert len(want) > 5 and max(off) < 2.5, (len(want), off)
+    # turning draws no more, and the pictures are used again
+    made = state().made
+    for i in range(12):
+        g.go(INN[1] + i * 60, INN[2] - i * 40, 600 * 40, 0)
+        g.frames(2)
+    g.go(INN[1], INN[2], 600 * 40, 0)
+    g.frames(5)
+    assert state().made < made + 120 and state().used <= 260
+    g.set("globeStyle", "minimap")
+    g.frames(5)
+    assert state().used == 0
+    g.set("globeStyle", "parchment")
+    g.frames(5)
+    assert state().used > 8
+    g.go(INN[1] + 200, INN[2], 40000, 0)
+    g.frames(30)
+    g.ns.GlobeZoom(1.3)
+    g.frames(5)
+    assert g.flat and state().used == 0
+
+
 def main(only=()):
     globe_hands.main(only, "globe_maps", "its maps")
 

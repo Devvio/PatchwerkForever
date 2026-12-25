@@ -44,6 +44,7 @@ Better maps, indoors and out.
 ### Out in the world
 
 - Closer still: past the closest the globe goes, you now see the ground itself, anywhere there is land, with every house on it. Drag it about, press a house to see inside, zoom out and it is the globe again. With the wheel, the keys, a stick or the + button.
+- Towns have houses: on parchment the buildings of a town, a farm or a camp now come up in ink as you zoom in, where they stand and as large as they are. (Minimap pictures always had their roofs.)
 
 ### All maps
 

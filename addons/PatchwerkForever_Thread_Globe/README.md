@@ -105,6 +105,7 @@ This game has no maps of dungeons, but it has a minimap picture of every room of
 - The scroll in the corner has its name, its levels (the group finder's where the game has them, else the old world's, said as "about") and north; the scale bar and how far the pointer is from you work here too.
 - **Go To** lists the dungeons and raids. A click on a dungeon's entrance on the globe opens its map too.
 - **Closer still**: zoom in on once the globe is as close as it goes, and you see the ground itself from closer, anywhere there is land, with every house on it. Drag it, press a house for its map, open What Is Here for the zone; zoom out and it is the globe again.
+- **Towns have houses:** on parchment, the buildings of a town come up in ink as you zoom in, where they stand and as large as they are.
 - Zoom in on a building once the globe is as close as it goes, and the globe opens out into its rooms: as large as the globe had it, in the same place. Zoomed all the way out, or closed, the globe takes over just as smoothly.
 - Drag the map to move it. The mouse wheel zooms on what is under the pointer; the zoom keys and a gamepad work as on the globe.
 - A right-click, Step Out, the **Globe** button, or zooming out past all there is to see goes back to the globe.
