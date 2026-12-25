@@ -106,8 +106,9 @@ As in `GLOBE-CYCLES.md`, and:
 | Cycle | State | What the player got | Commit |
 |---|---|---|---|
 | 26 | done | Keys work the globe with nothing bound: arrows turn, Page Up and Page Down zoom, Enter chooses, Backspace steps out, Tab goes to the next mark, Space opens the list of everything | `b416864` |
-| 27 | done | A line at the window's foot says what each button or key does right now, by the name printed on it | (cycle 27) |
-| 28 to 50 | to do | | |
+| 27 | done | A line at the window's foot says what each button or key does right now, by the name printed on it | `927a733` |
+| 28 | done | Held, the D-pad and the arrows go on through a list, faster the longer; the shoulder buttons and Page Up and Down take a page; Home and End the ends | (cycle 28) |
+| 29 to 50 | to do | | |
 
 (One row a cycle as each is done: done, swapped for something else, or taken back out.)
 

@@ -5,8 +5,9 @@
 -- and the triggers zoom, the first button fits the zone at the middle of the picture (or presses the
 -- mark there), the second steps out, and closes the window from the whole globe, the third turns the
 -- globe to the next mark, the fourth sets or clears the map pin at the middle. The D-pad steps through the
--- lists: the globe's menu, or the one that is open (Lists.lua). Every other button is passed on to whatever it is bound to. In combat the frame is hidden and the gamepad is the game's
--- again: taking and passing on buttons are things the game lets an addon do only out of combat.
+-- lists: the globe's menu, or the one that is open, and the shoulder buttons go a page of it at a time
+-- (Lists.lua); held, they go on. Every other button is passed on to whatever it is bound to. In combat the frame is
+-- hidden and the gamepad is the game's again: taking and passing on buttons are things the game lets an addon do only out of combat.
 --
 -- The sticks and the buttons are taken by two frames. The sticks' frame stands over everything and never
 -- passes them on, so your character neither walks nor turns the camera while you turn the globe (as Console
@@ -23,6 +24,7 @@ local abs = math.abs
 local DEAD = 0.18                     -- a stick this near its rest is at rest
 local PRESS = { PAD1 = 'fit', PAD2 = 'back', PAD3 = 'next', PAD4 = 'pin' }
 local STEP = { PADDUP = 'up', PADDDOWN = 'down', PADDLEFT = 'left', PADDRIGHT = 'right' }      -- (through a list: Lists.lua)
+local PAGE = { PADLSHOULDER = 'pageup', PADRSHOULDER = 'pagedown' }      -- (while a list is stepped through)
 local HOLD = { PADLTRIGGER = 'out', PADRTRIGGER = 'in' }
 local TURNS = { Movement = true, Left = true }
 local ZOOMS = { Camera = true, Right = true }
@@ -81,6 +83,9 @@ local function ButtonDown(self, button)
 	elseif STEP[button] and ns.ListStep then
 		Pass(self, false)
 		Press('step', STEP[button])
+	elseif PAGE[button] and ns.ListHeld() then
+		Pass(self, false)
+		Press('step', PAGE[button])
 	elseif HOLD[button] then
 		Pass(self, false)
 		Press(HOLD[button], true)
@@ -91,6 +96,7 @@ end
 
 local function ButtonUp(self, button)
 	if HOLD[button] then Press(HOLD[button], false) end
+	if STEP[button] or PAGE[button] then ns.ListHold(nil) end
 	Pass(self, false)
 end
 
@@ -106,6 +112,7 @@ local function Make()
 		ns.GlobePad(0, 0, 0)
 		Press('in', false)
 		Press('out', false)
+		ns.ListHold(nil)
 	end)
 	-- (over everything, taking the sticks and passing none of them on)
 	holder = CreateFrame('Frame', nil, window)

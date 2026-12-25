@@ -8,6 +8,7 @@ Worked by any hands, read by any eyes.
 
 - **Keys that work at once.** Nothing has to be bound any more. With the globe in full screen, or the pointer over its window: the arrow keys turn it, Page Up and Page Down zoom, Home is Where I Am, Backspace steps out and Ctrl-F finds a place. Once you are using keys, Enter chooses, Tab goes to the next mark and Space opens the globe's menu. Everywhere else, in a fight and while you type they are the game's as before; a key that casts is never taken, and a key you bound yourself does what you bound it to. Under the setting **Use It By Gamepad And Keys**, which was Gamepad Turns The Globe.
 - **What each button does now.** With a gamepad or keys in use, a line at the foot of the window names the buttons that do something where you are, and what: go to The Barrens, step out, next mark, the menu. It changes with what the cross is on and with what is open: a card, a list, the quest log. Buttons are named as they are printed on your gamepad (A or Cross), keys as you bound them. With the mouse, it is not there.
+- **Hold to go on.** Up or down held goes on through a list or the quest log, faster the longer it is held, and stops at the end instead of starting over. The shoulder buttons, or Page Up and Page Down, go a page at a time, and Home and End go to the first line and the last.
 
 ### The mouse
 

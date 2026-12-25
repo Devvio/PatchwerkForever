@@ -391,13 +391,20 @@ function ns.HereScroll(by)
 	if shown and panel:IsShown() then From(shown.from + by) end
 end
 
--- The next line that can be pressed, `by` 1 on or -1 back (from the last the first again). False with none.
-function ns.HereStep(by)
+-- The next line that can be pressed, `by` 1 on or -1 back (from the last the first again; stop: it stays there), or
+-- far: a page of them on or back, or 'end' for the last or first of all. False with none.
+function ns.HereStep(by, stop, far)
 	if wish then return true end                       -- (it is laid in a moment)
 	if not (shown and panel:IsShown()) then return false end
 	local n = #shown.lines
 	local at = sel or (by > 0 and 0 or n + 1)
+	if far then
+		-- (to where a page on would be, and then to the first there is from it, the way back)
+		at = far == 'end' and (by > 0 and n or 1) or max(1, min(n, at + by * max(1, shown.rows - 2)))
+		by, at, stop = -by, at + by, false
+	end
 	for _ = 1, n do
+		if stop and (at + by < 1 or at + by > n) then return true end
 		at = (at - 1 + by) % n + 1
 		if shown.lines[at].click then
 			sel = at
@@ -410,6 +417,8 @@ function ns.HereStep(by)
 	end
 	return false
 end
+-- Whether there is more of it than is in the panel.
+function ns.HerePages() return shown and shown.rows < #shown.lines or false end
 -- The line stepped to, pressed; or let go of (the globe is worked again). False with none.
 function ns.HerePress()
 	local line = sel and shown and panel:IsShown() and shown.lines[sel]
@@ -467,6 +476,7 @@ end)
 function ns.HereState()
 	local out = { on = On(), shown = panel and panel:IsShown() or false, panel = panel, lines = {} }
 	if not out.shown then return out end
+	out.count = #shown.lines
 	out.title, out.levels = panel.title:GetText(), panel.levels:GetText()
 	for i = 1, shown and shown.rows or 0 do
 		local row = panel.rows[i]

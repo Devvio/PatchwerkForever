@@ -92,6 +92,7 @@ local function Now(pad)
 		Add('PAD1', 'FIT', line.does or 'Choose it')
 		Add('PAD2', 'BACK', ns.ListBack())
 		if pad then out[#out + 1] = { 'D-pad', 'Up and down the list' } else Turning('Up and down the list') end
+		if ns.HerePages() then out[#out + 1] = { pad and ns.PadName('PADLSHOULDER') .. ', ' .. ns.PadName('PADRSHOULDER') or ns.KeyText('PAGEUP') .. ', ' .. ns.KeyText('PAGEDOWN'), 'A page' } end
 	else
 		Add('PAD1', 'FIT', Pressed())
 		Add('PAD2', 'BACK', Backs(pad))

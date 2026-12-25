@@ -2076,8 +2076,8 @@ if type(Choice) == 'table' and Choice.OnChange then Choice:OnChange(Stale) end
 if type(Following) == 'table' and Following.OnChange then Following:OnChange(Stale) end
 
 -- The next quest of the list, `by` 1 on or -1 back (from the last one the first again): in the open book its page
--- turns to it, else the globe is turned to it.
-local function Turn(by)
+-- turns to it, else the globe is turned to it. (stop, far: as ns.HereStep has them)
+local function Turn(by, stop, far)
 	local ids, at = {}, nil
 	for _, row in ipairs(Read()) do
 		if row.kind == 'quest' then
@@ -2086,7 +2086,16 @@ local function Turn(by)
 		end
 	end
 	if #ids == 0 then return ns.Print('No quests.') end
-	local id = ids[at and ((at - 1 + by) % #ids + 1) or by > 0 and 1 or #ids]
+	local to = at and at + by or by > 0 and 1 or #ids
+	if far == 'end' then
+		to = by > 0 and #ids or 1
+	elseif far then
+		local r = rows[1]
+		to = max(1, min(#ids, (at or 0) + by * max(1, floor(scroll and r and r.high and scroll:GetHeight() / r.high or 5) - 2)))
+	elseif stop then
+		to = max(1, min(#ids, to))
+	end
+	local id = ids[(to - 1) % #ids + 1]
 	if not Open() then return ShowQuest(id) end
 	Select(id)
 	-- (its line in view in the list)
@@ -2100,9 +2109,9 @@ end
 
 -- The open book by keys or a gamepad (Lists.lua): up and down turn from quest to quest, left and right go along the
 -- page's buttons (and the list's order), and 'press' presses the one that is lit, Show On Globe first.
-function ns.QuestStep(what)
-	if what == 'up' or what == 'down' then
-		Turn(what == 'down' and 1 or -1)
+function ns.QuestStep(what, held, far)
+	if far or what == 'up' or what == 'down' then
+		Turn(far and far[1] or what == 'down' and 1 or -1, held, far and far[2])
 		return true
 	end
 	local all = asking and { noButton, yesButton } or shown and { showButton, routeButton, mineButton, trackButton, shareButton, abandonButton, left.order } or { left.order }

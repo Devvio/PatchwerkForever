@@ -170,22 +170,27 @@ local function Open()
 	Push({ build = First })
 end
 
--- One press: 'up', 'down', 'left', 'right', 'press', 'back', or 'menu' (the first list, or away with it). True where
--- there was something to do with it.
-function ns.ListStep(what)
+local FAR = { pageup = { -1, 'page' }, pagedown = { 1, 'page' }, first = { -1, 'end' }, last = { 1, 'end' } }
+
+-- One press: 'up', 'down', 'left', 'right', 'pageup', 'pagedown', 'first', 'last', 'press', 'back', or 'menu' (the
+-- first list, or away with it). held: it is held down, and does not go round from the last line to the first. True
+-- where there was something to do with it.
+function ns.ListStep(what, held)
 	if ns.QuestStep and ns.GlobeCovered and ns.GlobeCovered() then
 		if what == 'menu' then
 			ns.QuestLogClose()
 			Open()
 			return true
 		end
-		return ns.QuestStep(what)
+		return ns.QuestStep(what, held, FAR[what])
 	end
 	local mine = ns.HereShowing() == LIST
 	if what == 'menu' then
 		if mine then Close() else Open() end
 	elseif what == 'up' or what == 'down' then
-		if not ns.HereStep(what == 'down' and 1 or -1) then Open() end
+		if not ns.HereStep(what == 'down' and 1 or -1, held) then Open() end
+	elseif FAR[what] then
+		return ns.HereStep(FAR[what][1], held, FAR[what][2])
 	elseif what == 'right' then
 		local line = ns.HereLine()
 		if line and line.more then ns.HerePress() end
@@ -198,6 +203,25 @@ function ns.ListStep(what)
 	end
 	return true
 end
+
+-- A key or button held goes on stepping: after a moment, then faster the longer it is held, to the end and no
+-- further. what: which step it is, or nil as it is let go of.
+local FIRST, THEN, FAST, SOON, PAGES = 0.36, 0.11, 0.05, 8, 0.32      -- seconds; and after so many steps it is fast
+local GOES = { up = THEN, down = THEN, pageup = PAGES, pagedown = PAGES }
+local hold                            -- { what, left (seconds to the next step), n }
+function ns.ListHold(what)
+	hold = what and GOES[what] and { what = what, left = FIRST, n = 0 } or nil
+	return what and ns.ListStep(what)
+end
+ns.GlobeOn('frame', function(elapsed)
+	if not hold then return end
+	if not ns.ListHeld() then hold = nil return end
+	hold.left = hold.left - (elapsed or 0)
+	if hold.left > 0 then return end
+	hold.n = hold.n + 1
+	hold.left = GOES[hold.what] == THEN and hold.n > SOON and FAST or GOES[hold.what]
+	ns.ListStep(hold.what, true)
+end)
 
 -- Whether the keys that turn the globe step through a list now.
 function ns.ListHeld()

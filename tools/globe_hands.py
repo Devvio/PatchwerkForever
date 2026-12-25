@@ -255,6 +255,98 @@ def c27():
     g.said()
 
 
+def c28():
+    """a button or key held goes on through a list, to its end and no further; a page at a time, and to the first and last"""
+    g = Hands()
+    ns = g.ns
+
+    def sel():
+        g.frames(2)
+        return ns.HereSel()
+
+    def held(press, let, secs):
+        press()
+        g.frames(int(secs / 0.016) + 1)
+        let()
+        at = sel()
+        g.frames(40)
+        assert sel() == at, "it goes on after it was let go of"
+        return at
+    down = lambda b: ns.PadState().catcher.scripts["OnGamePadButtonDown"](ns.PadState().catcher, b)
+    up = lambda b: ns.PadState().catcher.scripts["OnGamePadButtonUp"](ns.PadState().catcher, b)
+    # a long list: the zones to go to
+    g.pad("PADDDOWN")
+    ns.GoToMenu(g.view)
+    g.frames(4)
+    while ns.HereLine().text != "Kalimdor":
+        g.pad("PADDDOWN", 2)
+    g.pad("PAD1")
+    n = ns.HereState().count
+    assert n > 20, (n, ns.ListState().title)
+    first = sel()
+    # tapped: one; held: many, and faster the longer
+    g.pad("PADDDOWN", 1)
+    assert sel() == first + 1
+    a = held(lambda: down("PADDDOWN"), lambda: up("PADDDOWN"), 0.9)
+    assert first + 5 <= a <= first + 9, a
+    b = held(lambda: down("PADDDOWN"), lambda: up("PADDDOWN"), 1.8)
+    assert b - a >= 14 or b == n, (a, b)
+    last = held(lambda: down("PADDDOWN"), lambda: up("PADDDOWN"), 4)
+    assert last == n, ("held, it went round", last, n)
+    g.pad("PADDDOWN", 1)
+    assert sel() == first, "tapped at the end it goes round, as ever"
+    # the shoulders: a page; not beyond the ends; and theirs again where there is no list
+    g.pad("PADRSHOULDER")
+    page = sel() - first
+    assert 5 <= page < n - 2, page
+    g.pad("PADLSHOULDER")
+    assert sel() <= first + 1, sel()
+    # the same with keys
+    g.key("DOWN")
+    at = sel()
+    g.key("PAGEDOWN")
+    r = g.look.r
+    assert sel() - at == page and g.look.r == r, "Page Down zooms under the list"
+    g.key("END")
+    assert sel() == n
+    g.key("HOME")
+    assert sel() == first
+    c = held(lambda: g.down("DOWN"), lambda: g.up("DOWN"), 0.9)
+    assert c > first + 4
+    said = {o[1]: o[2] for o in ns.HintsState().all.values()}
+    assert said["PAGEUP, PAGEDOWN"] == "A page"
+    # a fight lets go
+    g.down("DOWN")
+    g.stub.Fire("PLAYER_REGEN_DISABLED")
+    at = sel()
+    g.frames(60)
+    assert sel() == at
+    g.stub.Fire("PLAYER_REGEN_ENABLED")
+    # the list gone: a shoulder and End are the game's
+    while ns.ListState().open:
+        g.pad("PAD2")
+    c = ns.PadState().catcher
+    down("PADRSHOULDER")
+    assert c.passes, "a shoulder is kept from what it is bound to"
+    up("PADRSHOULDER")
+    g.key("LEFT")
+    assert not g.key("END")
+    # the quest log
+    ns.Set("globeQuestLog", True)
+    g.frames(30)
+    g.pad("PADDDOWN", 10)
+    was = ns.QuestLogState().picked
+    g.pad("PADRSHOULDER", 10)
+    on = ns.QuestLogState().picked
+    g.key("END", 10)
+    end = ns.QuestLogState().picked
+    held(lambda: down("PADDDOWN"), lambda: up("PADDDOWN"), 3)
+    assert ns.QuestLogState().picked == end and len({was, on, end}) >= 2, (was, on, end)
+    g.key("HOME", 10)
+    assert ns.QuestLogState().picked != end
+    g.said()
+
+
 def run(name):
     began = time.time()
     try:

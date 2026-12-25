@@ -218,8 +218,8 @@ Each has a setting, on the options page **Light And Table** and in the Show menu
 | Key | What it does |
 |---|---|
 | Arrows | turn the globe; step through a list or the quest log |
-| Page Up, Page Down (or + and - of the number pad, or Shift with up and down) | closer, further away |
-| Home | Where I Am |
+| Page Up, Page Down (or + and - of the number pad, or Shift with up and down) | closer, further away; in a list, a page of it |
+| Home | Where I Am; in a list, its first line (End: its last) |
 | Backspace | step back out |
 | Ctrl-F | Find A Place |
 | Enter, Tab, Space, + and - | once you are using keys: choose, the next mark, the globe's menu, closer and further away |
@@ -230,7 +230,7 @@ To choose your own: everything the mouse does has a key binding, under **Options
 
 **What each button does now** is said at the foot of the window while you use a gamepad or keys: the first few that do something where you are, by the name printed on them, such as *Enter: Go to The Barrens*, *Backspace: Step out*. It goes by what the cross is on and by what is open.
 
-**One menu for all of it.** The Globe's Menu (with a gamepad: the D-pad, up or down) opens a list at the side, with one line lit: what to do with the place whose card is open, Go To, What Is Here, the nearest innkeeper, repairs and trainer, Ways From Here, the quest log, your group, Route, Show and Tools. Up and down (the keys that turn the globe) light the next line, Fit or the first button presses it, right opens what is under it, left or Step Out goes back a list. In the quest log up and down go from quest to quest, left and right along the page's buttons, Fit presses the one that is lit (Show On Globe first), and the zoom keys or the right stick scroll the page.
+**One menu for all of it.** The Globe's Menu (with a gamepad: the D-pad, up or down) opens a list at the side, with one line lit: what to do with the place whose card is open, Go To, What Is Here, the nearest innkeeper, repairs and trainer, Ways From Here, the quest log, your group, Route, Show and Tools. Up and down (the keys that turn the globe) light the next line, Fit or the first button presses it, right opens what is under it, left or Step Out goes back a list. In the quest log up and down go from quest to quest, left and right along the page's buttons, Fit presses the one that is lit (Show On Globe first), and the zoom keys or the right stick scroll the page. Held, up and down go on, faster the longer they are held, and stop at the end of the list. The gamepad's shoulder buttons, or Page Up and Page Down, go a page at a time; Home and End to the first line and the last.
 
 A gamepad turns the globe while it is open and you are not in combat: the left stick turns it, the right stick or the triggers zoom, and the four face buttons fit the zone at the middle (or press the mark there), step out (and close the window from the whole globe), go to the next mark, and set or clear the map pin. The D-pad opens the globe's menu and steps through it; turning the globe with the stick puts its light out. Every other button does what it is bound to. **Use It By Gamepad And Keys** turns this and the keys above off. With Console Port, the globe's bindings are also listed among its own.
 

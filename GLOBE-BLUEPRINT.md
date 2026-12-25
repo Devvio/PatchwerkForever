@@ -669,6 +669,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-2.md`; here is how e
 
 **27.** **What each button does now.** `Hints.lua` asks the parts instead of keeping a list of its own: `ns.TipDoes` (Tip.lua: the words of the tooltip last put up in the picture), `ns.CardPress`, `ns.ListBack`, `ns.QuestLit`, `ns.PinMiddle`, `ns.SlipBack`, `ns.HereLine().does`. So a new kind of mark or list line says itself there. It looks eight times a second and is laid anew only when its words or its room changed. Room is what the foot's buttons leave (`ns.BarFoot`); the last are left out first, and in a narrow window the first one's words are cut rather than nothing said. Button names come from the game's own text, else from the gamepad's label style (`GetDeviceMappedState().labelStyle`), else "Button 1".
 
+**28.** **Hold to go on.** One place does it (`ns.ListHold`, Lists.lua): a step, then more by the frame clock while it is held (0.36 s, then every 0.11, after eight every 0.05; pages every 0.32). A held step does not go round, a tapped one does: held, going round is only ever overshooting. Page Up and Page Down keep zooming on the globe and scrolling in the quest log, where they do the same thing as a stick. The shoulders are taken only while a list is stepped through.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

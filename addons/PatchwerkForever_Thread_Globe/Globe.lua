@@ -2273,9 +2273,12 @@ function ns.GlobeKey(what, down)
 			return
 		end
 		-- (while a line of a list is lit, the keys that turn the globe step through the list instead)
-		if down ~= false and axis[1] ~= 'z' and ns.ListHeld and ns.ListHeld() then
-			ns.ListStep(what)
-			return
+		if axis[1] ~= 'z' and ns.ListHeld then
+			if down ~= false and ns.ListHeld() then
+				ns.ListHold(what)
+				return
+			end
+			ns.ListHold(nil)
 		end
 		-- (letting go of one of a pair stops it only if it is the one that is turning)
 		if down ~= false then
@@ -2302,7 +2305,7 @@ function ns.GlobeKey(what, down)
 	if not (window and window:IsShown()) then return end
 	byKeys = true
 	if what == 'step' then
-		ns.ListStep(down)
+		ns.ListHold(down)
 		return
 	elseif what == 'fit' then
 		if ns.ListStep and ns.ListStep('press') then return Changed() end

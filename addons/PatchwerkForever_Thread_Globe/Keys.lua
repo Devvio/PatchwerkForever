@@ -32,6 +32,8 @@ local KEYS = {
 	HOME = { 'me' }, BACKSPACE = { 'back' }, ['CTRL-F'] = { 'find' },
 	ENTER = { 'fit', true }, NUMPADENTER = { 'fit', true }, TAB = { 'next', true }, SPACE = { 'menu', true },
 }
+-- (while a list is stepped through; in the quest log, Page Up and Down scroll its page as they would zoom)
+local LISTED = { HOME = 'first', END = 'last', PAGEUP = 'pageup', PAGEDOWN = 'pagedown' }
 -- The key an action is told by, where none is bound to it (its name in Bindings.xml).
 local SAID = { LEFT = 'LEFT', RIGHT = 'RIGHT', UP = 'UP', DOWN = 'DOWN', IN = 'PAGEUP', OUT = 'PAGEDOWN', ME = 'HOME', BACK = 'BACKSPACE',
 	FIND = 'CTRL-F', FIT = 'ENTER', NEXT = 'TAB', MENU = 'SPACE' }
@@ -56,7 +58,8 @@ end
 
 -- What the globe does with a key now; nil where it is the game's.
 local function Mine(chord)
-	local one = KEYS[chord]
+	local one, step = KEYS[chord], nil
+	if LISTED[chord] and ns.ListHeld() and (chord == 'HOME' or chord == 'END' or not ns.GlobeCovered()) then one, step = LISTED, LISTED[chord] end
 	if not one then return nil end
 	if one[2] and ns.Using() ~= 'keys' then return nil end
 	local window = ns.GlobeWindow()
@@ -69,7 +72,7 @@ local function Mine(chord)
 			if action:find(cast) then return nil end
 		end
 	end
-	return one[1]
+	return step and 'step' or one[1], step
 end
 
 local function Pass(on)
@@ -80,17 +83,18 @@ local function Up(key)
 	local what = down[key]
 	if not what then return false end
 	down[key] = nil
-	if HELD[what] then ns.GlobeKey(what, false) end
+	if what == 'step' then ns.ListHold(nil) elseif HELD[what] then ns.GlobeKey(what, false) end
 	return true
 end
 
 local function KeyDown(_, key)
-	local what = not InCombatLockdown() and Mine(Chord(key))
+	local what, step
+	if not InCombatLockdown() then what, step = Mine(Chord(key)) end
 	Pass(not what)
 	if not what then return end
 	Up(key)
 	down[key] = what
-	ns.Try('the globe', ns.GlobeKey, what, HELD[what] and true or nil)
+	ns.Try('the globe', ns.GlobeKey, what, step or HELD[what] and true or nil)
 end
 -- (a key let go of goes to the game where its press did: you do not run on)
 local function KeyUp(_, key) Pass(not Up(key)) end
