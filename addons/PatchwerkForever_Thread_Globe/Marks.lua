@@ -88,6 +88,7 @@ local hot                             -- the mark under the pointer
 local tipUp = false
 local fan                             -- the stack opened: { key =, x =, y =, reach = }
 local aimed                           -- the mark the globe was last turned to by Next Mark (its StepKey)
+local trail = {}                      -- the marks before that one, the last at the end: { key, p, way (it was left by) }
 local pickedKey, crossMoved           -- on a flat map, by keys: the mark stepped to, and the cross put on it
 -- Marks and lines that come in while the globe is open are inked in: a mark grows out of a blot of ink, a
 -- line is drawn along its length. Not those there when it opens, nor a source's first list after that.
@@ -992,6 +993,7 @@ end)
 ns.GlobeOn('hide', function()
 	local was = hot
 	hot, pickedKey, fan, aimed = nil, nil, nil, nil
+	for i = #trail, 1, -1 do trail[i] = nil end
 	Tip(was)
 	-- (opened again, what is there then is there already: nothing is inked in)
 	born = {}
@@ -1019,56 +1021,93 @@ ns.GlobeOn('press', function(button, x, y, byKey)
 	return flat and true or false       -- (nothing of the globe is under a flat map to take the press)
 end)
 
--- Next Mark, by key or gamepad: the globe turns to the named mark nearest the middle of the picture
--- that it has not been turned to yet (and round again once it has been to all in the picture).
+-- From mark to mark, by key or gamepad. 'next': the globe turns to the named mark nearest the middle of the picture
+-- that it has not been turned to yet (and round again once it has been to all in the picture). 'markleft' and
+-- 'markright': to the nearest that way (a little up or down counts for more than a little further on); where there is
+-- none, the globe turns on that way. 'markback': to the one before; so does left after right, and right after left.
+local ASIDE, TRAIL, ON = 2.2, 30, 0.42       -- what up or down counts for; so many are remembered; so much of the picture is turned on
+local WAY = { markleft = -1, markright = 1 }
 local stepped, steppedAt = {}, 0
 
+-- The mark to go to: pick(m, dx, dy) says how far off it is, or nil for one that will not do.
+local function Best(pick)
+	local best, least
+	local my = -G.Lift()
+	for _, m in ipairs(placed) do
+		if not m.under and m.name then
+			local d = pick(m, m.sx, m.sy - my)
+			if d and (not least or d < least) then best, least = m, d end
+		end
+	end
+	return best
+end
+
+local function GoTo(m, way)
+	local on = AtCross()
+	if on and on.p then
+		trail[#trail + 1] = { key = StepKey(on), p = on.p, way = way }
+		if #trail > TRAIL then table.remove(trail, 1) end
+	end
+	aimed = StepKey(m)
+	stepped[aimed] = true
+	G.GlideTo(m.p, G.look.r)
+end
+local function GoBack()
+	local last = table.remove(trail)
+	if not last then return end
+	aimed = last.key
+	G.GlideTo(last.p, G.look.r)
+end
+
+-- (a flat map does not turn: the cross goes from mark to mark, left to right and down the map)
+local function OnFlat(by)
+	local list = {}
+	for _, m in ipairs(placed) do
+		if not m.under and (m.name or m.tip) then list[#list + 1] = m end
+	end
+	table.sort(list, function(a, c)
+		if a.sy ~= c.sy then return a.sy > c.sy end
+		return a.sx < c.sx
+	end)
+	local at
+	for i, m in ipairs(list) do if StepKey(m) == pickedKey then at = i end end
+	local pick = list[at and (at - 1 + by) % #list + 1 or by > 0 and 1 or #list]
+	pickedKey = pick and StepKey(pick) or nil
+end
+
 ns.GlobeOn('key', function(what)
-	if what ~= 'next' then return false end
+	local way = WAY[what]
+	if not (way or what == 'next' or what == 'markback') then return false end
 	if ns.FlatOn and ns.FlatOn() then
-		-- (a flat map does not turn: the cross goes from mark to mark, left to right and down the map)
-		local list = {}
-		for _, m in ipairs(placed) do
-			if not m.under and (m.name or m.tip) then list[#list + 1] = m end
-		end
-		table.sort(list, function(a, c)
-			if a.sy ~= c.sy then return a.sy > c.sy end
-			return a.sx < c.sx
-		end)
-		local pick = list[1]
-		for i, m in ipairs(list) do
-			if StepKey(m) == pickedKey then
-				pick = list[i % #list + 1]
-				break
-			end
-		end
-		pickedKey = pick and StepKey(pick) or nil
+		OnFlat((way == -1 or what == 'markback') and -1 or 1)
 		return true
 	end
-	local now = GetTime()
-	if now - steppedAt > 10 then stepped = {} end
-	steppedAt = now
-	local my = -G.Lift()
-	local function Nearest()
-		local best, least
-		for _, m in ipairs(placed) do
-			if not m.under and m.name and not stepped[StepKey(m)] then
-				local d = m.sx * m.sx + (m.sy - my) * (m.sy - my)
-				if not least or d < least then best, least = m, d end
-			end
+	local on = AtCross()
+	if what == 'markback' or way and #trail > 0 and trail[#trail].way == -way and on and StepKey(on) == aimed then
+		GoBack()
+		return true
+	end
+	local m
+	if way then
+		m = Best(function(one, dx, dy)
+			return dx * way > 4 and one ~= on and StepKey(one) ~= aimed and dx * way + ASIDE * abs(dy) or nil
+		end)
+		if not m then
+			local p = G.Under(way * min(ON * G.Size(), 0.8 * G.look.r), -G.Lift())
+			if p then G.GlideTo(p, G.look.r) end
 		end
-		return best
+	else
+		local now = GetTime()
+		if now - steppedAt > 10 then stepped = {} end
+		steppedAt = now
+		local function Fresh(one, dx, dy) return not stepped[StepKey(one)] and dx * dx + dy * dy or nil end
+		m = Best(Fresh)
+		if not m and next(stepped) then
+			stepped = {}
+			m = Best(Fresh)
+		end
 	end
-	local m = Nearest()
-	if not m and next(stepped) then
-		stepped = {}
-		m = Nearest()
-	end
-	if m then
-		aimed = StepKey(m)
-		stepped[aimed] = true
-		G.GlideTo(m.p, G.look.r)
-	end
+	if m then GoTo(m, way) end
 	return true
 end)
 

@@ -159,6 +159,23 @@ def c26():
     # the pointer moved: the mouse is used again, and Enter opens the chat again
     g.mouse(-300, -200)
     assert ns.Using() == "mouse" and not g.key("ENTER")
+    # used last, but then the pointer goes to the world, or the mouse is pressed there: Tab targets again
+    ns.GlobeFull(False)
+    for away in ("moved", "pressed"):
+        g.mouse(0, 0)
+        g.key("LEFT")
+        assert ns.Using() == "keys" and g.key("TAB", 60)
+        g.stub.over = False
+        if away == "moved":
+            g.stub.cursor[1] = g.stub.cursor[1] + 500
+        else:
+            g.lua.execute("function IsMouseButtonDown() return true end")
+        g.frames(3)
+        g.lua.execute("IsMouseButtonDown = nil")
+        assert ns.Using() == "mouse" and not g.key("TAB") and not g.key("LEFT"), away
+    ns.GlobeFull(True)
+    g.mouse(0, 0)
+    g.key("LEFT")
     # a fight: a key held is let go of, and all are the game's
     g.down("LEFT")
     g.stub.Fire("PLAYER_REGEN_DISABLED")
@@ -323,13 +340,9 @@ def c28():
     g.frames(60)
     assert sel() == at
     g.stub.Fire("PLAYER_REGEN_ENABLED")
-    # the list gone: a shoulder and End are the game's
+    # the list gone: End is the game's
     while ns.ListState().open:
         g.pad("PAD2")
-    c = ns.PadState().catcher
-    down("PADRSHOULDER")
-    assert c.passes, "a shoulder is kept from what it is bound to"
-    up("PADRSHOULDER")
     g.key("LEFT")
     assert not g.key("END")
     # the quest log
@@ -429,6 +442,64 @@ def c29():
     g.mouse(200, 100)
     g.frames(5)
     assert not cross.shown
+    g.said()
+
+
+def c30():
+    """back and forth between marks: the one to the left and right by where they lie, back the way it came, and Shift-Tab to the one before"""
+    g = Hands()
+    ns, look, marks = g.ns, g.look, g.ns.Marks
+    for off in ("globeQuests", "globeQuestAreas", "globePlaces", "globeRares", "globeMe"):
+        g.set(off, False)
+    g.go(-441.8, -2596.1, 2600)          # the Crossroads: Taurajo lies south, Ratchet south-east, Thunder Bluff west
+    g.key("LEFT", 1)
+    g.frames(60)
+
+    def on():
+        m = marks.Hot()
+        return m and m.name
+
+    def names():
+        return [m.name for m in marks.Shown().values() if m.name and not m.under]
+    # every way there is: right goes to one that lay to the right, and left from there comes back
+    g.key("TAB", 90)
+    here, went = on(), 0
+    assert here, names()
+    for hands in ("pad", "keys"):
+        for way, back, sign in (("RIGHT", "LEFT", 1), ("LEFT", "RIGHT", -1)):
+            press = (lambda w: g.pad("PAD%sSHOULDER" % w[0], 90)) if hands == "pad" else (lambda w: g.key(w, 90, shift=True))
+            where = {m.name: m.sx for m in marks.Shown().values() if m.name}
+            a = on()
+            press(way)
+            b = on()
+            if b and b != a:
+                went += 1
+                assert where[b] * sign > 0, (a, way, b, where[b])
+                press(back)
+                assert on() == a, (a, way, b, back, on())
+    assert went >= 2, (went, here, names())
+    # a chain of them, and all the way back with Shift-Tab
+    chain = [on()]
+    for _ in range(4):
+        g.key("TAB", 90)
+        chain.append(on())
+    assert len(set(chain)) >= 4, chain
+    for name in reversed(chain[:-1]):
+        g.key("TAB", 90, shift=True)
+        assert on() == name, (name, on(), chain)
+    # one press more: what can be done with it
+    g.key("ENTER", 10)
+    assert ns.CardState().shown, "nothing to be done with it"
+    g.key("BACKSPACE", 10)
+    # none that way: the globe turns on
+    g.go(0, 6000, 2600)                  # out at sea
+    g.key("LEFT", 1)
+    g.frames(60)
+    lon = look.lon
+    g.key("RIGHT", 90, shift=True)
+    assert look.lon > lon + 0.02, "it does not turn on"
+    said = {o[1]: o[2] for o in ns.HintsState().all.values()}
+    assert said["SHIFT-LEFT, SHIFT-RIGHT"] == "Mark left, right"
     g.said()
 
 

@@ -30,13 +30,14 @@ local KEYS = {
 	PAGEUP = { 'in' }, PAGEDOWN = { 'out' }, NUMPADPLUS = { 'in' }, NUMPADMINUS = { 'out' }, ['SHIFT-UP'] = { 'in' }, ['SHIFT-DOWN'] = { 'out' },
 	['='] = { 'in', true }, ['-'] = { 'out', true },
 	HOME = { 'me' }, BACKSPACE = { 'back' }, ['CTRL-F'] = { 'find' },
+	['SHIFT-LEFT'] = { 'markleft' }, ['SHIFT-RIGHT'] = { 'markright' }, ['SHIFT-TAB'] = { 'markback', true },
 	ENTER = { 'fit', true }, NUMPADENTER = { 'fit', true }, TAB = { 'next', true }, SPACE = { 'menu', true },
 }
 -- (while a list is stepped through; in the quest log, Page Up and Down scroll its page as they would zoom)
 local LISTED = { HOME = 'first', END = 'last', PAGEUP = 'pageup', PAGEDOWN = 'pagedown' }
 -- The key an action is told by, where none is bound to it (its name in Bindings.xml).
 local SAID = { LEFT = 'LEFT', RIGHT = 'RIGHT', UP = 'UP', DOWN = 'DOWN', IN = 'PAGEUP', OUT = 'PAGEDOWN', ME = 'HOME', BACK = 'BACKSPACE',
-	FIND = 'CTRL-F', FIT = 'ENTER', NEXT = 'TAB', MENU = 'SPACE' }
+	FIND = 'CTRL-F', MARKLEFT = 'SHIFT-LEFT', MARKRIGHT = 'SHIFT-RIGHT', MARKBACK = 'SHIFT-TAB', FIT = 'ENTER', NEXT = 'TAB', MENU = 'SPACE' }
 local HELD = { left = true, right = true, up = true, down = true, ['in'] = true, out = true }
 local CASTS = { '^SPELL ', '^ITEM ', '^MACRO ', '^CLICK ', 'ACTIONBUTTON', 'MULTICAST', '^MULTIACTIONBAR', '^SHAPESHIFT', '^BONUSACTION' }
 

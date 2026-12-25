@@ -673,6 +673,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-2.md`; here is how e
 
 **29.** **The cross.** `Cross.lua` draws it: four pale bars on darker, larger ones, so it needs no ground of its own. `Marks.Pace` gives the turning half its speed within 20 points of a mark, and `Marks.Settle`, called as the turning is let go of, glides to one within 30 (as aim is helped with a gamepad in most games). Never to the mark it set out from: else no pin could be set beside a flight master. Its size follows Text Size, since who wants larger words wants a larger pointer.
 
+**30.** **Back and forth.** In Marks.lua beside Next Mark. How far off a mark is counts across plus 2.2 times up or down, so it is the one a person would call "the next to the right". A trail of up to 30 is kept, each with the way it was left by: the opposite way pops it, since by distance alone left after right would often go elsewhere. Kept by the marks' keys and places, so it works for one that has gone out of the picture.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

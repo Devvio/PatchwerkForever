@@ -2149,11 +2149,13 @@ local function Update(_, elapsed)
 	else
 		turning = false
 	end
-	-- (the pointer moved well away from where it lay while keys were used: the mouse is used again)
+	-- (the pointer moved well away from where it lay while keys were used, or a button of the mouse pressed, over the
+	-- globe or not: the mouse is used again, and the keys are your game's: Keys.lua)
 	if byKeys and ns.PadBy and ns.PadBy() == 'keys' then
 		local x, y = Pointer()
 		if not MOVES.keyX then MOVES.keyX, MOVES.keyY = x, y end
-		if view:IsMouseOver() and abs(x - MOVES.keyX) + abs(y - MOVES.keyY) > MOVES.TAKEN then
+		local pressed = rawget(_G, 'IsMouseButtonDown')
+		if abs(x - MOVES.keyX) + abs(y - MOVES.keyY) > MOVES.TAKEN or pressed and pressed() then
 			byKeys = false
 			Changed()
 		end

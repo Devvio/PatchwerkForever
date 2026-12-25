@@ -6,7 +6,7 @@
 -- mark there), the second steps out, and closes the window from the whole globe, the third turns the
 -- globe to the next mark, the fourth sets or clears the map pin at the middle. The D-pad steps through the
 -- lists: the globe's menu, or the one that is open, and the shoulder buttons go a page of it at a time
--- (Lists.lua); held, they go on. Every other button is passed on to whatever it is bound to. In combat the frame is
+-- (Lists.lua); held, they go on. With no list they go to the mark on the left and on the right. Every other button is passed on to whatever it is bound to. In combat the frame is
 -- hidden and the gamepad is the game's again: taking and passing on buttons are things the game lets an addon do only out of combat.
 --
 -- The sticks and the buttons are taken by two frames. The sticks' frame stands over everything and never
@@ -24,7 +24,8 @@ local abs = math.abs
 local DEAD = 0.18                     -- a stick this near its rest is at rest
 local PRESS = { PAD1 = 'fit', PAD2 = 'back', PAD3 = 'next', PAD4 = 'pin' }
 local STEP = { PADDUP = 'up', PADDDOWN = 'down', PADDLEFT = 'left', PADDRIGHT = 'right' }      -- (through a list: Lists.lua)
-local PAGE = { PADLSHOULDER = 'pageup', PADRSHOULDER = 'pagedown' }      -- (while a list is stepped through)
+local PAGE = { PADLSHOULDER = 'pageup', PADRSHOULDER = 'pagedown' }      -- (while a list is stepped through; else:)
+local MARK = { PADLSHOULDER = 'markleft', PADRSHOULDER = 'markright' }
 local HOLD = { PADLTRIGGER = 'out', PADRTRIGGER = 'in' }
 local TURNS = { Movement = true, Left = true }
 local ZOOMS = { Camera = true, Right = true }
@@ -83,9 +84,9 @@ local function ButtonDown(self, button)
 	elseif STEP[button] and ns.ListStep then
 		Pass(self, false)
 		Press('step', STEP[button])
-	elseif PAGE[button] and ns.ListHeld() then
+	elseif PAGE[button] then
 		Pass(self, false)
-		Press('step', PAGE[button])
+		if ns.ListHeld() then Press('step', PAGE[button]) else Press(MARK[button]) end
 	elseif HOLD[button] then
 		Pass(self, false)
 		Press(HOLD[button], true)
@@ -165,7 +166,7 @@ end)
 
 -- Console Port's binding list, when Console Port is here. (Its LinkEnv hands back its database; the
 -- table given is not kept.)
-local LISTED = { 'TOGGLE', 'MENU', 'ME', 'FULL', 'GOTO', 'FIT', 'BACK', 'LEFT', 'RIGHT', 'UP', 'DOWN', 'IN', 'OUT', 'PIN', 'NEXT', 'ROUTE', 'LEVELS', 'QUESTLOG', 'NEXTQUEST' }
+local LISTED = { 'TOGGLE', 'MENU', 'ME', 'FULL', 'GOTO', 'FIT', 'BACK', 'LEFT', 'RIGHT', 'UP', 'DOWN', 'IN', 'OUT', 'PIN', 'NEXT', 'MARKLEFT', 'MARKRIGHT', 'MARKBACK', 'ROUTE', 'LEVELS', 'QUESTLOG', 'NEXTQUEST' }
 local listed = false
 ns.On('PLAYER_LOGIN', function()
 	local api = rawget(_G, 'CPAPI')

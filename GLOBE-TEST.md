@@ -175,3 +175,5 @@ Cycles 26 to 50 (`GLOBE-CYCLES-2.md`), built and checked outside the game and **
 | 29 | With a gamepad, then with keys: steer the cross onto a flight master, letting go a little short of it; then nudge it off | It comes to rest on it, gold round it, its name beside it; nudged off, it stays off |
 | 29 | Steer slowly over a crowded place (a town with quests) | It slows a little over each mark and never sticks |
 | 29 | Look for the cross on snow, on the sea, and at night | It is seen at once |
+| 30 | In a zone with many marks: the right shoulder button a few times, then the left as often | From mark to mark to the right by where they lie, and the same way back |
+| 30 | In its window: turn with an arrow, then move the pointer into the world (or click there), and press Tab, Enter, Space | Target, chat, jump: the globe lets go of them at once |

@@ -66,7 +66,7 @@ end
 
 -- The line now: a list of { button or key, words }.
 local function Now(pad)
-	local out = {}
+	local out, after = {}, nil
 	local function Add(button, action, words)
 		local key
 		if pad then key = button and ns.PadName(button) else key = action and ns.GlobeKeyName(action) end
@@ -97,6 +97,12 @@ local function Now(pad)
 		Add('PAD1', 'FIT', Pressed())
 		Add('PAD2', 'BACK', Backs(pad))
 		Add('PAD3', 'NEXT', 'Next mark')
+		if pad then
+			out[#out + 1] = { ns.PadName('PADLSHOULDER') .. ', ' .. ns.PadName('PADRSHOULDER'), 'Mark left, right' }
+		else
+			local a, b = ns.GlobeKeyName('MARKLEFT'), ns.GlobeKeyName('MARKRIGHT')
+			if a and b then after = { a .. ', ' .. b, 'Mark left, right' } end
+		end
 		if pad then out[#out + 1] = { 'D-pad', 'Menu' } else Add(nil, 'MENU', 'Menu') end
 		Add('PAD4', nil, ns.PinMiddle and ns.PinMiddle() and 'Clear the pin' or 'Set a pin')
 		if pad then
@@ -106,6 +112,7 @@ local function Now(pad)
 			local a, b = ns.GlobeKeyName('IN'), ns.GlobeKeyName('OUT')
 			if a and b then out[#out + 1] = { a .. ', ' .. b, 'Zoom' } end
 			Add(nil, 'FIND', 'Find a place')
+			out[#out + 1] = after
 		end
 	end
 	return out

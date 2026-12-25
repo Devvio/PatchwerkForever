@@ -1584,10 +1584,10 @@ def main():
     r = st.look.r
     frames(10)
     assert st.look.r == r, "it went on zooming after the trigger was let go"
-    down(catcher, "PADLSHOULDER")
+    down(catcher, "PADPADDLE1")
     assert catcher.passes is True, "a button the globe has no use for was kept from its binding"
     assert holder.passes is False, "passing a button on let the sticks through to the game"
-    up(catcher, "PADLSHOULDER")
+    up(catcher, "PADPADDLE1")
     assert catcher.passes is False
     stick(catcher, "Left", 1, 0)
     stub.combat = True
