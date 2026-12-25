@@ -1,0 +1,158 @@
+# Globe (Thread): 25 cycles of improvement
+
+Written 2026-12-25, at Globe 1.13.1. A queue to be worked through in one long run, set going by the goal at the end of this file. The status table is the run's memory: whoever picks it up reads that first and goes on from the first cycle not done.
+
+## What it is for
+
+The globe has grown fast: 70 settings, 50 tick boxes in the Show menu, 31 key bindings, about 20 kinds of mark. Nearly all of it works, and little of it has been looked at as a whole by someone who only wants to know where to go. So this run adds little. It makes what is there **easier to see, easier to find and quicker to use**, and redesigns a part where polishing it would not be enough.
+
+A player opens the globe with a question. These ten are the measure, and each cycle should make at least one of them quicker or clearer to answer:
+
+1. Where am I?
+2. Where do I go next?
+3. What is in this zone for me?
+4. Which zone suits my level?
+5. Where is Booty Bay, or the nearest innkeeper or trainer?
+6. How do I get there, and how long does it take?
+7. Which of my quests are done, near, or worth doing together?
+8. Where is my group?
+9. What have I not discovered yet?
+10. How do I turn this thing off, or get back to the game's map?
+
+## Before cycle 1: be able to see it
+
+Two pieces of groundwork, done once and logged as cycle 0.
+
+- **A picture of the window from outside the game.** `tools/globe_shot.py`: runs the addon on the stand-in (`lua_globe.py`, `wowstub.lua`), works out where every frame, picture and word lies, and draws it with Pillow, reading the addon's own BLPs with `blp.read_blp`. The stand-in does not keep anchors and sizes today, so that comes first. Shots: the whole globe in full screen (1920 x 1080), the same by night, a window of 840 x 664, a zone filling the picture, a zone with a full quest log, the quest book open, the Show menu's list. What it cannot draw is drawn as a labelled box: the game's own pictures, fonts and menus. It judges **layout, crowding, contrast and size**, not the last word on looks. `globe_table.py` already draws the table this way (`tools/world/look_table.png`, `look_window.png`): start from it. If the whole window proves too much, a sketch of boxes in their true places is enough; write down what it leaves out.
+- **The ten questions, scored.** For each: clicks or keys needed from the globe shut, what has to be known beforehand, what is in the way. Kept in the table below, and scored again at every fifth cycle.
+
+## One cycle
+
+1. **Look.** Read the code the cycle touches and what the blueprints decided about it. Look at the shots. Say in one sentence what a player finds hard today, with the evidence (a shot, a count, a line of code).
+2. **Choose.** Think of at least two ways, one of them a redesign. Take the one that serves the player best, not the one that is least work. If what you find is not a real problem, say so and take the next most useful thing in the cycle's area instead.
+3. **Build it whole.** Mouse, keys and gamepad; window and full screen; parchment and minimap pictures; Reduce Motion; with and without Routes, Tracker and QuestieDB.
+4. **Check.** Add or extend a step in `tools/lua_globe.py` that would fail without the change. Then, side by side: `python lua_globe.py` (about a minute), `python luacheck.py ../addons/PatchwerkForever_Thread_Globe`, and `python lua_patchwerk.py`, `lua_shell.py` or `lua_tracker.py` when the base or another tool is touched.
+5. **Look again**, at the same shots. If it is not clearly better, change it or take it back out. An undone cycle is logged as such and its number is used for something else.
+6. **Write it down**, in the same commit: a line for players in the changelog's entry for this run, the README where it no longer tells the truth, the choices taken and why in `GLOBE-BLUEPRINT.md`, what to look at in the game in `GLOBE-TEST.md`, and the status table here.
+7. **Commit and push** to the working branch: one commit a cycle, `Globe cycle N: what the player gets`.
+8. **Report** in chat: `Cycle N/25 done`, what changed for the player, the checks' last lines, the commit; and for a visual cycle the before and after.
+
+**Every fifth cycle** also: score the ten questions again, read the last five changes together as one player would meet them, run `/simplify` over them, and reorder or replace what is left in the queue if something more useful has turned up. Say what was swapped and why. The number stays 25.
+
+## The rules
+
+- **Less, not more.** A cycle may add a setting only by taking one away or folding two together. No new button without asking which could go.
+- **What a player has set stays set.** Defaults may change for a new player; a saved choice, view, panel place or key binding is carried over. A renamed setting keeps its key.
+- **Nothing unseen is called working.** Passing the checks says the code runs. What needs the game goes in `GLOBE-TEST.md` as a thing to look at, and the words used are "built, not yet seen in the game".
+- **The game's limits.** Nothing protected touched in a fight; values from the game through `issecretvalue` where they may be secret; no frame made anew at each drawing; nothing that acts for the player. An API not already used here is looked up in the game's interface source first (the `forever` branch), and has a fallback.
+- **Speed.** Turning the globe draws no more pieces than before the cycle. Nothing new runs while the globe is shut.
+- **Pictures.** No picture of the game's goes in the addon. New art comes from the tools or from paintings already in `art/`; one that has to be painted is written up in `art/PROMPTS-OUTSTANDING.md` with a stand-in used meanwhile, and the cycle goes on. The tools write a few pictures a little differently on another machine: commit only the ones you meant to change. The addon is 15.7 MB zipped: at most 1 MB more over the whole run.
+- **Words.** Plain, standard English in the game, Title Case and American spelling for labels; no jargon of ours that a player has to learn.
+- **One version.** The whole run is Globe 1.14.0: the TOC and one changelog entry, begun in cycle 1 and added to. Other addons are changed only where the globe needs it, with a version of their own.
+- **Not without the user:** a pull request, a merge, a release tag (pushing one uploads to CurseForge), an upload, taking out a feature players use.
+- **Do not stop to ask** about taste. Decide, write it under "Choices taken" with the other way named, and go on; the user reads the list at the end and turns back what they do not like. That is why each cycle is a commit of its own.
+
+## The queue
+
+What is known already is given as a start, not as the answer. P numbers are from "Polish after 1.10.0" in `GLOBE-TABLE-BLUEPRINT.md`.
+
+### A. Seeing: the globe reads at a glance
+
+| # | Cycle | Why, and where to start |
+|---|---|---|
+| 1 | **The globe is the hero** | Zoomed right out in full screen, the ball is about an eighth of the screen; bright gold, purple cloth and four busy scenes take the rest, and the eye goes there. Rebalance size, brightness and color so the world is seen first (P8, P15, and the paint spots of P4) |
+| 2 | **You, and what is next** | About 20 kinds of mark compete. Set a clear order: you, your next stop, your selected quest, then the rest, by size, color and backing, at each of the three zooms (`Marks.lua`) |
+| 3 | **Marks that lie on each other** | Stops 20 and 19 side by side read as "2019", and a mark that is crowded out is gone without a word. Fan them out, or stack them with a count that opens when pointed at |
+| 4 | **Names** | Names against marks, outlines and each other: which show at each zoom, how large, where they move to when in the way |
+| 5 | **Words on panels** | Small titles in the map's lettering are hard to read (P5), grey on stone is faint (P7), Text Size does not reach the quest log (P10). One set of sizes and colors for every panel |
+
+### B. The first minute: anyone can use it
+
+| # | Cycle | Why, and where to start |
+|---|---|---|
+| 6 | **The first opening** | Nothing tells a new player what the globe can do. A short welcome on the globe itself, shown once: turn, zoom, click a zone, step out, the map key. Never in the way, and there to call up again |
+| 7 | **The buttons** | Go To, Route, Show, Quest Log, World Map, Full Screen, Tools and Where I Am lie in three corners in the order they were built. Order them by use, group what belongs together, and settle which the scenes on the board repeat |
+| 8 | **The Show menu** | 50 tick boxes in two long lists. Redesign it: a few looks for a purpose (questing, exploring, traveling, a clean map) that a click sets, with the single boxes in short groups under them |
+| 9 | **The options page** | 70 settings on one page. Everyday ones first, the rest folded, those for testing out of the way, names that say what they do (P19). Fold together any two that nobody would set apart |
+| 10 | **Pointing at things** | One shape for every tooltip: what it is, what it means for you, what a click does. The same for keys and gamepad at the middle cross |
+
+### C. Getting somewhere
+
+| # | Cycle | Why, and where to start |
+|---|---|---|
+| 11 | **Find anything** | Find A Place knows zones, places and flight points by exact letters. Add your quests, dungeons, and services (innkeeper, trainer, repair) where the base's QuestieDB can say; forgive a slip in spelling; offer the last ones found before anything is typed (`Find.lua`) |
+| 12 | **Go To** | Menus inside menus to reach a zone. Put first what is wanted most: your place, your next stop, last places, saved views; then the list |
+| 13 | **From looking to going** | One small card for any place, mark or pin: how far, how long on foot and by flight, and Route Here, Pin, Share. Today these are spread over clicks with Ctrl, Shift and Alt that nobody is told of |
+| 14 | **What is here** | A zone's levels, quests left, undiscovered parts, flight points, dungeons and people are in the cartouche, tooltips, the wash and a separate window. Bring them together in one readable place |
+| 15 | **Where next for my level** | The level wash and the quest lights both half answer it. Make it one clear answer: the zones that suit you, ranked, with why, a click away |
+
+### D. Quests, travel, company
+
+| # | Cycle | Why, and where to start |
+|---|---|---|
+| 16 | **The quest book, reading** | Twenty quests in one list. Ready to hand in, near you, and tracked ones easy to pick out; a filter or an order that is remembered; the page's most important line first (`QuestLog.lua`) |
+| 17 | **Quest areas with a full log** | Up to 60 blue areas on a zone become one blue blur. Tell quests apart, quiet the ones not selected, and say what lies where they overlap (`QuestAreas.lua`) |
+| 18 | **Between book and globe** | Show On Globe closes the book, and nothing on the globe leads back to the page you came from. Make it one step each way, with the view and the page kept |
+| 19 | **Travel** | Flights, boats, ships, hearthstone and the dock board are each their own thing. Read as one way to get about: which ones you can use now, what leads where, what is not yet yours |
+| 20 | **With your group** | Where they are, pings, shared views and shared routes: findable without knowing Alt-click, and a member off the edge of the picture pointed to |
+
+### E. Feel, reach and finish
+
+| # | Cycle | Why, and where to start |
+|---|---|---|
+| 21 | **The board tells you something** | The first of the tell-tales (T6): the pictures are painted already (hearthstone, storm glass, hourglass). Only those that answer a question at a glance: hearthstone ready, quests to hand in |
+| 22 | **Motion** | Every glide, fade and page turn: same easing, never making the player wait, any input cuts it short. Reduce Motion gone through once from end to end |
+| 23 | **Every size of window** | The smallest window, 4:3, ultrawide, large and small interface scale, Text Size at 160%: nothing cut off, nothing over something else (P2, P9's full screen case) |
+| 24 | **Everyone's hands and eyes** | All ten questions answered by keys alone and by gamepad alone; then every use of color in marks, quests and lights, not the level wash only, told apart without red and green |
+| 25 | **Finish** | What a drawing costs against the start of the run; settings, code and pictures nothing uses any more taken out; README and changelog read as a player; `GLOBE-TEST.md` put in the order to test in; the ten questions, first score against last |
+
+**In reserve**, to swap in: the ink on new marks (P16, a shadow under a thing pointed at), the ledger as a goal to finish, a dungeon's map named room by room, the listing's screenshots (P20, needs the user).
+
+## Status
+
+| Cycle | State | What the player got | Commit |
+|---|---|---|---|
+| 0 | to do | | |
+| 1 to 25 | to do | | |
+
+(One row a cycle as each is done: done, swapped for something else, or taken back out.)
+
+## The ten questions, scored
+
+| Question | Start | After 5 | After 10 | After 15 | After 20 | After 25 |
+|---|---|---|---|---|---|---|
+| 1 to 10 | | | | | | |
+
+## Choices taken
+
+(Cycle, the choice, the other way, why. For the user to go through.)
+
+## The goal
+
+Set with `/goal`, in a session on this repository with permissions on auto. It is under the 4,000 characters a goal may have; what checks it reads only the chat, which is why each cycle reports there.
+
+```text
+/goal Make Globe (Thread) in this repository better for the player who uses it, through 25 finished cycles of improvement: visual, usability, and redesign where polish is not enough.
+
+GLOBE-CYCLES.md holds the queue, the steps of a cycle, the rules and the status table. Read it first, and again after any loss of context; go on from the first cycle not done. Do cycle 0 (the offline pictures of the window, the ten questions scored) before cycle 1. Work only on the Globe unless it needs a change elsewhere.
+
+For each cycle:
+- Start from what a player finds hard, with evidence. Weigh at least two ways, one a redesign, and build the one that serves the player best. If the queue's idea turns out weak, swap it for something more useful in the same area and say so.
+- Build it whole: mouse, keys and gamepad, window and full screen, Reduce Motion, with and without the optional addons.
+- Add a check to tools/lua_globe.py that fails without the change. Run lua_globe.py and luacheck.py; both must pass.
+- Compare before and after pictures. If it is not clearly better, change it or take it back out.
+- Update the changelog, README, blueprint, GLOBE-TEST.md and the status table in the same commit. One commit a cycle, pushed to the working branch.
+- Report in chat: "Cycle N/25 done", what the player gets, the last lines of both checks, the commit hash.
+Every fifth cycle, also score the ten questions again and reorder what is left.
+
+Constraints: no net new settings; players' saved choices kept; nothing protected touched in a fight; turning the globe draws no more pieces than before; no pull request, merge, tag or upload; nothing called working in the game that was only checked offline. Decide matters of taste yourself and log them under "Choices taken" rather than stopping to ask.
+
+The goal is met when the chat shows all of this:
+1. A "Cycle N/25 done" report for every N from 1 to 25, each with passing checks and its own commit hash.
+2. The status table printed from GLOBE-CYCLES.md with 25 rows filled in.
+3. A last run, after cycle 25, of lua_globe.py ending "all passed" and luacheck.py with 0 syntax errors.
+4. git status clean and the branch level with its remote.
+5. The ten questions, first score against last, and a summary of what to test in the game first.
+
+A cycle that only edits documents, or repeats an earlier one, does not count. Or stop after 80 turns, or when three cycles running are blocked by the same thing, and say what is done and what is not.
+```
