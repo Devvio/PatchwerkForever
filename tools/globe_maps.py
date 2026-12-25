@@ -2641,6 +2641,69 @@ def c88():
     g.said()
 
 
+def c89():
+    """every way out of a city, and where it leads: the gates the game tells of and those you have gone out by, kept; a portal of the city's own, but no hearthstone and no flight; boats, zeppelins, the tram and the lifts; listed and marked, a press goes there"""
+    g = Maps(city=1454)
+    ns = g.ns
+    ns.HereToggle(True)
+    g.lua.execute("function UnitOnTaxi() return STUB.taxi end")
+    was = g.lua.eval("C_Map.GetMapInfo")
+    g.lua.execute("""local was = C_Map.GetMapInfo C_Map.GetMapInfo = function(id) if id == 1411 then return { mapID = 1411, name = 'Durotar' } end return was(id) end
+        C_Map.GetMapLinksForMap = function(ui) return ui == 1454 and STUB.links or {} end""")
+    ways = lambda: [l[0] for l in here(g)]
+    def leave(n, w, n2, w2, taxi=False, cast=False):
+        g.stub.bestMap = 1454
+        g.stub.player.x, g.stub.player.y = n, w
+        g.event("ZONE_CHANGED_NEW_AREA")
+        g.frames(80)
+        g.stub.taxi = taxi
+        if cast:
+            g.event("UNIT_SPELLCAST_SUCCEEDED", "player")
+        g.stub.bestMap = 1411
+        g.stub.player.x, g.stub.player.y = n2, w2
+        g.event("ZONE_CHANGED_NEW_AREA")
+        g.frames(5)
+        g.stub.taxi = False
+        g.stub.bestMap = 1454
+        g.stub.player.x, g.stub.player.y = n, w
+        g.event("ZONE_CHANGED_NEW_AREA")
+        g.frames(30)
+    known = lambda: [(k.to, k.portal) for k in ns.KeptFor("gates", 1454).values()]
+    leave(1520.0, -4410.0, 1200.0, -4410.0, taxi=True)
+    leave(1520.0, -4410.0, 900.0, -4410.0, cast=True)
+    leave(1520.0, -4410.0, -9000.0, 200.0)
+    assert not known(), known()
+    leave(1440.0, -4420.0, 1425.0, -4421.0)
+    leave(1450.0, -4425.0, 1430.0, -4430.0)
+    assert known() == [("Durotar", None)], known()
+    g.frames(12)
+    ns.FlatOpen(1454)
+    g.frames(40)
+    assert "Ways Out" in ways() and "To Durotar" in ways(), ways()
+    m = names(g, "city")["To Durotar"]
+    assert m.icon.endswith("door") and m.words == "To Durotar"
+    leave(1900.0, -4300.0, 1300.0, -4300.0)
+    ns.FlatOpen(1454)
+    g.frames(40)
+    assert "Portal to Durotar" in ways(), ways()
+    # what the game's own map tells of
+    g.lua.execute("""C_Map.GetMapInfo = (function(was) return function(id) if id == 1440 then return { mapID = id, name = 'Ashenvale' } end return was(id) end end)(C_Map.GetMapInfo)
+        STUB.links = { { linkedUiMapID = 1440, name = 'West', position = CreateVector2D(0.2, 0.4) }, { linkedUiMapID = 1454, position = CreateVector2D(0.5, 0.5) } }""")
+    ns.WorkersNew()
+    g.frames(40)
+    assert "To Ashenvale" in ways() and "To Orgrimmar" not in ways(), ways()
+    [l.row.line.click() for l in ns.HereState().lines.values() if l.text == "To Ashenvale"]
+    g.frames(80)
+    m = names(g, "city")["To Ashenvale"]
+    assert abs(m.sx) < 60 and abs(m.sy) < 40, (m.sx, m.sy)
+    # what sails from there, and the lifts
+    d = ns.FlatNow()
+    all = [(w.name, w.icon) for w in ns.WaysOut(d).values()]
+    docks = [s for s in ns.Docks().values() if s.map == 1 and d.wx1 <= s.x <= d.wx0 and d.wy1 <= s.y <= d.wy0]
+    assert len([a for a in all if a[1] in ("zeppelin", "boat", "tram")]) == len(docks), (all, len(docks))
+    g.said()
+
+
 def main(only=()):
     globe_hands.main(only, "globe_maps", "its maps")
 

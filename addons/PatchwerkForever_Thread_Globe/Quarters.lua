@@ -167,9 +167,11 @@ end
 
 -- Walking through a city, the globe open or not.
 local watch, inIt, city = CreateFrame('Frame'), nil, nil
+local at                              -- where you were last in it, for the gate you leave by (Gates.lua)
 local function Look()
 	local name = Heard(city)
 	local land, n, w = ns.UnitGround('player')
+	at = land and { ui = inIt, land = land, x = n, y = w, when = GetTime() } or nil
 	if not (name and land and land == ns.FlatLand(inIt)) then return end
 	local kept, number = Known(inIt, true), nil
 	for i, one in ipairs(kept.names) do if one == name then number = i break end end
@@ -193,6 +195,10 @@ end)
 watch:Hide()
 local function Set()
 	inIt, city = Mine()
+	if at and inIt ~= at.ui then
+		if ns.CityLeft then ns.CityLeft(at) end
+		at = nil
+	end
 	watch:SetShown(inIt ~= nil)
 	if ns.FlatNow() then G.Changed() end           -- (the scroll says the one you are in)
 end

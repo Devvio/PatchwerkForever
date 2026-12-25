@@ -306,3 +306,5 @@ Cycles 51 to 100 (`GLOBE-CYCLES-3.md`), built and checked outside the game and *
 | 87 | Look at the whole of a city's map | Whether the game's own picture already has names drawn in. If it has none, the quarters should be written on the whole of it too |
 | 88 | In a city open the globe and What Is Here | The nearest bank, mailbox and trainers are listed and marked; a press goes there; the map lies beside the list |
 | 88 | Turn QuestieDB off, open a mailbox and a bank, then the globe | Both are in the list, at the right place |
+| 89 | Walk out of a city by a gate, come back and open What Is Here | Ways Out has the gate, at the place you left by, with the zone it leads to |
+| 89 | Use a hearthstone or take a flight out of a city | No gate is made of it |

@@ -45,6 +45,7 @@ Better maps, indoors and out.
 - Closer: the wheel zooms a city's or a battleground's map in about the pointer, up to four times, and a drag moves it; keys, sticks and the + and - buttons too. Closer in, it goes with you as you walk, until you move it; Where I Am has it go with you again.
 - Quarters: a city's quarters are named on its map once you are closer in; a press on a name goes closer. The scroll says the one you are in, Find A Place has them. The globe learns them as you walk through a city, for all your characters.
 - What Is Here, in a city: bank, auction house, mailbox, inn, stables, the trainers with your own class's first, and the shops by what they sell, the nearest first. A line goes to it on the map, pressed again to the next. All of them with QuestieDB; without it, those you have dealt with.
+- Ways Out, in What Is Here of a city: its gates and which zone each leads to, a portal of its own, the boats, zeppelins, the tram and the lifts. A gate the game does not tell of is known once you have gone out by it.
 
 ### Out in the world
 

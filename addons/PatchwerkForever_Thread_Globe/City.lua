@@ -1,7 +1,7 @@
 -- Globe (Thread): what is here, in a city.
 --
 -- What Is Here over a city's own map: your quests in it, then what one comes to a city for, the nearest of each first:
--- bank, auction house, mailbox, inn, flight master, stables; the trainers, your own class's first; the shops, by what they
+-- bank, auction house, mailbox, inn, flight master, stables; the ways out, and where each leads (Gates.lua); the trainers, your own class's first; the shops, by what they
 -- sell. A line pressed goes to it on the map, with its card; pressed again, to the next nearest of the same. On the map
 -- the first of these are marked from the start, the trainers and the shops as you come closer.
 --
@@ -25,6 +25,8 @@ local KINDS = {
 	{ 'weapon master', 'Weapon Master', 'trainer', 2 }, { 'trainer', nil, 'trainer', 2 },
 	{ 'reagent', 'Reagents', 'shop', 3 }, { 'poison', 'Poisons', 'shop', 3 },
 }
+local WAY = 1.5                       -- (a way out: between those most come for and the trainers)
+local HEADS = { [WAY] = 'Ways Out', [2] = 'Trainers', [3] = 'Shops' }
 local kinds = {}                      -- by trade: { name, icon, group }, or false for one that is not listed
 local function KindOf(trade)
 	local kind = kinds[trade]
@@ -96,6 +98,14 @@ local function Served(d)
 			out[#out + 1] = { name = 'Flight Master', icon = one.known and 'flight' or 'flightoff', group = 1, all = { { with = {}, name = ns.FlightName(one), trade = 'Flight Master', x = one.x, y = one.y } }, marked = true }
 		end
 	end
+	for _, way in ipairs(ns.WaysOut and ns.WaysOut(d) or {}) do
+		local kind = by[way.name]
+		if not kind then
+			kind = { name = way.name, icon = way.icon, group = WAY, all = {}, marked = way.marked, tip = way.tip }
+			by[way.name], out[#out + 1] = kind, kind
+		end
+		table.insert(kind.all, { with = {}, name = way.name, trade = 'Way Out', x = way.x, y = way.y })
+	end
 	if whole and ns.WorkersKnown() then made[d.ui] = out end
 	return out, whole
 end
@@ -139,7 +149,7 @@ local function Lines(d)
 	table.sort(served, function(a, b)
 		if a.group ~= b.group then return a.group < b.group end
 		if (a.mine or false) ~= (b.mine or false) then return a.mine or false end
-		if a.group < 3 and a.group > 1 then return a.name < b.name end
+		if a.group == 2 then return a.name < b.name end
 		if a.all[1].far ~= b.all[1].far then return a.all[1].far < b.all[1].far end
 		return a.name < b.name
 	end)
@@ -147,7 +157,7 @@ local function Lines(d)
 	for _, kind in ipairs(served) do
 		if kind.group ~= group then
 			group = kind.group
-			if group > 1 then add({ head = true, text = group == 2 and 'Trainers' or 'Shops' }) end
+			if HEADS[group] then add({ head = true, text = HEADS[group] }) end
 		end
 		local tip = {}
 		for i, one in ipairs(kind.all) do
@@ -159,12 +169,13 @@ local function Lines(d)
 			local names = #one.with > 0 and ('%s and %s'):format(one.name, ns.Count(#one.with, '1 more', '%d more')) or one.name
 			tip[i] = quarter and names .. ', ' .. quarter or names
 		end
+		for _, words in ipairs(kind.tip or {}) do tip[#tip + 1] = words end
 		local near = kind.all[1]
 		add({ icon = kind.icon, text = #kind.all > 1 and ('%s (%d)'):format(kind.name, #kind.all) or kind.name, far = ns.Away(d.map, near.x, near.y), tip = tip,
 			does = #kind.all > 1 and 'show the nearest on the map, then the next' or 'show it on the map', click = function()
 				local i = last and last.name == kind.name and last.ui == d.ui and last.at % #kind.all + 1 or 1
 				last = { name = kind.name, ui = d.ui, at = i }
-				Show(kind.all[i], kind.name)
+				Show(kind.all[i], kind.group == WAY and 'Way Out' or kind.name)
 			end })
 	end
 	if not whole then
@@ -197,10 +208,10 @@ Marks.Source('city', {
 		if not d then return end
 		local step = Step(d)
 		for _, kind in ipairs((Served(d))) do
-			if kind.group <= step and not kind.marked then
+			if math.floor(kind.group) <= step and not kind.marked then
 				for _, one in ipairs(kind.all) do
 					mark({ map = d.map, x = one.x, y = one.y, icon = Marks.Icon(kind.icon), size = kind.group == 1 and 20 or 16, rank = kind.mine and 42 or 40 - 6 * kind.group, name = one.name,
-						what = one.name ~= one.trade and one.trade or nil, lines = #one.with > 0 and { 'With ' .. table.concat(one.with, ', ', 1, math.min(#one.with, NAMED)) } or nil, words = (kind.group == 1 or step == 3 or kind.mine) and kind.name or nil, does = 'show its card', click = function() Show(one, kind.name) end })
+						what = one.name ~= one.trade and one.trade or nil, lines = #one.with > 0 and { 'With ' .. table.concat(one.with, ', ', 1, math.min(#one.with, NAMED)) } or nil, words = (kind.group < 2 or step == 3 or kind.mine) and kind.name or nil, does = 'show its card', click = function() Show(one, kind.group == WAY and 'Way Out' or kind.name) end })
 				end
 			end
 		end

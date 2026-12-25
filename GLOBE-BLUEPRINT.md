@@ -795,6 +795,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-3.md`; here is how e
 
 **88.** City.lua makes the list and the marks; Met.lua keeps those you deal with (`met`, by land) from PLAYER_INTERACTION_MANAGER_FRAME_SHOW. What shows who works where registers with `ns.WorkersFor(wanted, changed)`; Services.lua alone reads them.
 
+**89.** Gates.lua: `ns.WaysOut(d)` for the city's map; Quarters.lua tells it (`ns.CityLeft`) where you were last in the city you left.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.
