@@ -775,6 +775,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-3.md`; here is how e
 
 **78.** A map of the land follows by `d.follow`; `Enter(d, index)` in Inside.lua makes the map that is up a house's or the ground's; which house you are in is FloorNow.lua's (`ns.HouseNow`).
 
+**79.** House.lua's mark source 'houses' serves the globe (from VIEW x 24) and the ground's map alike; seven new pictures in Media, drawn by globe_marks.py.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

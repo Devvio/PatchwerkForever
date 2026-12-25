@@ -378,6 +378,18 @@ function ns.InsideAt(p, x, y)
 	return true
 end
 
+-- The map of one of a land's buildings, by its number there: from the globe, or gone on to from the one that is up.
+function ns.InsideShow(land, index)
+	local d = ns.FlatNow()
+	if d and d.map == land and d.inside then return ns.InsideHouse(index) end
+	local mp = Map(land)
+	local place = mp and mp.list[index]
+	if not place then return false end
+	local p = Marks.Where(land, place.mn, place.mw)
+	local _, zone = G.ZoneAt(p)
+	return ns.FlatShow(Building(mp, place, index, zone and G.ZoneName(zone) or mp.name), false)
+end
+
 -- A dungeon's map by the game's number for it.
 function ns.InsideOpen(id)
 	local d = Dungeon(id)

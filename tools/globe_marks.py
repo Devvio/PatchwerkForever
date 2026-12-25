@@ -27,6 +27,10 @@ Every shape is drawn from the numbers in this file: none is copied from anywhere
     chest     a chest: something to take
     note      a sheet of paper with lines on it: a note of yours
     flag      a flag on a pole: a place to meet
+    inn       a tankard: an innkeeper's house    smith     an anvil: who makes and mends arms
+    trainer   an open book: who teaches          bank      a pile of coins
+    auction   a gavel                            stable    a horseshoe
+    shop      a bag: who sells
     you       an ivory arrowhead on a blue glow: your place, turned the way you face
     next      a ring with four points turned in: round the place you go next
     point     a gold arrowhead, pointing up: at the picture's edge, the way to a place out of view
@@ -329,7 +333,90 @@ def flag():
     return img
 
 
+def inn():
+    img, d = canvas()
+    disc(d, 0.92, (232, 176, 92, 255))
+    line(d, arc(0.30, -0.08, 0.24, -80, 80), 0.13)                                               # its handle
+    d.rounded_rectangle([at(-0.42, 0.24), at(0.30, -0.56)], radius=int(0.05 * BIG), fill=INK)
+    for x in (-0.24, -0.06, 0.12):                                                               # its staves
+        line(d, [(x, 0.06), (x, -0.42)], 0.05, (232, 176, 92, 255))
+    for x, y, r in ((-0.34, 0.30, 0.17), (-0.06, 0.40, 0.21), (0.22, 0.30, 0.17)):                # the froth
+        d.ellipse([at(x - r, y + r), at(x + r, y - r)], fill=INK)
+    for x, y, r in ((-0.34, 0.30, 0.10), (-0.06, 0.40, 0.14), (0.22, 0.30, 0.10), (-0.18, 0.28, 0.10), (0.06, 0.28, 0.10)):
+        d.ellipse([at(x - r, y + r), at(x + r, y - r)], fill=PALE)
+    return img
+
+
+def smith():
+    img, d = canvas()
+    disc(d, 0.92, (182, 192, 202, 255))
+    d.polygon([at(-0.68, 0.30), at(-0.28, 0.30), at(-0.28, 0.38), at(0.56, 0.38), at(0.56, 0.08), at(0.26, 0.02), at(0.18, -0.20), at(0.40, -0.36),
+               at(0.40, -0.52), at(-0.36, -0.52), at(-0.36, -0.36), at(-0.14, -0.20), at(-0.20, 0.0), at(-0.42, 0.08)], fill=INK)
+    return img
+
+
+def trainer():
+    img, d = canvas()
+    disc(d, 0.92, (184, 158, 214, 255))
+    for s in (-1, 1):
+        d.polygon([at(0, 0.24), at(s * 0.18, 0.36), at(s * 0.60, 0.32), at(s * 0.60, -0.34), at(s * 0.18, -0.30), at(0, -0.44)], fill=INK)
+        d.polygon([at(s * 0.05, 0.18), at(s * 0.20, 0.27), at(s * 0.51, 0.24), at(s * 0.51, -0.26), at(s * 0.20, -0.22), at(s * 0.05, -0.31)], fill=PALE)
+        for y in (0.12, -0.04):
+            line(d, [(s * 0.18, y), (s * 0.42, y - 0.01)], 0.06)
+    return img
+
+
+def bank():
+    img, d = canvas()
+    disc(d, 0.92, (120, 158, 124, 255))
+    for x, y in ((-0.26, -0.36), (0.26, -0.36), (-0.26, -0.16), (0.26, -0.16), (-0.26, 0.04), (0.0, 0.26)):
+        d.ellipse([at(x - 0.34, y + 0.18), at(x + 0.34, y - 0.18)], fill=INK)
+        d.ellipse([at(x - 0.27, y + 0.12), at(x + 0.27, y - 0.10)], fill=(255, 214, 70, 255))
+    return img
+
+
+def auction():
+    img, d = canvas()
+    disc(d, 0.92, (222, 128, 108, 255))
+    line(d, [(0.04, 0.06), (0.50, -0.40)], 0.15)                                                 # its handle
+    c, s = math.cos(math.radians(45)), math.sin(math.radians(45))
+    box = lambda a, b: at(-0.12 + a * c - b * s, 0.22 + a * s + b * c)                              # its head, across that
+    d.polygon([box(-0.36, 0.17), box(0.36, 0.17), box(0.36, -0.17), box(-0.36, -0.17)], fill=INK)
+    for a in (-0.36, 0.36):
+        d.polygon([box(a - 0.07, 0.24), box(a + 0.07, 0.24), box(a + 0.07, -0.24), box(a - 0.07, -0.24)], fill=INK)
+    d.rounded_rectangle([at(-0.52, -0.42), at(0.10, -0.58)], radius=int(0.03 * BIG), fill=INK)      # what it strikes
+    return img
+
+
+def stable():
+    img, d = canvas()
+    disc(d, 0.92, (200, 160, 112, 255))
+    line(d, [(0.28, -0.50), *arc(0, 0.10, 0.42, -35, 215), (-0.28, -0.50)], 0.22)
+    for a in (-10, 40, 90, 140, 190):
+        x, y = 0.42 * math.cos(math.radians(a)), 0.10 + 0.42 * math.sin(math.radians(a))
+        d.ellipse([at(x - 0.045, y + 0.045), at(x + 0.045, y - 0.045)], fill=PALE)
+    return img
+
+
+def shop():
+    img, d = canvas()
+    disc(d, 0.92, (150, 186, 204, 255))
+    d.ellipse([at(-0.46, 0.22), at(0.46, -0.60)], fill=INK)                                       # the bag
+    d.polygon([at(-0.16, 0.30), at(0.16, 0.30), at(0.30, 0.0), at(-0.30, 0.0)], fill=INK)
+    d.polygon([at(-0.30, 0.58), at(0.30, 0.58), at(0.14, 0.30), at(-0.14, 0.30)], fill=INK)       # its mouth
+    line(d, [(-0.20, 0.27), (0.20, 0.27)], 0.09, PALE)                                           # the string
+    d.ellipse([at(-0.17, -0.06), at(0.17, -0.40)], fill=(255, 214, 70, 255))
+    return img
+
+
 MARKS = {
+    "inn": inn,
+    "smith": smith,
+    "trainer": trainer,
+    "bank": bank,
+    "auction": auction,
+    "stable": stable,
+    "shop": shop,
     "door": door,
     "boss": lambda: skull((240, 232, 214, 255)),
     "fallen": lambda: skull((132, 126, 118, 255), True),

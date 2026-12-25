@@ -2041,6 +2041,63 @@ def c78():
     assert d() and d().kind == "ground" and abs(d().cn - INN[1] - 70) < 0.5, d() and (d().kind, d().cn)
 
 
+def c79():
+    """who works where: on the globe from close by, and on the ground's map, each house somebody works in has the picture of what is done there (an inn's tankard, a smith's anvil), with who that is; those in the open have theirs; a press opens the house's map; not with Places off, not from far, not the other side's"""
+    g = Maps()
+    n, w = INN[1], INN[2]
+    n2, w2 = [tuple(v.values()) for v in g.lua.eval("""function(ns, n, w)
+        local mp, out = ns.InsideMapOf(0), {}
+        local _, me = ns.InsideRoomAt(mp, n, w, 2)
+        for i, one in ipairs(mp.list) do
+            if i ~= me and one.reach < 60 and (one.mn - n) ^ 2 + (one.mw - w) ^ 2 < 250 ^ 2 and select(2, ns.InsideRoomAt(mp, one.mn, one.mw, 3)) == i then out[#out + 1] = { one.mn, one.mw } end
+        end
+        return out end""")(g.ns, n, w).values()][0]
+    g.lua.execute(WORKS % f"""{{ 'Innkeeper Farley', 'Innkeeper', 'H', 0, {n}, {w} }}, {{ 'Tomas', 'Cook', 'H', 0, {n + 2}, {w - 10} }},
+        {{ 'Their Spy', 'Rogue Trainer', 'A', 0, {n + 80}, {w} }}, {{ 'Smith Argus', 'Blacksmithing Trainer', 'H', 0, {n2}, {w2} }},
+        {{ 'Bernie', 'Trade Supplies', 'H', 0, {n + 110}, {w - 60} }}, {{ 'Marshal', 'Hero', 'H', 0, {n + 100}, {w + 40} }}""")
+    signs = lambda: {m.name: m.icon.split("mark_")[-1] for m in g.ns.Marks.Shown().values() if m.source == "houses" and not m.icon.endswith("door")}
+
+    def press(what):
+        m = names(g, "houses")[what]
+        g.click(m.sx, m.sy)
+    g.go(n, w, 600 * 16, 0)
+    g.frames(60)
+    assert not signs()
+    g.go(n, w, 600 * 50, 0)
+    g.frames(90)
+    want = {"Inn": "inn", "Smithy": "smith", "Bernie": "shop"}
+    assert signs() == want, signs()
+    inn = names(g, "houses")["Inn"]
+    lines = inn.lines
+    assert [str(v) for v in lines().values()] == ["Tomas, Cook", "Innkeeper Farley, Innkeeper"], list(lines().values())
+    g.set("globePlaces", False)
+    g.frames(5)
+    assert not signs()
+    g.set("globePlaces", True)
+    g.frames(5)
+    # pressed: its map; from there to the smith's; and on the ground's own map they are the same
+    press("Inn")
+    g.frames(40)
+    assert g.flat and g.ns.FlatNow().kind == "house" and g.scroll()[0] == "Inn", g.scroll()
+    def wide():
+        g.ns.FlatNow().k = 1.5
+        g.ns.FlatDrag(1, 0)
+        g.frames(12)
+    wide()
+    assert signs().get("Smithy") == "smith" and "Inn" not in signs(), signs()
+    press("Smithy")
+    g.frames(40)
+    wide()
+    assert g.scroll()[0] == "Smithy" and signs().get("Inn") == "inn"
+    g.ns.FlatClose()
+    g.go(n + 55, w - 40, 40000, 0)
+    g.frames(30)
+    g.mouse(0, 0)
+    g.view.scripts["OnMouseWheel"](g.view, 1)
+    g.frames(40)
+    assert g.ns.FlatNow().kind == "ground" and signs() == want, (g.ns.FlatNow().kind, signs())
+
+
 def main(only=()):
     globe_hands.main(only, "globe_maps", "its maps")
 

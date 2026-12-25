@@ -36,6 +36,7 @@ Better maps, indoors and out.
 - A building's map has the building's name: the one the game says when you are inside, or what it is by who works there (Inn, Smithy, Mage Trainer's House). What Is Here now works over it too, with your quests in the house and who works there, and they are marked on the map. (Who works there needs QuestieDB.)
 - From one building to the next without going back to the globe: the houses round the one you are looking at are named where they are known, light up as you point at them, and open with a press.
 - Zooming in from the globe to a building's rooms, and back out, no longer jumps: the map begins as large as the globe had it, in the same place.
+- Who works where: close in, each house somebody of your side works in has a sign (a tankard for an inn, an anvil for a smith, a book for a trainer, coins for a bank, a gavel, a horseshoe, a bag for a shop). Point at it for who that is, press it for the house's map. Needs QuestieDB.
 
 ### Cities and battlegrounds
 

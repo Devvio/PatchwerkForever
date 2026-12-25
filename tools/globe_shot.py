@@ -1327,6 +1327,28 @@ def nextdoor(g):
     g.frames(30)
 
 
+def _working(g):
+    """Goldshire as a few of its own work there"""
+    g.lua.eval("""function(ns)
+        local houses = {}
+        for i, one in ipairs(ns.InsideMapOf(0).list) do
+            local far = (one.mn + 9465) ^ 2 + (one.mw - 24) ^ 2
+            if one.reach < 60 and select(2, ns.InsideRoomAt(ns.InsideMapOf(0), one.mn, one.mw, 3)) == i then houses[#houses + 1] = { one.mn, one.mw, far } end
+        end
+        table.sort(houses, function(a, b) return a[3] < b[3] end)
+        SHOT.folk = { { 'Innkeeper Farley', 'Innkeeper', -9465, 24 }, { 'Tomas', 'Cook', -9463, 14 } }
+        for i, trade in ipairs({ 'Stable Master', 'Blacksmithing Trainer', 'Mage Trainer', 'Banker', 'Auctioneer' }) do
+            local h = houses[i + 1]
+            if h then SHOT.folk[#SHOT.folk + 1] = { trade, trade, h[1], h[2] } end
+        end
+        SHOT.folk[#SHOT.folk + 1] = { 'Bernie', 'Trade Supplies', -9400, 100 }
+        LibQuestieDB.Npc = setmetatable({ GetAllIds = function() local out = {} for i in ipairs(SHOT.folk) do out[i] = i end return out end },
+            { __index = function(_, f) return function(id) return SHOT.folk[id] and SHOT.folk[id][({ name = 1, subName = 2 })[f]] end end })
+        PatchwerkForever.QuestDB.NpcSpots = function(id) return SHOT.folk[id] and { { 0, SHOT.folk[id][3], SHOT.folk[id][4] } } or {} end
+        PatchwerkForever.QuestDB.Friendly = function() return true end
+    end""")(g.ns)
+
+
 def _ground(g, n, w, style="parchment"):
     g.set("globeStyle", style)
     g.open()
@@ -1335,6 +1357,20 @@ def _ground(g, n, w, style="parchment"):
     g.frames(30)
     g.ns.GlobeZoom(1.3)
     g.frames(40)
+
+
+def townwork(g):
+    """who works where, on the globe"""
+    _working(g)
+    town(g, 24000)
+    g.frames(60)
+
+
+def groundwork(g):
+    """who works where, on the ground's own map"""
+    _working(g)
+    ground(g)
+    g.frames(60)
 
 
 def town(g, r=36000):
@@ -1642,7 +1678,7 @@ SHOTS = {"thatway": (thatway, "the way to a boss"), "thatwayout": (thatwayout, "
          "floors": (floors, "one floor of it picked"), "floorsmini": (floorsmini, "one floor of a large one, in the minimap's colours, in the window"),
          "dungeonwindow": (dungeonwindow, "the same in the window"), "dungeonmini": (dungeonmini, "the same in the minimap's colours, with you in it"),
          "monastery": (monastery, "a dungeon in four parts"), "depths": (depths, "a large dungeon, opened round you"), "farrak": (farrak, "a dungeon under the open sky"),
-         "core": (core, "a raid"), "inn": (inn, "inside a building"), "innfolk": (innfolk, "who works in an inn"), "ground": (ground, "the ground itself"), "town": (town, "a town on the globe"), "townfar": (townfar, "the same from further out"), "groundmini": (groundmini, "the same in the minimap's pictures"), "nextdoor": (nextdoor, "the houses round it"), "cave": (cave, "inside a mine"), "zonemini": (zonemini, "a zone in the minimap's pictures"),
+         "core": (core, "a raid"), "inn": (inn, "inside a building"), "innfolk": (innfolk, "who works in an inn"), "ground": (ground, "the ground itself"), "town": (town, "a town on the globe"), "townwork": (townwork, "who works where"), "groundwork": (groundwork, "the same, closer"), "townfar": (townfar, "the same from further out"), "groundmini": (groundmini, "the same in the minimap's pictures"), "nextdoor": (nextdoor, "the houses round it"), "cave": (cave, "inside a mine"), "zonemini": (zonemini, "a zone in the minimap's pictures"),
          "zoneclose": (zoneclose, "as close as the globe goes"),
          "first": (first, "the first opening, full screen"), "firstwindow": (firstwindow, "the first opening, in its window"),
          "whole": (whole, "the whole globe, full screen, by day"), "night": (night, "the same by night"),
