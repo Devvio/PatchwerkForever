@@ -1384,6 +1384,50 @@ def ownmarks(g):
     _in(g, 230)
 
 
+# quests for the Wailing Caverns: three in the log under its own heading (one done), one more by what it asks for, three to pick up
+CAVERNS = """
+SHOT.npcs[3636] = { name = 'Deviate Ravager', spawns = { [718] = { { -1, -1 } } } }
+SHOT.npcs[3630] = { name = 'Deviate Coiler', spawns = { [718] = { { -1, -1 } } } }
+SHOT.npcs[3400] = { name = 'Nalpak', spawns = { [17] = { { 47, 36 } } } }
+SHOT.items[6443] = { name = 'Deviate Hide', npcDrops = { 3636, 3630 } }
+SHOT.quests[1486] = { name = 'Deviate Hides', objectives = { nil, nil, { { 6443 } } }, startedBy = { { 3400 } } }
+SHOT.quests[1487] = { name = 'Deviate Eradication', zoneOrSort = 718, startedBy = { { 3400 } } }
+SHOT.quests[914] = { name = 'Leaders of the Fang', zoneOrSort = 718, startedBy = { { 3400 } } }
+SHOT.quests[1491] = { name = 'Smart Drinks', zoneOrSort = 718, startedBy = { { 3400 } }, requiredLevel = 13 }
+SHOT.quests[959] = { name = 'Trouble at the Docks', zoneOrSort = 718, startedBy = { { 3400 } }, requiredLevel = 14 }
+SHOT.quests[962] = { name = 'Serpentbloom', zoneOrSort = 718, startedBy = { { 3400 } }, requiredLevel = 18 }
+LibQuestieDB.Support.Get = function() return { private = { areaIdToUiMapId = { [17] = 1413 }, dungeons = { [718] = { 'Wailing Caverns', nil, 17, { { 17, 46, 36.5 } } } } } } end
+local log = { { 'Deviate Eradication', 1487, { { text = 'Deviate Ravager slain: 7/7', numFulfilled = 7, numRequired = 7, finished = true }, { text = 'Deviate Dreadfang slain: 2/7', numFulfilled = 2, numRequired = 7 } } },
+    { 'Leaders of the Fang', 914, { { text = 'Gems of the Fang: 4/4', finished = true } }, true }, { 'Deviate Hides', 1486, { { text = 'Deviate Hide: 5/20', numFulfilled = 5, numRequired = 20 } } } }
+for _, q in ipairs(log) do STUB.quests[q[2]] = { title = q[1], objectives = q[3], done = q[4] or false, level = 18 } end
+local many, get = C_QuestLog.GetNumQuestLogEntries, C_QuestLog.GetInfo
+C_QuestLog.GetNumQuestLogEntries = function() return many() + 4 end
+C_QuestLog.GetInfo = function(i)
+    local n = i - many()
+    if n <= 0 then return get(i) end
+    if n == 1 then return { isHeader = true, title = 'Wailing Caverns' } end
+    if n == 4 then return { questID = 1486, title = 'Deviate Hides', isHeader = false, isHidden = false, level = 17 } end
+    return { questID = log[n - 1][2], title = log[n - 1][1], isHeader = false, isHidden = false, level = 18 }
+end
+"""
+
+
+def dungeonhere(g):
+    """What Is Here in a dungeon: your quests for it, those to pick up, and what is on its map"""
+    g.lua.execute(CAVERNS)
+    g.lua.execute("PatchwerkForever_Thread_GlobeDB.marks = { [43] = { { kind = 'boss', name = 'Lord Cobrahn', north = -90, west = 20 }, { kind = 'note', name = 'the ledge is here', north = -60, west = 220 } } }")
+    _in(g, 43)
+    g.ns.HereToggle()
+    g.frames(200)
+
+
+def dungeonherewindow(g):
+    g.lua.execute(CAVERNS)
+    _in(g, 43, full=False)
+    g.ns.HereToggle()
+    g.frames(200)
+
+
 def showing(g):
     """showing it the room you are in"""
     g.lua.execute("STUB.minimapZone = 'Shadowforge City'")
@@ -1392,7 +1436,7 @@ def showing(g):
     g.frames(5)
 
 
-SHOTS = {"ownmarks": (ownmarks, "your own marks"), "been": (been, "rooms been in"), "beenmini": (beenmini, "the same in the minimap's colours"), "roomnames": (roomnames, "the rooms by name"), "guzzler": (guzzler, "a dungeon opened round the room you showed it"), "showing": (showing, "showing the map the room you are in"),
+SHOTS = {"dungeonhere": (dungeonhere, "what is here, in a dungeon"), "dungeonherewindow": (dungeonherewindow, "the same in the window"), "ownmarks": (ownmarks, "your own marks"), "been": (been, "rooms been in"), "beenmini": (beenmini, "the same in the minimap's colours"), "roomnames": (roomnames, "the rooms by name"), "guzzler": (guzzler, "a dungeon opened round the room you showed it"), "showing": (showing, "showing the map the room you are in"),
          "city": (city, "a city's own map"), "field": (field, "a battleground"), "dungeon": (dungeon, "a small dungeon, on parchment, your place not known"),
          "wing": (wing, "one part of a dungeon in parts"), "maul": (maul, "another in parts, in the window"), "lair": (lair, "a raid whose map has other halls too"),
          "floors": (floors, "one floor of it picked"), "floorsmini": (floorsmini, "one floor of a large one, in the minimap's colours, in the window"),

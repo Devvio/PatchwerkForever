@@ -188,13 +188,19 @@ local function Next()
 	return out
 end
 
--- The zone's levels, and what they mean for you.
-local function Levels(ui)
-	local range = ui and ns.MapLevels and ns.MapLevels(ui)
-	if not range then return '' end
-	local least, most = range[1], range[2]
+-- The zone's levels, and what they mean for you. dungeon: a dungeon's in place of a zone's.
+local function Levels(ui, dungeon)
+	local least, most, sure = nil, nil, true
+	if dungeon then
+		least, most, sure = ns.DungeonLevels(dungeon)
+	else
+		local range = ui and ns.MapLevels and ns.MapLevels(ui)
+		if range then least, most = range[1], range[2] end
+	end
+	if not least then return '' end
 	local mine = ns.MyLevel()
-	local text = ns.LevelsText(least, most, least == most and 'Level ' or 'Levels ')
+	local text = ns.LevelsText(least, most, (least == most and 'Level ' or 'Levels '))
+	if not sure then text = 'About ' .. text:gsub('Level', 'level', 1) end
 	if not mine then return text end
 	return text .. (mine < least and ', above you' or mine > most and ', below you' or ', right for you')
 end
@@ -297,18 +303,21 @@ end
 -- The panel laid with its lines from the `from`th on: as many as there is room for.
 local function Draw(from)
 	local what, lines = shown.what, shown.lines
-	local zone = what ~= list and what
+	local dungeon = what ~= list and what and what.dungeon
+	local zone = what ~= list and not dungeon and what
 	local ui = zone and ns.MapOfZone(zone)
 	local p = Panel()
 	local s = ns.TextScale()
 	if list then
 		p.title:SetText(type(list.title) == 'function' and list.title() or list.title)
+	elseif dungeon then
+		p.title:SetText('What Is Here')
 	elseif not zone then
 		p.title:SetText(('Zones For Level %d'):format(ns.MyLevel() or 0))
 	else                                               -- (the zone's scroll, where there is one, has its name)
 		p.title:SetText(ns.CartoucheHigh() and 'What Is Here' or G.ZoneName(zone))
 	end
-	p.levels:SetText(not list and zone and Levels(ui) or '')
+	p.levels:SetText(not list and (zone or dungeon) and Levels(ui, dungeon) or '')
 	local y = PAD
 	p.title:ClearAllPoints()
 	p.title:SetPoint('TOPLEFT', p, 'TOPLEFT', PAD, -y)
@@ -372,13 +381,14 @@ local function Draw(from)
 		y = y + ceil(ns.TextHigh(p.count)) + 2
 	end
 	p:SetSize(wide + 2 * PAD + (more and 12 or 0), y + PAD - GAP)
+	if dungeon then G.Changed() end
 	ns.GlobePanelsPlace()
 end
 
 -- Laid for a zone, for none (the zones for your level), or for another list, its lines asked for anew. The line
 -- stepped to stays, or the one above it that can be pressed.
 local function Lay(what)
-	local lines = list and list.Lines() or what and Lines(what, ns.MapOfZone(what)) or Next()
+	local lines = list and list.Lines() or what and what.dungeon and ns.DungeonLines(what.dungeon) or what and Lines(what, ns.MapOfZone(what)) or Next()
 	local from = 1
 	if shown and shown.what == what then from = shown.from else sel = nil end
 	-- (how many headings there are, and which lines stand under one)
@@ -456,18 +466,39 @@ function ns.HereLetGo()
 	return true
 end
 
+-- (a dungeon's map is up: its list, one table for each so that the same is the same)
+local dungeons = {}
+local function Dungeon()
+	local id = ns.DungeonUp and ns.DungeonUp()
+	if id and not dungeons[id] then dungeons[id] = { dungeon = id } end
+	return id and dungeons[id] or nil
+end
+-- What the panel takes of the picture at its left side over a dungeon's map (points): how far in, how far down. The map is
+-- fitted beside it (Inside.lua).
+local box = { 0, 0 }
+function ns.HereBox() return box[1], box[2] end
+local function Box()
+	local w, h = 0, 0
+	if panel and panel:IsShown() and Dungeon() then w, h = 10 + ns.FloorsWide() + panel:GetWidth(), ns.CornerHigh() + 12 + panel:GetHeight() end
+	if math.abs(w - box[1]) + math.abs(h - box[2]) < 1 then return end
+	box[1], box[2] = w, h
+	ns.InsideAgain()
+end
+
 ns.GlobeOn('paint', function(r)
-	local on = (On() or list) and (list and list.flat or not (ns.FlatOn and ns.FlatOn())) and not (ns.GlobeCovered and ns.GlobeCovered())
+	local dungeon = Dungeon()
+	local on = (On() or list) and (list and list.flat or dungeon or not (ns.FlatOn and ns.FlatOn())) and not (ns.GlobeCovered and ns.GlobeCovered())
 	if not on then
 		if panel then panel:Hide() end
-		return
+		return Box()
 	end
-	want = list or ns.ZoneInView(r) or false
+	want = list or dungeon or ns.ZoneInView(r) or false
 	if not shown then Lay(want) end
 	if not panel:IsShown() then
 		panel:Show()
 		ns.GlobePanelsPlace()
 	end
+	Box()
 end)
 
 ns.GlobeOn('frame', function()

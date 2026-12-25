@@ -489,7 +489,12 @@ end
 function ns.CornerBox()
 	local s = On('globeCartouche') and FrameScale(SMALL)
 	if not s then return 0, 0 end
-	return SMALL[1] * s + 14, SMALL[2] * s + 38
+	local w, h = SMALL[1] * s + 14, SMALL[2] * s + 38
+	if ns.HereBox then                    -- (What Is Here under it)
+		local wide, down = ns.HereBox()
+		w, h = max(w, wide), max(h, down)
+	end
+	return w, h
 end
 -- How far down the picture the scroll reaches (points), or nil with none.
 function ns.CartoucheHigh() return frame and frame:IsShown() and 6 + (frame:GetHeight() or 0) or nil end
@@ -537,9 +542,12 @@ local function PaintCartouche(r)
 	f.more:SetText(table.concat(more, ', '))
 	-- the lore, where Spoken Places has it
 	local lore, at = Lore(ui)
-	f.lore, f.loreAt, f.zone, f.page = lore, at, what.zone, what.page
-	local list = what.zone and 'What Is Here' or 'Zones For You'
-	f.here:SetText(what.page and (ns.FlatWord and ns.FlatWord(what.page) or '') or ns.HereOn and (ns.HereOn() and 'Hide ' .. list or list) or '')
+	-- (a dungeon has a list of its own, any other flat map none)
+	local dungeon = what.page and ns.DungeonLines and ns.DungeonUp() ~= nil
+	f.lore, f.loreAt, f.zone, f.page = lore, at, what.zone or dungeon or nil, what.page and not dungeon
+	local list = (what.zone or dungeon) and 'What Is Here' or 'Zones For You'
+	local word = what.page and ns.FlatWord(what.page) or ''
+	f.here:SetText((word ~= '' or f.page) and word or ns.HereOn and (ns.HereOn() and 'Hide ' .. list or list) or '')
 	if lore and not FrameScale(LARGE) then lore = nil end
 	local size = lore and LARGE or SMALL
 	local s = FrameScale(size)

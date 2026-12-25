@@ -269,3 +269,4 @@ Cycles 51 to 100 (`GLOBE-CYCLES-3.md`), built and checked outside the game and *
 | 58 | With two or three rooms shown to the map, open that dungeon from Go To, in town | Their names on the rooms; pressed, a short menu; Undo after Take It Off |
 | 59 | Walk through a few rooms of a dungeon with the globe closed, then open it | Those rooms in full, the rest lighter. Where the game does not give your place, only rooms you showed it with I Am Here count |
 | 60 | Target a boss, open the globe and press its room | A short list with A Boss: and its name first; then a skull with the name under it, still there after a reload |
+| 61 | With a quest for a dungeon in your log, open that dungeon's map and press its scroll | The quest with how far it is; pressed, the quest log opens at it. The rooms are beside the list, none under it |

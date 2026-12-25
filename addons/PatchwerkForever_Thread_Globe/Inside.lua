@@ -496,7 +496,10 @@ end
 function ns.InsideLay(d, view, canvas, vw, vh)
 	local mp = d.inside
 	-- (the picture made larger or smaller: fitted to it again, unless you have moved or zoomed it)
-	if d.fitted and d.w and (d.w ~= vw or d.h ~= vh) then d.k, d.least, d.go = nil, nil, nil end
+	-- (or What Is Here opened or closed beside it)
+	local corner = ns.CornerBox and select(2, ns.CornerBox()) or 0
+	if d.fitted and d.w and (d.w ~= vw or d.h ~= vh or d.corner ~= corner) then d.k, d.least, d.go = nil, nil, nil end
+	d.corner = corner
 	if not d.k then
 		d.fitted = true
 		if d.span then

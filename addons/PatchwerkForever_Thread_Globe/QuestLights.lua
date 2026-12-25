@@ -53,7 +53,7 @@ local stale = true                    -- they are to be read again
 local scan                            -- a reading under way: { ids, at, me, cells }
 
 local asked = false                   -- the quests left in each zone are wanted (ns.QuestsLeft), lights or not
-local left                            -- those, as last read: by zone, { now, later }
+local left, leftInto                  -- those, as last read: by zone, { now, later }; and by the dungeon they are done in
 local zoneOf = setmetatable({}, { __mode = 'k' })     -- the zone each spot lies in (false: none), kept: many quests share one
 
 local function Can()
@@ -135,6 +135,7 @@ end
 -- The areas that are dungeons and raids, by QuestieDB's list of them (the game's tag for a quest is not
 -- always there to ask: it comes with the quest's text, which the game may not have fetched yet).
 local dungeons
+local dungeonOf = {}                  -- which of our dungeons each such area is (Inside.lua's number for it)
 local function Dungeons()
 	if dungeons then return dungeons end
 	dungeons = {}
@@ -143,12 +144,23 @@ local function Dungeons()
 	local list = type(zones) == 'table' and type(zones.private) == 'table' and zones.private.dungeons
 	for area, entry in pairs(type(list) == 'table' and list or {}) do
 		dungeons[area] = true
+		local id = type(entry) == 'table' and ns.InsideNamed and ns.InsideNamed(entry[1]) or nil
+		dungeonOf[area] = id
 		for _, other in ipairs(type(entry) == 'table' and type(entry[2]) == 'table' and entry[2] or {}) do
 			dungeons[other] = true
+			dungeonOf[other] = id
 		end
+	end
+	-- (QuestieDB has it a moment after it loads: asked again until then)
+	if type(list) ~= 'table' then
+		dungeons = nil
+		return {}
 	end
 	return dungeons
 end
+
+-- The dungeon an area of QuestieDB's is, by the game's number for its map; nil for any other area.
+function ns.DungeonOfArea(area) return Dungeons() and dungeonOf[area or 0] end
 
 -- The kind of a quest: by the game's own tag for it where it has one, else by what QuestieDB says.
 local function Kind(id)
@@ -222,6 +234,12 @@ local function Read(id, me, cells, zones)
 	if not counts then return end
 	local spots = Starts(id, me)
 	if #spots == 0 then return end
+	local into = ns.DungeonOfArea(db.Get('Quest', id, 'zoneOrSort'))
+	if into then
+		local list = scan.into[into] or {}
+		scan.into[into] = list
+		list[#list + 1] = { id = id, spot = spots[1], now = counts == 1 }
+	end
 	-- (counted once for each zone it starts in)
 	local seen = {}
 	for _, spot in ipairs(spots) do
@@ -284,7 +302,7 @@ local function Start()
 		lights = {}
 		return
 	end
-	scan = { ids = ids, at = 0, me = Me(), cells = {}, zones = {} }
+	scan = { ids = ids, at = 0, me = Me(), cells = {}, zones = {}, into = {} }
 end
 
 ns.GlobeOn('frame', function()
@@ -299,7 +317,7 @@ ns.GlobeOn('frame', function()
 	end
 	scan.at = upto
 	if upto >= #ids then
-		left = scan.zones
+		left, leftInto = scan.zones, scan.into
 		if ns.HereStale then ns.HereStale() end
 		scan = nil
 		lights = Finish(cells)
@@ -319,6 +337,12 @@ end
 function ns.QuestsLeft(zone)
 	asked = true
 	return left and (left[zone] or { now = 0, later = 0 }) or nil
+end
+
+-- The quests left for you that are done in a dungeon: { { id, spot = where it starts, now }, ... }, or nil as above.
+function ns.QuestsInto(dungeon)
+	asked = true
+	return leftInto and (leftInto[dungeon] or {}) or nil
 end
 
 local function Again()

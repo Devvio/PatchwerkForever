@@ -190,8 +190,9 @@ Used where a cycle turns out not to be worth doing, or as the review says.
 | 57 | done | Where the game does not give your place in a dungeon, show the map the room you stand in once; it knows it by name from then on, opens there and goes with you | `0f1d870` |
 | 58 | done | The rooms the map has learned have their names on it, on any visit; a press puts one right | `d50de16` |
 | 59 | done | In a dungeon, the rooms you have been in on this visit stand out, and the others are lighter | `9ae0130` |
-| 60 | done | Put a boss, a chest, a note or a place to meet on a dungeon's map with a press, by mouse, keys or gamepad | (cycle 60) |
-| 61 to 100 | to do | | |
+| 60 | done | Put a boss, a chest, a note or a place to meet on a dungeon's map with a press, by mouse, keys or gamepad | `a7bdff8` |
+| 61 | done | What Is Here works in a dungeon: its levels, your quests for it and who has what they ask for, those to pick up, and what is on its map | (cycle 61) |
+| 62 to 100 | to do | | |
 
 ### Reviews
 
@@ -211,6 +212,7 @@ Each is one that could have gone another way. The cycle's commit can be turned b
 - **58.** No outline or tint of a room by its name: the game's pictures are of parts of the building, and a named room may be several of them.
 - **59.** It is for this visit and not for ever: in a dungeon the question is what is left to do now. No new setting: Fog Of War does the same out in the world.
 - **60.** A press on a room opens the list at once, with no key held: the rooms had nothing else to press for, and a gamepad has no Ctrl. The map pin's own key does the same there.
+- **61.** Quests out of the log only with QuestieDB: the game has no list of a dungeon's quests to ask.
 
 ## End
 

@@ -27,6 +27,16 @@ local function List(id, make)
 	return type(kept.marks[id]) == 'table' and kept.marks[id] or {}
 end
 
+-- All that is marked on a dungeon's map: yours, and the ways in: { { name, icon, north, west }, ... }.
+function ns.DungeonMarks(id)
+	local out = {}
+	for _, one in ipairs(List(id)) do
+		if KINDS[one.kind] then out[#out + 1] = { name = one.name, icon = KINDS[one.kind].icon, north = one.north, west = one.west } end
+	end
+	for _, way in ipairs(ns.DUNGEON_WAYS[id] or {}) do out[#out + 1] = { name = way[3] or 'Way in', icon = 'door', north = way[1], west = way[2] } end
+	return out
+end
+
 -- One put in (was: nil), changed (one: what it is now) or taken off (one: nil); said, and taken back with Undo.
 local function Change(id, was, one, words, undo)
 	local list = List(id, true)

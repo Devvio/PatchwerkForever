@@ -71,6 +71,7 @@ Find.lua
 Letters.lua
 GoTo.lua
 Card.lua
+DungeonHere.lua
 Here.lua
 Ways.lua
 Story.lua

@@ -739,6 +739,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-3.md`; here is how e
 
 **60.** OwnMarks.lua: `marks[map] = { { kind, name, north, west } }` in the saved data; every change goes through `Change(was, one)`, so one function puts in, alters, takes off and takes back. Names are asked for in Find A Place's own box (`ns.FindAPlace{ hint, names, about, Done }`): the box, the letters for a gamepad and Back were there already.
 
+**61.** DungeonHere.lua. Which quests are a dungeon's: the heading the game's log has them under, else QuestieDB's area of the quest, else where what it asks for stands (`ns.DungeonOfArea`, by the name of each area that QuestieDB lists as a dungeon). Those to pick up are gathered by the same reading of all quests that counts them for the zones (`ns.QuestsInto`). `ns.HereBox()` tells the map what the list takes of the corner; a fitted map is fitted again when that changes.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

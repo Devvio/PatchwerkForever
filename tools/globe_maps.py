@@ -832,6 +832,73 @@ def c60():
     assert "You: The Grim Guzzler" in g.words()
 
 
+def c61():
+    """what is here, in a dungeon: its levels, your quests for it and how far, who has what they ask for, those to pick up, what is on its map; the map is laid beside it; by mouse and by keys"""
+    g = Maps(43)
+    g.lua.execute(globe_shot.CAVERNS)
+    g.event("QUEST_ACCEPTED")
+    g.lua.execute("PatchwerkForever_Thread_GlobeDB.marks = { [43] = { { kind = 'boss', name = 'Lord Cobrahn', north = -90, west = 20 } } }")
+    g.ns.Marks.AllChanged()
+    before = g.ns.FlatNow().cw
+    scroll = g.ns.ChartState().scroll
+    assert g.scroll()[2] == "Your place is not given"
+    scroll.scripts["OnMouseUp"](scroll, "LeftButton")
+    g.frames(250)
+    st = g.ns.HereState()
+    assert st.shown and st.title == "What Is Here", st.title
+    plain = lambda s: re.sub(r"[|]c\w{8}|[|]r", "", s or "")
+    assert plain(st.levels) == "About levels 17-24, above you", st.levels
+    lines = [(plain(l.text), l.far) for l in st.lines.values()]
+    assert lines == [("Leaders of the Fang, to hand in", ""), ("Deviate Eradication", "1 of 2"), ("Deviate Hides", "5 of 20"), ("2 quests to pick up, 1 later", ""),
+        ("On This Map", ""), ("Lord Cobrahn", ""), ("Way in", "")], lines
+    # none of the zone's quests is among them; who has the hides is said
+    row = st.lines[3].row
+    row.scripts["OnEnter"](row)
+    assert "from Deviate Ravager, Deviate Coiler" in g.tip() and "5/20" in g.tip(), g.tip()
+    row.scripts["OnLeave"](row)
+    # the map lies beside the list and not under it
+    now = g.ns.FlatNow()
+    right = 10 + g.ns.FloorsWide() + st.panel.GetWidth(st.panel) - now.w / 2
+    fit = now.inside.fit
+    assert (now.cw - fit[2] - fit[5]) * now.k >= right - 1, "the rooms lie under the list"
+    at = names(g, "own")["Lord Cobrahn"]
+    row, k = st.lines[6].row, now.k
+    row.scripts["OnClick"](row, "LeftButton")
+    g.frames(40)
+    assert abs(names(g, "own")["Lord Cobrahn"].sx) < 220 and g.ns.FlatNow().k > k
+    # those to pick up: a list of their own, and one shown on the globe
+    row = g.ns.HereState().lines[4].row
+    row.scripts["OnClick"](row, "LeftButton")
+    g.frames(5)
+    st = g.ns.HereState()
+    assert st.title == "Quests For Wailing Caverns" and [plain(l.text) for l in st.lines.values()] == ["Smart Drinks", "Trouble at the Docks", "Serpentbloom, later"], [l.text for l in st.lines.values()]
+    row = st.lines[1].row
+    row.scripts["OnClick"](row, "LeftButton")
+    g.frames(90)
+    assert not g.flat, "its giver is not on the globe"
+    # closed again, the map has the whole picture; by keys the same list
+    g.ns.InsideOpen(43)
+    g.ns.HereShow(None)
+    g.frames(10)
+    assert g.ns.HereState().shown
+    g.key("H", ctrl=True)
+    g.frames(40)
+    assert not g.ns.HereState().shown and abs(g.ns.FlatNow().cw - before) < 40, (g.ns.FlatNow().cw, before)
+    g.key("UP", n=2)
+    g.key("H", ctrl=True)
+    g.frames(5)
+    assert g.ns.HereLine() and "Leaders" in g.ns.HereLine().text
+    # a quest pressed opens the log at it
+    g.key("ENTER")
+    g.frames(10)
+    assert g.ns.GlobeCovered() and g.ns.QuestPageId() == 914
+    # a dungeon with nothing for you says so
+    g.ns.QuestLogClose()
+    g.ns.InsideOpen(34)
+    g.frames(5)
+    assert "None of your quests" in g.ns.HereState().lines[1].text
+
+
 def main(only=()):
     globe_hands.main(only, "globe_maps", "its maps")
 
