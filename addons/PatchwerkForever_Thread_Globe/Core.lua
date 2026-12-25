@@ -304,7 +304,7 @@ SlashCmdList.PATCHWERKFOREVER_GLOBE = function(text)
 		ns.Try('the globe', function() ns.Toggle(true); ns.GlobeFull() end)
 	elseif word == 'levels' then
 		ns.Set('globeLevels', not ns.Get('globeLevels'))
-		ns.Print(ns.Get('globeLevels') and 'Zones are colored by level.' or 'Zones are no longer colored by level.')
+		ns.Say(ns.Get('globeLevels') and 'Zones are colored by level.' or 'Zones are no longer colored by level.')
 	elseif word == 'quests' then
 		-- (with the globe closed, it opens with the quest log open over it)
 		local window = ns.GlobeWindow()

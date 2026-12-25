@@ -30,8 +30,7 @@ end
 local function PressWord(using)
 	using = using or ns.Using()
 	if using == 'pad' then
-		local text = ns.KeyText('PAD1')
-		return text ~= 'PAD1' and text or 'First button'
+		return ns.PadName('PAD1')
 	end
 	return ns.GlobeKeyName('FIT')
 end

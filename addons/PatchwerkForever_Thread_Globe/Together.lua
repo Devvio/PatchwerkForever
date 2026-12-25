@@ -163,7 +163,7 @@ local function CopyRoute(from)
 	for _, s in ipairs(route.stops) do
 		if MyRoute:Add({ kind = 'spot', map = s.map, x = s.x, y = s.y, label = s.name }) then added = added + 1 end
 	end
-	ns.Print(('%d of %s\'s stops added to My Route.'):format(added, Short(from)))
+	ns.Say(('%d of %s\'s stops added to My Route.'):format(added, Short(from)))
 end
 
 Marks.Source('shared', {
@@ -198,7 +198,7 @@ Marks.Source('shared', {
 
 local function ShareRoute()
 	if not Channel() then
-		ns.Print('Your route can be shared with a party or raid only.')
+		ns.Say('Your route can be shared with a party or raid only.')
 		return
 	end
 	local entries = MyRoute and MyRoute.Entries and MyRoute:Entries() or {}
@@ -209,7 +209,7 @@ local function ShareRoute()
 		end
 	end
 	if #list == 0 then
-		ns.Print('My Route has no stops to share.')
+		ns.Say('My Route has no stops to share.')
 		return
 	end
 	Send(('R:0:%d'):format(#list))
@@ -217,7 +217,7 @@ local function ShareRoute()
 		local name = tostring(e.name or e.label or 'Stop'):gsub(':', ' '):sub(1, 80)
 		Send(('R:%d:%d:%d:%d:%s'):format(i, e.map, floor(e.x + 0.5), floor(e.y + 0.5), name))
 	end
-	ns.Print(('Your route (%d stops) is shared with your group.'):format(#list))
+	ns.Say(('Your route (%d stops) is shared with your group.'):format(#list))
 end
 
 ---------------------------------------------------------------------------
@@ -227,17 +227,17 @@ local view                            -- the last view shared with you: { from, 
 
 local function ShareView()
 	if not Channel() then
-		ns.Print('A view can be shared with a party or raid only.')
+		ns.Say('A view can be shared with a party or raid only.')
 		return
 	end
 	local look = G.look
 	Send(('V:%.4f:%.4f:%.3f'):format(look.lat, look.lon, look.r / G.Least()))
-	ns.Print('This view is shared with your group.')
+	ns.Say('This view is shared with your group.')
 end
 
 function ns.SeeSharedView()
 	if not view then
-		ns.Print('No view has been shared with you.')
+		ns.Say('No view has been shared with you.')
 		return
 	end
 	ns.Toggle(true)
@@ -258,7 +258,7 @@ Marks.On('CHAT_MSG_ADDON', function(prefix, text, _, sender)
 		local p = map and Marks.Where(tonumber(map), tonumber(x), tonumber(y))
 		if p then
 			Ping(p, sender)
-			ns.Print(('%s pinged a place on the globe: %s.'):format(Short(sender), Named(p)))
+			ns.Say(('%s pinged a place on the globe: %s.'):format(Short(sender), Named(p)))
 		end
 	elseif kind == 'R:' then
 		local i, rest = text:match('^R:(%d+):(.*)$')
@@ -270,7 +270,7 @@ Marks.On('CHAT_MSG_ADDON', function(prefix, text, _, sender)
 			if map then
 				shared[sender].stops[i] = { map = tonumber(map), x = tonumber(x), y = tonumber(y), name = name }
 				if i == shared[sender].count then
-					ns.Print(('%s shared their route (%d stops): it is on your globe.'):format(Short(sender), i))
+					ns.Say(('%s shared their route (%d stops): it is on your globe.'):format(Short(sender), i))
 				end
 			end
 		end
@@ -280,7 +280,7 @@ Marks.On('CHAT_MSG_ADDON', function(prefix, text, _, sender)
 		if lat then
 			view = { from = sender, lat = tonumber(lat), lon = tonumber(lon), zoom = tonumber(zoom) }
 			local p = { cos(view.lat) * cos(view.lon), cos(view.lat) * sin(view.lon), sin(view.lat) }
-			ns.Print(('%s shared a view of %s: type /globe shared to see it.'):format(Short(sender), Named(p)))
+			ns.Say(('%s shared a view of %s: type /globe shared to see it.'):format(Short(sender), Named(p)))
 		end
 	end
 end)
@@ -306,7 +306,7 @@ function ns.GroupMenu(root)
 			if p then ns.PingAt(p) end
 			return true
 		end)
-		ns.Print('Click a place on the globe to ping it for your group. Alt-click does it at any time.')
+		ns.Say('Click a place on the globe to ping it for your group. Alt-click does it at any time.')
 	end)
 	root:CreateButton('Ping Where I Am', function()
 		local _, me = G.MyPlace()

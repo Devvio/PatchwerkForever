@@ -9,7 +9,6 @@ local G = ns.G
 
 local floor = math.floor
 local WIDE, HIGH, GAP, APART, SIDES = 34, 26, 4, 14, 10      -- points: a knob, between two, between two kinds, and clear of the foot's buttons
-local FOOT = 34                       -- the foot's height (Globe.lua's window)
 local WAIT = 0.25                     -- held this long (seconds) it goes on; let go of sooner it is a step
 local ZOOM, TURN = 1.6, 0.3           -- a step: so much closer, and so much of the picture turned
 local INK = { 0.20, 0.10, 0.03 }
@@ -27,7 +26,7 @@ local KNOBS = {
 
 local made
 local pressed                         -- the knob held: { one, at (since when), on (it goes on) }
-local laid
+local laid = {}                       -- what they were last laid for: the window's width, its buttons at the left and right, Text Size
 
 local function Let()
 	if pressed and pressed.on then ns.GlobeSteer(pressed.one.id, false) end
@@ -100,10 +99,10 @@ end
 local function Lay()
 	local window = G.Frames()
 	local left, right = ns.BarFoot()
-	local room = window:GetWidth() - left - right - 2 * SIDES
-	local key = ('%d %d %d %s'):format(window:GetWidth(), left, right, ns.TextScale())
-	if key == laid then return end
-	laid = key
+	local across, scale = window:GetWidth(), ns.TextScale()
+	if across == laid[1] and left == laid[2] and right == laid[3] and scale == laid[4] then return end
+	laid[1], laid[2], laid[3], laid[4] = across, left, right, scale
+	local room = across - left - right - 2 * SIDES
 	local back = ns.ButtonWide(made[1], 58, 20)
 	local need = { back, 2 * WIDE + GAP + APART, 4 * WIDE + 3 * GAP + APART }
 	local kinds, wide = 0, 0
@@ -111,7 +110,7 @@ local function Lay()
 		kinds = kinds + 1
 		wide = wide + need[kinds]
 	end
-	local x = floor((left + window:GetWidth() - right - wide) / 2)
+	local x = floor((left + across - right - wide) / 2)
 	for i, b in ipairs(made) do
 		local on = b.one.kind <= kinds
 		if on then
@@ -119,7 +118,7 @@ local function Lay()
 			local w = i == 1 and back or WIDE
 			b:SetSize(w, HIGH)
 			b:ClearAllPoints()
-			b:SetPoint('LEFT', window, 'BOTTOMLEFT', x, FOOT / 2)
+			b:SetPoint('LEFT', window, 'BOTTOMLEFT', x, ns.FOOT / 2)
 			x = x + w
 		end
 		b.fitted = on

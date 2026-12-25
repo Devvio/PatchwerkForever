@@ -257,7 +257,7 @@ local function ShowQuest(id)
 		G.GlideTo(p, min(TURN_TO, G.FitRadius(max(reach, 100) / G.RW)))
 		if ns.QuestSlip then ns.QuestSlip(id, Ask(log.GetTitleForQuestID, id), p, view) end
 	else
-		ns.Print('The game shows no place on the map for this quest.')
+		ns.Say('The game shows no place on the map for this quest.')
 	end
 	Refresh()
 end
@@ -283,7 +283,7 @@ local function Share(id)
 	if type(util) == 'table' and type(util.ShareQuest) == 'function' and pcall(util.ShareQuest, id) then return end
 	local index = Ask(log.GetLogIndexForQuestID, id)
 	local push = rawget(_G, 'QuestLogPushQuest')
-	if not (index and type(push) == 'function' and pcall(push, index)) then ns.Print('The quest could not be shared on this client.') end
+	if not (index and type(push) == 'function' and pcall(push, index)) then ns.Say('The quest could not be shared on this client.') end
 end
 
 -- The My Route entry for a quest of your log or of the journal's list (kind 'quest' or the journal's
@@ -293,7 +293,7 @@ local function RouteEntry(root, kind, id, name)
 	if kind ~= 'quest' and not (type(MyRoute.kinds) == 'table' and MyRoute.kinds[kind]) then return end
 	if Ask(MyRoute.Has, MyRoute, kind, id) then return end
 	root:CreateButton('Add To My Route', function()
-		if not MyRoute:Add({ kind = kind, id = id }) then ns.Print(('"%s" is already in My Route.'):format(name)) end
+		if not MyRoute:Add({ kind = kind, id = id }) then ns.Say(('"%s" is already in My Route.'):format(name)) end
 		Refresh()
 	end)
 end
@@ -1699,7 +1699,7 @@ local function BuildButtons()
 	showButton:SetPoint('LEFT', routeButton, 'RIGHT', 4, 0)
 	mineButton = Button('Add To My Route', function()
 		local d = shown
-		if d and not MyRoute:Add({ kind = 'quest', id = d.id }) then ns.Print(('"%s" is already in My Route.'):format(d.title)) end
+		if d and not MyRoute:Add({ kind = 'quest', id = d.id }) then ns.Say(('"%s" is already in My Route.'):format(d.title)) end
 		Refresh()
 	end, function(self)
 		local why = type(MyRoute) == 'table' and MyRoute.Add and 'This quest is already in My Route.' or 'Needs Routes (Thread).'
@@ -2086,7 +2086,7 @@ local function Turn(by, stop, far)
 			if row.id == picked then at = #ids end
 		end
 	end
-	if #ids == 0 then return ns.Print('No quests.') end
+	if #ids == 0 then return ns.Say('No quests.') end
 	local to = at and at + by or by > 0 and 1 or #ids
 	if far == 'end' then
 		to = by > 0 and #ids or 1

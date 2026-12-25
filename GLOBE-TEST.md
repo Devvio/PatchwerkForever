@@ -195,3 +195,6 @@ Cycles 26 to 50 (`GLOBE-CYCLES-2.md`), built and checked outside the game and **
 | 37 | Open a zone's card, then Find A Place, then press Escape three times | Find A Place goes, then the card, then the globe; the game's own menu does not open until a fourth press |
 | 37 | With the quest log open over the globe, press the mouse's back button; press it again | The book closes; then the globe steps out. The globe itself never closes by it |
 | 37 | Hide the game's interface (Alt-Z) and bring it back with a card open | The card is still there |
+| 38 | In full screen, add a place to My Route from its card, twice | The plate says it is in My Route, then that it is in it already; it goes after a few seconds |
+| 38 | Put the pointer on the plate | It stays until the pointer leaves |
+| 38 | Tools, What Was Said, by mouse and by gamepad | The last answers with how long ago; choosing one says it again |

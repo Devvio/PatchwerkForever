@@ -56,16 +56,16 @@ local function Lead()
 	elseif here or ns.PinAt(at.map, at.x, at.y) then
 		ns.PinTrack(true)
 	else
-		ns.Print('The game takes no map pin there, so it cannot lead you to it.')
+		ns.Say('The game takes no map pin there, so it cannot lead you to it.')
 	end
 	Lay()
 end
 
 local function Route()
 	if MyRoute:Add({ kind = 'spot', map = at.map, x = at.x, y = at.y, label = at.name }) then
-		ns.Print(('%s is in My Route.'):format(at.name))
+		ns.Say(('%s is in My Route.'):format(at.name))
 	else
-		ns.Print(('%s is already in My Route.'):format(at.name))
+		ns.Say(('%s is already in My Route.'):format(at.name))
 	end
 end
 

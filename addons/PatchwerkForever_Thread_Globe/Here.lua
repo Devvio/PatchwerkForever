@@ -262,9 +262,10 @@ function ns.HereShow(one, light)
 end
 function ns.HereShowing() return list end
 -- What Is Here opened or closed; from another list, it takes its place.
-function ns.HereToggle()
+-- light: its first line is lit (by a key).
+function ns.HereToggle(light)
 	ns.Kept().here = (list or not On()) and true or nil
-	ns.HereShow(nil)
+	ns.HereShow(nil, light == true and On() or nil)
 end
 function ns.HereOn() return On() end
 -- (its cross: the list that is there goes)
@@ -470,7 +471,7 @@ for _, event in ipairs({ 'QUEST_LOG_UPDATE', 'QUEST_ACCEPTED', 'QUEST_REMOVED', 
 	Marks.On(event, ns.HereStale)
 end
 ns.GlobeOn('tools', function(root)
-	if root.CreateCheckbox then root:CreateCheckbox('What Is Here', On, ns.HereToggle) else root:CreateButton('What Is Here', ns.HereToggle) end
+	if root.CreateCheckbox then root:CreateCheckbox('What Is Here', On, function() ns.HereToggle() end) else root:CreateButton('What Is Here', function() ns.HereToggle() end) end
 end)
 
 -- For the checks outside the game.

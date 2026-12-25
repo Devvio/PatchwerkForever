@@ -79,12 +79,8 @@ ns.GlobeOn('paint', function()
 	b:Show()
 end)
 
--- Step Out goes back to the page the book was left at.
-ns.GlobeOn('back', function()
-	if not ns.SlipBack() then return false end
-	Open()
-	return true
-end)
+-- (Step Out goes back to the page the book was left at: Escape.lua)
+ns.SlipOpen = Open
 ns.GlobeOn('hide', function() Put(nil) end)
 
 -- Whether Step Out goes back to the page now.

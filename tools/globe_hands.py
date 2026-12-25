@@ -1023,6 +1023,26 @@ def c37():
         assert escape() and not ns.HereLine() and window.shown
     assert escape(60) and not window.shown
     assert not escape(), "Escape is kept from the game with the globe closed"
+    # what Back says it does is what it does, whatever is open together
+    ns.Toggle(True)
+    g.frames(30)
+    g.go(-450, -2590, 2600)
+    here()
+    g.key("DOWN", shift=False)
+    ns.HereToggle(True)
+    g.frames(5)
+    for _ in range(6):
+        said = ns.BackSays(False)
+        card, line, r = ns.CardShown(), ns.HereLine() is not None, look.r
+        if said == "Step out":
+            break
+        ns.GlobeBack()
+        g.frames(5)
+        assert look.r == r, (said, "but the globe stepped out")
+        assert (card and not ns.CardShown()) == (said == "Close") and (said != "Leave the list" or line and ns.HereLine() is None), (said, card, line)
+    assert said == "Step out"
+    ns.Toggle(False)
+    g.frames(3)
     # opened again it works again; the whole interface hidden and shown again closes nothing
     ns.Toggle(True)
     g.frames(30)
@@ -1048,6 +1068,83 @@ def c37():
         g.stub.Fire("GLOBAL_MOUSE_DOWN", "Button4")
         g.frames(60)
     assert ns.G.Whole() and window.shown and ns.Using() == "mouse"
+    g.said()
+
+
+def c38():
+    """said where you look: what the globe answers is on the globe, as long as it takes to read, over the quest log too, and kept to read again"""
+    g = Hands(full=False)
+    ns = g.ns
+    g.mouse(0, 0)
+    g.stub.over = False
+    say = lambda: ns.SayState()
+    assert not say().shown
+    # every answer to a press goes there, and to the chat as before
+    n = len(list(g.stub.messages.values()))
+    ns.Card(g.lua.table(name="Here", p=ns.G.Under(0, 0), map=1, x=-450.0, y=-2650.0))
+    route = ns.CardState().buttons["route"]
+    route.scripts["OnClick"](route)
+    g.frames(3)
+    assert say().shown and "Here is" in say().words, say().words
+    assert len(list(g.stub.messages.values())) == n + 1
+
+    def stays(words):
+        ns.Say(words)
+        for i in range(1500):
+            g.frames(1)
+            if words not in say().words or not say().shown:
+                return i * 0.016
+        raise AssertionError("it never goes")
+    short, long_ = stays("Yes."), stays("Drag on the globe from one place to another to measure the way between them. Alt-drag does it at any time.")
+    assert 4 <= short < 5.5 and 9 < long_ < 15, (short, long_)
+    # several at once, one under the other, the same words once, no more than three
+    for i in (1, 2, 2, 3, 4):
+        ns.Say("Answer %d." % i)
+    g.frames(2)
+    assert say().words.split("\n") == ["Answer 2.", "Answer 3.", "Answer 4."], say().words
+    # wherever the picture is narrow or the words large, wholly in it; and over the book
+    rect = lambda f: [float(v) for v in g.lua.globals().SHOT.Rect(f)]
+    window = ns.GlobeWindow()[0]
+    for w, size in ((420, 160), (840, 100), (1200, 200)):
+        window.SetSize(window, w, 664)
+        g.set("globeTextSize", size)
+        ns.Say("Drag on the globe from one place to another to measure the way between them.")
+        g.frames(3)
+        L, B, R, T = rect(say().plate)
+        l, b, r, t = rect(g.view)
+        assert l <= L and R <= r and b <= B and T <= t, (w, size, (L, B, R, T), (l, b, r, t))
+    ns.Set("globeQuestLog", True)
+    ns.Say("Over the book.")
+    g.frames(40)
+    assert say().shown and "Over the book." in say().words
+    ns.Set("globeQuestLog", False)
+    # the pointer on it: it waits; a click puts it away
+    g.stub.over = True
+    g.frames(1500)
+    assert say().shown, "it went while it was being read"
+    say().plate.scripts["OnClick"](say().plate)
+    g.frames(2)
+    assert not say().shown
+    # kept to be read again, the newest first; and what is said with the globe closed is not waiting on it later
+    assert say().said[1].words == "Over the book." and 6 < len(list(say().said.values())) <= 12
+    ns.Toggle(False)
+    ns.Say("Said with the globe closed.")
+    ns.Toggle(True)
+    g.frames(5)
+    assert not say().shown
+    g.pad("PADDDOWN")
+    ns.GlobeTools()
+    g.frames(5)
+    for _ in range(30):
+        line = ns.HereLine()
+        if line and "What Was Said" in str(line.text or line.name or line.words):
+            break
+        g.pad("PADDDOWN")
+    else:
+        raise AssertionError("no What Was Said in Tools")
+    g.pad("PAD1")
+    texts = [str(x.text) for x in ns.HereState().lines.values()]
+    assert any("Said with the globe closed. (just now)" in x for x in texts), texts
     g.said()
 
 

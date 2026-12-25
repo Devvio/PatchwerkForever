@@ -456,11 +456,10 @@ local window, view, canvas, ocean, halo, dot, arrow, statsText, zoneText, ring, 
 -- the globe at this drawing, each with G.Draw), 'input' (something was done to the globe by hand: a
 -- press, the wheel, a key), 'drag' (what, x, y: 'start', 'move' or 'stop' of a press that moves, with Alt
 -- held; a function returning true at its start takes the whole drag, and the globe is not turned),
--- 'tools' (root: entries for the Tools menu), 'back' (Step Out, by a right-click or its key: a function
--- returning true had something of its own to go back from).
+-- 'tools' (root: entries for the Tools menu).
 -- A place with a flat map of its own (a city, a battleground) is shown by Flat.lua in the same picture:
 -- while it is (ns.FlatOn), the globe draws nothing of its own and is not turned or zoomed.
-local hooks = { paint = {}, frame = {}, press = {}, rest = {}, leave = {}, key = {}, back = {}, show = {}, hide = {}, place = {}, pictures = {}, input = {},
+local hooks = { paint = {}, frame = {}, press = {}, rest = {}, leave = {}, key = {}, show = {}, hide = {}, place = {}, pictures = {}, input = {},
 	drag = {}, tools = {} }
 
 -- A text on the globe: its font, and how it is set off from the map under it. The game's fonts come
@@ -1959,7 +1958,7 @@ local function Touched()
 	Fire('input')
 end
 local function MouseDown(_, button)
-	byKeys = false
+	ns.GlobeByMouse()
 	Touched()
 	if button ~= 'LeftButton' then return end
 	local x, y = Pointer()
@@ -1967,12 +1966,12 @@ local function MouseDown(_, button)
 	local second = false
 	if ns.FlatOn and ns.FlatOn() then
 		-- (a flat map does not turn: a press on it is only ever a click)
-		drag = { x = x, y = y, vlat = 0, vlon = 0, moved = 0, t = now, second = false, flat = true, fromX = x, fromY = y }
+		drag = { x = x, y = y, vlat = 0, vlon = 0, flat = true, fromX = x, fromY = y }
 		return
 	end
 	-- (with Alt held, a press that moves is another file's: Measure; one that does not is still a click)
 	if ((IsAltKeyDown and IsAltKeyDown()) or (ns.MeasureArmed and ns.MeasureArmed())) and Fire('drag', 'start', x, y) then
-		drag = { x = x, y = y, vlat = 0, vlon = 0, moved = 0, t = now, second = false, measure = true }
+		drag = { x = x, y = y, vlat = 0, vlon = 0, moved = 0, measure = true }
 		glide, coast = nil, nil
 		return
 	end
@@ -1983,17 +1982,16 @@ local function MouseDown(_, button)
 	else
 		lastDown = { t = now, x = x, y = y }
 	end
-	drag = { x = x, y = y, vlat = 0, vlon = 0, moved = 0, t = now, second = second }
+	drag = { x = x, y = y, vlat = 0, vlon = 0, second = second }
 	glide, coast = nil, nil
 end
 
--- Step Out: whatever was opened last closes first (the quest log, a place's card, what 'back' has), then a flat
+-- Step Out: what is open over the globe closes first (the quest log, a place's card ...: Escape.lua), then a flat
 -- map, then the globe steps out.
 -- True when it was the globe itself that stepped out.
 function ns.GlobeBack(byKey)
 	if ns.WelcomeTick then ns.WelcomeTick('back') end
-	if ns.QuestLogClose and ns.QuestLogClose() or ns.ListStep and ns.ListStep('back') or ns.CardClose and ns.CardClose()
-		or ns.HereLetGo and ns.HereLetGo() or Fire('back') then return end
+	if ns.GlobeBackOver() then return end
 	if byKey and ns.FlatOn and ns.FlatOn() and Fire('press', 'RightButton', 0, 0, true) then return end
 	StepOut()
 	return true
@@ -2019,7 +2017,7 @@ local function MouseUp(_, button)
 	end
 	if drag.going and abs(drag.vlat) + abs(drag.vlon) > 0.02 then
 		coast = not ns.Still() and { lat = drag.vlat, lon = drag.vlon } or nil
-	elseif not drag.second and (drag.flat and drag.moved < CLICK or not drag.flat and not drag.going) then
+	elseif not (drag.second or drag.going) then
 		-- (a press let go where it was made)
 		if not Fire('press', 'LeftButton', drag.x, drag.y) and not Fire('rest', drag.x, drag.y) then Click(drag.x, drag.y) end
 	end
@@ -2028,7 +2026,7 @@ end
 
 local function MouseWheel(_, delta)
 	glide, coast = nil, nil
-	byKeys = false
+	ns.GlobeByMouse()
 	Touched()
 	if ns.FlatOn and ns.FlatOn() then
 		-- (a dungeon's or a building's map is zoomed by it: Inside.lua; turned back on any other, it
@@ -2062,7 +2060,7 @@ local function Update(_, elapsed)
 	elseif drag and drag.flat then
 		local x, y = Pointer()
 		if ns.FlatDrag then ns.FlatDrag(x - drag.x, y - drag.y) end       -- (a dungeon's or a building's map goes with the pointer)
-		drag.moved = max(drag.moved, abs(x - drag.fromX) + abs(y - drag.fromY))
+		if abs(x - drag.fromX) + abs(y - drag.fromY) >= CLICK then drag.going = true end
 		drag.x, drag.y = x, y
 	elseif drag then
 		local x, y = Pointer()
@@ -2163,8 +2161,7 @@ local function Update(_, elapsed)
 		if not MOVES.keyX then MOVES.keyX, MOVES.keyY = x, y end
 		local pressed = rawget(_G, 'IsMouseButtonDown')
 		if abs(x - MOVES.keyX) + abs(y - MOVES.keyY) > MOVES.TAKEN or ns.Using() == 'keys' and pressed and pressed() then
-			byKeys = false
-			Changed()
+			ns.GlobeByMouse()
 		end
 	end
 	if not byKeys then MOVES.keyX = nil end
@@ -2266,7 +2263,7 @@ local function Menu(owner, build)
 	if not (type(util) == 'table' and type(util.CreateContextMenu) == 'function') then
 		if not toldNoMenu then
 			toldNoMenu = true
-			ns.Print('This game client has no menus an addon can use, so there is no list here.')
+			ns.Say('This game client has no menus an addon can use, so there is no list here.')
 		end
 		return false
 	end
@@ -2402,6 +2399,7 @@ function ns.GlobeSide(w)
 end
 function ns.GlobeSideWidth() return side end
 function ns.GlobeWindow() return window, view end
+function ns.GlobeShown() return window and window:IsShown() or false end
 
 local function Build()
 	if window then return true end
@@ -2582,7 +2580,7 @@ function ns.CenterOnMe()
 	end
 	local _, me = MyPlace()
 	if not me then
-		ns.Print('Your place is not on the globe here (inside a dungeon, or on a map the globe does not have).')
+		ns.Say('Your place is not on the globe here (inside a dungeon, or on a map the globe does not have).')
 		return
 	end
 	-- glide there: the short way round, zooming in to see the land round you

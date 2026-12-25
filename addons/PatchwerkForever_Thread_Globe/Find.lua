@@ -375,13 +375,13 @@ end
 local function Save(i)
 	local look = G.look
 	Views()[i] = { lat = look.lat, lon = look.lon, zoom = look.r / G.Least() }
-	ns.Print(('This view is kept as view %d.'):format(i))
+	ns.Say(('This view is kept as view %d.'):format(i))
 end
 
 local function Back(i)
 	local v = Views()[i]
 	if type(v) ~= 'table' or type(v.lat) ~= 'number' then
-		ns.Print(('There is no view %d yet: Go To has Save This View.'):format(i))
+		ns.Say(('There is no view %d yet: Go To has Save This View.'):format(i))
 		return
 	end
 	ns.Toggle(true)

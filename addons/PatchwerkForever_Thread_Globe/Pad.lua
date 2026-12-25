@@ -30,11 +30,10 @@ local FAST, ZOOMS_BY = 1.9, 1.4       -- at the rim, in the speeds of a key held
 -- is its rest)
 local STILL, ALONE, WORN = 0.02, 4, 0.32      -- how still, for how long (seconds), and how far from the middle at most
 local PRESS = { PAD1 = 'fit', PAD2 = 'back', PAD3 = 'next', PAD4 = 'pin' }
-local STEP = { PADDUP = 'up', PADDDOWN = 'down', PADDLEFT = 'left', PADDRIGHT = 'right' }      -- (through a list: Lists.lua)
-local PAGE = { PADLSHOULDER = 'pageup', PADRSHOULDER = 'pagedown' }      -- (while a list is stepped through; else:)
-local MARK = { PADLSHOULDER = 'markleft', PADRSHOULDER = 'markright' }
--- (with no list and no card to step through, a part of the globe each)
-local PART = { PADDLEFT = 'questlog', PADDRIGHT = 'here', PADLSTICK = 'me', PADRSTICK = 'whole' }
+local STEP = { PADDUP = 'up', PADDDOWN = 'down', PADDLEFT = 'left', PADDRIGHT = 'right',      -- (through a list: Lists.lua)
+	PADLSHOULDER = 'pageup', PADRSHOULDER = 'pagedown' }
+-- (with no list and no card to step through)
+local PART = { PADDLEFT = 'questlog', PADDRIGHT = 'here', PADLSTICK = 'me', PADRSTICK = 'whole', PADLSHOULDER = 'markleft', PADRSHOULDER = 'markright' }
 local HOLD = { PADLTRIGGER = 'out', PADRTRIGGER = 'in' }
 local TURNS = { Movement = true, Left = true }
 local ZOOMS = { Camera = true, Right = true }
@@ -63,12 +62,14 @@ local function Live(stick, x, y)
 end
 
 local function Wanted()
-	local window = ns.GlobeWindow()
-	if not (window and window:IsShown()) then return false, 'closed' end
+	if not ns.GlobeShown() then return false, 'closed' end
 	if not ns.Get('globePad') then return false, 'off' end
 	if InCombatLockdown() then return false, 'combat' end
 	return true
 end
+
+ns.InputWanted = Wanted
+function ns.PadTaken() return state.taken end
 
 local function Stick(_, stick, x, y)
 	if TURNS[stick] then
@@ -111,31 +112,23 @@ end
 
 local function ButtonDown(self, button)
 	state.by = 'pad'
+	Pass(self, not (PRESS[button] or STEP[button] or PART[button] or HOLD[button]))
 	if PRESS[button] then
-		Pass(self, false)
 		-- (the second closes the globe where there is nothing to go back from)
 		local whole = G.Whole()
 		if Press(PRESS[button]) and button == 'PAD2' and whole then ns.Toggle(false) end
-	elseif PART[button] and not (STEP[button] and ns.ListHeld(STEP[button])) then
-		Pass(self, false)
-		Press(PART[button])
-	elseif STEP[button] then
-		Pass(self, false)
+	elseif STEP[button] and (not PART[button] or ns.ListHeld(STEP[button])) then
 		Press('step', STEP[button])
-	elseif PAGE[button] then
-		Pass(self, false)
-		if ns.ListHeld() then Press('step', PAGE[button]) else Press(MARK[button]) end
+	elseif PART[button] then
+		Press(PART[button])
 	elseif HOLD[button] then
-		Pass(self, false)
 		Press(HOLD[button], true)
-	else
-		Pass(self, true)
 	end
 end
 
 local function ButtonUp(self, button)
 	if HOLD[button] then Press(HOLD[button], false) end
-	if STEP[button] or PAGE[button] then ns.ListHold(nil) end
+	if STEP[button] then ns.ListHold(nil) end
 	Pass(self, false)
 end
 

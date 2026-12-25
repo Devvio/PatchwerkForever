@@ -71,7 +71,7 @@ local DOES = {
 	dividers = { 'Measure', 'Drag on the globe from one place to another to measure the way between them.',
 		function()
 			if ns.MeasureArm then
-				ns.Print('Drag on the globe from one place to another to measure the way between them.')
+				ns.Say('Drag on the globe from one place to another to measure the way between them.')
 				ns.MeasureArm()
 			end
 		end, 'brass' },

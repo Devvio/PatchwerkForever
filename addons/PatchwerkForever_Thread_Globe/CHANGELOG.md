@@ -29,6 +29,7 @@ Worked by any hands, read by any eyes.
 ### Easier to read
 
 - **Lighter ground under an opened stack**: marks that lie on each other open on a small soft shade, no longer a black cloud.
+- **Said where you look.** What the globe answers (no pin can be set there, that is in My Route already, a view was shared) used to go to the chat alone, which full screen covers. Now it is written on a dark plate low in the picture too, for as long as it takes to read. With the pointer on it, it waits; a click puts it away. The last twelve are in Tools, under What Was Said.
 
 ### Heard and helped
 

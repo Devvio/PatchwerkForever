@@ -129,7 +129,7 @@ end)
 ns.GlobeOn('tools', function(root)
 	root:CreateButton('Measure', function()
 		armed = true
-		ns.Print('Drag on the globe from one place to another to measure the way between them. Alt-drag does it at any time.')
+		ns.Say('Drag on the globe from one place to another to measure the way between them. Alt-drag does it at any time.')
 	end)
 	if measure then root:CreateButton('Clear The Measure', Clear) end
 end)

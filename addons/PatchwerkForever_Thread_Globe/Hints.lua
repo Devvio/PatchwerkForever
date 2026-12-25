@@ -14,7 +14,6 @@ local G = ns.G
 local floor, max = math.floor, math.max
 local GAP, INSIDE, AFTER = 16, 5, 6   -- points: between two, inside a key's cap, and from the cap to its words
 local LEAST = 40                      -- the first's words are cut to no less than this (points)
-local FOOT = 34                       -- how high the window's foot is under the picture (points)
 local EVERY = 0.12                    -- seconds between two looks at what is to be said
 local CAP, EDGE, GROUND = { 0.16, 0.11, 0.06, 1 }, { 0.93, 0.76, 0.38, 1 }, { 0.05, 0.035, 0.02, 0.82 }
 
@@ -55,20 +54,9 @@ local function Pressed()
 	return 'Closer'
 end
 
--- What goes back, and to what.
-function ns.BackSays(pad)
-	if ns.GlobeCovered and ns.GlobeCovered() then return 'Close the book' end
-	if ns.HereLine() or ns.HereShowing() then return ns.ListBack() end
-	if ns.CardShown() then return 'Close' end
-	if ns.SlipBack and ns.SlipBack() then return 'Back to its page' end
-	if ns.FlatOn and ns.FlatOn() then return 'Back to the globe' end
-	if G.Whole() then return pad and 'Close the globe' or nil end
-	return 'Step out'
-end
-
 -- The line now: a list of { button or key, words }.
 local function Now(pad)
-	local out, after = {}, nil
+	local out = {}
 	local function Add(button, action, words)
 		local key
 		if pad then key = button and ns.PadName(button) else key = action and ns.GlobeKeyName(action) end
@@ -81,7 +69,7 @@ local function Now(pad)
 	if ns.GlobeCovered and ns.GlobeCovered() then
 		local lit = ns.QuestLit()
 		Add('PAD1', 'FIT', lit)
-		Add('PAD2', 'BACK', 'Close the book')
+		Add('PAD2', 'BACK', ns.BackSays(pad))
 		if pad then
 			out[#out + 1] = { 'D-pad', 'Quests and buttons' }
 			out[#out + 1] = { 'Right stick', 'Scroll' }
@@ -101,7 +89,7 @@ local function Now(pad)
 	elseif ns.HereLine() then
 		local line = ns.HereLine()
 		Add('PAD1', 'FIT', line.does or 'Choose it')
-		Add('PAD2', 'BACK', ns.ListBack())
+		Add('PAD2', 'BACK', ns.BackSays(pad))
 		if pad then out[#out + 1] = { 'D-pad', 'Up and down the list' } else Turning('Up and down the list') end
 		if ns.HerePages() then out[#out + 1] = { pad and ns.PadName('PADLSHOULDER') .. ', ' .. ns.PadName('PADRSHOULDER') or ns.KeyText('PAGEUP') .. ', ' .. ns.KeyText('PAGEDOWN'), 'A page' } end
 	else
@@ -111,9 +99,6 @@ local function Now(pad)
 		Add('PAD3', 'NEXT', 'Next mark')
 		if pad then
 			out[#out + 1] = { ns.PadName('PADLSHOULDER') .. ', ' .. ns.PadName('PADRSHOULDER'), 'Mark left, right' }
-		else
-			local a, b = ns.GlobeKeyName('MARKLEFT'), ns.GlobeKeyName('MARKRIGHT')
-			if a and b then after = { a .. ', ' .. b, 'Mark left, right' } end
 		end
 		if pad then
 			out[#out + 1] = { 'D-pad down', 'Menu' }
@@ -138,7 +123,8 @@ local function Now(pad)
 			Add(nil, 'FIND', 'Find a place')
 			Add(nil, 'ME', 'Where I am')
 			Add(nil, 'WHOLE', 'The whole globe')
-			out[#out + 1] = after
+			a, b = ns.GlobeKeyName('MARKLEFT'), ns.GlobeKeyName('MARKRIGHT')
+			if a and b then out[#out + 1] = { a .. ', ' .. b, 'Mark left, right' } end
 		end
 	end
 	return out
@@ -212,20 +198,20 @@ local function Lay(list)
 	shown = {}
 	for i = 1, n do shown[i] = list[i] end
 	if n == 0 then return line:Hide() end
-	high = floor(math.min(high, FOOT - 6) + 0.5)
+	high = floor(math.min(high, ns.FOOT - 6) + 0.5)
 	for i, p in ipairs(line.pieces) do
 		p.edge:SetHeight(high)
 		Shown(p, i <= n)
 	end
 	line:SetSize(x - GAP + AFTER, high + 4)
 	line:ClearAllPoints()
-	line:SetPoint('CENTER', window, 'BOTTOMLEFT', floor((left + window:GetWidth() - right) / 2), FOOT / 2)
+	line:SetPoint('CENTER', window, 'BOTTOMLEFT', floor((left + window:GetWidth() - right) / 2), ns.FOOT / 2)
 	line:Show()
 end
 
 local function Wanted()
 	if ns.Using() == 'mouse' or InCombatLockdown() or (ns.PhotoOn and ns.PhotoOn()) then return false end
-	return ns.Using() == 'keys' or ns.PadState().taken
+	return ns.Using() == 'keys' or ns.PadTaken()
 end
 
 ns.GlobeOn('frame', function(elapsed)

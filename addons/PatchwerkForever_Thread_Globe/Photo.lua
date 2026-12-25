@@ -73,7 +73,7 @@ end
 function ns.PhotoMode()
 	if photo then return end
 	if InCombatLockdown and InCombatLockdown() then
-		ns.Print('A photo cannot be taken in a fight.')
+		ns.Say('A photo cannot be taken in a fight.')
 		return
 	end
 	ns.Toggle(true)

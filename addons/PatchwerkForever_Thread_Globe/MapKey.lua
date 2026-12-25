@@ -80,11 +80,11 @@ local function GameMap()
 	local toggle = rawget(_G, 'ToggleWorldMap')
 	local map = rawget(_G, 'WorldMapFrame')
 	if type(toggle) ~= 'function' then
-		ns.Print('This game client has no world map an addon can open.')
+		ns.Say('This game client has no world map an addon can open.')
 		return
 	end
 	if Fighting() then
-		ns.Print('The world map cannot be opened from here in combat. Use its key.')
+		ns.Say('The world map cannot be opened from here in combat. Use its key.')
 		return
 	end
 	ns.Toggle(false)

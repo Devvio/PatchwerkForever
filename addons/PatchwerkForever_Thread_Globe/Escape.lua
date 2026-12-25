@@ -10,29 +10,62 @@
 local ADDON, ns = ...
 if not (ns.linked and ns.G) then return end
 
--- What can be open: { whether it is (by a function that makes nothing), how it is closed, when it was opened }. Of two
--- opened at once the first here is closed first.
+-- All that can be open over the globe, in one list: for Escape, for Back, and for the words that say what Back does.
+--   is      whether it is open (a function that makes nothing)
+--   close   closes it, whole
+--   back    what a step back does with it, where that is less than closing it; false: Back leaves it alone
+--   says    what Back does, in words
+-- Back goes by the order here, Escape by what was opened last (`at`; of two at the same moment, the first here).
 local things = {
-	{ function() return ns.FindShown() end, function() ns.FindBox():Hide() end },
-	{ function() return ns.LedgerShown() end, function() ns.LedgerClose() end },
-	{ function() return ns.HereShowing() or ns.HereLine() end, function() if ns.HereShowing() then ns.ListStep('back') else ns.HereLetGo() end end },
-	{ function() return ns.CardShown() end, function() ns.CardClose() end },
-	{ function() return ns.GlobeCovered() end, function() ns.QuestLogClose() end },
-	{ function() return ns.NextPressWaits() end, function() ns.GlobeNextPress(nil) end },
-	{ function() return ns.MeasureOn() end, function() ns.MeasureClear() end },
+	{ is = ns.GlobeCovered, close = ns.QuestLogClose, says = 'Close the book' },
+	{ is = ns.FindShown, close = function() ns.FindBox():Hide() end,
+		back = function() if ns.LettersOn() then ns.LettersStep('back') else ns.FindBox():Hide() end end,
+		says = function() return ns.LettersOn() and select(2, ns.LettersSay()) or 'Close' end },
+	{ is = ns.LedgerShown, close = ns.LedgerClose, says = 'Close' },
+	-- (a list of the globe's own, a menu for who has no mouse: its first list, or away with it)
+	{ is = ns.ListOn, close = function() ns.ListStep('back') end, says = ns.ListBack },
+	{ is = ns.CardShown, close = ns.CardClose, says = 'Close' },
+	{ is = function() return ns.HereLine() ~= nil and not ns.ListOn() end, close = ns.HereLetGo, says = 'Leave the list' },
+	{ is = ns.SlipBack, close = false, back = ns.SlipOpen, says = 'Back to its page' },
+	-- (these are left by Back: it is for the globe under them)
+	{ is = function() return ns.HereShowing() and not ns.ListOn() end, close = function() ns.HereShow(nil) end, back = false },
+	{ is = ns.NextPressWaits, close = function() ns.GlobeNextPress(nil) end, back = false },
+	{ is = ns.MeasureOn, close = ns.MeasureClear, back = false },
 }
-local count = 0
+local count = 0                       -- frames
 local catch                           -- the frame the game hides
 
 -- Closes what was opened last; true where there was something.
 function ns.GlobeCloseLast()
 	local last
 	for _, one in ipairs(things) do
-		if one[1]() and (not last or (one[3] or count + 1) > (last[3] or count + 1)) then last = one end
+		if one.close and one.is() and (not last or (one.at or count + 1) > (last.at or count + 1)) then last = one end
 	end
 	if not last then return false end
-	last[2]()
+	last.close()
 	return true
+end
+
+local function First()
+	for _, one in ipairs(things) do
+		if one.back ~= false and one.is() then return one end
+	end
+end
+-- One step back with what is open over the globe; true where there was something.
+function ns.GlobeBackOver()
+	local one = First()
+	if not one then return false end
+	local back = one.back or one.close
+	back()
+	return true
+end
+-- What going back does now, in words; nil where there is nothing to go back from.
+function ns.BackSays(pad)
+	local one = First()
+	if one then return type(one.says) == 'function' and one.says() or one.says end
+	if ns.FlatOn and ns.FlatOn() then return 'Back to the globe' end
+	if ns.G.Whole() then return pad and 'Close the globe' or nil end
+	return 'Step out'
 end
 
 local function Hidden(self)
@@ -43,12 +76,12 @@ local function Hidden(self)
 end
 
 ns.GlobeOn('frame', function()
+	count = count + 1
 	for _, one in ipairs(things) do
-		if not one[1]() then
-			one[3] = nil
-		elseif not one[3] then
-			count = count + 1
-			one[3] = count
+		if not one.is() then
+			one.at = nil
+		elseif not one.at then
+			one.at = count
 		end
 	end
 	if not catch then
@@ -73,8 +106,7 @@ end)
 
 ns.On('GLOBAL_MOUSE_DOWN', function(button)
 	if button ~= 'Button4' then return end
-	local window = ns.GlobeWindow()
-	if not (window and window:IsShown() and window:IsMouseOver()) then return end
+	if not (ns.GlobeShown() and ns.GlobeWindow():IsMouseOver()) then return end
 	ns.TipOff()
 	ns.GlobeByMouse()
 	if not ns.GlobeCloseLast() then ns.GlobeBack() end

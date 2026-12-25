@@ -689,6 +689,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-2.md`; here is how e
 
 **37.** **Escape.** `Escape.lua`. The game hides every frame in `UISpecialFrames` at one press, so the window is no longer in it: an empty frame is, and its being hidden is the press. It is told from the interface being hidden by `IsShown`, which stays true then. Each thing that can be open is noted with when it was first seen open; the latest is closed. What can be opened over the globe in a later version needs a line in `things`.
 
+**38.** **Said on the globe.** `ns.Say` (Say.lua) in place of `ns.Print` for every answer to a press; `ns.Print` stays for what is only ever asked for in the chat (the help, the numbers, the probe) and for faults. Time: 4 seconds and 0.075 for each letter, at most 15. That is about 13 letters a second, near half as fast as most people read, since the eye has to find it first. **After four readers** of cycles 26 to 38: what can be open over the globe, how it closes and what Back says stood in three lists that no longer agreed (with a card open and a line lit, the foot said one thing and Back did another; Escape did nothing on Ways From Here); it is one table in Escape.lua now. A mark's nearest is found by one function, a key is written once, the plate and the knobs are laid only when something changed. Left as they are: the routing of a press through list, card and book (it works, and one more stepped panel is not planned), and the two passes over the names at a letter pressed.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

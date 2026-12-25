@@ -160,6 +160,7 @@ function ns.GlobeButton(id, words, click, tip, key)
 end
 
 -- How much of the window's foot the buttons take at the left and at the right (points).
+ns.FOOT = 34                          -- (how high that foot is: Globe.lua's window)
 function ns.BarFoot() return laid.left or 0, laid.right or 0 end
 
 -- For the checks outside the game.

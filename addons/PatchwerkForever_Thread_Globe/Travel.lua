@@ -357,7 +357,7 @@ local function SetPin(x, y)
 	local map, wx, wy
 	if p then map, wx, wy = Marks.Place(p) end
 	if not map then return false end
-	if not PinAt(map, wx, wy) then ns.Print('A map pin cannot be set there.') end
+	if not PinAt(map, wx, wy) then ns.Say('A map pin cannot be set there.') end
 	return true
 end
 

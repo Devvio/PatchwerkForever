@@ -24,31 +24,22 @@ local ADDON, ns = ...
 if not (ns.linked and ns.G) then return end
 local G = ns.G
 
--- key = { what it does (Globe.lua's GlobeKey), only while keys are used }
-local KEYS = {
-	LEFT = { 'left' }, RIGHT = { 'right' }, UP = { 'up' }, DOWN = { 'down' },
-	PAGEUP = { 'in' }, PAGEDOWN = { 'out' }, NUMPADPLUS = { 'in' }, NUMPADMINUS = { 'out' }, ['SHIFT-UP'] = { 'in' }, ['SHIFT-DOWN'] = { 'out' },
-	['='] = { 'in', true }, ['-'] = { 'out', true },
-	HOME = { 'me' }, END = { 'whole' }, ['CTRL-L'] = { 'questlog' }, ['CTRL-H'] = { 'here' }, BACKSPACE = { 'back' }, ['CTRL-F'] = { 'find' },
-	['SHIFT-LEFT'] = { 'markleft' }, ['SHIFT-RIGHT'] = { 'markright' }, ['SHIFT-TAB'] = { 'markback', true },
-	ENTER = { 'fit', true }, NUMPADENTER = { 'fit', true }, TAB = { 'next', true }, SPACE = { 'menu', true },
-}
--- (while a list is stepped through; in the quest log, Page Up and Down scroll its page as they would zoom)
-local LISTED = { HOME = 'first', END = 'last', PAGEUP = 'pageup', PAGEDOWN = 'pagedown' }
--- The key an action is told by, where none is bound to it (its name in Bindings.xml).
+-- The key of each action (its name in Bindings.xml), which it is told by too, where none is bound to it.
 local SAID = { LEFT = 'LEFT', RIGHT = 'RIGHT', UP = 'UP', DOWN = 'DOWN', IN = 'PAGEUP', OUT = 'PAGEDOWN', ME = 'HOME', BACK = 'BACKSPACE',
 	WHOLE = 'END', QUESTLOG = 'CTRL-L', HERE = 'CTRL-H', FIND = 'CTRL-F', MARKLEFT = 'SHIFT-LEFT', MARKRIGHT = 'SHIFT-RIGHT', MARKBACK = 'SHIFT-TAB', FIT = 'ENTER', NEXT = 'TAB', MENU = 'SPACE' }
+local LATE = { FIT = true, NEXT = true, MENU = true, MARKBACK = true }      -- (only while keys are used)
+-- key = { what it does (Globe.lua's GlobeKey), only while keys are used }: those, and some that do the same
+local KEYS = { NUMPADPLUS = { 'in' }, NUMPADMINUS = { 'out' }, ['SHIFT-UP'] = { 'in' }, ['SHIFT-DOWN'] = { 'out' },
+	['='] = { 'in', true }, ['-'] = { 'out', true }, NUMPADENTER = { 'fit', true } }
+for action, key in pairs(SAID) do KEYS[key] = { action:lower(), LATE[action] } end
+-- (while a list is stepped through; in the quest log, Page Up and Down scroll its page as they would zoom)
+local LISTED = { HOME = 'first', END = 'last', PAGEUP = 'pageup', PAGEDOWN = 'pagedown' }
 local HELD = { left = true, right = true, up = true, down = true, ['in'] = true, out = true }
 local CASTS = { '^SPELL ', '^ITEM ', '^MACRO ', '^CLICK ', 'ACTIONBUTTON', 'MULTICAST', '^MULTIACTIONBAR', '^SHAPESHIFT', '^BONUSACTION' }
 
 local catcher
 local down = {}                       -- the keys held that the globe took: key = what it does
 local passing = true                  -- what the game was last told: it may have the key too
-
-local function Wanted()
-	local window = ns.GlobeWindow()
-	return window and window:IsShown() and ns.Get('globePad') and not InCombatLockdown() and true or false
-end
 
 local function Chord(key)
 	if IsAltKeyDown and IsAltKeyDown() then return 'ALT-' .. key end
@@ -105,7 +96,7 @@ local function Release()
 end
 
 local function Set()
-	local want = Wanted()
+	local want = ns.InputWanted()
 	if not catcher then
 		if not want then return end
 		catcher = CreateFrame('Frame', nil, (ns.GlobeWindow()))

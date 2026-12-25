@@ -116,8 +116,9 @@ As in `GLOBE-CYCLES.md`, and:
 | 34 | done | Sticks are slow near the middle and quick at the rim, a worn stick no longer turns the globe, a tapped arrow is a nudge and a held one quickens; moving the mouse takes over from a gamepad | `fe27538` |
 | 35 | done | Back, − and + and four arrows in the window's foot: the whole globe by the left button alone, a click a step, held it goes on | `5fdf197` |
 | 36 | done | Nothing to click is small any more, a mark is taken from a little further off, and a slow or trembling press is a click | `0153b01` |
-| 37 | done | Escape closes what you opened last, one thing a press, and the globe only when nothing is open; the mouse's back button does the same over the globe | (cycle 37) |
-| 38 to 50 | to do | | |
+| 37 | done | Escape closes what you opened last, one thing a press, and the globe only when nothing is open; the mouse's back button does the same over the globe | `59dcb4a` |
+| 38 | done | What the globe answers is on the globe, for as long as it takes to read, over the quest log and in full screen too; the last twelve are kept under Tools; what is open and what Back does now kept in one list, after four readers | (cycle 38) |
+| 39 to 50 | to do | | |
 
 (One row a cycle as each is done: done, swapped for something else, or taken back out.)
 
@@ -147,5 +148,6 @@ As in `GLOBE-CYCLES.md`, and:
 - **36.** Lists show a few lines less at once, since each is higher. The other way, lines as low as before, is hard for a hand that is not steady and for a finger on a touch screen.
 - **37.** Escape does not step the globe out or leave full screen; with nothing open it closes the globe at once, as before. The other way, Escape as one more Back, would take many presses to put the globe away.
 - **37.** The panels that stay (How To Use The Globe, Night Lights, the dock board) are not closed by Escape: they are part of the view, and have a cross.
+- **38.** What is said stays in the chat as well. The other way, on the globe only, would lose it for who reads the chat aloud or looks it up later.
 
 ## End

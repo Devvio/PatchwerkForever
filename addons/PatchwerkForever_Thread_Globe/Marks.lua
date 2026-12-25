@@ -902,27 +902,31 @@ end
 -- all but on. Not on the one it was on when it set out: a little to the side of that is a place too.
 local SLOW, SLOW_AT, DRAWN = 0.5, 20, 30      -- how fast over a mark, how near (points), and what it is drawn to (points)
 local setOut                          -- the mark it set out from (its StepKey)
-local function Aimable()
+-- The mark in the picture that pick(m, dx, dy) finds nearest, and how far off it says that is; it says nil of one that
+-- will not do. dx, dy: from the middle.
+local function Best(pick)
 	local best, least
+	local my = -G.Lift()
 	for _, m in ipairs(placed) do
-		if not m.under and (m.name or m.tip) then
-			local d = sqrt(m.sx * m.sx + (m.sy + G.Lift()) ^ 2)
-			if not least or d < least then best, least = m, d end
+		if not m.under then
+			local d = pick(m, m.sx, m.sy - my)
+			if d and (not least or d < least) then best, least = m, d end
 		end
 	end
 	return best, least
 end
+local function Off(m, dx, dy) return (m.name or m.tip) and sqrt(dx * dx + dy * dy) or nil end
 -- (first: it begins to turn now)
 function Marks.Pace(first)
 	if first then
 		local on = AtCross()
 		setOut = on and StepKey(on)
 	end
-	local m, d = Aimable()
+	local m, d = Best(Off)
 	return m and d < SLOW_AT and StepKey(m) ~= setOut and SLOW or 1
 end
 function Marks.Settle()
-	local m, d = Aimable()
+	local m, d = Best(Off)
 	if not m or d > DRAWN or d < 1 or StepKey(m) == setOut then return end
 	aimed = StepKey(m)
 	G.GlideTo(m.p, G.look.r)
@@ -994,7 +998,7 @@ end)
 ns.GlobeOn('hide', function()
 	local was = hot
 	hot, pickedKey, fan, aimed = nil, nil, nil, nil
-	for i = #trail, 1, -1 do trail[i] = nil end
+	trail = {}
 	Tip(was)
 	-- (opened again, what is there then is there already: nothing is inked in)
 	born = {}
@@ -1029,19 +1033,6 @@ end)
 local ASIDE, TRAIL, ON = 2.2, 30, 0.42       -- what up or down counts for; so many are remembered; so much of the picture is turned on
 local WAY = { markleft = -1, markright = 1 }
 local stepped, steppedAt = {}, 0
-
--- The mark to go to: pick(m, dx, dy) says how far off it is, or nil for one that will not do.
-local function Best(pick)
-	local best, least
-	local my = -G.Lift()
-	for _, m in ipairs(placed) do
-		if not m.under and m.name then
-			local d = pick(m, m.sx, m.sy - my)
-			if d and (not least or d < least) then best, least = m, d end
-		end
-	end
-	return best
-end
 
 local function GoTo(m, way)
 	local on = AtCross()
@@ -1091,7 +1082,7 @@ ns.GlobeOn('key', function(what)
 	local m
 	if way then
 		m = Best(function(one, dx, dy)
-			return dx * way > 4 and one ~= on and StepKey(one) ~= aimed and dx * way + ASIDE * abs(dy) or nil
+			return dx * way > 4 and one ~= on and StepKey(one) ~= aimed and one.name and dx * way + ASIDE * abs(dy) or nil
 		end)
 		if not m then
 			local p = G.Under(way * min(ON * G.Size(), 0.8 * G.look.r), -G.Lift())
@@ -1101,7 +1092,7 @@ ns.GlobeOn('key', function(what)
 		local now = GetTime()
 		if now - steppedAt > 10 then stepped = {} end
 		steppedAt = now
-		local function Fresh(one, dx, dy) return not stepped[StepKey(one)] and dx * dx + dy * dy or nil end
+		local function Fresh(one, dx, dy) return one.name and not stepped[StepKey(one)] and dx * dx + dy * dy or nil end
 		m = Best(Fresh)
 		if not m and next(stepped) then
 			stepped = {}

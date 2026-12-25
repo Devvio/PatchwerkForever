@@ -166,14 +166,8 @@ end
 ns.GlobeOn('key', function(what)
 	if what ~= 'here' then return false end
 	ns.QuestLogClose()
-	if ns.HereOn() and not ns.HereShowing() then
-		ns.Kept().here = nil
-		ns.HereShow(nil)
-	else
-		stack = {}
-		ns.Kept().here = true
-		ns.HereShow(nil, true)
-	end
+	stack = {}
+	ns.HereToggle(true)
 	return true
 end)
 
@@ -252,6 +246,7 @@ end
 ns.GlobeOn('hide', function() Close() end)
 
 -- What going back does while a list is stepped through, in words.
+function ns.ListOn() return ns.HereShowing() == LIST end
 function ns.ListBack()
 	return ns.HereShowing() == LIST and (#stack > 1 and 'Back' or 'Close the menu') or 'Leave the list'
 end
