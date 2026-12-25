@@ -45,7 +45,7 @@ local NICE = { 1, 2, 5 }              -- the scale bar is as long as one of thes
 local BAR_MOST = 130                  -- and at most this long (points)
 -- the ring's band, in radii of its hole (measured on the ring's picture, from border.png): its middle, and how
 -- wide it is. The hour circle sits on the band at the top, over the north point's foot.
-local BAND, BAND_OUT = 1.18, 1.36    -- (and its outer edge, where the north point stands on it)
+local BAND, BAND_OUT = 1.076, 1.155    -- (and its outer edge, where the north point stands on it)
 
 local function On(key) return ns.Get(key) and true or false end
 
@@ -580,7 +580,7 @@ local function PaintDial()
 	-- (on the north point, where it stands on the band: as a desk globe's hour circle sits over its north pole,
 	-- clear of the globe in the hole. The ring's hole is round the globe's middle, which is the canvas's)
 	local hole = R.inner * side
-	local size = max(22, hole * 0.30)
+	local size = max(22, hole * 0.18)
 	d:SetSize(size, size)
 	d:ClearAllPoints()
 	d:SetPoint('CENTER', canvas, 'CENTER', 0, hole * BAND_OUT)

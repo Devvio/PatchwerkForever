@@ -4,3 +4,6 @@ Written as the 25 cycles go (`GLOBE-CYCLES.md`). All of it is built and checked 
 
 | Cycle | Do this | It should |
 |---|---|---|
+| 1 | Open the globe in full screen, then as a window, zoomed right out | The ball fills most of the height; the finer ring is sharp, its studs round, and no join shows in the knotwork |
+| 1 | Log in, open the globe for the first time, on each continent | Your continent faces you. Close, turn it, open again: it is as you left it |
+| 1 | Look at the hour circle at the top of the ring, by day and by night | It sits on the north point and its hand can be read at its smaller size |

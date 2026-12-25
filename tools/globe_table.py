@@ -1204,13 +1204,13 @@ def look(pictures, numbers, night=False):
     vw, vh = W - 20, H - 64                                  # (Globe.lua: the picture in its window)
     vx, vy = 10 + vw / 2, 30 + vh / 2
     if R:
-        span = min(vh - 16, 0.88 * H)                        # (Table.lua: ROOM)
+        span = min(vh - 16, 0.95 * H)                        # (Table.lua: ROOM)
         side = min(span / (R["bottom"] - R["top"]), vw)
         lift = (R["bottom"] + R["top"] - 2 * R["cy"]) * side / 2
         gx, gy = vx, vy - lift                               # the globe's middle
         mid = (R["top"] + R["bottom"]) / 2
         lay(pictures["mat"], gx + (0.5 - R["cx"]) * side, gy + (mid - R["cy"]) * side,
-            1.07 * (R["bottom"] - R["top"]) * side / MAT_PART)      # (Table.lua: MAT)
+            1.03 * (R["bottom"] - R["top"]) * side / MAT_PART)      # (Table.lua: MAT)
         rx, ry = gx + (0.5 - R["cx"]) * side, gy + (0.5 - R["cy"]) * side
         if "ringshadow" in pictures:
             lay(pictures["ringshadow"], rx + RING_SLIDE[0] * side, ry - RING_SLIDE[1] * side, side * RING_SCALE)
@@ -1232,7 +1232,7 @@ def look(pictures, numbers, night=False):
         scene = Image.fromarray(np.clip(base, 0, 255).astype(np.uint8))
 
     # the board's side at each side of the mat, and where a scene sits in it (Things.lua)
-    room = (vw - 1.07 * (R["bottom"] - R["top"]) * side) / 2 if R else 0
+    room = (vw - 1.03 * (R["bottom"] - R["top"]) * side) / 2 if R else 0
     lap = SIDE_OVER * H
     slab_w = round(min(room, SIDE_MOST * vh) + lap)
     slab = Image.fromarray(pictures["side"])

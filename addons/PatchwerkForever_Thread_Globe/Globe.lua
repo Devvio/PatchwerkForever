@@ -2444,6 +2444,18 @@ local function Build()
 	return true
 end
 
+-- The first time it is opened in a session, the whole globe is turned to where you are (it would face the
+-- open sea between the continents otherwise); after that it is as you left it.
+function ns.FaceMe()
+	if MOVES.faced then return end
+	local _, me = MyPlace()
+	if not me then return end
+	MOVES.faced = true
+	-- (you a little off the middle, up or down, on a globe that is still nearly upright)
+	look.lat = max(-0.35, min(0.35, asin(max(-1, min(1, me[3])))))
+	look.lon = atan2(me[2], me[1])
+end
+
 -- Open or close the globe. eased: a close by hand (the close button, the key, /globe), which Animate
 -- Opening And Closing eases out (Effects.lua); else it closes at once.
 function ns.Toggle(on, eased)
@@ -2452,6 +2464,7 @@ function ns.Toggle(on, eased)
 	local open = on == true or (on == nil and (not window:IsShown() or closing))
 	if open then
 		if closing then ns.CloseCancel() end           -- (opened again while it was closing)
+		if not window:IsShown() then ns.FaceMe() end
 		window:Show()
 		Changed()
 	elseif not window:IsShown() then
@@ -2491,6 +2504,7 @@ end
 -- The globe turned and zoomed to where you are at once, with no glide: before the window opens (the map
 -- key, MapKey.lua). False where your place is not on the globe; the globe is then left as it was.
 function ns.LookAtMe()
+	MOVES.faced = true
 	if not Build() then return false end
 	local _, me = MyPlace()
 	if not me then return false end

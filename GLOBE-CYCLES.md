@@ -112,8 +112,9 @@ What is known already is given as a start, not as the answer. P numbers are from
 
 | Cycle | State | What the player got | Commit |
 |---|---|---|---|
-| 0 | done | Groundwork: `tools/globe_shot.py` draws the window outside the game (seven shots); the ten questions scored | (this file's own commit) |
-| 1 to 25 | to do | | |
+| 0 | done | Groundwork: `tools/globe_shot.py` draws the window outside the game (seven shots); the ten questions scored | `bba8f67` |
+| 1 | done | The globe is the picture: the ball is 735 points of the screen's 1,080 across, against 565; the first opening faces you; cloth and board stand back | (cycle 1) |
+| 2 to 25 | to do | | |
 
 (One row a cycle as each is done: done, swapped for something else, or taken back out.)
 
@@ -137,6 +138,10 @@ Scored from the globe shut, on a character standing at the Crossroads with twelv
 ## Choices taken
 
 (Cycle, the choice, the other way, why. For the user to go through.)
+
+- **1.** The ring is redrawn finer rather than made plain or left out; the other way was to keep it as painted and only darken it, which leaves the ball an eighth of the screen.
+- **1.** The board and the cloth are darker by day (0.80 and 0.60 of their light). To have them as painted, set `DAY` in `Things.lua` and `QUIET` in `Table.lua` to 1.
+- **1.** The globe opens facing you once a session, not every time: turning it back at each opening would lose what you were looking at.
 
 ## The goal
 

@@ -902,6 +902,17 @@ def main():
     assert window and window.shown, "the window did not open"
     view = [f for f in stub.frames.values() if f.scripts["OnMouseWheel"]][0]
     view.cx, view.cy = 0, 0                        # (the picture's middle, where the pointer is measured from)
+    # (1.14.0: the first time, the whole globe faces you; afterwards it is as you left it)
+    me = ns.G.MyPlace()[1]
+    assert abs(math.cos(ns.G.look.lon) * me[2] - math.sin(ns.G.look.lon) * me[1]) < 1e-6 and math.cos(ns.G.look.lon) * me[1] > 0 \
+        and abs(ns.G.look.lat) <= 0.35, ("the first opening does not face you", ns.G.look.lon)
+    slash("")
+    ns.G.look.lat, ns.G.look.lon = 0.05, 0
+    slash("")
+    frames()
+    assert ns.G.look.lon == 0, "the second opening did not leave the globe as it was"
+    # (and the ball, not its ring, is what the picture is given to)
+    assert ns.RING.inner * 2 > 0.75 * (ns.RING.bottom - ns.RING.top), "the ring takes more of the picture than it should"
     look, drawn, labels = state()
     world = [a for a in ns.ART.values() if a.kind == "world"]
     assert len(world) == 8, "not the whole world in eight pictures"
@@ -3916,17 +3927,17 @@ def main():
     st, ts = out()
     span = st.ring.top - st.ring.bottom
     assert ts.on and ts.painted and abs(ts.u - 620 / (2 * 664)) < 1e-6 and ts.v == 1, ("the table is not cut to a narrow window", ts.u, ts.v)
-    assert ts.show == 1 and ts.shadow and abs(ts.mat - 1.07 * span) < 0.01, ("the mat is not laid by the ring", ts.mat, span)
-    assert span <= 0.88 * 664 + 0.01 and abs(st.look.r - st.rmin) < 1e-6, ("the ring has more than its room", span)
+    assert ts.show == 1 and ts.shadow and abs(ts.mat - 1.03 * span) < 0.01, ("the mat is not laid by the ring", ts.mat, span)
+    assert span <= 0.95 * 664 + 0.01 and abs(st.look.r - st.rmin) < 1e-6, ("the ring has more than its room", span)
     # (the mat's picture is wider than this window: only what lies within the window is drawn)
     assert ts.mat / 0.9 > 620 and abs(ts.box[1] - 620) < 1e-6 and ts.box[2] <= 664, ("the mat is drawn past the window", list(ts.box.values()))
     assert ts.wing < 150 and ns.ThingsState().n == 0, ("things with no table beside the mat", ts.wing)
     assert ts.rim == 8 and abs(ts.rimAlpha - ns.EffectsState().light) < 1e-6, ("the shade does not reach the window's edges", ts.rim)
-    # (a taller window: the ring keeps to 88% of its height, and is still in the middle of the picture)
+    # (a taller window: the ring keeps to 95% of its height, and is still in the middle of the picture)
     st, ts = size(1000, 900), ns.TableState()
     st, ts = out()
     span = st.ring.top - st.ring.bottom
-    assert abs(span - 0.88 * 900) < 0.01 and abs(st.ring.top + st.ring.bottom) < 0.01, ("not 88% of a tall window", span)
+    assert abs(span - min(0.95 * 900, st.h - 16)) < 0.01 and abs(st.ring.top + st.ring.bottom) < 0.01, ("not 95% of a tall window", span)
     ring = ns.RING
     assert abs(st.lift - (ring.bottom + ring.top - 2 * ring.cy) * span / (ring.bottom - ring.top) / 2) < 0.01,         ("the ball is not lifted as the smaller ring asks", st.lift)
     # (a wide window: the table is cut above and below, and the things lie beside the mat, in a window too)
@@ -4055,7 +4066,7 @@ def main():
     ns.Set("globeTable", True)
     frames(3)
     st, ts = ns.GlobeState(), ns.TableState()
-    assert ts.painted and ts.show == 1 and abs((st.ring.top - st.ring.bottom) - 0.88 * 900) < 0.01 and abs(st.look.r - st.rmin) < 1e-6
+    assert ts.painted and ts.show == 1 and abs((st.ring.top - st.ring.bottom) - min(0.95 * 900, st.h - 16)) < 0.01 and abs(st.look.r - st.rmin) < 1e-6
     # (who had the desk off keeps the table off)
     kept = G.PatchwerkForever_Thread_GlobeDB.settings
     kept.globeDesk, kept.globeTable = False, None
@@ -4232,7 +4243,7 @@ def main():
     th = ns.ThingsState()
     assert th.n == 11 and th.shown.candlestick, ("no candlestick on a large board", th.n)
     apart(th)
-    assert all(v[4] == 1 and not v[5] for v in scenes_of(th).values()), "a scene is dark, or lit by the candle, by day"
+    assert all(abs(v[4] - 0.8) < 0.005 and not v[5] for v in scenes_of(th).values()), "a scene is not as light as the board is by day, or lit by the candle"
     # (by day: the candle is out, the window's light lies on the table, and the candlelight does not flicker)
     lf = life()
     assert lf.night is False and lf.lit == 0 and not lf.flame and not lf.poolShown, ("the candle burns by day", lf.lit)
@@ -4269,7 +4280,7 @@ def main():
     assert abs(psize / study[2] - 2.4) < 0.1 and 0.5 < palpha < 0.7, ("the pool is not round the flame", psize, palpha)
     # (the scenes are darker by night, the study less so, and it alone is lit by its candle)
     sc = scenes_of(ns.ThingsState())
-    assert abs(sc["post"][4] - 0.68) < 0.005 and not sc["post"][5] and sc["study"][5] and 0.8 < sc["study"][4] < 0.95, ("the scenes by night", sc["post"][4], sc["study"][4])
+    assert abs(sc["post"][4] - 0.68) < 0.005 and not sc["post"][5] and sc["study"][5] and 0.72 < sc["study"][4] < 0.8, ("the scenes by night", sc["post"][4], sc["study"][4])
     # (only what of the pool lies within the window is drawn)
     big = [t for t in stub.allTextures.values() if t.shown and str(t.icon).endswith("Table\\pool") and same(t.owner, window)]
     assert len(big) == 1 and big[0].blend == "ADD" and big[0].part[1] > 0.05 and abs(big[0].part[2] - 1) < 1e-6, ("the pool is drawn past the window", len(big))
@@ -5857,5 +5868,29 @@ def main():
     print("Globe (Thread): all passed.")
 
 
+def newer():
+    """What the 25 cycles brought (GLOBE-CYCLES.md, 1.14.0), in a session of its own: a player at the Crossroads
+    with twelve quests, as globe_shot.py draws it. Quick to run alone: python lua_globe.py new"""
+    import globe_shot
+    g = globe_shot.Game()
+    ns, stub = g.ns, g.stub
+
+    def step(label):
+        print("  " + label)
+
+    step("cycle 1, the globe is the hero: the ball takes the picture, and the first opening faces you")
+    g.open()
+    ns.GlobeFull(True)
+    g.frames()
+    st = ns.GlobeState()
+    assert 2 * st.look.r > 0.62 * 768, ("in full screen the ball takes too little of the screen's height", 2 * st.look.r)
+    assert abs(st.look.lon - math.atan2(ns.G.MyPlace()[1][2], ns.G.MyPlace()[1][1])) < 1e-6, "it does not face you"
+    assert not list(g.problems()), list(g.problems())
+    print("Globe (Thread), what is new: all passed.")
+
+
 if __name__ == "__main__":
-    main()
+    import sys
+    newer()
+    if "new" not in sys.argv[1:]:
+        main()

@@ -1,5 +1,13 @@
 # Patchwerk Forever: Globe (Thread)
 
+## 1.14.0
+
+Easier to see, easier to find, quicker to use.
+
+- **The globe is much larger.** Its gold ring is drawn finer, with the same knotwork, studs and points, round a larger hole, and takes more of the window: with the whole globe in view, the ball covers about 70 percent more of the screen than before, in full screen and in a window.
+- **The globe opens facing you.** The first time you open it in a session, your own continent is in front and you are near its middle, instead of the open sea between the continents. After that it is as you left it.
+- **The table stands back**: the cloth, its gold cord and the board beside it are drawn a little darker by day, so the map is the brightest thing in the window.
+
 ## 1.13.1
 
 - Ready for patch 1.60.2: the game no longer lists this addon as out of date there. It works on 1.60.1 as before.

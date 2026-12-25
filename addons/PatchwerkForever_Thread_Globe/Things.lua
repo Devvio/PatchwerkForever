@@ -43,6 +43,7 @@ local SWELL = 0.05                    -- an icon pointed at is drawn this much l
 local PRESSED = 0.4                   -- and pressed, this much darker for each step it goes down
 local AWAY = 80                       -- leant right in, a side of the board has slid this far outward (points on a 1080 screen)
 local WARM = { 1, 0.86, 0.62 }        -- the light on an icon pointed at
+local DAY = 0.80                      -- by day the board and its scenes are drawn this much of their full light: the globe is brighter
 local NIGHT = { 0.68, 0.70, 0.74 }    -- a scene's colour by night, against its colour by day
 local CANDLE = { 0.6, 0.22 }          -- the candle's own scene: this much of the night is taken back as it burns, and this much of the scene's picture is added to it, warm
 local SETTLE = { 6, 0.15, 0.09, 0.25 }        -- opening: a scene comes down this far (points), the first after this long, each this long after the one before, in this long (seconds)
@@ -250,6 +251,7 @@ local function Scenes()
 			if not shade or SIDE.shade then
 				local t = window:CreateTexture(nil, 'BACKGROUND', nil, shade and 3 or 4)
 				t:SetTexture(shade and SIDE.shade.file or SIDE.file)
+				if not shade then t:SetVertexColor(DAY, DAY, DAY) end
 				t:Hide()
 				wings[i][j] = t
 			end
@@ -272,7 +274,7 @@ local function Tint(s)
 	local lit = s.name == state.candle and state.lit or 0
 	dark = dark * (1 - CANDLE[1] * lit)
 	local t = s.tint
-	t[1], t[2], t[3] = 1 - (1 - NIGHT[1]) * dark, 1 - (1 - NIGHT[2]) * dark, 1 - (1 - NIGHT[3]) * dark
+	for i = 1, 3 do t[i] = DAY - max(0, DAY - NIGHT[i]) * dark end
 	s.pic:SetVertexColor(t[1], t[2], t[3])
 	local glow = CANDLE[2] * lit * (1 - state.day) * (1 + 0.08 * (state.flicker or 0))
 	if glow > 0.004 then

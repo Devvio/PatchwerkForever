@@ -25,13 +25,14 @@ local ART = ns.TABLE
 
 local max, min, floor = math.max, math.min, math.floor
 local FX = 'Interface\\AddOns\\' .. ADDON .. '\\Art\\Fx\\'
-local ROOM = 0.88                     -- zoomed right out, the ring takes this much of the window's height at most
-local MAT = 1.07                      -- the mat's side, against what the ring's picture draws from top to bottom
+local ROOM = 0.95                     -- zoomed right out, the ring takes this much of the window's height at most
+local MAT = 1.03                      -- the mat's side, against what the ring's picture draws from top to bottom
 local GONE = { 0.5, 0.75 }            -- the mat fades out as the ring's hole grows from this to this much of the picture's longer side
 local WING = 150                      -- the things lie on the table only where this much of it (points) shows beside the mat
 local LEAN = { 1.05, 1.6 }            -- leaning in: from the globe this many times its smallest, to this many
 local GROW, DARK = 0.15, 0.22         -- leant right in, the table's painting is this much larger and this much darker
 local EDGE = 0.5 / 256                -- half of the outermost pixel of the candle's shade (parts of its picture): all one shade
+local QUIET = { 0.60, 0.58, 0.66 }      -- the mat is laid this much darker than it is painted: its gold cord must not outshine the globe
 local PLAIN = { 0.02, 0.02, 0.04, 0.92 }      -- the window's background without the table
 
 local function On(key) return ns.Get(key) and true or false end
@@ -60,6 +61,7 @@ local function Build()
 	if not window then return false end
 	mat = window:CreateTexture(nil, 'BACKGROUND', nil, 2)
 	mat:SetTexture(ART.mat.file)
+	mat:SetVertexColor(QUIET[1], QUIET[2], QUIET[3])
 	mat:Hide()
 	if ART.ring then
 		shadow = window:CreateTexture(nil, 'BACKGROUND', nil, 3)

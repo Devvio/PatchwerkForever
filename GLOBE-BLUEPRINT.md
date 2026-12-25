@@ -605,6 +605,12 @@ Asked for after 1.12.0 was committed: "the quest log and quest info can be bette
 
 **To try in the game:** whether `SetCreature` takes a QuestieDB creature id on this client and how a model sits in the ring (camera and size); the cover's swing at 60 frames a second; the tiles' sepia on real zone maps; that the mask from `TempPortraitAlphaMask` exists on this client; how the words read on the stand-in pages.
 
+## The 25 cycles (from 2026-12-25, 1.14.0)
+
+The queue, the scores and the choices are in `GLOBE-CYCLES.md`; here is how each was built and why.
+
+**1.** **The globe is the hero.** The ring's painting is redrawn by `slim_ring` in `tools/globe_art.py`: the painted band, studs and points at 0.56 of their size round a hole a third larger, the stretch from stud to stud laid three times more in each quarter so that nothing is drawn out, the joins in the middle of a stud. `Art.lua`'s numbers follow, and with them everything laid by the ring. `Table.lua`: `ROOM` 0.95, `MAT` 1.03, `QUIET` darkens the cloth; `Things.lua`: `DAY` 0.80 is the one number P8 asked for. `ns.FaceMe` (`Globe.lua`) turns the globe once a session. Only `ring.blp` and `ringshadow.blp` were rewritten: no picture more.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.
