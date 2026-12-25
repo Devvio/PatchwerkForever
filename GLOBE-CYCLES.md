@@ -128,8 +128,9 @@ What is known already is given as a start, not as the answer. P numbers are from
 | 13 | done | A click on a place opens its card: what it is, how far, how long on foot, riding and by flight, with Take Me There, Add To Route and Share | `bbe284a` |
 | 14 | done | A click on a zone's scroll opens What Is Here: levels, quests to hand in, to do and to pick up, flight points, dungeons, what is not discovered, and friends, each line a click away | `a2c43e6` |
 | 15 | done | Zoomed out, the same list ranks the zones for your level, the best first, with their levels and the quests waiting there; a click goes there, and Go To has them too | `376590d` |
-| 16 | done | The quest book lists what to hand in, then what is near you, then what is further away, the nearest first with how far; the page begins with what to do now, and names the quests worth doing with it | (cycle 16) |
-| 17 to 25 | to do | | |
+| 16 | done | The quest book lists what to hand in, then what is near you, then what is further away, the nearest first with how far; the page begins with what to do now, and names the quests worth doing with it | `80698b1` |
+| 17 | done | Your selected quest's areas are gold, the others a thin line with the quest's number, so a full log covers no land; where several lie over each other all are named, and a click asks which | (cycle 17) |
+| 18 to 25 | to do | | |
 
 (One row a cycle as each is done: done, swapped for something else, or taken back out.)
 
@@ -185,6 +186,8 @@ Scored from the globe shut, on a character standing at the Crossroads with twelv
 - **15.** The ranking is ours: levels first, then quests, then your own continent. The weights are together in `ns.ZonesForMe` (Here.lua).
 - **16.** The book comes sorted by what to do, not as the game has it. The other way, the game's order first and this one a click away, hides the better answer from who never finds the click.
 - **16.** Quests are sorted and none is hidden. The other way, a filter (only near, only tracked), is one more thing to remember you have on.
+- **17.** Quests are told apart by number, not by color. The other way, a color for each, runs out after five or six, and leaves out who cannot tell them apart.
+- **17.** The quiet areas have no shade at all. The other way, a very faint one, still adds up to a blur where six lie over each other.
 
 ## The goal
 

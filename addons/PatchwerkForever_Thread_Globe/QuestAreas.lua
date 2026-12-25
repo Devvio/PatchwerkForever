@@ -11,11 +11,16 @@
 --                them, a little way off, its corners rounded. An objective found in three places has three
 --                areas; one creature that stands alone has a small round one
 --   how strong   the quest picked out (the one the route follows, you chose, the game's arrow is on, or
---                picked in the quest log beside the globe) and the one whose mark or area you point at are
---                shaded more strongly, with a heavier line
---   pointing     at an area names its quest and its objective, as pointing at a mark does
+--                picked in the quest log beside the globe) is shaded in gold, as its mark is; the one whose
+--                mark or area you point at strongly in blue, all its areas together. The others are only a
+--                thin line round the land while one is picked out or there are more than a FEW of them: laid
+--                over each other, many shaded areas are one blue blur
+--   its number   the quest's own (the one on its mark), in each area its mark is not in (gold ones need none)
+--   pointing     at an area names its quest and its objective, as pointing at a mark does, and the other
+--                quests whose areas lie there too
 --   a click      on an area (or Fit by key with the area at the middle) opens its quest in the quest log
---                beside the globe, with its details (QuestLog.lua); a mark there takes the click first
+--                beside the globe, with its details (QuestLog.lua); where several lie over each other, it
+--                asks which. A mark there takes the click first
 --
 -- The game draws these areas itself, but only inside its own map's frame, flat, and gives no addon their
 -- shape: so they are worked out here. Without QuestieDB there are none, and the ring round where the quest
@@ -47,9 +52,12 @@ local FROM, FULL = VIEW * 0.7, VIEW * 1.1      -- zooming in, they come in betwe
 local STEP = 2.5                      -- an outline's points nearer than this on the screen (points) are passed over
 local WEDGE = 2.6                     -- a part of an area's inside spans less than this of a turn round its middle (radians)
 local COLOUR = { 0.30, 0.64, 1.00 }   -- the blue the game's own map shades a quest's area in
+local GOLD = { 1.00, 0.76, 0.20 }     -- and the quest picked out: gold, as its mark is
+local FEW = 12                        -- with more areas than this they are not all shaded
+local NUMBERS, NUMBER_ROOM = 40, 11   -- numbers written in areas at most; and how far one must reach on the screen (points)
 local FILL, FILL_PICKED, FILL_HOT = 0.20, 0.34, 0.42
-local EDGE, EDGE_PICKED = 0.80, 1.00
-local WIDTH, WIDTH_PICKED = 2.5, 3.5
+local EDGE, EDGE_PICKED, EDGE_QUIET = 0.80, 1.00, 0.85
+local WIDTH, WIDTH_PICKED, WIDTH_QUIET = 2.5, 3.5, 2.5
 
 local log = rawget(_G, 'C_QuestLog') or {}
 
@@ -368,6 +376,7 @@ local fillsUsed, strokesUsed = 0, 0
 local shown = {}                      -- the areas drawn at the last drawing
 local xMost, yLow, yHigh = half, -half, half
 local over                            -- the area pointed at
+local others = {}                     -- and the other quests' areas that lie there too
 local tipUp = false
 
 local function Picture(list, i, file)
@@ -390,11 +399,12 @@ local function Picture(list, i, file)
 end
 
 -- (how much of it shows is in its colour's alpha, and nowhere else; set only when it changes enough to see)
+local ink = COLOUR                    -- the colour of the area being drawn
 local function Tint(t, alpha)
 	local a = floor(alpha * 64 + 0.5)
-	if t.areaAlpha ~= a then
-		t.areaAlpha = a
-		t:SetVertexColor(COLOUR[1], COLOUR[2], COLOUR[3], a / 64)
+	if t.areaAlpha ~= a or t.areaInk ~= ink then
+		t.areaAlpha, t.areaInk = a, ink
+		t:SetVertexColor(ink[1], ink[2], ink[3], a / 64)
 	end
 	if not t.areaOn then
 		t.areaOn = true
@@ -437,8 +447,9 @@ local function Stroke(x1, y1, x2, y2, width, alpha)
 end
 
 -- One area: where its outline and its middle are seen, then its inside and the line round it. Nothing of
--- one that reaches behind the globe's edge (it has faded out by there), or off a flat map.
-local function Draw(area, r, b, Project, strength, picked)
+-- one that reaches behind the globe's edge (it has faded out by there), or off a flat map. hot: its quest is
+-- pointed at; quiet: another stands out, or there are many: a thin line and no more.
+local function Draw(area, r, b, Project, strength, picked, hot, quiet)
 	local ring, sx, sy = area.ring, area.sx, area.sy
 	local n = #ring
 	local mx, my
@@ -467,14 +478,16 @@ local function Draw(area, r, b, Project, strength, picked)
 		end
 	end
 	if strength < 0.02 then return end
-	local hot = area == over
-	local fill = (hot and FILL_HOT or picked and FILL_PICKED or FILL) * strength
+	ink = picked and GOLD or COLOUR
+	quiet = quiet and not (picked or hot)
+	local fill = (hot and FILL_HOT or picked and FILL_PICKED or quiet and 0 or FILL) * strength
 	local fan = area.fan
-	for k = 1, #fan, 3 do
+	for k = 1, quiet and 0 or #fan, 3 do
 		local i, j, l = fan[k], fan[k + 1], fan[k + 2]
 		Fill(mx, my, sx[i], sy[i], sx[j], sy[j], sx[l], sy[l], fill)
 	end
-	local width, edge = (picked or hot) and WIDTH_PICKED or WIDTH, ((picked or hot) and EDGE_PICKED or EDGE) * strength
+	local width = (picked or hot) and WIDTH_PICKED or quiet and WIDTH_QUIET or WIDTH
+	local edge = ((picked or hot) and EDGE_PICKED or quiet and EDGE_QUIET or EDGE) * strength
 	local px, py = sx[1], sy[1]
 	for i = 2, n + 1 do
 		local x, y = sx[(i - 1) % n + 1], sy[(i - 1) % n + 1]
@@ -483,11 +496,41 @@ local function Draw(area, r, b, Project, strength, picked)
 			px, py = x, y
 		end
 	end
-	area.mx, area.my, area.alpha, area.picked = mx, my, fill, picked
+	area.mx, area.my, area.alpha, area.picked, area.hot, area.quiet, area.edge = mx, my, fill, picked, hot, quiet, edge
 	shown[#shown + 1] = area
 end
 
+-- The quests' numbers, each in the areas its mark is not in: where the area is large enough on the screen and
+-- nothing lies at its middle.
+local numbers, numbersUsed = {}, 0
+local function Number(area, n)
+	if numbersUsed >= NUMBERS then return end
+	local s = ns.TextScale()
+	local x, y, w, h = area.mx, area.my, 7 * s, 6 * s
+	if Marks.Room.Under(x - w, x + w, y - h, y + h, 1) > 0 then return end
+	numbersUsed = numbersUsed + 1
+	local fs = numbers[numbersUsed]
+	if not fs then
+		local _, _, canvas = G.Frames()
+		fs = canvas:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
+		ns.GlobeText(fs, 'Fonts\\FRIZQT__.TTF', 12, 'always')
+		numbers[numbersUsed] = fs
+	end
+	if fs.n ~= n then
+		fs.n = n
+		fs:SetText(tostring(n))
+	end
+	fs:SetTextColor(0.93, 0.96, 1, min(1, area.edge * 1.2))
+	local _, _, canvas = G.Frames()
+	fs:SetPoint('CENTER', canvas, 'CENTER', x, y)
+	fs:Show()
+	area.number = n
+	Marks.Room.Take(x - w, x + w, y - h, y + h)
+end
+
 local function Paint(r)
+	local beforeNumbers = numbersUsed
+	numbersUsed = 0
 	local beforeFills, beforeStrokes = fillsUsed, strokesUsed
 	fillsUsed, strokesUsed = 0, 0
 	for i = #shown, 1, -1 do shown[i] = nil end
@@ -498,9 +541,24 @@ local function Paint(r)
 		if (b or Project) and strength >= 0.02 then
 			xMost, yLow, yHigh = G.Edges()
 			local list, first, second, third = Areas()
+			local pointed = third or over and over.quest
+			local quiet = #list > FEW or pointed ~= nil or byQuest[first or 0] or byQuest[second or 0]
 			for _, area in ipairs(list) do
 				local id = area.quest
-				Draw(area, r, b, Project, strength, id == first or id == second or id == third)
+				Draw(area, r, b, Project, strength, id == first or id == second, id == pointed, quiet)
+				area.number = nil
+			end
+			local places = strength > 0.5 and #shown > 0 and ns.QuestPlaces and ns.QuestPlaces() or {}
+			local at = {}
+			for n, one in ipairs(places) do
+				one.n = n
+				at[one.id] = one
+			end
+			local yard = Marks.PointsAYard(r)
+			for _, area in ipairs(shown) do
+				local one = at[area.quest]
+				local marked = one and one.map == area.map and (one.x - area.x) ^ 2 + (one.y - area.y) ^ 2 <= area.reach ^ 2
+				if one and not marked and not area.picked and (Project or area.reach * yard >= NUMBER_ROOM) then Number(area, one.n) end
 			end
 		end
 	end
@@ -508,6 +566,7 @@ local function Paint(r)
 		fills[i]:Hide()
 		fills[i].areaOn = false
 	end
+	for i = numbersUsed + 1, beforeNumbers do numbers[i]:Hide() end
 	for i = strokesUsed + 1, beforeStrokes do
 		strokes[i]:Hide()
 		strokes[i].areaOn = false
@@ -518,9 +577,11 @@ ns.GlobeOn('paint', Paint)
 ---------------------------------------------------------------------------
 -- Pointing
 ---------------------------------------------------------------------------
--- The area drawn at x, y (points from the globe's middle): the smallest of those round that point.
+-- The area drawn at x, y (points from the globe's middle): the smallest of those round that point; and the
+-- others there, of other quests, one for each.
 local function At(x, y)
 	local best
+	local there = {}
 	for _, area in ipairs(shown) do
 		local sx, sy = area.sx, area.sy
 		local n = #area.ring
@@ -530,9 +591,20 @@ local function At(x, y)
 			if (sy[i] > y) ~= (sy[j] > y) and x < sx[i] + (y - sy[i]) / (sy[j] - sy[i]) * (sx[j] - sx[i]) then inside = not inside end
 			j = i
 		end
-		if inside and (not best or area.reach < best.reach) then best = area end
+		if inside then
+			there[#there + 1] = area
+			if not best or area.reach < best.reach then best = area end
+		end
 	end
-	return best
+	if #there < 2 then return best, {} end
+	local rest, seen = {}, { [best.quest] = true }
+	for _, area in ipairs(there) do
+		if not seen[area.quest] then
+			seen[area.quest] = true
+			rest[#rest + 1] = area
+		end
+	end
+	return best, rest
 end
 
 local function Tip(area)
@@ -541,7 +613,14 @@ local function Tip(area)
 		tipUp = false
 		return
 	end
-	ns.TipHere({ name = area.title or 'Quest', what = 'Quest Area', lines = area.texts, does = ns.QuestDetails and { "open the quest's page" } or nil })
+	local lines = area.texts
+	if #others > 0 then
+		lines = {}
+		for i, text in ipairs(area.texts) do lines[i] = text end
+		for _, other in ipairs(others) do lines[#lines + 1] = '|cffb0a896Also here:|r ' .. (other.title or 'Quest') end
+	end
+	ns.TipHere({ name = area.title or 'Quest', what = 'Quest Area', lines = lines,
+		does = ns.QuestDetails and { #others > 0 and 'choose which quest to read' or "open the quest's page" } or nil })
 	tipUp = true
 end
 
@@ -561,7 +640,7 @@ ns.GlobeOn('frame', function()
 		hotQuest = quest
 		if Ready() then G.Changed() end
 	end
-	local now
+	local now, rest = nil, nil
 	if hot then
 		tipUp = false                 -- (a mark is pointed at: the tooltip is its own now)
 	elseif #shown > 0 and not G.Turning() and not (ns.GlobeCovered and ns.GlobeCovered()) then
@@ -572,18 +651,18 @@ ns.GlobeOn('frame', function()
 		elseif view:IsMouseOver() then
 			x, y = G.Pointer()
 		end
-		if x then now = At(x, y) end
+		if x then now, rest = At(x, y) end
 	end
 	-- (worked out again, an area is another table: the one pointed at is then found anew, here)
-	if now ~= over then
-		over = now
+	if now ~= over or #(rest or {}) ~= #others then
+		over, others = now, rest or {}
 		Tip(now)
 		G.Changed()
 	end
 end)
 
 ns.GlobeOn('hide', function()
-	over = nil
+	over, others = nil, {}
 	Tip(nil)
 end)
 
@@ -593,9 +672,18 @@ function ns.QuestAreaPress(button, x, y, byKey)
 	if button ~= 'LeftButton' or not ns.QuestDetails or not Ready() then return false end
 	if not byKey and IsShiftKeyDown and IsShiftKeyDown() then return false end
 	if byKey then x, y = 0, -G.Lift() end
-	local area = At(x, y)
+	local area, rest = At(x, y)
 	if not area then return false end
-	ns.QuestDetails(area.quest)
+	if #rest == 0 then
+		ns.QuestDetails(area.quest)
+		return true
+	end
+	local _, view = G.Frames()
+	G.Menu(view, function(root)
+		root:CreateTitle('Quests Here')
+		table.insert(rest, 1, area)
+		for _, one in ipairs(rest) do root:CreateButton(one.title or 'Quest', function() ns.QuestDetails(one.quest) end) end
+	end)
 	return true
 end
 
@@ -639,7 +727,7 @@ function ns.QuestAreasState()
 		local xs, ys = {}, {}
 		for k = 1, #area.ring do xs[k], ys[k] = area.sx[k], area.sy[k] end
 		out.areas[i] = { quest = area.quest, title = area.title, texts = area.texts, picked = area.picked or false,
-			hot = area == over, spots = area.spots, x = xs, y = ys, mx = area.mx, my = area.my, alpha = area.alpha,
+			hot = area == over, quiet = area.quiet or false, number = area.number, spots = area.spots, x = xs, y = ys, mx = area.mx, my = area.my, alpha = area.alpha,
 			map = area.map, wx = area.x, wy = area.y, reach = area.reach, fan = area.fan }
 	end
 	for i = 1, fillsUsed do out.pictures[#out.pictures + 1] = fills[i] end

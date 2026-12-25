@@ -4941,13 +4941,13 @@ def main():
     qs, areas = quest_areas()
     assert len(areas) == 4 and all(0 < t.valpha < FILL for t in area_pictures()), "the areas do not come in gradually"
 
-    # (the quest selected is shaded more strongly; its area stands in for the ring round where it is done)
+    # (the quest selected is shaded in gold, the others are a line round the land; its area stands in for the ring round where it is done)
     lua.execute("PatchwerkForever.Choice:Set('quest', 9105)")
     frames(90)
     qs, areas = quest_areas()
-    assert {a["quest"]: (a["picked"], round(a["alpha"], 4)) for a in areas} == {9105: (True, 0.34), 9101: (False, 0.2)}, [
+    assert {a["quest"]: (a["picked"], round(a["alpha"], 4)) for a in areas} == {9105: (True, 0.34), 9101: (False, 0)}, [
         (a["quest"], a["picked"], a["alpha"]) for a in areas]
-    assert sorted({t.valpha for t in area_pictures()}) == [FILL, FILL_PICKED]
+    assert {t.valpha for t in area_pictures()} == {FILL_PICKED}
     assert ns.GlobeState().look.r >= 1440 and not [m for m in marks("quests") if m.icon.endswith("mark_ring")], "a ring round a quest that has its area"
     assert ns.Get("globeQuests") is True
     ns.Set("globeQuestAreas", False)
@@ -5016,7 +5016,7 @@ def main():
     frames(3)
     qs, areas = quest_areas()
     assert qs.over is None and "Click: route to this quest" == list(stub.tip.lines.values())[-1], "a mark on an area does not keep its own tooltip"
-    assert {a["quest"]: a["picked"] for a in areas} == {9101: True, 9105: False}, "pointing at a quest's mark does not pick out its areas"
+    assert {a["quest"]: a["hot"] or a["alpha"] > 0.4 for a in areas} == {9101: True, 9105: False}, "pointing at a quest's mark does not pick out its areas"
     stub.cursor[1], stub.cursor[2] = cursor_was
     frames(3)
 
@@ -6371,6 +6371,39 @@ def newer():
     ql = b.ns.QuestLogState()
     assert [r.text for r in ql.rows.values() if r.kind == "heading"] == ["The Barrens"] and ql.order.text.text == "By Zone", "the game's order is gone"
     assert b.ns.Kept().questsByZone, "the order is not kept"
+    assert not list(b.problems()), list(b.problems())
+    step("cycle 17, quest areas with a full log: yours in gold, the others a line and a number; where several lie, all are named")
+    b = globe_shot.Game()
+    b.open()
+    b.go(-1100, -2600, 1900)
+    seen = list(b.ns.QuestAreasState().areas.values())
+    assert len(seen) > 12 and {a.title for a in seen if a.picked} == {"Raptor Thieves"}, len(seen)
+    assert all((a.alpha > 0.3) == a.picked and a.quiet != a.picked for a in seen), "the others are shaded as strongly as yours"
+    numbered = {a.title: a.number for a in seen if a.number}
+    assert numbered["The Zhevra"] == 3 and "Raptor Thieves" not in numbered and [a for a in seen if a.title == "The Zhevra" and not a.number], numbered
+    # (pointed at: all of that quest's areas light up)
+    zhevra = [a for a in seen if a.title == "The Zhevra" and a.number][0]
+    b.point(zhevra.wx, zhevra.wy)
+    b.frames(4)
+    lit = [a for a in b.ns.QuestAreasState().areas.values() if a.alpha > 0.4]
+    assert {a.title for a in lit} == {"The Zhevra"} and len(lit) == len([a for a in seen if a.title == "The Zhevra"]), [(a.title, a.alpha) for a in lit]
+    # (another quest's area over it: both are named, and a click asks which)
+    b.lua.execute("""
+        local was, harpies, zhevra = PatchwerkForever.QuestDB.Spots, nil, nil
+        for i = 1, C_QuestLog.GetNumQuestLogEntries() do
+            local o = C_QuestLog.GetInfo(i)
+            if o.title == 'The Zhevra' then zhevra = o.questID elseif o.title == 'Harpy Raiders' then harpies = o.questID end
+        end
+        PatchwerkForever.QuestDB.Spots = function(id, ...) return was(id == harpies and zhevra or id, ...) end
+    """)
+    b.lua.eval("function(ns) ns.Set('globeQuestAreasOf', 'tracked') ns.Set('globeQuestAreasOf', 'all') end")(b.ns)
+    b.frames(6)
+    tip = [bare(l) for l in b.stub.tip.lines.values()]
+    assert b.stub.tip.shown and len([l for l in tip if l.startswith("Also here: ")]) == 1 and any("choose which quest" in l for l in tip), tip
+    x, y, _ = b.ns.GlobeWhere(1, zhevra.wx, zhevra.wy)
+    assert b.ns.QuestAreaPress("LeftButton", x, y, False)
+    asked = [k.text for k in b.stub.menu.kids.values()]
+    assert sorted(asked) == ["Harpy Raiders", "The Zhevra"], asked
     assert not list(b.problems()), list(b.problems())
     print("Globe (Thread), what is new: all passed.")
 

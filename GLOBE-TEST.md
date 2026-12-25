@@ -60,3 +60,7 @@ Written as the 25 cycles go (`GLOBE-CYCLES.md`). All of it is built and checked 
 | 16 | Walk toward a quest with the book open | Its distance goes down, and it moves up the list, without the page jumping |
 | 16 | Take a photo with What Is Here open | The list is not in it, and is back after it |
 | 16 | A card open, then Go To > a zone | The card goes away |
+| 17 | A zone with a full quest log, one quest selected | Its areas are gold and stand out; the others' lines and numbers can be read on grass, sand and snow |
+| 17 | Point at a quest's area, then at its mark | All its areas light up in blue, either way |
+| 17 | Point where two areas lie over each other, then click | Both quests are named; the click asks which |
+| 17 | No quest selected and only a few in the zone | They are shaded in blue as before |

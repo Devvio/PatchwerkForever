@@ -28,6 +28,7 @@ Easier to see, easier to find, quicker to use.
 - **Where next for your level.** Zoomed out, that list is the zones that suit your level, the best first, with their levels and how many quests wait there. Click one to go there, and the list turns into what is in it. **Go To** has them as Zones For Your Level.
 - **The quest book, by what to do.** Your quests are listed as Ready To Hand In, Near You and Further Away, the nearest first, each with how far it is; one click puts them under their zones instead, and it stays that way. Each quest's page now begins with what to do next and how far that is, and names your other quests close by.
 - No panel is in a photo any more, and an open list or card is lighter on your computer.
+- **Quest areas you can tell apart.** The areas of the quest you have selected are shaded in gold. The others are a line round the land with the quest's number in it, not a layer of blue. Point at one and all of that quest's areas light up; where several lie over each other each is named, and a click asks which one you mean.
 
 ## 1.13.1
 

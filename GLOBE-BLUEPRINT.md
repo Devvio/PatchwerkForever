@@ -643,6 +643,8 @@ The queue, the scores and the choices are in `GLOBE-CYCLES.md`; here is how each
 
 **16.** **The quest book.** `Mine()` in QuestLog.lua reads the log once with each quest's place and distance; `Read()` puts it in one of two orders (`ns.Kept().questsByZone`). Near is 800 yards, worth doing together 300 between two quests' places. **The review of 11 to 15** left these shared: `ns.QuestPlaces()` (Quests.lua), `ns.FlightPoints()` kept for 20 seconds, `ns.ZonePlace(c, zone)`, `ns.MapOfZone(zone)` and `ns.LevelsText` (Places.lua), `ns.AwayFrom(p)`, `ns.StonePanel(above, onClose)`; and two hooks, `rest` (a click nothing else took) and `leave` (the globe goes somewhere by itself).
 
+**17.** **Quest areas.** An area is picked (gold), hot (its quest is pointed at: all its areas), quiet (a line only: while any is picked or hot, or there are more than 12 areas) or plain. Quiet ones take no pictures for their inside, so a full log now draws fewer than before. The numbers are those of `ns.QuestPlaces()`, up to 40, written where `Marks.Room` has room.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.
