@@ -200,8 +200,9 @@ Used where a cycle turns out not to be worth doing, or as the review says.
 | 67 | done | Pings on every flat map: Alt-click, a press on a room or the Group menu, seen by your group on the same map, and Show The Last Ping opens it | `95c7c9b` |
 | 68 | done | Your marks on a dungeon's map sent to your group, one or all: they have them on the same map with your name, to keep or take off | `83e3032` |
 | 69 | done | The dividers measure on every map, in a dungeon on foot; and by keys or a gamepad with two presses | `b5cdef9` |
-| 70 | done | Show Me The Way: a mark, a room or one of your group on a dungeon's or a battleground's map is ringed, with a line from you, how far, and an arrow at the edge while it is out of the picture | (cycle 70) |
-| 71 to 100 | to do | | |
+| 70 | done | Show Me The Way: a mark, a room or one of your group on a dungeon's or a battleground's map is ringed, with a line from you, how far, and an arrow at the edge while it is out of the picture | `70384a7` |
+| 71 | done | The house a building's map is of stands out; the ground round it and the other houses are quieter, in the look you have chosen | (cycle 71) |
+| 72 to 100 | to do | | |
 
 ### Reviews
 
@@ -235,6 +236,7 @@ Each is one that could have gone another way. The cycle's commit can be turned b
 - **68.** Marks of others are not kept unless you say so, and they go with the group.
 - **69.** Indoors only the time on foot is told, as you do not ride there.
 - **70.** The line is straight: the addon has the rooms' pictures but not their doors, and a way through walls that looks like a path would mislead more than a line that plainly is none.
+- **71.** A building's map on parchment is ink on paper too. It kept the minimap's colors before, which looked like another addon's map in the middle of a parchment globe.
 
 ## End
 

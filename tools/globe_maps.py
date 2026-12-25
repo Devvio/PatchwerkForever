@@ -1512,7 +1512,7 @@ def c70():
     g.frames(60)
     assert "Edwin VanCleef" in names(g, "own") and not g.ns.NextState().pointers.walk.IsShown(g.ns.NextState().pointers.walk)
     g.walk(-155.0, -400.0, 60)
-    assert not walk() and "You are there: Edwin VanCleef" in g.ns.SayState().words
+    assert not walk() and "You are here: Edwin VanCleef" in g.ns.SayState().words
     # one of the group, by a press on them: followed as they walk, and let go by another press
     g.ns.InsideGo(-130, -430, 200)
     g.frames(60)
@@ -1559,6 +1559,29 @@ def c70():
     g.event("PLAYER_ENTERING_WORLD", False, False)
     g.frames(120)
     assert not g.ns.Walking()
+
+
+def c71():
+    """the house a building's map is of is clear; the ground and the houses round it are quieter, on parchment and in the minimap's colours"""
+    for style, own, beside, ground in (("parchment", "ink", "beside ink", "half ground ink"), ("minimap", "plain", "beside", "half ground")):
+        g = Maps(inside=INN, style=style)
+        d = g.ns.FlatNow()
+        d.k = 1.2
+        g.ns.InsideAgain()
+        d.moved = True
+        g.ns.G.Changed()
+        g.frames(5)
+        state = g.ns.InsideState()
+        looks = list(g.ns.InsideLooks().values())
+        assert set(looks) == {own, beside}, (style, set(looks))
+        mine = d.inside.list[d.index].model.n
+        assert looks.count(own) == mine, (looks.count(own), mine)
+        assert state.ground > 0 and g.ns.InsideGroundLook() == ground, (style, g.ns.InsideGroundLook())
+        # (a floor picked: the house's own others are faint, the neighbours still quiet)
+        g.ns.InsideFloorTo(2)
+        g.frames(3)
+        looks = set(g.ns.InsideLooks().values())
+        assert looks == {own, beside, "faint ink" if style == "parchment" else "faint"}, looks
 
 
 def main(only=()):

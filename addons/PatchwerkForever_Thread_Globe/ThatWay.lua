@@ -108,7 +108,7 @@ ns.GlobeOn('frame', function(elapsed)
 	if land ~= map then return end
 	at.been = true
 	if not at.unit and (mx - x) ^ 2 + (my - y) ^ 2 < THERE ^ 2 then
-		ns.Say(('You are there: %s.'):format(at.name))
+		ns.Say(('You are here: %s.'):format(at.name))
 		ns.WalkStop()
 	end
 end)

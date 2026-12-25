@@ -31,6 +31,8 @@ Better maps, indoors and out.
 
 ### Buildings and caves
 
+- A building's map now follows Map Style, and the house you are in stands out from the ground and the houses round it.
+
 ### Cities and battlegrounds
 
 - On a battleground's map the line at the foot has the pointer's coordinates too, not only yours.

@@ -28,8 +28,8 @@
 --   its look     a dungeon's map follows Map Style: with Parchment its pictures are drawn in brown ink
 --                on paper, with Minimap Pictures in the game's own colours on a dark ground. The ground round
 --                its rooms is faint and thins out at its ends; where the dungeon lies under the open sky and is
---                that ground, it is as strong as rooms are. A
---                building's map lies on the ground as the minimap has it, so it keeps those colours.
+--                that ground, it is as strong as rooms are. A building's map is of the house you are in: it is
+--                clear, and the ground it stands on and the houses round it are quieter.
 local ADDON, ns = ...
 if not (ns.linked and ns.Marks and ns.ROOMS and ns.FlatShow) then return end
 local G, Marks = ns.G, ns.Marks
@@ -61,6 +61,7 @@ local LOOKS = {
 	['faint ink'] = { 1, 0.85, 0.62, 0.2, true }, faint = { 0.55, 0.55, 0.55, 0.45 },   -- on a floor that is not the one picked
 	['ground ink'] = { 1, 0.85, 0.62, 0.26, true }, ground = { 0.52, 0.52, 0.56, 1 },
 	['half ground ink'] = { 1, 0.85, 0.62, 0.5, true }, ['half ground'] = { 0.75, 0.75, 0.77, 1 },
+	['beside ink'] = { 1, 0.85, 0.62, 0.42, true }, beside = { 0.55, 0.55, 0.58, 1 },          -- another house than the one the map is of
 	['open ground ink'] = { 1, 0.85, 0.62, 0.92, true }, ['open ground'] = { 1, 1, 1, 1 },
 }
 local COLUMN = 48                     -- points at the picture's left that the floors' buttons take
@@ -512,8 +513,7 @@ function ns.InsideLay(d, view, canvas, vw, vh)
 		if p then G.look.lat, G.look.lon = math.asin(max(-1, min(1, p[3]))), math.atan2(p[2], p[1]) end
 	end
 
-	-- (a dungeon's map on parchment is ink on paper; a building's lies on the ground as the minimap has it)
-	local ink = not d.map and ns.Get('globeStyle') ~= 'minimap'
+	local ink = ns.Get('globeStyle') ~= 'minimap'
 	d.ink = ink
 	if not back then
 		back = view:CreateTexture(nil, 'BACKGROUND')
@@ -530,7 +530,7 @@ function ns.InsideLay(d, view, canvas, vw, vh)
 	local before, stripsBefore = groundUsed, stripsUsed
 	groundUsed, stripsUsed = 0, 0
 	local tiles = Ground(mp)
-	local lies = d.map and 'plain' or (mp.open and 'open ground' or mp.half and 'half ground' or 'ground') .. (ink and ' ink' or '')
+	local lies = (mp.open and 'open ground' or (mp.half or d.map) and 'half ground' or 'ground') .. (ink and ' ink' or '')
 	local tx0, tx1 = floor((EDGE - d.wy0) / TILE), floor((EDGE - d.wy1) / TILE)
 	local ty0, ty1 = floor((EDGE - d.wx0) / TILE), floor((EDGE - d.wx1) / TILE)
 	if tiles and (tx1 - tx0 + 1) * (ty1 - ty0 + 1) <= 144 then
@@ -566,6 +566,7 @@ function ns.InsideLay(d, view, canvas, vw, vh)
 	roomsShown, faint = 0, 0
 	local been = not d.map and ns.Been and ns.Been(mp.id) or nil
 	local seen, unseen, other = ink and 'ink' or 'plain', ink and 'light ink' or 'dark', ink and 'faint ink' or 'faint'
+	local beside = ink and 'beside ink' or 'beside'
 	local right, top = vw / 2, vh / 2
 	for index, place in ipairs(mp.list) do
 		if abs(place.mn - d.cn) <= hn + place.reach and abs(place.mw - d.cw) <= hw + place.reach then
@@ -615,7 +616,7 @@ function ns.InsideLay(d, view, canvas, vw, vh)
 						t.globeLayer = layer
 						t:SetDrawLayer(layer, min(7, m[at + 7] - 8))        -- (the higher room over the lower)
 					end
-					Dress(t, under and other or been and not been[key] and unseen or seen)
+					Dress(t, under and other or d.index and d.index ~= index and beside or been and not been[key] and unseen or seen)
 					if under then faint = faint + 1 end
 					t:SetVertexOffset(1, x1 + half, y1 - half)
 					t:SetVertexOffset(2, x2 + half, y2 + half)
@@ -995,6 +996,7 @@ function ns.InsideLooks(light)
 	end
 	return out
 end
+function ns.InsideGroundLook() return groundUsed > 0 and ground[1].globeInk or nil end
 function ns.InsideState()
 	local d = Now()
 	if not d then return nil end
