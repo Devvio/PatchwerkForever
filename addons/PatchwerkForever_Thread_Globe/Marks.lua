@@ -620,10 +620,10 @@ local function Fan(kept, now, scale, canvas)
 		fanBack:SetTexture(DOT)
 		fanBack:SetVertexColor(0.05, 0.04, 0.03)
 	end
-	fanBack:SetSize(4.4 * reach, 4.4 * reach)
+	fanBack:SetSize(3.5 * reach, 3.5 * reach)
 	fanBack:ClearAllPoints()
 	fanBack:SetPoint('CENTER', canvas, 'CENTER', kept.sx, kept.sy)
-	fanBack:SetAlpha(0.85)
+	fanBack:SetAlpha(0.55)
 	fanBack:Show()
 	for i = 1, n do
 		local m = kept.more[i]
@@ -894,6 +894,36 @@ local function AtCross()
 		if d <= max(BESIDE, fan and fan.reach or 0) + 6 then return m end
 	end
 	return Marks.At(0, -lift, NEAR) or (lift ~= 0 and Marks.At(0, 0, NEAR)) or nil
+end
+
+-- Turned by a stick or by keys, the cross goes slower over a mark, and let go of it comes to rest on the one it is
+-- all but on. Not on the one it was on when it set out: a little to the side of that is a place too.
+local SLOW, SLOW_AT, DRAWN = 0.5, 20, 30      -- how fast over a mark, how near (points), and what it is drawn to (points)
+local setOut                          -- the mark it set out from (its StepKey)
+local function Aimable()
+	local best, least
+	for _, m in ipairs(placed) do
+		if not m.under and (m.name or m.tip) then
+			local d = sqrt(m.sx * m.sx + (m.sy + G.Lift()) ^ 2)
+			if not least or d < least then best, least = m, d end
+		end
+	end
+	return best, least
+end
+-- (first: it begins to turn now)
+function Marks.Pace(first)
+	if first then
+		local on = AtCross()
+		setOut = on and StepKey(on)
+	end
+	local m, d = Aimable()
+	return m and d < SLOW_AT and StepKey(m) ~= setOut and SLOW or 1
+end
+function Marks.Settle()
+	local m, d = Aimable()
+	if not m or d > DRAWN or d < 1 or StepKey(m) == setOut then return end
+	aimed = StepKey(m)
+	G.GlideTo(m.p, G.look.r)
 end
 
 local checked, fanWait = 0, 0

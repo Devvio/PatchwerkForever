@@ -172,3 +172,6 @@ Cycles 26 to 50 (`GLOBE-CYCLES-2.md`), built and checked outside the game and **
 | 27 | The same with an Xbox and with a PlayStation gamepad, and a Switch one if at hand | A, B, X, Y or Cross, Circle, Square, Triangle, as printed on it |
 | 28 | Go To, Kalimdor, with a gamepad: hold down; let go; hold up | It goes on after a moment, then faster, stops at the last zone, and stops the moment you let go |
 | 28 | In the same list: the shoulder buttons, Page Up, Page Down, Home, End; then with no list open | A page, the ends; with no list open the shoulder buttons do what they are bound to |
+| 29 | With a gamepad, then with keys: steer the cross onto a flight master, letting go a little short of it; then nudge it off | It comes to rest on it, gold round it, its name beside it; nudged off, it stays off |
+| 29 | Steer slowly over a crowded place (a town with quests) | It slows a little over each mark and never sticks |
+| 29 | Look for the cross on snow, on the sea, and at night | It is seen at once |

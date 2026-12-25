@@ -120,6 +120,7 @@ def c26():
     g.frames(10)
     assert look.lon > was[1] + 0.02, "the arrow does not turn it"
     assert g.up("RIGHT"), "the game heard a key let go of that it never had"
+    g.frames(60)                          # (it may come to rest on a mark: cycle 29)
     on = look.lon
     g.frames(10)
     assert abs(look.lon - on) < 1e-6 and ns.KeysState().held == 0, "it turns on"
@@ -344,6 +345,90 @@ def c28():
     assert ns.QuestLogState().picked == end and len({was, on, end}) >= 2, (was, on, end)
     g.key("HOME", 10)
     assert ns.QuestLogState().picked != end
+    g.said()
+
+
+def c29():
+    """a cross that finds things: seen on any ground, slower over a mark, drawn to the one it is all but on, and told what it is on"""
+    g = Hands()
+    ns, look, marks = g.ns, g.look, g.ns.Marks
+    ns.Set("globeTextSize", 100)
+    g.go(-2384.1, -1880.9, 6000)          # Camp Taurajo's flight master
+    g.key("LEFT", 1)
+    g.frames(60)
+
+    def near(what="Taurajo"):
+        g.frames(1)
+        for m in marks.Shown().values():
+            if what in (m.name or ""):
+                return m
+    m = near()
+    assert m, [x.name for x in marks.Shown().values()][:9]
+    # four arms, each with a dark edge wider than itself
+    arms = ns.CrossState().arms
+    assert len(arms) == 4 and all(a.edge.GetWidth(a.edge) > a.bar.GetWidth(a.bar) and a.edge.GetHeight(a.edge) > a.bar.GetHeight(a.bar) for a in arms.values())
+    cross = g.ns.G.Frames()[3]
+    side = lambda: cross.GetWidth(cross)
+    assert side() >= 30, side()
+
+    def drive(secs, way="RIGHT"):
+        g.down(way)
+        g.frames(max(1, int(secs / 0.016)))
+        g.up(way)
+    # beside a mark: let go of all but on it, it goes to it; a good way off, it stays
+    def off(px):
+        """the globe turned so that the mark lies px points right of the cross"""
+        g.ns.G.GlideTo(near().p, look.r)
+        g.frames(80)
+        lat, lon = look.lat, look.lon
+        look.lon = lon - px / look.r / __import__("math").cos(lat)
+        g.ns.G.Changed()
+        g.frames(2)
+        return lon
+    lon = off(60)
+    drive(0.14)
+    g.frames(60)
+    assert abs(look.lon - lon) * look.r < 1.5, ("not drawn to the mark", (lon - look.lon) * look.r)
+    assert marks.Hot() and "Taurajo" in marks.Hot().name and ns.CrossState().on and "Taurajo" in g.stub.tip.title
+    wide = ns.CrossState().open
+    assert wide >= marks.Hot().shown / 2, "the arms stand on the mark"
+    lon = off(150)
+    drive(0.05)
+    g.frames(60)
+    assert (lon - look.lon) * look.r > 90 and not ns.CrossState().on and ns.CrossState().open < wide, "drawn from afar"
+    # set out from a mark, a little to its side is a place too
+    lon = off(0)
+    assert marks.Hot()
+    drive(0.06, "LEFT")
+    g.frames(60)
+    assert 12 < (lon - look.lon) * look.r < 40, ("back on the mark", (lon - look.lon) * look.r)
+    # slower over it: held right past it, the steps are shorter there, and as long again after
+    lon = off(70)
+    g.down("RIGHT")
+    steps = []
+    for _ in range(40):
+        a = look.lon
+        g.frames(1)
+        steps.append(((lon - look.lon) * look.r, look.lon - a))
+    g.up("RIGHT")
+    g.frames(60)
+    over, before, after = [s for d, s in steps if abs(d) < 8], [s for d, s in steps if d > 35], [s for d, s in steps if d < -35]
+    assert over and before and after and max(over) < 0.6 * min(before) and min(after) > 1.6 * max(over), steps
+    # as large as the text is, and at once with Reduce Motion
+    was = side()
+    g.set("globeTextSize", 160)
+    g.frames(40)
+    assert side() > was
+    g.set("globeStill", True)
+    off(60)
+    drive(0.14)
+    g.frames(3)
+    assert marks.Hot()
+    # the mouse: no cross, no pull
+    g.set("globeStill", False)
+    g.mouse(200, 100)
+    g.frames(5)
+    assert not cross.shown
     g.said()
 
 

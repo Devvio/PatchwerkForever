@@ -26,6 +26,7 @@ Tip.lua
 Pad.lua
 Keys.lua
 Marks.lua
+Cross.lua
 Travel.lua
 Quests.lua
 QuestAreas.lua

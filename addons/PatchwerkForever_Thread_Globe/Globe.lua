@@ -2100,8 +2100,13 @@ local function Update(_, elapsed)
 	end
 	if tx ~= 0 or ty ~= 0 then
 		glide, coast = nil, nil
-		Turn(-tx * KEY_TURN * elapsed, -ty * KEY_TURN * elapsed)
+		local pace = KEY_TURN * ns.Marks.Pace(not MOVES.steered) * elapsed      -- (slower over a mark)
+		MOVES.steered = true
+		Turn(-tx * pace, -ty * pace)
 		Changed()
+	elseif MOVES.steered then
+		MOVES.steered = nil
+		if not (glide or flat) then ns.Marks.Settle() end      -- (let go of: onto the mark it is all but on)
 	end
 	if tz ~= 0 then
 		glide = nil
@@ -2466,15 +2471,10 @@ local function Build()
 	zoneText:Hide()
 
 	-- the middle of the picture, marked while keys or a gamepad turn the globe (it is their pointer)
+	-- (drawn by Cross.lua)
 	cross = CreateFrame('Frame', nil, view)
 	cross:SetSize(14, 14)
 	cross:SetPoint('CENTER', view, 'CENTER', 0, 0)
-	for _, size in ipairs({ { 14, 2 }, { 2, 14 } }) do
-		local bar = cross:CreateTexture(nil, 'OVERLAY')
-		bar:SetSize(size[1], size[2])
-		bar:SetPoint('CENTER', cross, 'CENTER', 0, 0)
-		bar:SetColorTexture(1, 0.92, 0.72, 0.9)
-	end
 	cross:Hide()
 
 	ns.GlobeButton('me', 'Where I Am', function() ns.CenterOnMe() end, 'Turns the globe to you, close enough to see the land around you.', 'ME')

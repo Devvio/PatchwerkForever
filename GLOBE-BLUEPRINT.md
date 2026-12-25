@@ -671,6 +671,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-2.md`; here is how e
 
 **28.** **Hold to go on.** One place does it (`ns.ListHold`, Lists.lua): a step, then more by the frame clock while it is held (0.36 s, then every 0.11, after eight every 0.05; pages every 0.32). A held step does not go round, a tapped one does: held, going round is only ever overshooting. Page Up and Page Down keep zooming on the globe and scrolling in the quest log, where they do the same thing as a stick. The shoulders are taken only while a list is stepped through.
 
+**29.** **The cross.** `Cross.lua` draws it: four pale bars on darker, larger ones, so it needs no ground of its own. `Marks.Pace` gives the turning half its speed within 20 points of a mark, and `Marks.Settle`, called as the turning is let go of, glides to one within 30 (as aim is helped with a gamepad in most games). Never to the mark it set out from: else no pin could be set beside a flight master. Its size follows Text Size, since who wants larger words wants a larger pointer.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.
