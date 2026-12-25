@@ -964,6 +964,93 @@ def c36():
     g.said()
 
 
+def c37():
+    """Escape closes one thing: what was opened last, and the globe last; the mouse's back button the same, or it steps out"""
+    g = Hands(full=False)
+    ns, look = g.ns, g.look
+    window = ns.GlobeWindow()[0]
+    g.lua.execute("""
+        function STUB.Escape()      -- as the game's CloseSpecialWindows
+            local found = false
+            for _, name in pairs(UISpecialFrames) do
+                local f = _G[name]
+                if f and f:IsShown() then f:Hide() found = true end
+            end
+            return found
+        end""")
+
+    def escape(n=3):
+        """False where the game would open its own menu"""
+        took = g.stub.Escape()
+        g.frames(n)
+        return took
+    g.mouse(0, 0)
+    g.go(-450, -2590, 2600)
+    here = lambda: ns.Card(g.lua.table(name="Here", p=ns.G.Under(0, 0)))
+    open_ = {
+        "card": (here, lambda: ns.CardShown()),
+        "find": (lambda: ns.FindAPlace(), lambda: ns.FindShown()),
+        "book": (lambda: ns.Set("globeQuestLog", True), lambda: ns.GlobeCovered()),
+        "ledger": (lambda: ns.ShowLedger(), lambda: ns.LedgerShown()),
+        "measure": (lambda: ns.MeasureArm(), lambda: ns.MeasureOn()),
+        "ping": (lambda: ns.GlobeNextPress(g.lua.eval("function() end")), lambda: ns.NextPressWaits()),
+    }
+    # in whatever order they were opened, they go the other way round, one a press; the view stays
+    for order in (["card", "find", "ledger"], ["ledger", "measure", "card"], ["ping", "book", "find"], ["find", "card"]):
+        for one in order:
+            open_[one][0]()
+            g.frames(30)
+            assert open_[one][1](), (order, one, "did not open")
+        at = g.at()
+        for i, one in reversed(list(enumerate(order))):
+            assert escape(30)
+            assert not open_[one][1](), (order, one, "is still open")
+            assert all(open_[o][1]() for o in order[:i]) and window.shown, (order, one, "more went than that")
+        assert max(abs(a - b) for a, b in zip(at, g.at())) < 1e-6, (at, g.at())
+    # two opened at the same moment: one a press
+    here()
+    ns.FindAPlace()
+    assert escape(1) and ns.CardShown() and not ns.FindShown()
+    assert escape() and not ns.CardShown() and window.shown
+    # a list stepped through by keys, then nothing: the globe, and then the game has its key again
+    g.key("F", ctrl=True)
+    escape()
+    ns.ListStep("menu")
+    g.frames(5)
+    assert ns.HereShowing()
+    assert escape() and not ns.HereShowing() and window.shown
+    if ns.HereLine():
+        assert escape() and not ns.HereLine() and window.shown
+    assert escape(60) and not window.shown
+    assert not escape(), "Escape is kept from the game with the globe closed"
+    # opened again it works again; the whole interface hidden and shown again closes nothing
+    ns.Toggle(True)
+    g.frames(30)
+    here()
+    g.frames(3)
+    catch = g.lua.globals()["PatchwerkForeverGlobeEscape"]
+    catch.scripts["OnHide"](catch)
+    g.frames(3)
+    assert ns.CardShown() and window.shown
+    # the mouse's back button: the card, then a step out; never the globe, and nothing away from the window
+    g.mouse(0, 0)
+    r = look.r
+    g.stub.over = False
+    g.stub.Fire("GLOBAL_MOUSE_DOWN", "Button4")
+    assert ns.CardShown()
+    g.stub.over = True
+    g.stub.Fire("GLOBAL_MOUSE_DOWN", "Button5")
+    assert ns.CardShown()
+    g.stub.Fire("GLOBAL_MOUSE_DOWN", "Button4")
+    g.frames(60)
+    assert not ns.CardShown() and look.r == r
+    for _ in range(6):
+        g.stub.Fire("GLOBAL_MOUSE_DOWN", "Button4")
+        g.frames(60)
+    assert ns.G.Whole() and window.shown and ns.Using() == "mouse"
+    g.said()
+
+
 def run(name):
     began = time.time()
     try:

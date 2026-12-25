@@ -687,6 +687,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-2.md`; here is how e
 
 **36.** **Easier to hit.** `ns.Reach` widens what the pointer hits without making the thing larger to look at; lines of lists are truly higher, since neighbours cannot reach over each other. A press was a click only under 0.4 seconds and while the whole way the pointer went stayed under 5 points: a tremble adds up. Now it is how far from where it was made, 8 points, with no clock; and nothing turns before that. `hands` 36 walks every frame that can be clicked in seven scenes and measures it, so a later small button fails there.
 
+**37.** **Escape.** `Escape.lua`. The game hides every frame in `UISpecialFrames` at one press, so the window is no longer in it: an empty frame is, and its being hidden is the press. It is told from the interface being hidden by `IsShown`, which stays true then. Each thing that can be open is noted with when it was first seen open; the latest is closed. What can be opened over the globe in a later version needs a line in `things`.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

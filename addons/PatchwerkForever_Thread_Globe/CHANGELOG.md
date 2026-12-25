@@ -24,6 +24,7 @@ Worked by any hands, read by any eyes.
 - **One button is enough.** In the middle of the window's foot are Back, − and +, and four arrows: what the right button, the wheel and dragging do. A click goes a step; held, they go on. They lie off the map and are always in the same place; while you use keys or a gamepad, that place says what their buttons do.
 - **Easier to hit.** Every button, close button and corner is at least 24 points to the pointer, and every line of a list at least 22 (they went down to 16). Small marks are taken from a little further off, the nearest of several.
 - **A press takes as long as you need.** One held longer than a moment did nothing before; now it is a click however long you hold it. A hand that trembles no longer turns the globe instead of clicking: it turns only once the pointer has clearly gone somewhere.
+- **Escape closes one thing.** It used to shut the whole globe, whatever you had open on it. Now it closes what you opened last (a list, a card, Find A Place, the quest log, the ledger, a measure) and the globe only when nothing is left. The mouse's back button does the same over the globe, and steps out where nothing is open.
 
 ### Easier to read
 

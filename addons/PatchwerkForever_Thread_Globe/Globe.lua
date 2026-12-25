@@ -574,6 +574,7 @@ function ns.Still() return ns.Get('globeStill') and true or false end
 function ns.GlobeOn(what, fn) hooks[what][#hooks[what] + 1] = fn end
 -- The next click on the globe is this function's (button, x, y, byKey), before any mark or place gets it.
 function ns.GlobeNextPress(fn) hooks.once = fn end
+function ns.NextPressWaits() return hooks.once ~= nil end
 local function Fire(what, ...)
 	if what == 'press' and hooks.once then
 		local once = hooks.once
@@ -2440,7 +2441,7 @@ local function Build()
 	close:SetPoint('TOPRIGHT', window, 'TOPRIGHT', 0, 0)
 	close:SetScript('OnClick', function() ns.Toggle(false, true) end)      -- (eased out: Effects.lua)
 	ns.GlobeFit(close, 'knob')
-	tinsert(UISpecialFrames, window:GetName())
+	-- (Escape: Escape.lua)
 	-- (the window's buttons, and where they lie: Bar.lua)
 	fullButton = ns.GlobeButton('full', 'Full Screen', function() Full() end,
 		function() return Saved().full and 'The globe in a window of its own, that can be moved and sized.' or 'The globe over the whole screen.' end, 'FULL')

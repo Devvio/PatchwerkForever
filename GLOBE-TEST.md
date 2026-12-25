@@ -192,3 +192,6 @@ Cycles 26 to 50 (`GLOBE-CYCLES-2.md`), built and checked outside the game and **
 | 36 | Press on a zone, hold for two seconds without moving, let go; press with a small wobble | The globe goes to the zone both times, and does not stir meanwhile |
 | 36 | Drag the globe slowly | It takes hold after a few points and then follows the pointer as before |
 | 36 | The close buttons, the window's corner, lines of the lists | Taken at the first try; the lists do not look loose |
+| 37 | Open a zone's card, then Find A Place, then press Escape three times | Find A Place goes, then the card, then the globe; the game's own menu does not open until a fourth press |
+| 37 | With the quest log open over the globe, press the mouse's back button; press it again | The book closes; then the globe steps out. The globe itself never closes by it |
+| 37 | Hide the game's interface (Alt-Z) and bring it back with a card open | The card is still there |

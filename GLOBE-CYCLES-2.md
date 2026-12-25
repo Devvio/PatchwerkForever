@@ -115,8 +115,9 @@ As in `GLOBE-CYCLES.md`, and:
 | 33 | done | Find A Place works without a keyboard: a grid of letters, only those that lead somewhere, by gamepad or by mouse | `9ece0ae` |
 | 34 | done | Sticks are slow near the middle and quick at the rim, a worn stick no longer turns the globe, a tapped arrow is a nudge and a held one quickens; moving the mouse takes over from a gamepad | `fe27538` |
 | 35 | done | Back, − and + and four arrows in the window's foot: the whole globe by the left button alone, a click a step, held it goes on | `5fdf197` |
-| 36 | done | Nothing to click is small any more, a mark is taken from a little further off, and a slow or trembling press is a click | (cycle 36) |
-| 37 to 50 | to do | | |
+| 36 | done | Nothing to click is small any more, a mark is taken from a little further off, and a slow or trembling press is a click | `0153b01` |
+| 37 | done | Escape closes what you opened last, one thing a press, and the globe only when nothing is open; the mouse's back button does the same over the globe | (cycle 37) |
+| 38 to 50 | to do | | |
 
 (One row a cycle as each is done: done, swapped for something else, or taken back out.)
 
@@ -144,5 +145,7 @@ As in `GLOBE-CYCLES.md`, and:
 - **35.** The knobs are in the window's foot, not at the map's edge. The other way takes room from the map and hides under panels.
 - **35.** They are always there with the mouse, with no setting. They cost no map; who never looks at them loses nothing.
 - **36.** Lists show a few lines less at once, since each is higher. The other way, lines as low as before, is hard for a hand that is not steady and for a finger on a touch screen.
+- **37.** Escape does not step the globe out or leave full screen; with nothing open it closes the globe at once, as before. The other way, Escape as one more Back, would take many presses to put the globe away.
+- **37.** The panels that stay (How To Use The Globe, Night Lights, the dock board) are not closed by Escape: they are part of the view, and have a cross.
 
 ## End

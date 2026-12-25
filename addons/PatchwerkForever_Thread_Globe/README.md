@@ -48,7 +48,8 @@ Open it with `/globe`, its key binding, or your map key (**The Map Key Opens The
 
 ### The window
 
-- Drag the window's corner to size it. **Full Screen** fills the screen. Escape closes it.
+- Drag the window's corner to size it. **Full Screen** fills the screen.
+- **Escape** closes one thing at a time: what you opened over the globe last (a list, a place's card, Find A Place, the quest log, the ledger, a measure), and the globe itself when nothing is open. The mouse's back button (the fourth) over the globe does the same, and where nothing is open it steps back out.
 - The buttons are in three groups: where you are and where you go (**Where I Am**, **Go To**, **Route**, **Quest Log**) at the upper left; what is on the globe and what you can do with it (**Show**, **Tools**), and the window itself (**World Map**, **Full Screen**), at the upper right. Point at one for what it does and the key it is bound to. In a small window Show and Tools move to the lower right.
 - **Text Size** and **Mark Size** make the words and the marks on the globe larger or smaller; **Bolder Text** (on as it comes) writes the words on the panels, in the quest log and on the buttons a little heavier.
 - **Fade While Moving** (off as it comes) lets the world show through the window while your character moves. The **Show The Globe While Held** key opens it while held and closes it when let go.

@@ -59,6 +59,8 @@ local function Clear()
 	Marks.Changed('measure')
 end
 ns.MeasureClear = Clear
+-- Whether there is one, or one is about to be drawn.
+function ns.MeasureOn() return armed or measure ~= nil end
 
 Marks.Source('measure', {
 	order = 97,

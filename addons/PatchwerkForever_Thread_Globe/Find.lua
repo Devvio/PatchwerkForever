@@ -345,6 +345,7 @@ local function Box()
 end
 
 function ns.FindBox() return Box() end
+function ns.FindShown() return box and box:IsShown() or false end
 
 function ns.FindAPlace()
 	local b = Box()

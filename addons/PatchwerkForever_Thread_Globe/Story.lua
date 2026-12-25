@@ -338,7 +338,9 @@ end)
 ns.GlobeOn('tools', function(root)
 	root:CreateButton("Explorer's Ledger", function() ns.ShowLedger() end)
 end)
-ns.GlobeOn('hide', function() if ledger then ledger:Hide() end end)
+function ns.LedgerClose() if ledger then ledger:Hide() end end
+function ns.LedgerShown() return ledger and ledger:IsShown() or false end
+ns.GlobeOn('hide', ns.LedgerClose)
 
 -- For the checks outside the game.
 function ns.StoryState()
