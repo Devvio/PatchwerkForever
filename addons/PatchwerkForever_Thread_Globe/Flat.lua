@@ -149,6 +149,7 @@ local function Ground(u, v)
 	if not flat.land then return nil end
 	return flat.land, flat.wx0 + (flat.wx1 - flat.wx0) * v, flat.wy0 + (flat.wy1 - flat.wy0) * u
 end
+function ns.FlatGround(u, v) if flat then return Ground(u, v) end end
 -- What is at x, y of the picture, as such a place; on the globe too. Nil where there is nothing.
 function ns.PlaceUnder(x, y)
 	if flat and not flat.map then

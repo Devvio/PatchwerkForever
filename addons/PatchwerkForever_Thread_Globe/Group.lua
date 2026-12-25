@@ -14,7 +14,7 @@ local ADDON, ns = ...
 if not (ns.linked and ns.G and ns.Marks and ns.PointTo and ns.GroupMenu) then return end
 local G, Marks = ns.G, ns.Marks
 
-local TOGETHER = 250                  -- yards: members this near each other share a pointer
+local TOGETHER, TOGETHER_IN = 250, 50 -- yards: members this near each other share a pointer, out in the world and in a dungeon
 local LISTED = 15                     -- members listed at most
 
 -- Those whose place is known first, the nearest first; then the rest by name.
@@ -108,13 +108,17 @@ local function Bands()
 	bands, bandsAt = {}, GetTime()
 	for _, one in ipairs(ns.GroupPeople()) do
 		local with
-		for _, band in ipairs(one.p and bands or {}) do
-			if G.Dot(band.p, one.p) > NEAR then with = band end
+		for _, band in ipairs(one.map and bands or {}) do
+			if one.p and not band.p.land then
+				if G.Dot(band.p, one.p) > NEAR then with = band end
+			elseif band.p.land == one.map and not one.p then
+				if (band.p.x - one.x) ^ 2 + (band.p.y - one.y) ^ 2 < TOGETHER_IN ^ 2 then with = band end
+			end
 		end
 		if with then
 			with.name = with.name .. ', ' .. one.name
-		elseif one.p then
-			bands[#bands + 1] = { id = 'group' .. (#bands + 1), p = one.p, name = one.name, colour = one.colour or LIGHT, words = (ns.Away(one.map, one.x, one.y)) }
+		elseif one.map then
+			bands[#bands + 1] = { id = 'group' .. (#bands + 1), p = one.p or { land = one.map, x = one.x, y = one.y }, name = one.name, colour = one.colour or LIGHT, words = (ns.Away(one.map, one.x, one.y)) }
 		end
 	end
 	return bands

@@ -176,6 +176,11 @@ function ns.DungeonLines(id)
 	if door then
 		table.insert(out, 1, { icon = 'place', text = 'Its Door', far = (ns.AwayFrom(door.p)), does = 'show it on the globe, and the way there', click = function() ns.ToDungeonDoor(id) end })
 	end
+	local to = ns.Walking and ns.Walking()
+	if to and to.map == id then
+		local name, far = ns.WalkSays()
+		table.insert(out, 1, { icon = 'next', text = 'To ' .. name, far = far, does = 'show the way there no longer', click = ns.WalkStop })
+	end
 	local left, now = ns.QuestsInto(id)
 	if left and #left > 0 then
 		out[#out + 1] = { icon = 'bang', text = ns.Count(now, '1 quest to pick up', '%d quests to pick up') .. (#left > now and GREY:format((', %d later'):format(#left - now)) or ''),

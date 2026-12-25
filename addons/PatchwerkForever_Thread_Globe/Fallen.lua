@@ -218,6 +218,7 @@ local function Click(id, one)
 	local _, view = ns.G.Frames()
 	ns.G.Menu(view, function(root)
 		root:CreateTitle(one.name)
+		if ns.WalkLine then ns.WalkLine(root, id, one.north, one.west, one.name) end
 		root:CreateButton('Go Closer', function() ns.InsideGo(one.north, one.west, 200) end)
 		root:CreateButton('It Stands Somewhere Else', function() ns.OwnBossAt(id, one.name) end)
 		root:CreateButton('Forget Where It Fell', function()

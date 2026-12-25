@@ -879,7 +879,7 @@ end
 
 -- The tooltip of the mark pointed at (was: the one pointed at before). A mark may put up one of its
 -- own (tip: a function told the mark and whether the pointer came or went), as another addon's pin does.
-local CARD = { 'how to get there' }
+local CARD, WALK = { 'how to get there' }, { 'show the way there' }
 local function Tip(was)
 	if was and was.tip then ns.Try('the globe', was.tip, was, false) end
 	local own = hot and hot.tip
@@ -893,7 +893,7 @@ local function Tip(was)
 	end
 	if not (hot and hot.name) then return end
 	local m = hot
-	ns.TipHere({ name = m.name, what = m.what, far = Far(m), about = m, lines = m.lines, does = m.does or (ns.CardFits and ns.CardFits(m) and CARD) or nil,
+	ns.TipHere({ name = m.name, what = m.what, far = Far(m), about = m, lines = m.lines, does = m.does or ns.WalkFits and ns.WalkFits(m) and WALK or (ns.CardFits and ns.CardFits(m) and CARD) or nil,
 		last = m.more and not Opened(m) and function(own)      -- (what lies under it, while the stack is shut)
 			own:AddLine('Also here:', unpack(ns.WORDS.stone.small))
 			for i = 1, min(#m.more, 5) do own:AddLine(tostring(m.more[i].name), 1, 0.82, 0) end
@@ -1046,6 +1046,7 @@ ns.GlobeOn('press', function(button, x, y, byKey)
 		return true
 	end
 	-- (a mark with nothing of its own to do: the card of its place, Card.lua)
+	if m and flat and button == 'LeftButton' and ns.WalkMark and ns.Try('the globe', ns.WalkMark, m) then return true end
 	if m and button == 'LeftButton' and ns.CardMark and ns.Try('the globe', ns.CardMark, m, byKey) then return true end
 	for i = #order, 1, -1 do
 		local s = order[i]

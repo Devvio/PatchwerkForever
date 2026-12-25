@@ -757,6 +757,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-3.md`; here is how e
 
 **69.** A line of a mark source may be given `land` and its places there (`line({ land, at = { { x, y }, ... } })`) and is drawn on the map of that land. `ns.MeasureArm()` says what to do and works for whatever is in the hands.
 
+**70.** ThatWay.lua: `ns.WalkTo({ map, x, y, name, unit })`, `ns.WalkStop()`, `ns.WalkLine(root, map, x, y, name)` for a menu. `ns.PointTo` takes a place `{ land, x, y }` too, and the arrows are drawn on flat maps.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

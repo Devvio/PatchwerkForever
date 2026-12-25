@@ -99,6 +99,7 @@ local function Offer(x, y)
 	local _, view = ns.G.Frames()
 	return ns.G.Menu(view, function(root)
 		root:CreateTitle('Put Here')
+		if ns.WalkLine and ns.InDungeon(id) then ns.WalkLine(root, id, north, west, 'the place you pressed') end
 		if ns.PingSeen and ns.PingSeen() then root:CreateButton('Ping It For Your Group', function() ns.PingPlace(id, north, west) end) end
 		local target, here = Target(), d.unplaced and ns.RoomName(d.inside)
 		if here then root:CreateButton('I Am Here: ' .. here, function() ns.DungeonHere(id, here, north, west) end) end
@@ -127,6 +128,7 @@ local function Click(id, one)
 	local _, view = ns.G.Frames()
 	ns.G.Menu(view, function(root)
 		root:CreateTitle(one.name)
+		if ns.WalkLine then ns.WalkLine(root, id, one.north, one.west, one.name) end
 		root:CreateButton('Another Name ...', function()
 			AskName(one.kind, one.name, function(name) Alter(id, one, { name = name:sub(1, LONGEST) }, one.name .. ' is now ' .. name .. '.', 'the name ' .. one.name) end)
 		end)
@@ -154,7 +156,7 @@ Marks.Source('own', {
 				local fallen = one.kind == 'boss' and down[ns.BareName(one.name)]
 				mark({ on = d.ui, u = one.north, v = one.west, icon = Marks.Icon(fallen and 'fallen' or kind.icon), size = kind.size, rank = kind.rank, keep = true, name = one.name, what = fallen and 'A boss, fallen' or kind.what,
 					words = (one.kind ~= 'chest' or one.name ~= kind.name) and one.name or nil,
-					does = { 'another name, another place, or off with it' }, click = function() Click(id, one) end })
+					does = { 'the way there, another name, or off with it' }, click = function() Click(id, one) end })
 			end
 		end
 	end,

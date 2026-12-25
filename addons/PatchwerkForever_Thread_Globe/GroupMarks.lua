@@ -68,10 +68,11 @@ Marks.Source('given', {
 		for _, one in ipairs(id and Given(id) or {}) do
 			local kind = ns.OwnKinds[one.kind]
 			mark({ on = d.ui, u = one.north, v = one.west, icon = Marks.Icon(kind.icon), size = kind.size, rank = kind.rank - 1, keep = true, name = one.name, what = 'From ' .. one.short,
-				words = ('%s (%s)'):format(one.name, one.short), does = { 'keep it, or take it off' }, click = function()
+				words = ('%s (%s)'):format(one.name, one.short), does = { 'the way there, or keep it' }, click = function()
 					local _, view = ns.G.Frames()
 					ns.G.Menu(view, function(root)
 						root:CreateTitle(one.name .. ', from ' .. one.short)
+						if ns.WalkLine then ns.WalkLine(root, id, one.north, one.west, one.name) end
 						root:CreateButton('Keep It As Mine', function() ns.OwnKeep(id, { one }) end)
 						root:CreateButton('Take It Off', function() Off(id, one) end)
 						if #Given(id) > 1 then

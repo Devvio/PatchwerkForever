@@ -44,6 +44,7 @@ Better maps, indoors and out.
 - Your party is on every flat map by name, in class color, and whoever is down is said to be dead. In a dungeon What Is Here lists them with how far and which way; where the game gives no place it says within 40 yards, near you, in another zone or offline.
 - Ping a place on a dungeon's or a battleground's map for your group: Alt-click, a press on a room, or Ping A Place in the Group menu. They see it on the same map; Show The Last Ping opens that map on it.
 - Measure works on every map: Alt-drag in a dungeon, a building, a city or on a battleground. By keys or a gamepad, pick Measure in Tools, press at the first place, go to the second and press again.
+- Show Me The Way in a dungeon: press a mark or a room and the map shows a line to it, how far it is and which way, and an arrow at the edge while it is out of the picture. Press one of your group to follow them, or a mark on a battleground.
 
 ## 1.15.0
 

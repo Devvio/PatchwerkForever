@@ -36,7 +36,8 @@ Marks.Source('waysin', {
 	Key = Which,
 	Fill = function(mark)
 		local id, d = Up()
-		local door = id and ns.DungeonDoor(id)
+		-- (in the dungeon it is the way out, to be walked to: ThatWay.lua)
+		local door = id and not ns.InDungeon(id) and ns.DungeonDoor(id)
 		for _, way in ipairs(id and ns.DUNGEON_WAYS[id] or {}) do
 			mark({ on = d.ui, u = way[1], v = way[2], icon = Marks.Icon('door'), size = 22, rank = 60, keep = true, dy = 0,
 				name = way[3] or 'Way in', what = 'Where you come into ' .. d.name, words = way[3] or 'Way in',

@@ -79,6 +79,7 @@ Ways.lua
 Story.lua
 Together.lua
 GroupMarks.lua
+ThatWay.lua
 Group.lua
 Lists.lua
 Hints.lua

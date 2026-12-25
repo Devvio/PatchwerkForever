@@ -712,7 +712,7 @@ def c60():
         pick(g, what)
         return x, y, lines
     x, y, lines = put("Chest")
-    assert lines == ["A Boss ...", "A Chest", "A Note ...", "A Place To Meet"], lines
+    assert lines == ["Show Me The Way", "A Boss ...", "A Chest", "A Note ...", "A Place To Meet"], lines
     m = names(g, "own")["A Chest"]
     assert abs(m.sx - x) < 1 and abs(m.sy - y) < 1 and m.icon.endswith("mark_chest")
     # a click beside the rooms is nothing's; one with a boss targeted has its name
@@ -1266,7 +1266,13 @@ def c67():
     g.click(right - 6, low + 6)
     g.lua.execute("function IsAltKeyDown() return false end")
     assert len(sent(g)) == n, "the ground was pinged"
+    # (the ping itself pressed is gone to; a second press lets it go)
+    g.click(x, y, n=3)
+    assert g.ns.Walking().name.endswith("'s ping"), g.ns.Walking() and g.ns.Walking().name
+    g.click(x, y, n=3)
+    assert not g.ns.Walking()
     # a press on a room offers it
+    g.frames(600)
     g.click(x, y, n=3)
     pick(g, "Ping It For Your Group")
     assert len(sent(g)) == n + 1
@@ -1471,6 +1477,88 @@ def c69():
         drag(g, 0, 0, 100, 0)
         first, second = said(g)
         assert "yards east" in first and "riding" in second, (kind, first, second)
+
+
+def c70():
+    """the way to a place on a dungeon's or a battleground's map: a ring, how far, a line from you, an arrow at the edge while it is out of the picture; one of the group followed; gone when there, pressed again, or left"""
+    g = Maps(36, at=(-100.0, -400.0))
+    g.lua.execute("PatchwerkForever_Thread_GlobeDB.marks = { [36] = { { kind = 'boss', name = 'Edwin VanCleef', north = -160, west = -400 } } }")
+    g.lua.execute(GROUP % (-100, -470, 36, -300, -700, 36))
+    g.event("GROUP_ROSTER_UPDATE")
+    g.ns.DungeonChanged()
+    g.ns.InsideGo(-130, -430, 200)
+    g.frames(60)
+    walk = lambda: [m for m in g.ns.Marks.State().marks.values() if m.source == "walk"]
+    m = names(g, "own")["Edwin VanCleef"]
+    g.click(m.sx, m.sy, n=3)
+    pick(g, "Show Me The Way")
+    g.frames(5)
+    assert len(walk()) == 1 and abs(walk()[0].x - m.sx) < 1 and abs(walk()[0].y - m.sy) < 1 and "60 yards south" in g.words(), g.words()
+    assert (g.ns.Marks.State().lines.walk or 0) > 2, "no line runs to it"
+    assert "shows the way to Edwin VanCleef" in g.ns.SayState().words
+    # nearer, it says so; in What Is Here it is the first line; there, it goes
+    g.walk(-120.0, -400.0, 60)
+    assert "40 yards south" in g.words(), g.words()
+    g.ns.HereToggle()
+    g.frames(5)
+    assert here(g)[0][:2] == ("To Edwin VanCleef", "40 yards S"), here(g)[0]
+    g.ns.HereToggle()
+    # out of the picture an arrow at the edge points to it, and a press on that goes there
+    g.ns.InsideGo(20, -400, 60)
+    g.frames(60)
+    ps = {k: p for k, p in g.ns.NextState().pointers.items() if p.IsShown(p)}
+    assert "walk" in ps and ps["walk"].name == "Edwin VanCleef", list(ps)
+    ps["walk"].scripts["OnClick"](ps["walk"])
+    g.frames(60)
+    assert "Edwin VanCleef" in names(g, "own") and not g.ns.NextState().pointers.walk.IsShown(g.ns.NextState().pointers.walk)
+    g.walk(-155.0, -400.0, 60)
+    assert not walk() and "You are there: Edwin VanCleef" in g.ns.SayState().words
+    # one of the group, by a press on them: followed as they walk, and let go by another press
+    g.ns.InsideGo(-130, -430, 200)
+    g.frames(60)
+    m = names(g, "people")["Tessa"]
+    g.mouse(m.sx, m.sy)
+    g.frames(5)
+    assert "show the way there" in g.tip(), g.tip()
+    g.click(m.sx, m.sy, n=5)
+    assert g.ns.Walking().name == "Tessa"
+    g.lua.execute("STUB.group.party1.x = -60")
+    g.frames(100)
+    d = g.ns.FlatNow()
+    assert abs(walk()[0].y - (-60 - d.cn) * d.k) < 1, "not followed"
+    m = names(g, "people")["Tessa"]
+    g.click(m.sx, m.sy, n=5)
+    assert not g.ns.Walking() and not walk()
+    # those of the party out of the picture are pointed to, in a dungeon too
+    g.ns.InsideGo(-130, -430, 60)
+    g.frames(120)
+    ps = [p.name for p in g.ns.NextState().pointers.values() if p.IsShown(p)]
+    assert "Kargal" in ps, ps
+    # a room, by keys; and where the game gives no place it is ringed all the same, with no way
+    g = Maps(36)
+    g.lua.execute("function IsInRaid() return false end")
+    g.key("RIGHT")
+    g.ns.InsideGo(-100, -400, 200)
+    g.frames(60)
+    g.key("ENTER")
+    g.frames(5)
+    line = [l for l in g.ns.HereState().lines.values() if l.text and "Show Me The Way" in l.text][0]
+    line.row.scripts["OnClick"](line.row, "LeftButton")
+    g.frames(5)
+    assert g.ns.Walking().name == "the place you pressed" and "does not say where you are" in g.ns.SayState().words
+    assert len([m for m in g.ns.Marks.State().marks.values() if m.source == "walk"]) == 1
+    # on a battleground, a mark of the game's own; back in the world it is gone
+    g = Maps(field=1460)
+    g.lua.execute("STUB.PoiAt(1460, 71, 'Silverwing Hold', 1520, 1470, 6)")
+    g.event("AREA_POIS_UPDATED")
+    g.frames(5)
+    m = names(g, "poi")["Silverwing Hold"] if "Silverwing Hold" in names(g, "poi") else [m for m in g.ns.Marks.Shown().values() if m.name == "Silverwing Hold"][0]
+    g.click(m.sx, m.sy, n=60)
+    assert g.ns.Walking().name == "Silverwing Hold" and any("yards" in w for w in g.words()), g.words()
+    g.enter()
+    g.event("PLAYER_ENTERING_WORLD", False, False)
+    g.frames(120)
+    assert not g.ns.Walking()
 
 
 def main(only=()):

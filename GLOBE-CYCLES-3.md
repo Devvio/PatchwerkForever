@@ -199,8 +199,9 @@ Used where a cycle turns out not to be worth doing, or as the review says.
 | 66 | done | Your group by name and color on every flat map, the dead marked and listed first in a dungeon's What Is Here, and what is known of those the game does not place | `7fa9138` |
 | 67 | done | Pings on every flat map: Alt-click, a press on a room or the Group menu, seen by your group on the same map, and Show The Last Ping opens it | `95c7c9b` |
 | 68 | done | Your marks on a dungeon's map sent to your group, one or all: they have them on the same map with your name, to keep or take off | `83e3032` |
-| 69 | done | The dividers measure on every map, in a dungeon on foot; and by keys or a gamepad with two presses | (cycle 69) |
-| 70 to 100 | to do | | |
+| 69 | done | The dividers measure on every map, in a dungeon on foot; and by keys or a gamepad with two presses | `b5cdef9` |
+| 70 | done | Show Me The Way: a mark, a room or one of your group on a dungeon's or a battleground's map is ringed, with a line from you, how far, and an arrow at the edge while it is out of the picture | (cycle 70) |
+| 71 to 100 | to do | | |
 
 ### Reviews
 
@@ -210,6 +211,8 @@ Written every fifth cycle.
 - **After 60.** You can now be somewhere in a dungeon although the game does not say so: the way in, a room shown once, and the rooms been in all hang on it. Read as one player meets them, they are one thing: a press on a room offers "I Am Here" and the four marks in the same list, so the button under the scroll is only the hint that it can be done. Faults found on the way and put right: Tab and Enter did nothing until an arrow was pressed, which is meant (they are your keys until then) and is said in the keys' page; a rooms' look that changed without the map moving was not drawn again. Seen and left for their cycles: none of this is in How To Use yet (97), and the marks are not in What Is Here (61, which is next). The queue stays as it is.
 
 - **After 65.** A dungeon can now be planned from the globe: which one, what for, what is left in it, and the way to its door and back. Read as one player meets it, the list is the way in and What Is Here the page; the menus Dungeon Maps and Raid Maps still list the same dungeons by letter, and go into the one list of 96. The four readers' largest finding is about what comes next: a place on a flat map is told in three ways (a direction on the globe, shares of a battleground's map, yards in a dungeon), and names, pings, a ruler and a way to walk would each have to know all three. So 66 begins with one kind of place for every flat map, and 67 to 70, 86 and the battlegrounds stand on it. The queue stays as it is.
+
+- **After 70.** The flat maps were pictures to look at; they are now something a group plays over: who is where, look here, my marks, how far, that way. All five stand on the one kind of place laid at the start of 66, which was the right order: each of the later four took a fraction of the code the first did, and each works on a battleground without a line of its own for it. Found on the way and put right: a long route shared with the group lost its later stops, as the game takes only so many messages at once; on a battleground nothing of ours was sent on the right channel; Alt-click on a mark opened its card and did not ping. Seen and left for their cycles: What Is Here is not on a battleground's or a city's map (88, 91), and the press on a place there has no menu as a dungeon's room has. All of it hangs on whether the game gives places inside a dungeon, which nobody has seen yet: every part has its answer for when it does not. The queue stays as it is.
 
 ## Choices taken
 
@@ -231,6 +234,7 @@ Each is one that could have gone another way. The cycle's commit can be turned b
 - **67.** Alt-click on a mark pings it, where it opened the mark's card before.
 - **68.** Marks of others are not kept unless you say so, and they go with the group.
 - **69.** Indoors only the time on foot is told, as you do not ride there.
+- **70.** The line is straight: the addon has the rooms' pictures but not their doors, and a way through walls that looks like a path would mislead more than a line that plainly is none.
 
 ## End
 

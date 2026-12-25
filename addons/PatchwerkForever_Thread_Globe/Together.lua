@@ -147,7 +147,7 @@ Marks.Source('pings', {
 		end
 		for _, one in ipairs(pings) do
 			mark({ map = one.map, x = one.x, y = one.y, icon = Marks.Icon('dot'), tint = one.colour, size = 10, rank = 98, keep = true, keepWords = true,
-				name = ('%s pinged here'):format(Short(one.from)), words = Short(one.from) .. ' pinged', what = 'Ping', lines = { Place(one) } })
+				name = ('%s pinged here'):format(Short(one.from)), way = Short(one.from) .. '\'s ping', words = Short(one.from) .. ' pinged', what = 'Ping', lines = { Place(one) } })
 		end
 	end,
 })
@@ -363,8 +363,8 @@ end)
 -- The last ping, while it shows: pointed to when it is out of the picture.
 ns.PointTo(2, function(add)
 	local one = On('globePings') and pings[#pings]
-	if one and one.p and GetTime() - one.at <= PING_FOR then
-		add('ping', one.p, Short(one.from) .. ' pinged', (ns.Away(one.map, one.x, one.y)), one.colour)
+	if one and GetTime() - one.at <= PING_FOR then
+		add('ping', one.p or { land = one.map, x = one.x, y = one.y }, Short(one.from) .. ' pinged', (ns.Away(one.map, one.x, one.y)), one.colour)
 	end
 end)
 

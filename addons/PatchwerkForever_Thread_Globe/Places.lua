@@ -306,7 +306,7 @@ Marks.Source('people', {
 		for _, one in ipairs(ns.GroupPeople()) do
 			if one.map then
 				-- (named on a flat map: those of your party, and in a raid whoever is down)
-				mark({ map = one.map, x = one.x, y = one.y, icon = Marks.Icon(one.dead and 'dead' or 'person'), size = one.dead and not one.p and 24 or 16, rank = one.dead and 76 or 75, name = one.name, free = not one.p,
+				mark({ map = one.map, x = one.x, y = one.y, icon = Marks.Icon(one.dead and 'dead' or 'person'), size = one.dead and not one.p and 24 or 16, rank = one.dead and 76 or 75, name = one.name, unit = one.unit, free = not one.p,
 					words = one.dead and one.name .. ', dead' or one.party and one.name or nil,
 					lines = one.dead and { Word('DEAD', 'Dead') } or {}, what = one.class and (one.class .. ', In Your Group') or 'In Your Group',
 					tint = one.dead and (one.p and GREY or PALE) or one.colour })

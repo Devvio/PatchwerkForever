@@ -166,11 +166,12 @@ local function Pointer(id)
 	ns.GlobeText(b.text, 'Fonts\\FRIZQT__.TTF', 12, 'always')
 	b:SetScript('OnClick', function(self)
 		if not self.p then return end
+		if self.p.land then return ns.InsideGo(self.p.x, self.p.y, 200) end
 		ns.UndoLook()
 		G.GlideTo(self.p, max(G.look.r, TURN_TO))
 	end)
 	b:SetScript('OnEnter', function(self)
-		ns.Tip(self, 'ANCHOR_CURSOR', { name = self.name, lines = self.words, does = { 'show it on the globe' } })
+		ns.Tip(self, 'ANCHOR_CURSOR', { name = self.name, lines = self.words, does = { self.p and self.p.land and 'show it' or 'show it on the globe' } })
 	end)
 	b:SetScript('OnLeave', ns.TipOff)
 	b:Hide()
@@ -187,7 +188,7 @@ end
 ns.InPicture = InView
 
 -- What is pointed to when it is out of the picture: fn is given a function to call with each place there is,
--- add(id, p, name, words, colour). They are laid in the order of their rank (1 is the next stop), before the
+-- add(id, p, name, words, colour); p is a direction on the globe, or { land, x, y } for a place on a dungeon's own map. They are laid in the order of their rank (1 is the next stop), before the
 -- names on the map: where two are side by side, the later one is its arrow alone.
 local givers = {}
 function ns.PointTo(rank, fn)
@@ -199,18 +200,27 @@ local drawing = 0                     -- and the drawing's number
 
 -- The pointer `id` set toward a place, if it is out of view. colour: { r, g, b }.
 local function Point(id, p, name, words, colour)
-	if InView(p) then return false end
+	local flat = ns.FlatOn and ns.FlatOn()
+	local dx, dy
+	if flat then
+		if not p.land or ns.PlaceSeen(p.land, p.x, p.y) then return false end
+		local on, u, v = ns.FlatFrom(p.land, p.x, p.y)
+		if not on then return false end
+		dx, dy = ns.FlatPoints(u, v, true)
+		if not dx then return false end
+	else
+		local s = not p.land and not InView(p) and G.Basis()
+		if not s then return false end
+		dx, dy = p[1] * s[4] + p[2] * s[5] + p[3] * s[6], p[1] * s[7] + p[2] * s[8] + p[3] * s[9]
+	end
 	local b = Pointer(id)
-	local s = G.Basis()
-	if not s then return false end
 	b.drawn = drawing
-	local dx, dy = p[1] * s[4] + p[2] * s[5] + p[3] * s[6], p[1] * s[7] + p[2] * s[8] + p[3] * s[9]
 	local d = sqrt(dx * dx + dy * dy)
 	if d < 1e-6 then dx, d = 1, 1 end
 	dx, dy = dx / d, dy / d
 	-- (on the globe's edge while the whole of it is in view, else on the picture's)
 	local xm, low, high = G.Edges()
-	local reach = max(20, G.look.r * G.EYE / sqrt(G.EYE * G.EYE - 1) - 22)
+	local reach = flat and 1e5 or max(20, G.look.r * G.EYE / sqrt(G.EYE * G.EYE - 1) - 22)
 	if dx ~= 0 then reach = min(reach, (xm - INSET) / abs(dx)) end
 	if dy > 0 then reach = min(reach, (high - INSET) / dy) elseif dy < 0 then reach = min(reach, (low + INSET) / dy) end
 	local x, y = dx * reach, dy * reach
@@ -291,10 +301,8 @@ ns.GlobeOn('paint', function()
 	drawing = drawing + 1
 	for i = #laidOut, 1, -1 do laidOut[i] = nil end
 	state.pointing = false
-	if not (ns.FlatOn and ns.FlatOn()) then
-		if at then state.pointing = Point('next', at.p, 'Next: ' .. at.name, words) end
-		for _, giver in ipairs(givers) do ns.Try('the globe', giver.fn, Point) end
-	end
+	if at and not (ns.FlatOn and ns.FlatOn()) then state.pointing = Point('next', at.p, 'Next: ' .. at.name, words) end
+	for _, giver in ipairs(givers) do ns.Try('the globe', giver.fn, Point) end
 	for _, b in pairs(pointers) do
 		if b.drawn ~= drawing then b:Hide() end
 	end

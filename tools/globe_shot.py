@@ -1497,6 +1497,22 @@ def measurein(g):
     g.frames(30)
 
 
+def thatway(g):
+    """the way to a boss, with What Is Here, and an arrow to one of the group"""
+    given(g)
+    g.ns.WalkTo(g.lua.table(map=43, x=-150, y=20, name="Lord Cobrahn"))
+    g.frames(400)
+
+
+def thatwayout(g):
+    """the same out of the picture"""
+    given(g)
+    g.ns.HereToggle()
+    g.ns.WalkTo(g.lua.table(map=43, x=-150, y=20, name="Lord Cobrahn"))
+    g.ns.InsideGo(0, 180, 60)
+    g.frames(400)
+
+
 def groupfield(g):
     """the same on a battleground"""
     field(g)
@@ -1549,7 +1565,7 @@ def showing(g):
     g.frames(5)
 
 
-SHOTS = {"measurein": (measurein, "the dividers in a dungeon"), "given": (given, "marks of your group's"), "pinghere": (pinghere, "a ping in a dungeon"), "grouphere": (grouphere, "your group in a dungeon"), "groupfield": (groupfield, "your group on a battleground"), "itsdoor": (itsdoor, "a dungeon's door"), "whichdungeon": (whichdungeon, "which dungeon now"), "fallen": (fallen, "a dungeon's bosses"), "dungeonhere": (dungeonhere, "what is here, in a dungeon"), "dungeonherewindow": (dungeonherewindow, "the same in the window"), "ownmarks": (ownmarks, "your own marks"), "been": (been, "rooms been in"), "beenmini": (beenmini, "the same in the minimap's colours"), "roomnames": (roomnames, "the rooms by name"), "guzzler": (guzzler, "a dungeon opened round the room you showed it"), "showing": (showing, "showing the map the room you are in"),
+SHOTS = {"thatway": (thatway, "the way to a boss"), "thatwayout": (thatwayout, "the same, out of the picture"), "measurein": (measurein, "the dividers in a dungeon"), "given": (given, "marks of your group's"), "pinghere": (pinghere, "a ping in a dungeon"), "grouphere": (grouphere, "your group in a dungeon"), "groupfield": (groupfield, "your group on a battleground"), "itsdoor": (itsdoor, "a dungeon's door"), "whichdungeon": (whichdungeon, "which dungeon now"), "fallen": (fallen, "a dungeon's bosses"), "dungeonhere": (dungeonhere, "what is here, in a dungeon"), "dungeonherewindow": (dungeonherewindow, "the same in the window"), "ownmarks": (ownmarks, "your own marks"), "been": (been, "rooms been in"), "beenmini": (beenmini, "the same in the minimap's colours"), "roomnames": (roomnames, "the rooms by name"), "guzzler": (guzzler, "a dungeon opened round the room you showed it"), "showing": (showing, "showing the map the room you are in"),
          "city": (city, "a city's own map"), "field": (field, "a battleground"), "dungeon": (dungeon, "a small dungeon, on parchment, your place not known"),
          "wing": (wing, "one part of a dungeon in parts"), "maul": (maul, "another in parts, in the window"), "lair": (lair, "a raid whose map has other halls too"),
          "floors": (floors, "one floor of it picked"), "floorsmini": (floorsmini, "one floor of a large one, in the minimap's colours, in the window"),
