@@ -923,9 +923,10 @@ local function Outline(c, zone)
 	if zone.lines then return zone.lines end
 	local per = ZONES[c.map].per
 	local lines = {}
-	local x0, x1, y0, y1
+	local boxes, main = {}, nil       -- each ring's: { left, right, upper, lower }; and the largest of them
 	for _, text in ipairs(zone.rings) do
 		local ring, x = {}, nil
+		local x0, x1, y0, y1
 		for number in text:gmatch('%d+') do
 			local n = tonumber(number) / per
 			if x then
@@ -937,11 +938,24 @@ local function Outline(c, zone)
 			end
 		end
 		lines[#lines + 1] = ring
+		local box = { x0 or c.cx, x1 or c.cx, y0 or c.cy, y1 or c.cy }
+		boxes[#boxes + 1] = box
+		if not main or (box[2] - box[1]) * (box[4] - box[3]) > (main[2] - main[1]) * (main[4] - main[3]) then main = box end
 	end
-	zone.mid = { OnGlobe(c, ((x0 or c.cx) + (x1 or c.cx)) / 2, ((y0 or c.cy) + (y1 or c.cy)) / 2) }
+	-- (its middle, and how far it reaches, are those of its largest part and what lies about that: a strip of coast
+	-- beyond another zone does not count, or the zone would not be in the middle of its own picture)
+	local NEAR = 0.5                  -- terrain tiles
+	local x0, x1, y0, y1 = main[1], main[2], main[3], main[4]
+	for i, box in ipairs(boxes) do
+		if box[1] < main[2] + NEAR and box[2] > main[1] - NEAR and box[3] < main[4] + NEAR and box[4] > main[3] - NEAR then
+			boxes[i].near = true
+			x0, x1, y0, y1 = min(x0, box[1]), max(x1, box[2]), min(y0, box[3]), max(y1, box[4])
+		end
+	end
+	zone.mid = { OnGlobe(c, (x0 + x1) / 2, (y0 + y1) / 2) }
 	local reach = 0
-	for _, ring in ipairs(lines) do
-		for _, p in ipairs(ring) do reach = max(reach, acos(max(-1, min(1, Dot(zone.mid, p))))) end
+	for i, ring in ipairs(lines) do
+		for _, p in ipairs(boxes[i].near and ring or {}) do reach = max(reach, acos(max(-1, min(1, Dot(zone.mid, p))))) end
 	end
 	zone.reach, zone.lines = reach, lines
 	return lines

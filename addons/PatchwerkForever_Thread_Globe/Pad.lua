@@ -127,6 +127,8 @@ local function ButtonDown(self, button)
 		if Press(PRESS[button]) and button == 'PAD2' and whole then ns.Toggle(false) end
 	elseif button == 'PADDUP' and not ns.ListHeld('up') and ns.FloorsHere and ns.FloorsHere() then
 		Press('floorup')
+	elseif button == 'PADDUP' and not ns.ListHeld('up') and ns.AroundHere and ns.AroundHere() then
+		Press('around')
 	elseif STEP[button] and (not PART[button] or ns.ListHeld(STEP[button])) then
 		Press('step', STEP[button])
 	elseif PART[button] then
@@ -206,7 +208,7 @@ end)
 
 -- Console Port's binding list, when Console Port is here. (Its LinkEnv hands back its database; the
 -- table given is not kept.)
-local LISTED = { 'TOGGLE', 'MENU', 'ME', 'FULL', 'GOTO', 'FIT', 'BACK', 'LEFT', 'RIGHT', 'UP', 'DOWN', 'IN', 'OUT', 'PIN', 'UNDO', 'ALOUD', 'CONTROLS', 'NEXT', 'MARKLEFT', 'MARKRIGHT', 'MARKBACK', 'FLOORUP', 'FLOORDOWN', 'ROUTE', 'LEVELS', 'WHOLE', 'HERE', 'QUESTLOG', 'NEXTQUEST' }
+local LISTED = { 'TOGGLE', 'MENU', 'ME', 'FULL', 'GOTO', 'FIT', 'BACK', 'LEFT', 'RIGHT', 'UP', 'DOWN', 'IN', 'OUT', 'PIN', 'UNDO', 'ALOUD', 'CONTROLS', 'NEXT', 'MARKLEFT', 'MARKRIGHT', 'MARKBACK', 'FLOORUP', 'FLOORDOWN', 'ZONELEFT', 'ZONERIGHT', 'ROUTE', 'LEVELS', 'WHOLE', 'HERE', 'QUESTLOG', 'NEXTQUEST' }
 local listed = false
 ns.On('PLAYER_LOGIN', function()
 	local api = rawget(_G, 'CPAPI')

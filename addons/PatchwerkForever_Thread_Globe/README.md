@@ -106,6 +106,7 @@ This game has no maps of dungeons, but it has a minimap picture of every room of
 - **Go To** lists the dungeons and raids. A click on a dungeon's entrance on the globe opens its map too.
 - **Towns by name**: with a zone in the picture its towns, camps and landmarks are named on the land, towns first and in larger letters, the larger places before the smaller; closer in come the farms and the camps between them. (Part of **Names On The Globe**.)
 - **What is over there**: with a zone in the picture, the zones across its edges are pointed to from there, with their names and their levels in the color those have for you. Press one and the globe goes to that zone and fits it.
+- **Zone to zone**: Ctrl with an arrow key goes to the zone that borders this one on that side, and again to the next. **The Zones Around** (the last line of What Is Here, or up on a gamepad's D-pad) lists them with their levels and which way each lies, and the list goes along to the one you choose.
 - **Closer still**: zoom in on once the globe is as close as it goes, and you see the ground itself from closer, anywhere there is land, with every house on it. Drag it, press a house for its map, open What Is Here for the zone; zoom out and it is the globe again.
 - **Towns have houses:** on parchment, the buildings of a town come up in ink as you zoom in, where they stand and as large as they are.
 - **It walks with you**: with you in the middle of the globe, the land from close up keeps you in its middle as you walk, in and out of houses: step into one and its map is up, step out and it is the ground again. **Where I Am** is lit meanwhile. Drag the map and it stays where you put it; **Where I Am** brings it back to you, and pressed once more goes to the globe.
@@ -259,6 +260,7 @@ Everything can be reached with the left button alone, with no wheel, no right bu
 | Home | Where I Am; in a list, its first line (End: its last) |
 | Backspace | step back out |
 | End | the whole globe; again: back |
+| Ctrl with an arrow | the zone next to this one, on that side; on the map of a dungeon, up and down are its floors |
 | Ctrl-L, Ctrl-H | the quest log; What Is Here |
 | Ctrl-F | Find A Place |
 | Ctrl-Z | Undo |

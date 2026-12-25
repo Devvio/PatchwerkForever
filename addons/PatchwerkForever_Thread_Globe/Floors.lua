@@ -157,10 +157,13 @@ end
 
 ns.GlobeOn('key', function(what)
 	if what ~= 'floorup' and what ~= 'floordown' then return false end
-	if ns.InsideFloor(what == 'floorup' and 1 or -1) then
+	if not ns.FlatOn() and ns.NextZone then
+		-- (on the globe the same keys go to the zone to the north and to the south: Beyond.lua)
+		ns.NextZone(what)
+	elseif ns.InsideFloor(what == 'floorup' and 1 or -1) then
 		ns.AloudSay(column.picked and 'Floor ' .. column.picked .. ' of ' .. column.many .. '.' or 'All floors.')
 	else
-		ns.Say(ns.FlatOn() and 'This map has one floor.' or 'Floors are for the map of a dungeon or a building.')
+		ns.Say('This map has one floor.')
 	end
 	return true
 end)

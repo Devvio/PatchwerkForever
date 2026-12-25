@@ -785,6 +785,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-3.md`; here is how e
 
 **83.** Explore.lua knows which piece a named place lies in (by COVER_POINTS): `ns.PlaceMissed(name)`, `ns.PartsMissed(ui)`; what is discovered is read again in the 'frame' hook, whatever the style.
 
+**84.** Beyond.lua finds a zone's neighbours by looking across its outline, once (`Borders`); keys floorup/floordown go north/south on the globe, zoneleft/zoneright are new. Outline (Globe.lua) takes a zone's middle and reach from its largest ring and what is within half a tile of it.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

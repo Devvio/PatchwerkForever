@@ -51,6 +51,8 @@ Better maps, indoors and out.
 - Towns by name: with a zone in the picture, its towns, camps and landmarks are now named on the land. Towns come first and in larger letters; closer in come the farms and camps between them. Names keep clear of the marks and of each other.
 - What is over there: with a zone in the picture, the zones across its edges are pointed to, with their names and levels in the color those have for you. Press one to go there.
 - The places you miss: what you have not discovered in a zone is now told by name. Its places are gray on the land with a question mark after them, the marks of Places To Discover carry their names, and What Is Here lists them: a click goes there. The zone's scroll says how much is found, in fewer words, so it fits.
+- Zone to zone: Ctrl with an arrow key goes to the zone that borders this one on that side. The Zones Around lists them with their levels and which way each lies: the last line of What Is Here, or up on a gamepad's D-pad.
+- A zone with a strip of coast beyond another zone (Westfall, Darkshore) is now in the middle of its own picture when the globe goes to it, and larger.
 
 ### All maps
 

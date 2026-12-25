@@ -152,6 +152,12 @@ local function Now(pad)
 		if ns.FloorsHere and ns.FloorsHere() then
 			local a, b = ns.GlobeKeyName('FLOORUP'), ns.GlobeKeyName('FLOORDOWN')
 			if pad then out[#out + 1] = { 'D-pad up', 'Next floor' } elseif a and b then out[#out + 1] = { a .. ', ' .. b, 'Floors' } end
+		elseif ns.AroundHere and ns.AroundHere() then
+			if pad then
+				out[#out + 1] = { 'D-pad up', 'Zones around' }
+			elseif ns.KeysPlain('FLOORUP', 'FLOORDOWN', 'ZONELEFT', 'ZONERIGHT') then
+				out[#out + 1] = { 'Ctrl-arrows', 'The next zone' }
+			end
 		end
 		if pad then
 			out[#out + 1] = { ns.PadName('PADLSHOULDER') .. ', ' .. ns.PadName('PADRSHOULDER'), 'Mark left, right' }

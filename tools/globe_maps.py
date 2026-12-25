@@ -2298,6 +2298,68 @@ def min_key(g, ui):
     return min(next(e.pieces.keys() for e in g.ns.COVERS.values() if e.ui == ui))
 
 
+def c84():
+    """from zone to zone: Ctrl with an arrow goes to the zone on that side, again and again; the zones around are a list, by the gamepad's D-pad up and from What Is Here, that goes along; on a dungeon's map the same keys are its floors"""
+    g = Maps()
+    at = lambda: g.ns.G.ZoneName(g.ns.G.ZoneAt(g.ns.G.Under(0, 0))[1])
+    def key(k, n=150):
+        g.ns.GlobeKey(k)
+        g.frames(n)
+    g.go(-9600.0, 200.0, 600 * 5, 0)
+    g.frames(20)
+    assert at() == "Elwynn Forest"
+    r = g.ns.G.look.r
+    key("zoneleft")
+    assert at() == "Westfall" and g.scroll()[0] == "Westfall", at()
+    key("zoneright")
+    assert at() in ("Elwynn Forest", "Duskwood"), at()
+    g.go(-9600.0, 200.0, 600 * 5, 0)
+    g.frames(20)
+    key("floordown")
+    assert at() == "Duskwood", at()
+    # twice, before the globe is there
+    g.go(-9600.0, 200.0, 600 * 5, 0)
+    g.frames(20)
+    key("floordown", 5)
+    key("floordown")
+    assert at() == "Stranglethorn Vale", at()
+    key("floordown")
+    assert at() == "Stranglethorn Vale" and "No zone borders" in g.ns.SayState().words, (at(), g.ns.SayState().words)
+    # the list, by gamepad
+    g.go(-9600.0, 200.0, 600 * 5, 0)
+    g.frames(20)
+    pad = g.ns.PadState().catcher
+    pad.scripts["OnGamePadButtonDown"](pad, "PADDUP")
+    pad.scripts["OnGamePadButtonUp"](pad, "PADDUP")
+    g.frames(3)
+    st = g.ns.HereState()
+    assert st.title == "Around Elwynn Forest", st.title
+    lines = here(g)
+    words = {w.split("  ")[0]: far for w, far, _ in lines}
+    assert words["Westfall"] == "south-west" and "south" in words["Duskwood"] and "Stranglethorn Vale" not in words, words
+    first = lines[0][0].split("  ")[0]
+    pad.scripts["OnGamePadButtonDown"](pad, "PAD1")
+    g.frames(150)
+    assert at() == first and g.ns.HereState().title == "Around " + first, (at(), g.ns.HereState().title)
+    g.ns.HereShow(None)
+    # from What Is Here
+    g.ns.HereToggle()
+    g.frames(3)
+    [l for l in g.ns.HereState().lines.values() if l.text == "The Zones Around"][0].row.line.click()
+    g.frames(3)
+    assert g.ns.HereState().title == "Around " + first
+    g.ns.HereShow(None)
+    # from far there is none; on a dungeon's map the keys are its floors
+    g.go(-9600.0, 200.0, 500, 0)
+    g.frames(5)
+    assert not g.ns.AroundHere()
+    g.ns.InsideOpen(230)
+    g.frames(5)
+    assert not g.ns.AroundHere()
+    key("floorup", 5)
+    assert g.ns.FloorsState().picked
+
+
 def main(only=()):
     globe_hands.main(only, "globe_maps", "its maps")
 

@@ -139,6 +139,7 @@ local function Lines(zone, ui)
 		add({ icon = 'dot', tint = { 0.45, 0.85, 0.45 }, text = Count(#people, people[1] .. ' is here', '%d friends and guild members'), tip = people })
 	end
 	if #out == 0 then add({ text = GREY:format('Nothing here for you just now.') }) end
+	if ns.ZonesAround then add({ icon = 'point', text = 'The Zones Around', click = ns.ZonesAround, does = 'list them, with their levels' }) end
 	-- (you are in it: how to get on from here)
 	local _, me = G.MyPlace()
 	if ns.WaysFromHere and me and select(2, G.ZoneAt(me)) == zone then
@@ -370,6 +371,7 @@ local function Draw(from)
 		if line.icon then
 			local tint = line.tint or { 1, 1, 1 }
 			row.icon:SetTexture(line.file or Marks.Icon(line.icon))
+			if row.turned or line.turn then row.turned = line.turn row.icon:SetRotation(line.turn or 0) end
 			row.icon:SetVertexColor(tint[1], tint[2], tint[3])
 		end
 		row.text:ClearAllPoints()

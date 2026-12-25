@@ -213,8 +213,9 @@ Used where a cycle turns out not to be worth doing, or as the review says.
 | 80 | done | Caves, mines, barrows, crypts and towers have a sign at their mouth, by name; press it for the map; the globe remembers each way in you walk through | `95e3205` |
 | 81 | done | A zone in the picture shows its towns, camps and landmarks by name, towns first and larger, more of them as you come closer | `73d55ed` |
 | 82 | done | With a zone in the picture, the zones beyond its edges are pointed to by name and levels; a press goes there | `2d014ce` |
-| 83 | done | The parts of a zone you have not discovered are told by name: gray on the land with a question mark, and in a list to go down | (cycle 83) |
-| 84 to 100 | to do | | |
+| 83 | done | The parts of a zone you have not discovered are told by name: gray on the land with a question mark, and in a list to go down | `7eb675c` |
+| 84 | done | Ctrl with an arrow goes to the zone on that side; The Zones Around lists the neighbours with levels and direction (D-pad up, What Is Here) | (cycle 84) |
+| 85 to 100 | to do | | |
 
 ### Reviews
 
@@ -264,6 +265,7 @@ Each is one that could have gone another way. The cycle's commit can be turned b
 - **81.** Part of Names On The Globe, no switch of its own; at most 26 at once.
 - **82.** A zone whose name is in the picture is not pointed to; at most six, those with most of the edge first; with Names On The Globe.
 - **83.** Gray alone would be hard to tell apart, so a question mark stands after the name; the line in What Is Here lists the parts, and the switch for their marks is at the foot of that list.
+- **84.** Ctrl with the up and down arrows were already the floors of a dungeon: the same keys go north and south on the globe; a city gives way to a zone lying nearly as much on that side.
 
 ## End
 

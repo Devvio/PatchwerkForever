@@ -7,6 +7,7 @@
 --     Page Up, Page Down        closer, further away (and + and - of the number pad; Shift with up and down)
 --     Home                      Where I Am
 --     Backspace                 step back out
+--     Ctrl with an arrow        to the zone next to this one on that side; on a dungeon's map up and down are its floors
 --     Ctrl-F                    Find A Place
 --     Ctrl-Z                    Undo
 --   and once you are using keys (the cross is in the middle of the picture):
@@ -27,7 +28,8 @@ local G = ns.G
 
 -- The key of each action (its name in Bindings.xml), which it is told by too, where none is bound to it.
 local SAID = { LEFT = 'LEFT', RIGHT = 'RIGHT', UP = 'UP', DOWN = 'DOWN', IN = 'PAGEUP', OUT = 'PAGEDOWN', ME = 'HOME', BACK = 'BACKSPACE',
-	WHOLE = 'END', QUESTLOG = 'CTRL-L', HERE = 'CTRL-H', FIND = 'CTRL-F', UNDO = 'CTRL-Z', ALOUD = 'CTRL-R', CONTROLS = 'F1', FLOORUP = 'CTRL-UP', FLOORDOWN = 'CTRL-DOWN', MARKLEFT = 'SHIFT-LEFT', MARKRIGHT = 'SHIFT-RIGHT', MARKBACK = 'SHIFT-TAB', FIT = 'ENTER', NEXT = 'TAB', MENU = 'SPACE' }
+	WHOLE = 'END', QUESTLOG = 'CTRL-L', HERE = 'CTRL-H', FIND = 'CTRL-F', UNDO = 'CTRL-Z', ALOUD = 'CTRL-R', CONTROLS = 'F1', FLOORUP = 'CTRL-UP', FLOORDOWN = 'CTRL-DOWN', ZONELEFT = 'CTRL-LEFT', ZONERIGHT = 'CTRL-RIGHT',
+	MARKLEFT = 'SHIFT-LEFT', MARKRIGHT = 'SHIFT-RIGHT', MARKBACK = 'SHIFT-TAB', FIT = 'ENTER', NEXT = 'TAB', MENU = 'SPACE' }
 local LATE = { FIT = true, NEXT = true, MENU = true, MARKBACK = true }      -- (only while keys are used)
 -- key = { what it does (Globe.lua's GlobeKey), only while keys are used }: those, and some that do the same
 local KEYS = { NUMPADPLUS = { 'in' }, NUMPADMINUS = { 'out' }, ['SHIFT-UP'] = { 'in' }, ['SHIFT-DOWN'] = { 'out' },
