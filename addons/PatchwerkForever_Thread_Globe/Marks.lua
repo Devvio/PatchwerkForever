@@ -1055,6 +1055,7 @@ ns.GlobeOn('press', function(button, x, y, byKey)
 	end
 	-- (no mark there: a quest's area, QuestAreas.lua)
 	if ns.QuestAreaPress and ns.Try('the globe', ns.QuestAreaPress, button, x, y, byKey) then return true end
+	if flat and button == 'LeftButton' and ns.QuarterPress then ns.Try('the globe', ns.QuarterPress, x, y, byKey) end
 	return flat and true or false       -- (nothing of the globe is under a flat map to take the press)
 end)
 

@@ -53,6 +53,8 @@ local function Pressed()
 	if card then return card end
 	local does = ns.TipDoes and ns.TipDoes()
 	if does then return does end
+	local quarter = ns.QuartersUp and ns.QuartersUp() and ns.TownNameAt(0, -G.Lift(), 10)
+	if quarter then return 'Closer to ' .. quarter end
 	if ns.FlatOn and ns.FlatOn() then return nil end
 	local town = ns.TownNameAt and ns.TownNameAt(0, -G.Lift(), 10)
 	if town then return 'What is in ' .. town end

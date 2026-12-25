@@ -41,7 +41,19 @@ local arrow, backButton = nil, nil
 local declined                        -- the map stepped out of by hand: not opened again by itself until the window closes
 local since = 0
 local isCity = {}
+ns.FLAT_CITIES = CITIES
 for _, ui in ipairs(CITIES) do isCity[ui] = true end
+
+-- The name of the city whose map this is; nil for any other map.
+local cityName = {}
+function ns.FlatCity(ui)
+	if not isCity[ui] then return nil end
+	if not cityName[ui] then
+		local ok, info = pcall(C_Map.GetMapInfo, ui)
+		cityName[ui] = ok and type(info) == 'table' and type(info.name) == 'string' and info.name or nil
+	end
+	return cityName[ui]
+end
 
 local function Ask(fn, ...)
 	if type(fn) ~= 'function' then return nil end
@@ -82,6 +94,13 @@ local function Describe(ui)
 		d.land, d.map, d.wx0, d.wy0, d.wx1, d.wy1 = map, G.continents[map] and map, wx0, wy0, wx1, wy1
 	end
 	return d
+end
+
+-- A flat map's land: the game's number of the map its places are counted on.
+local lands = {}
+function ns.FlatLand(ui)
+	if lands[ui] == nil then lands[ui] = Guides.WorldOf(ui, 0, 0) end
+	return lands[ui]
 end
 
 ns.FlatDescribe = Describe            -- (for the quest journal's overview of a quest's zone: QuestLog.lua)
@@ -444,18 +463,24 @@ function ns.FlatKeys(tx, ty, tz, elapsed)
 	Shift(d)
 	return true
 end
--- To one of its places (0 to 1 across and down), closer in if the whole of it is up.
-function ns.FlatGo(u, v)
+-- To one of its places (0 to 1 across and down), so close at least.
+function ns.FlatGo(u, v, z)
 	local d = Field()
 	if not d then return false end
 	d.follow = nil
-	To(d, u, v, math.max(d.z, 2))
+	To(d, u, v, math.max(d.z, z or 2))
 	return true
 end
 -- Whether it goes with you now.
 function ns.FlatFollows()
 	local d = Field()
 	return d ~= nil and d.follow == true and d.z > 1 and MyPlaceOn(d) ~= nil
+end
+-- The same to a place by yards, north and west.
+function ns.FlatGoTo(n, w, z)
+	local d = Field()
+	if not (d and d.land) then return false end
+	return ns.FlatGo((d.wy0 - w) / (d.wy0 - d.wy1), (d.wx0 - n) / (d.wx0 - d.wx1), z)
 end
 ns.GlobeOn('frame', function(elapsed)
 	local d = Field()
@@ -513,7 +538,7 @@ function ns.ShowPlace(land, x, y, name, kind)
 	if FieldOf(land) then
 		if not Open(FieldOf(land), false) then return false end
 		ns.FlatOn()
-		if flat.z > 1 then ns.FlatGo(select(2, ns.FlatFrom(land, x, y))) end
+		if flat.z > 1 then ns.FlatGoTo(x, y) end
 		return true
 	end
 	if not (ns.FlatFrom(land, x, y) or ns.InsideOpen(land)) then return false end

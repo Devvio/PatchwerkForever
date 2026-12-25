@@ -302,3 +302,5 @@ Cycles 51 to 100 (`GLOBE-CYCLES-3.md`), built and checked outside the game and *
 | 85 | Press Goldshire's dot or name; press a line of its page; press the name again | The page lists the way there, flight point, quests and folk of that town; a line goes to it; the same press puts the page away |
 | 86 | In a city open the globe, zoom in with the wheel, walk; then drag the map; then Where I Am | It keeps you in the middle as you walk; dragged, it stays where you put it; Where I Am brings it back to you |
 | 86 | Zoom a city's map and a dungeon's in and look at the edges of the picture | Nothing of the map lies over the wooden frame or outside the window |
+| 87 | Walk or ride through Orgrimmar or Stormwind, then open the globe and zoom in twice | The quarters you passed are named where they are; the scroll says the one you are in |
+| 87 | Look at the whole of a city's map | Whether the game's own picture already has names drawn in. If it has none, the quarters should be written on the whole of it too |

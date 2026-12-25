@@ -77,7 +77,8 @@ ns.OnSetting(function(key)
 	if key == 'globeTextSize' or key == 'globeNameEdge' or key == 'globeBold' then for _, t in ipairs(texts) do t.of = nil end end
 end)
 
--- Where a place is seen, and how many points a yard is there; nothing on a map that has none.
+-- Where a place is seen, how many points a yard is there, and the places: all of the zones', or a city's quarters
+-- (Quarters.lua); nothing on a map that has none.
 local function Seeing(r)
 	if not (ns.FlatOn and ns.FlatOn()) then
 		local basis, k = G.Basis(), r * G.EYE / (G.EYE - 1) / G.RW
@@ -88,15 +89,17 @@ local function Seeing(r)
 	end
 	local d = ns.FlatNow()
 	if d.map and d.inside then return d.k, ns.FlatProject end
+	local quarters = ns.QuartersUp and ns.QuartersUp()
+	if quarters then return ns.FlatYard(), ns.FlatProject, quarters end
 	return nil
 end
 
 ns.GlobeOn('paint', function(r)
 	local before = used
 	used = 0
-	local k, Seen = nil, nil
-	if ns.Get('globeNames') then k, Seen = Seeing(r) end
-	if k and r > CLOSE then
+	local k, Seen, quarters = nil, nil, nil
+	if ns.Get('globeNames') then k, Seen, quarters = Seeing(r) end
+	if k and (quarters or r > CLOSE) then
 		local right, low, high = G.Edges()
 		local _, _, canvas = G.Frames()
 		local Room = Marks.Room
@@ -105,14 +108,14 @@ ns.GlobeOn('paint', function(r)
 			local wide, down = ns.CornerBox()
 			Room.Take(-right, wide - right, high - down, high)
 		end
-		for _, one in ipairs(Places()) do
+		for _, one in ipairs(quarters or Places()) do
 			local across = one.wide * k
 			if across < FROM or used >= MOST then break end
 			local x, y = nil, nil
 			if across < GONE then x, y = Seen(one.p) end
 			if x and abs(x) < right and y > low and y < high then
 				local t = Text(used + 1, canvas)
-				local missed = ns.PlaceMissed and ns.PlaceMissed(one.name) or false
+				local missed = not quarters and ns.PlaceMissed and ns.PlaceMissed(one.name) or false
 				if t.of ~= one or t.missed ~= missed then
 					t.of, t.missed = one, missed
 					if t.town ~= one.town then

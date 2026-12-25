@@ -538,7 +538,9 @@ local function Coordinates()
 		local zone, continent, map, wx, wy = Marks.ZoneMap(p)
 		if zone or continent then
 			x, y = OnMap(zone or continent, map, wx, wy)
-			if x then parts[#parts + 1] = ('%s: %.1f, %.1f'):format(G.ByKeys() and 'Middle' or 'Cursor', x, y) end
+			-- (in a city, its quarter: Quarters.lua)
+			local quarter = flat and ns.QuarterAt and ns.QuarterAt(wx, wy)
+			if x then parts[#parts + 1] = ('%s: %s%.1f, %.1f'):format(G.ByKeys() and 'Middle' or 'Cursor', quarter and quarter .. ', ' or '', x, y) end
 		end
 	end
 	return table.concat(parts, '    ')

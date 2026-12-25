@@ -102,10 +102,10 @@ end
 local fixed
 local function Everything()
 	local out, seen
-	local function Add(name, p, reach, kind)
+	local function Add(name, p, reach, kind, city)
 		if type(name) == 'string' and p and not seen[name .. kind] then
 			seen[name .. kind] = true
-			out[#out + 1] = { name = name, low = name:lower(), p = p, reach = reach, kind = kind }
+			out[#out + 1] = { name = name, low = name:lower(), p = p, reach = reach, kind = kind, city = city }
 		end
 	end
 	if not fixed then
@@ -125,6 +125,7 @@ local function Everything()
 	out, seen = {}, {}
 	for i, one in ipairs(fixed) do out[i] = one end
 	for _, one in pairs(ns.FlightPoints and ns.FlightPoints() or {}) do Add(one.name, one.p, SPOT, 'Flight Point') end
+	for _, one in ipairs(ns.QuartersKnown and ns.QuartersKnown() or {}) do Add(one.name, one.p, SPOT, one.kind, one.city) end
 	-- your quests: where the next thing to do for each is
 	for _, one in ipairs(ns.QuestPlaces and ns.QuestPlaces() or {}) do Add(one.name, one.p, SPOT, 'Your Quest') end
 	return out
@@ -239,13 +240,16 @@ local function Go(one, plain)
 	found = not plain and { name = one.name, p = one.p, at = GetTime(), kind = one.kind } or nil
 	Marks.Changed('found')
 	ns.UndoLook()
-	G.GlideTo(one.p, G.FitRadius(one.reach or SPOT))
+	-- (a city's quarter is on that city's own map: Quarters.lua)
+	local shown = one.city and ns.FlatOpen(one.city) and ns.FlatOn() and ns.QuarterGo(one.name)
+	if not shown then G.GlideTo(one.p, G.FitRadius(one.reach or SPOT)) end
 	if one.kind == 'Next Stop' then return end           -- (it is another tomorrow, and has a ring and a tooltip of its own)
 	local last = Last()
 	for i = #last, 1, -1 do
 		if i >= LAST or (last[i].name == one.name and last[i].kind == one.kind) then table.remove(last, i) end
 	end
-	table.insert(last, 1, { name = one.name, kind = one.kind, p = { one.p[1], one.p[2], one.p[3] }, reach = one.reach, dungeon = one.dungeon })
+	table.insert(last, 1, { name = one.name, kind = one.kind, p = { one.p[1], one.p[2], one.p[3] }, reach = one.reach, dungeon = one.dungeon, city = one.city })
+	if shown then return end
 	if one.kind ~= 'Zone' and ns.Card then ns.Card({ name = one.name, what = one.kind, p = one.p, ring = plain, inside = one.dungeon }) end
 end
 ns.GoToPlace, ns.LastPlaces = Go, Last

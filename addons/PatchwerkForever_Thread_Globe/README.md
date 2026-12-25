@@ -92,6 +92,7 @@ A city has a map of its own, and so has a battleground. The globe shows it flat 
 
 - It opens when you open the globe, or press **Where I Am**, while you are in a city or a battleground (**City Maps** turns that off), from **Go To**, or by a click on a city that already fills the picture.
 - **Closer**: the wheel zooms in about the pointer, up to four times, and a drag moves the map; keys, sticks and the **+** and **-** buttons do the same. Closer in, it goes with you as you walk until you move it yourself, and **Where I Am** has it go with you again.
+- **Its quarters**: closer in, their names are written on a city's map (Valley of Strength, The Drag), and a press on one goes closer to it. The scroll says the one you are in, the plate at the foot the one you point at, and **Find A Place** has them all. The game tells an addon only the name of where you stand, so the globe learns most of them as you walk through a city, once for all your characters, the globe open or not; Thunder Bluff's and Darnassus's it knows from the start.
 - A right-click, Step Out, zooming out from the whole of it or the **Globe** button goes back to the globe, turned to that place.
 - A battleground's map shows you and your group, its graveyards, towers and the like, and its flags.
 

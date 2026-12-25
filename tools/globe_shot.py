@@ -1205,6 +1205,22 @@ def cityclose(g):
         g.frames(30)
 
 
+def quarters(g):
+    """a city's quarters"""
+    g.lua.execute("""function STUB.Quarters(ns)
+        local names, at = { 'Valley of Strength', 'The Drag', 'Valley of Honor', 'Valley of Wisdom', 'Valley of Spirits' }, {}
+        for i, one in ipairs({ { 1580, -4400 }, { 1800, -4400 }, { 1900, -4600 }, { 1920, -4180 }, { 1500, -4200 } }) do
+            for a = -3, 3 do for b = -3, 3 do at[math.floor(one[1] / 20 + a) * 10000 + math.floor(one[2] / 20 + b)] = i end end
+        end
+        ns.Kept().quarters = { [1454] = { names = names, at = at } }
+    end function GetSubZoneText() return 'Valley of Strength' end""")
+    g.stub.Quarters(g.ns)
+    city(g)
+    for _ in range(2):
+        g.ns.FlatWheel(1, 0, 0)
+        g.frames(30)
+
+
 def field(g):
     """Warsong Gulch, with your group on it."""
     g.lua.execute("STUB.bestMap = 1460; STUB.player.map, STUB.player.x, STUB.player.y = 489, 1500, 1700")
@@ -1741,7 +1757,7 @@ SHOTS = {"thatway": (thatway, "the way to a boss"), "thatwayout": (thatwayout, "
          "floors": (floors, "one floor of it picked"), "floorsmini": (floorsmini, "one floor of a large one, in the minimap's colours, in the window"),
          "dungeonwindow": (dungeonwindow, "the same in the window"), "dungeonmini": (dungeonmini, "the same in the minimap's colours, with you in it"),
          "monastery": (monastery, "a dungeon in four parts"), "depths": (depths, "a large dungeon, opened round you"), "farrak": (farrak, "a dungeon under the open sky"),
-         "core": (core, "a raid"), "inn": (inn, "inside a building"), "innfolk": (innfolk, "who works in an inn"), "ground": (ground, "the ground itself"), "town": (town, "a town on the globe"), "waysin": (waysin, "the ways in"), "waysnear": (waysnear, "a mine from close by"), "missed": (missed, "the places you miss"), "around": (around, "the zones around"), "townpage": (townpage, "a town's own page"), "cityclose": (cityclose, "a city, closer in"), "jangolode": (jangolode, "a mine's own map"), "townwork": (townwork, "who works where"), "groundwork": (groundwork, "the same, closer"), "townfar": (townfar, "the same from further out"), "groundmini": (groundmini, "the same in the minimap's pictures"), "nextdoor": (nextdoor, "the houses round it"), "cave": (cave, "inside a mine"), "zonemini": (zonemini, "a zone in the minimap's pictures"),
+         "core": (core, "a raid"), "inn": (inn, "inside a building"), "innfolk": (innfolk, "who works in an inn"), "ground": (ground, "the ground itself"), "town": (town, "a town on the globe"), "waysin": (waysin, "the ways in"), "waysnear": (waysnear, "a mine from close by"), "missed": (missed, "the places you miss"), "around": (around, "the zones around"), "townpage": (townpage, "a town's own page"), "quarters": (quarters, "a city's quarters"), "cityclose": (cityclose, "a city, closer in"), "jangolode": (jangolode, "a mine's own map"), "townwork": (townwork, "who works where"), "groundwork": (groundwork, "the same, closer"), "townfar": (townfar, "the same from further out"), "groundmini": (groundmini, "the same in the minimap's pictures"), "nextdoor": (nextdoor, "the houses round it"), "cave": (cave, "inside a mine"), "zonemini": (zonemini, "a zone in the minimap's pictures"),
          "zoneclose": (zoneclose, "as close as the globe goes"),
          "first": (first, "the first opening, full screen"), "firstwindow": (firstwindow, "the first opening, in its window"),
          "whole": (whole, "the whole globe, full screen, by day"), "night": (night, "the same by night"),

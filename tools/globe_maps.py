@@ -2493,6 +2493,73 @@ def c86():
     g.said()
 
 
+def c87():
+    """a city's quarters: learned by name as you walk, for all your characters; written on its map once that is closer in, clear of the marks; the scroll says the one you are in, the plate the one pointed at; a press on one goes closer; found by name; an inn is none"""
+    g = Maps(city=1454)
+    ns = g.ns
+    g.lua.execute("STUB.sub = '' function GetSubZoneText() return STUB.sub end")
+    def at(name, n, w):
+        g.stub.sub = name
+        g.event("ZONE_CHANGED")
+        for i in range(4):
+            for j in range(4):
+                g.stub.player.x, g.stub.player.y = n + i * 20, w - j * 20
+                g.frames(66)
+    assert g.scroll()[1] == "City of the Horde", g.scroll()
+    at("Valley of Strength", 1560, -4380)
+    assert g.scroll()[1] == "Valley of Strength", g.scroll()
+    at("Valley of Honor", 1900, -4560)
+    g.stub.sub = "The Broken Tusk"
+    g.event("ZONE_CHANGED")
+    g.stub.player.x, g.stub.player.y = 1640, -4440
+    g.frames(140)
+    known = lambda: sorted(q.name for q in ns.Quarters(1454).values())
+    assert known() == ["Valley of Honor", "Valley of Strength"], known()
+    # (walked while the globe is closed, as well)
+    ns.Toggle(False)
+    at("The Drag", 1800, -4400)
+    ns.Toggle(True)
+    g.frames(10)
+    assert "The Drag" in known()
+    # not on the whole of it; closer in they are written, where they are
+    written = lambda: {t.name: t for t in ns.TownsState().values()}
+    assert not written(), written().keys()
+    assert ns.QuarterGo("Valley of Honor")
+    g.frames(80)
+    got = written()
+    assert "Valley of Honor" in got and abs(got["Valley of Honor"].x) < 40 and abs(got["Valley of Honor"].y) < 60, dict(got)
+    assert ns.FlatNow().z >= 2.4
+    # the plate says the one pointed at
+    g.mouse(0, 0)
+    g.frames(12)
+    assert "Valley of Honor, " in (ns.PlacesState().coords or ""), ns.PlacesState().coords
+    # a press on another's name goes there
+    ns.QuarterGo("The Drag")
+    g.frames(80)
+    ns.FlatDrag(-160, 60)
+    g.frames(20)
+    t = written()["The Drag"]
+    g.click(t.x, t.y)
+    g.frames(80)
+    t = written()["The Drag"]
+    assert abs(t.x) < 40 and abs(t.y) < 60, (t.x, t.y)
+    # found by its name, from the globe
+    ns.FlatClose()
+    g.frames(30)
+    found = [q for q in ns.QuartersKnown().values() if q.name == "Valley of Strength"]
+    assert found and found[0].kind == "Part of Orgrimmar", found
+    ns.GoToPlace(found[0])
+    g.frames(80)
+    assert ns.FlatNow() and ns.FlatNow().ui == 1454 and abs(written()["Valley of Strength"].x) < 40
+    # the scroll has room for the longest
+    g.stub.sub = "Craftsmen's Terrace"
+    g.event("ZONE_CHANGED")
+    g.frames(5)
+    more = ns.ChartState().scroll.more
+    assert ns.TextWide(more) <= more.rec.w + 0.5
+    g.said()
+
+
 def main(only=()):
     globe_hands.main(only, "globe_maps", "its maps")
 

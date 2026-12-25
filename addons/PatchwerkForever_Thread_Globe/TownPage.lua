@@ -165,12 +165,12 @@ local function Light(name)
 	if name == lit then return end
 	lit = name
 	ns.TownLight(name)
-	if name then ns.Tip((select(2, G.Frames())), 'ANCHOR_CURSOR', { name = name, does = { 'what is there' } }) else ns.TipOff() end
+	if name then ns.Tip((select(2, G.Frames())), 'ANCHOR_CURSOR', { name = name, does = { ns.FlatOn() and 'closer' or 'what is there' } }) else ns.TipOff() end
 end
 ns.GlobeOn('frame', function()
 	local _, view = G.Frames()
 	local other = Marks.Hot() ~= nil or ns.QuestAreaOver ~= nil and ns.QuestAreaOver()
-	local over = not (other or G.ByKeys() or G.Turning() or ns.FlatOn()) and view:IsMouseOver() and not (ns.GlobeCovered and ns.GlobeCovered())
+	local over = not (other or G.ByKeys() or G.Turning() or ns.FlatOn() and not ns.QuartersUp()) and view:IsMouseOver() and not (ns.GlobeCovered and ns.GlobeCovered())
 	if not over then
 		-- (a mark or a quest's area pointed at has a tooltip of its own: that one stays)
 		if lit and other then

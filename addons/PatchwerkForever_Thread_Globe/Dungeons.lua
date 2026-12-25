@@ -92,7 +92,7 @@ function ns.FlatPage(d)
 	if d.inside then
 		return ns.HousePage(d)
 	end
-	if CITY[d.ui] then return d.name, 'City of the ' .. CITY[d.ui] end
+	if CITY[d.ui] then return d.name, ns.QuarterNow and ns.QuarterNow(d.ui) or 'City of the ' .. CITY[d.ui] end
 	if FIELD[d.ui] then return d.name, ('Battleground, %d a side'):format(FIELD[d.ui]) end
 	return d.name, ''
 end

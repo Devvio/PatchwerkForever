@@ -216,8 +216,9 @@ Used where a cycle turns out not to be worth doing, or as the review says.
 | 83 | done | The parts of a zone you have not discovered are told by name: gray on the land with a question mark, and in a list to go down | `7eb675c` |
 | 84 | done | Ctrl with an arrow goes to the zone on that side; The Zones Around lists the neighbours with levels and direction (D-pad up, What Is Here) | `d2272d6` |
 | 85 | done | A press on a town's dot, or on any place's name, lists what is there: the way, flight point, quests, who works there | `7eab2a8` |
-| 86 | done | City and battleground maps zoom and move like a dungeon's: by wheel, drag, keys and stick, and closer in they go with you | (cycle 86) |
-| 87 to 100 | to do | | |
+| 86 | done | City and battleground maps zoom and move like a dungeon's: by wheel, drag, keys and stick, and closer in they go with you | `c3cef04` |
+| 87 | done | A city's quarters by name: learned as you walk, written on its map closer in, said on the scroll and the plate, found by name; a press goes closer | (cycle 87) |
+| 88 to 100 | to do | | |
 
 ### Reviews
 
@@ -271,6 +272,7 @@ Each is one that could have gone another way. The cycle's commit can be turned b
 - **84.** Ctrl with the up and down arrows were already the floors of a dungeon: the same keys go north and south on the globe; a city gives way to a zone lying nearly as much on that side.
 - **85.** Dots for towns only; the page is a list in What Is Here's panel, not a window of its own; bare ground still opens the card.
 - **86.** Four times as large at the most: past that the game's picture is a blur (cycle 90 goes on from there). Zooming in on yourself keeps you in the middle; from a city you are not in it is about the pointer.
+- **87.** The quarters are learned, not typed in from memory: a place we could not check is worse than one that comes a walk later. They are written from one and a half times the whole city on, as the game's own picture may have names of its own.
 
 ## End
 
