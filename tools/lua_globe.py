@@ -1469,7 +1469,7 @@ def main():
     step("Go To lists the continents and their zones: picking one turns the globe to it")
     ns.GlobeKey("goto")
     kalimdor_menu = [k for k in stub.menu.kids.values() if k.text == "Kalimdor"]
-    assert kalimdor_menu and [k.text for k in stub.menu.kids.values()][:2] == ["The Whole Globe", "Where I Am"], "the list is not there"
+    assert kalimdor_menu and [k.text for k in stub.menu.kids.values()][0] == "Where I Am", "the list is not there"
     entries = [k.text for k in kalimdor_menu[0].kids.values()]
     assert entries[0] == "All Of Kalimdor" and entries[1:] == sorted(entries[1:]) and len(entries) == 25, entries
     [k for k in kalimdor_menu[0].kids.values() if k.text == "Durotar"][0].click()
@@ -3272,9 +3272,10 @@ def main():
     assert flat() is None, "out of the city, its map stayed"
     # (Go To lists it; Step Out, by key, leaves it)
     ns.GlobeKey("goto")
-    cities = [k for k in stub.menu.kids.values() if k.text == "City Maps"]
+    maps = [k for k in stub.menu.kids.values() if k.text == "Maps Of Cities And Dungeons"][0].kids
+    cities = [k for k in maps.values() if k.text == "City Maps"]
     assert cities and [k.text for k in cities[0].kids.values()] == ["Orgrimmar"], "the city is not in Go To"
-    fields = [k for k in stub.menu.kids.values() if k.text == "Battleground Maps"]
+    fields = [k for k in maps.values() if k.text == "Battleground Maps"]
     assert fields and [k.text for k in fields[0].kids.values()] == ["Warsong Gulch"]
     cities[0].kids[1].click()
     frames(3)
@@ -6185,6 +6186,36 @@ def newer():
     assert b.ns.FindState().found.name == first[1], "Down and Enter did not go to the second"
     b.ns.FindAPlace()
     assert b.ns.FindState().list[1].name == first[1], "what was found last is not offered"
+    assert not list(b.problems()), list(b.problems())
+    step("cycle 12, Go To: your next stop, your inn, the last places and the views by name come first, zones with their levels")
+    b = globe_shot.Game()
+    b.open()
+    b.lua.execute("STUB.bind = 'Ratchet'")
+    def menu():
+        b.ns.GlobeKey("goto")
+        return [(re.sub(r"[|]c\w{8}|[|]r", "", k.text), k) for k in b.stub.menu.kids.values()]
+    top = [t for t, _ in menu()]
+    assert top[0] == "Where I Am" and top[1].startswith("Next Stop: Raptor Thieves  ") and top[1].endswith(" yards"), top
+    assert top[2].startswith("Hearthstone: Ratchet  ") and top[3] == "Find A Place" and top[4] == "Save This View" and top[5] == "Kalimdor", top
+    zones = [k for t, k in menu() if t == "Kalimdor"][0]
+    levels = {re.sub(r"[|]c\w{8}|[|]r", "", k.text): k for k in zones.kids.values()}
+    assert "Mulgore  1-10" in levels and "Tanaris  40-50" in levels, list(levels)
+    levels["Tanaris  40-50"].click()
+    b.frames(90)
+    b.ns.GlobeKey("save2")
+    dict(menu())[top[1]].click()
+    b.frames(90)
+    after = dict(menu())
+    assert "Tanaris" in after and "2: Tanaris" in after, list(after)
+    far = b.ns.G.look.lat
+    after["Tanaris"].click()
+    b.frames(90)
+    assert abs(b.ns.G.look.lat - far) > 0.05, "the last place was not gone to"
+    b.ns.GlobeKey("me")
+    b.frames(90)
+    after["2: Tanaris"].click()
+    b.frames(90)
+    assert b.ns.G.Hover() and b.ns.G.ZoneName(b.ns.G.Hover().zone) == "Tanaris", "the saved view was not gone to"
     assert not list(b.problems()), list(b.problems())
     print("Globe (Thread), what is new: all passed.")
 

@@ -122,15 +122,21 @@ local function Bound()
 	if ok and type(name) == 'string' and name ~= '' and not (issecretvalue and issecretvalue(name)) then return name end
 end
 
+-- The inn your hearthstone is set to: its name, and where it is on the sphere (nil where it is not known).
+function ns.HearthPlace()
+	local inn = Bound()
+	local place = inn and ns.PlaceNamed(inn)
+	if place then return inn, place.p end
+end
+
 Marks.Source('hearth', {
 	order = 55,
 	every = 30,
 	Shown = function() return On('globeHearth') end,
 	Fill = function(mark)
-		local inn = Bound()
-		local place = inn and ns.PlaceNamed(inn)
-		if not place then return end
-		mark({ p = place.p, icon = FX .. 'hearth', size = 20, rank = 60, name = inn, what = 'Your Hearthstone',
+		local inn, p = ns.HearthPlace()
+		if not inn then return end
+		mark({ p = p, icon = FX .. 'hearth', size = 20, rank = 60, name = inn, what = 'Your Hearthstone',
 			lines = function()
 				local left = Cooldown()
 				if left == nil then return nil end

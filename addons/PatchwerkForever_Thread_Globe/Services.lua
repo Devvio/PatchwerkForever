@@ -53,7 +53,7 @@ function ns.ServicesRead()
 	return ready
 end
 
--- The nearest of a trade, of your side and on your continent: { { name, kind, p, r, yards }, ... }.
+-- The nearest of a trade, of your side and on your continent: { { name, kind, p, reach, yards }, ... }.
 local function Nearest(trade, most)
 	local c, _, x, y = G.MyPlace()
 	if not c then return {} end
@@ -69,7 +69,7 @@ local function Nearest(trade, most)
 			end
 			if best then
 				out[#out + 1] = { name = db.Get('Npc', id, 'name') or trade.name, kind = trade.name, yards = best.yards,
-					p = Marks.Where(best.spot[1], best.spot[2], best.spot[3]), r = G.FitRadius(CLOSE) }
+					p = Marks.Where(best.spot[1], best.spot[2], best.spot[3]), reach = CLOSE }
 			end
 		end
 	end

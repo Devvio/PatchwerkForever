@@ -75,13 +75,13 @@ local DOES = {
 				ns.MeasureArm()
 			end
 		end, 'brass' },
-	atlas = { 'Go To', 'Turn the globe to a continent, a zone or a place.',
-		function(self) G.GoTo(self) end, 'book' },
+	atlas = { 'Go To', 'Your next stop, the places you were at last, your saved views, and every zone.',
+		function(self) ns.GoToMenu(self) end, 'book' },
 	pocket_compass = { 'Where I Am', 'Turn the globe to where you are.',
 		function() ns.CenterOnMe() end, 'brass' },
 	spyglass = { 'Find A Place', 'Search for a place by its name.',
 		function() if ns.FindAPlace then ns.FindAPlace() end end, 'brass' },
-	toolroll = { 'Tools', 'Measure, take a photo, saved views and more.',
+	toolroll = { 'Tools', 'Measure, take a photo, and more.',
 		function(self) ns.GlobeTools(self) end, 'leather' },
 	pins = { 'Show', 'What is shown on the globe.',
 		function(self) if ns.GlobeShowMenu then ns.GlobeShowMenu(self) end end, 'wood' },

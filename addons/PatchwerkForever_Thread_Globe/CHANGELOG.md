@@ -22,6 +22,7 @@ Easier to see, easier to find, quicker to use.
 - **Clearer names.** Brass Buttons is Gold Buttons, Things On The Table is Board And Scenes, Hour Circle is Clock On The Ring, Cartouche is Zone Scroll, and Night Lights Legend is Key To The Quest Lights.
 - **One shape for every tooltip.** Point at a mark, an area, a button or a picture on the board: its name, what it is, what there is to know, how far it is from you, and in blue what a click does, with Ctrl, Shift and right-click where they do something. With keys or a gamepad the blue line names your own key or button instead.
 - **Find anything.** Find A Place now also finds your quests, dungeons and raids, and with QuestieDB who offers what: type innkeeper, trainer, repair, bank or any trade for the nearest of your side. Each is listed with what it is and how far. A slip in the spelling is forgiven, Up and Down choose, and before you type it lists what you found last and the nearest innkeeper, repairs and class trainer.
+- **Go To, what you want first.** One click now reaches your next stop, the inn of your hearthstone, any of the last five places you went to, and your saved views, each named by the zone it is of. The zones have their levels beside them, in the color they have for you, and your own continent comes first. The maps of cities, battlegrounds and dungeons are together in one list.
 
 ## 1.13.1
 

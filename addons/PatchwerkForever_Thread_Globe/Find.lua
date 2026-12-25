@@ -17,6 +17,7 @@ local cos, sin, asin, atan2, max, min = math.cos, math.sin, math.asin, math.atan
 local MOST = 10                       -- places listed at once
 local FOUND_FOR = 30                  -- seconds the ring stays where a found place is
 local VIEWS = 4
+local SPOT = 0.012                    -- how much is fitted round a place that is a spot (as a zone's reach)
 local LAST = 5                        -- places found that are remembered, for each character
 
 ---------------------------------------------------------------------------
@@ -54,13 +55,13 @@ local function Dungeons()
 	return dungeons
 end
 
--- { { name, p, r (how close to go), kind }, ... }: made when the box opens.
+-- { { name, p, reach (how much is fitted in the picture), kind }, ... }: made when the box opens.
 local function Everything()
 	local out, seen = {}, {}
-	local function Add(name, p, r, kind)
+	local function Add(name, p, reach, kind)
 		if type(name) == 'string' and p and not seen[name .. kind] then
 			seen[name .. kind] = true
-			out[#out + 1] = { name = name, low = name:lower(), p = p, r = r, kind = kind }
+			out[#out + 1] = { name = name, low = name:lower(), p = p, reach = reach, kind = kind }
 		end
 	end
 	for map, data in pairs(ns.ZONES or {}) do
@@ -68,12 +69,12 @@ local function Everything()
 		if c then
 			for _, zone in ipairs(data.zones or {}) do
 				G.Outline(c, zone)
-				Add(G.ZoneName(zone), zone.mid, G.FitRadius(zone.reach), 'Zone')
+				Add(G.ZoneName(zone), zone.mid, zone.reach, 'Zone')
 			end
 		end
 	end
 	if ns.NamedPlaces then
-		for _, place in ipairs(ns.NamedPlaces()) do Add(place.name, place.p, G.FitRadius(0.012), 'Place') end
+		for _, place in ipairs(ns.NamedPlaces()) do Add(place.name, place.p, SPOT, 'Place') end
 	end
 	local taxi = rawget(_G, 'C_TaxiMap')
 	if type(taxi) == 'table' and taxi.GetTaxiNodesForMap and Guides and Guides.WorldOf then
@@ -88,7 +89,7 @@ local function Everything()
 				local x, y = XY(node.position)
 				if not theirs and x then
 					local m, wx, wy = Guides.WorldOf(uiMap, x, y)
-					Add(node.name, m and Marks.Where(m, wx, wy), G.FitRadius(0.012), 'Flight Point')
+					Add(node.name, m and Marks.Where(m, wx, wy), SPOT, 'Flight Point')
 				end
 			end
 		end
@@ -99,11 +100,11 @@ local function Everything()
 		local info = Ask(log.GetInfo, i)
 		if type(info) == 'table' and not info.isHeader and not info.isHidden and type(info.questID) == 'number' and Guides and Guides.QuestPlace then
 			local map, x, y = Guides.QuestPlace(info.questID)
-			Add(info.title, map and x and Marks.Where(map, x, y), G.FitRadius(0.012), 'Your Quest')
+			Add(info.title, map and x and Marks.Where(map, x, y), SPOT, 'Your Quest')
 		end
 	end
 	-- the ways into dungeons and raids, as each zone's own map tells of them
-	for _, one in ipairs(Dungeons()) do Add(one.name, one.p, G.FitRadius(0.012), one.kind) end
+	for _, one in ipairs(Dungeons()) do Add(one.name, one.p, SPOT, one.kind) end
 	return out
 end
 
@@ -206,16 +207,19 @@ Marks.Source('found', {
 	end,
 })
 
-local function Go(one)
-	found = { name = one.name, p = one.p, at = GetTime(), kind = one.kind }
+-- Turn the globe to one, and remember it among the last. plain: with no ring there (Go To: GoTo.lua).
+local function Go(one, plain)
+	found = not plain and { name = one.name, p = one.p, at = GetTime(), kind = one.kind } or nil
 	Marks.Changed('found')
-	G.GlideTo(one.p, one.r)
+	if ns.FlatLeave then ns.FlatLeave() end
+	G.GlideTo(one.p, G.FitRadius(one.reach or SPOT))
 	local last = Last()
 	for i = #last, 1, -1 do
 		if i >= LAST or (last[i].name == one.name and last[i].kind == one.kind) then table.remove(last, i) end
 	end
-	table.insert(last, 1, { name = one.name, kind = one.kind, p = { one.p[1], one.p[2], one.p[3] }, r = one.r })
+	table.insert(last, 1, { name = one.name, kind = one.kind, p = { one.p[1], one.p[2], one.p[3] }, reach = one.reach })
 end
+ns.GoToPlace, ns.LastPlaces = Go, Last
 
 -- What a listed one is, and how far from you.
 local function About(one)
@@ -362,19 +366,28 @@ local function Back(i)
 	if ns.FlatLeave then ns.FlatLeave() end
 	G.GlideTo({ cos(v.lat) * cos(v.lon), cos(v.lat) * sin(v.lon), sin(v.lat) }, max(G.Least(), (tonumber(v.zoom) or 1) * G.Least()))
 end
-ns.SavedView = Back
 
-ns.GlobeOn('goto', function(root)
-	root:CreateButton('Find A Place', function() ns.FindAPlace() end)
-	local sub = root:CreateButton('Saved Views')
-	local views = Views()
+-- What a view is of: the zone or the continent at its middle. (Go To lists the views by that.)
+local function Of(v)
+	if (tonumber(v.zoom) or 1) <= 1.05 then return 'The Whole Globe' end
+	local p = { cos(v.lat) * cos(v.lon), cos(v.lat) * sin(v.lon), sin(v.lat) }
+	local _, zone = G.ZoneAt(p)
+	if zone then return G.ZoneName(zone) end
+	local map = Marks.Place(p)
+	return map and G.continents[map].name or 'Open Sea'
+end
+
+-- The saved views, { [1 to 4] = what it is of }; and saving over one.
+function ns.ViewNames()
+	local out = {}
 	for i = 1, VIEWS do
-		if type(views[i]) == 'table' then sub:CreateButton(('Go To View %d'):format(i), function() Back(i) end) end
+		local v = Views()[i]
+		if type(v) == 'table' and type(v.lat) == 'number' and type(v.lon) == 'number' then out[i] = Of(v) end
 	end
-	for i = 1, VIEWS do
-		sub:CreateButton(('Save This View As %d'):format(i), function() Save(i) end)
-	end
-end)
+	return out, VIEWS
+end
+ns.SavedView = Back
+ns.SaveView = Save
 
 ns.GlobeOn('key', function(what)
 	local i = tonumber(what:match('^view(%d)$'))

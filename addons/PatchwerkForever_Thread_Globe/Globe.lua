@@ -450,11 +450,11 @@ local window, view, canvas, ocean, halo, dot, arrow, statsText, zoneText, ring, 
 -- the globe at this drawing, each with G.Draw), 'input' (something was done to the globe by hand: a
 -- press, the wheel, a key), 'drag' (what, x, y: 'start', 'move' or 'stop' of a press that moves, with Alt
 -- held; a function returning true at its start takes the whole drag, and the globe is not turned),
--- 'tools' (root: entries for the Tools menu), 'goto' (root: more entries at the foot of Go To).
+-- 'tools' (root: entries for the Tools menu).
 -- A place with a flat map of its own (a city, a battleground) is shown by Flat.lua in the same picture:
 -- while it is (ns.FlatOn), the globe draws nothing of its own and is not turned or zoomed.
 local hooks = { paint = {}, frame = {}, press = {}, key = {}, show = {}, hide = {}, place = {}, pictures = {}, input = {},
-	drag = {}, tools = {}, ['goto'] = {} }
+	drag = {}, tools = {} }
 
 -- A text on the globe: its font, and how it is set off from the map under it. The game's fonts come
 -- with a drop shadow, and an outline over that is twice as heavy down and to the right: it clogs small
@@ -2188,41 +2188,6 @@ local function Menu(owner, build)
 	return true
 end
 
--- Go To: the whole globe, where you are, and each continent with its zones, by name.
-local function GoTo(owner)
-	Menu(owner, function(root)
-		root:CreateTitle('Go To')
-		root:CreateButton('The Whole Globe', function() GlideTo({ basis[1], basis[2], basis[3] }, RMIN) end)
-		root:CreateButton('Where I Am', function() ns.CenterOnMe() end)
-		local lands = {}
-		for map, data in pairs(ZONES) do
-			local c = continents[map]
-			if c then lands[#lands + 1] = { c = c, data = data, name = c.name or ('Map ' .. map) } end
-		end
-		table.sort(lands, function(a, b) return a.name < b.name end)
-		for _, land in ipairs(lands) do
-			local c, data = land.c, land.data
-			local sub = root:CreateButton(land.name)
-			if sub.SetScrollMode then sub:SetScrollMode(420) end
-			sub:CreateButton('All Of ' .. land.name, function()
-				GlideTo({ OnGlobe(c, data.middle[1], data.middle[2]) }, FitRadius(data.reach * TILE / RW))
-			end)
-			local zones = {}
-			for _, zone in ipairs(data.zones) do zones[#zones + 1] = { zone = zone, name = ZoneName(zone) } end
-			table.sort(zones, function(a, b) return a.name < b.name end)
-			for _, z in ipairs(zones) do
-				sub:CreateButton(z.name, function()
-					Outline(c, z.zone)
-					GlideTo(z.zone.mid, FitRadius(z.zone.reach))
-				end)
-			end
-		end
-		if ns.FlatMenu then ns.FlatMenu(root) end      -- (the cities' and battlegrounds' own maps: Flat.lua)
-		if ns.MapMenu then ns.MapMenu(root) end        -- (the game's own world map: MapKey.lua)
-		Fire('goto', root)                             -- (Find A Place, the saved views: Find.lua)
-	end)
-end
-
 -- Keys and the gamepad. Held: 'left', 'right', 'up', 'down' (the view moves that way), 'in', 'out'
 -- (zooming). Pressed: 'fit' (the zone at the middle of the picture, or closer in where there is none),
 -- 'back' (step out), 'me', 'full', 'goto'. down: the key went down (nil for one that is only pressed).
@@ -2274,7 +2239,7 @@ function ns.GlobeKey(what, down)
 	elseif what == 'full' then
 		Full()
 	elseif what == 'goto' then
-		GoTo(view)
+		ns.GoToMenu(view)
 	else
 		Fire('key', what)
 	end
@@ -2358,7 +2323,7 @@ local function Build()
 	-- (the window's buttons, and where they lie: Bar.lua)
 	fullButton = ns.GlobeButton('full', 'Full Screen', function() Full() end,
 		function() return Saved().full and 'The globe in a window of its own, that can be moved and sized.' or 'The globe over the whole screen.' end, 'FULL')
-	ns.GlobeButton('goto', 'Go To', function(self) GoTo(self) end, 'A list of places to turn the globe to: continents, zones, cities, and the views you saved. Find A Place is there too.', 'GOTO')
+	ns.GlobeButton('goto', 'Go To', function(self) ns.GoToMenu(self) end, 'Your next stop, the places you went to last, your saved views, and every zone. Find A Place is there too.', 'GOTO')
 	grip = CreateFrame('Button', nil, window)
 	grip:SetSize(16, 16)
 	grip:SetPoint('BOTTOMRIGHT', window, 'BOTTOMRIGHT', -2, 2)
@@ -2620,7 +2585,6 @@ ns.G = {
 		return RING and RING_GAP * LIMB * look.r / RING.inner or nil, RING
 	end,
 	Back = function() return back, title end,   -- the window's background, and its title
-	GoTo = function(owner) GoTo(owner) end,     -- the Go To menu, at this frame
 	EDGE_LEFT = EDGES_W / 2, EDGE_TOP = 30,     -- where the picture's upper left corner is in the window
 	-- the smallest globe worked out again, the picture's size being the same (what ns.GlobeRoom says has
 	-- changed: Table.lua). A globe that was zoomed right out stays so.

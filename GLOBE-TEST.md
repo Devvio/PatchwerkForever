@@ -37,3 +37,6 @@ Written as the 25 cycles go (`GLOBE-CYCLES.md`). All of it is built and checked 
 | 11 | Type innkeeper, repair, bank, stable | The nearest of your side; the one it goes to stands there in the game |
 | 11 | Type barens, then ashenvlae | The Barrens; Ashenvale |
 | 11 | Type two letters, then Down, Down, Enter | The third in the list is lit and gone to; the arrow keys work without Alt |
+| 12 | Go To, with a route or a tracked quest | Where I Am, Next Stop with its name and how far, your inn, Find A Place; the lines and small titles between the groups |
+| 12 | Go To, your continent | Its zones with their levels in color; the list scrolls and does not run off the screen |
+| 12 | Go to three places, save a view, then Go To again | The three are listed, newest first; the view is listed by its zone |

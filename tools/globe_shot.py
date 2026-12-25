@@ -721,6 +721,15 @@ STUB.mapLevels = { [1411] = { 1, 10 }, [1412] = { 1, 10 }, [1413] = { 10, 25 }, 
     [1443] = { 30, 40 }, [1441] = { 25, 35 }, [1445] = { 35, 45 }, [1446] = { 40, 50 }, [1444] = { 40, 50 }, [1447] = { 45, 55 }, [1448] = { 48, 55 }, [1449] = { 48, 55 },
     [1450] = { 55, 60 }, [1451] = { 55, 60 }, [1452] = { 53, 60 }, [1420] = { 1, 10 }, [1421] = { 10, 20 }, [1424] = { 20, 30 }, [1417] = { 30, 40 }, [1426] = { 1, 10 },
     [1429] = { 1, 10 }, [1432] = { 10, 20 }, [1433] = { 15, 25 }, [1434] = { 30, 45 }, [1436] = { 10, 20 }, [1437] = { 20, 30 } }
+do
+    local names = { [1411] = 'Durotar', [1412] = 'Mulgore', [1438] = 'Teldrassil', [1439] = 'Darkshore', [1440] = 'Ashenvale', [1441] = 'Thousand Needles',
+        [1442] = 'Stonetalon Mountains', [1443] = 'Desolace', [1444] = 'Feralas', [1445] = 'Dustwallow Marsh', [1446] = 'Tanaris', [1447] = 'Azshara', [1448] = 'Felwood',
+        [1449] = "Un'Goro Crater", [1450] = 'Moonglade', [1451] = 'Silithus', [1452] = 'Winterspring', [1420] = 'Tirisfal Glades', [1421] = 'Silverpine Forest',
+        [1424] = 'Hillsbrad Foothills', [1417] = 'Arathi Highlands', [1426] = 'Dun Morogh', [1429] = 'Elwynn Forest', [1432] = 'Loch Modan', [1433] = 'Redridge Mountains',
+        [1434] = 'Stranglethorn Vale', [1436] = 'Westfall', [1437] = 'Wetlands' }
+    local info = C_Map.GetMapInfo
+    C_Map.GetMapInfo = function(id) local i = info(id) if type(i) == 'table' and not i.name then i.name = names[id] end return i end
+end
 C_QuestLog.GetSelectedQuest = function() return STUB.selected or 0 end
 C_QuestLog.SetSelectedQuest = function(id) STUB.selected = id end
 C_QuestLog.CanAbandonQuest = function() return true end
@@ -943,7 +952,7 @@ def find(g):
         UnitFactionGroup = function() return 'Horde' end
     """)
     zone(g)
-    g.ns.Mine().found = g.lua.table_from([g.lua.table_from({"name": "Ratchet", "kind": "Place", "p": g.ns.Marks.Where(1, -977, -3788), "r": 2600})])
+    g.ns.Mine().found = g.lua.table_from([g.lua.table_from({"name": "Ratchet", "kind": "Place", "p": g.ns.Marks.Where(1, -977, -3788), "reach": 0.012})])
     g.ns.FindAPlace()
     g.frames(5)
 

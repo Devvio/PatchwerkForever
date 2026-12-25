@@ -123,8 +123,9 @@ What is known already is given as a start, not as the answer. P numbers are from
 | 8 | done | Show sets a whole look with one click: Questing, Exploring, Traveling or Clean Map; your own choice is kept and one click away; every box is in a short group | `1d5a818` |
 | 9 | done | The options are on four pages, with twelve everyday ones first; one name for a thing everywhere; four settings fewer, and what was set before is kept | `daa92e1` |
 | 10 | done | Everything pointed at says the same things in the same order: its name, what it is, what to know, how far it is, and what a click (or your own key, or button) does | `0a9225c` |
-| 11 | done | Find A Place finds your quests, dungeons, and with QuestieDB the nearest innkeeper, trainer, repairs or any trade; forgives a slip in spelling; and offers what you found last before you type | (cycle 11) |
-| 12 to 25 | to do | | |
+| 11 | done | Find A Place finds your quests, dungeons, and with QuestieDB the nearest innkeeper, trainer, repairs or any trade; forgives a slip in spelling; and offers what you found last before you type | `6c9bd5b` |
+| 12 | done | Go To begins with your next stop, your inn, the last five places and your saved views by name; every zone has its levels beside it, your continent first | (cycle 12) |
+| 13 to 25 | to do | | |
 
 (One row a cycle as each is done: done, swapped for something else, or taken back out.)
 
@@ -171,6 +172,7 @@ Scored from the globe shut, on a character standing at the Crossroads with twelv
 - **9.** P19 is settled: Gold Buttons, and Board And Scenes. The other way was to keep the old names for those who know them.
 - **10.** How far a thing is stands in every tooltip, also where it may not matter; the other way, only for places you can route to, leaves you guessing why it is missing.
 - **11.** The search is one box for everything, not a menu of services; the other way, Nearest Innkeeper and the like as entries in Go To, is five more entries for what the box lists before a letter is typed.
+- **12.** Go To is still a menu, with the best first. The other way was one panel with the search box in it for both: a menu can be used with a gamepad, a box to type in cannot.
 
 ## The goal
 

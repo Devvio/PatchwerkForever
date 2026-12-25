@@ -56,6 +56,7 @@ Hearth.lua
 Measure.lua
 Services.lua
 Find.lua
+GoTo.lua
 Story.lua
 Together.lua
 Photo.lua
