@@ -64,18 +64,15 @@ local over = 0                        -- until when it is said that it is over (
 local WHOSE = { [true] = "The gamepad is %s", [false] = "The keys are %s" }
 
 -- What closes the globe in a fight: a key or button of its own, or the one that opens the game's menu.
-local function Closes(pad)
-	local own = ns.OwnKey('TOGGLE', pad)
-	if own then return own end
-	for i = 1, 2 do
-		local ok, key = pcall(function() return (select(i, GetBindingKey('TOGGLEGAMEMENU'))) end)
-		if ok and type(key) == 'string' and (key:find('^PAD') ~= nil) == pad then return pad and ns.PadName(key) or ns.KeyText(key) end
-	end
+local function Closes(pad) return ns.OwnKey('TOGGLE', pad) or ns.BoundKeys('TOGGLEGAMEMENU', pad) end
+-- (whether the game itself is played with a gamepad now: the globe may not have been touched yet)
+local function Padded()
+	local ok, on = pcall(rawget(_G, 'IsUsingGamepad') or error)
+	return ok and on == true
 end
 local function Fight()
-	local using, spare = ns.Using(), rawget(_G, 'IsUsingGamepad')
-	local ok, padded = pcall(spare or error)
-	local pad = using == 'pad' or using == 'mouse' and ok and padded == true
+	local using = ns.Using()
+	local pad = using == 'pad' or using == 'mouse' and Padded()
 	if using == 'mouse' and not pad or not ns.Get('globePad') then return nil end
 	local own = false
 	for _, action in ipairs({ 'LEFT', 'RIGHT', 'UP', 'DOWN', 'IN', 'OUT', 'ME', 'WHOLE', 'BACK' }) do own = own or ns.OwnKey(action, pad) ~= nil end
@@ -83,7 +80,6 @@ local function Fight()
 end
 ns.On('PLAYER_REGEN_DISABLED', function()
 	fight = ns.GlobeShown() and Fight() or nil
-	ns.TipAgain()
 	if fight then ns.AloudSay('A fight. ' .. WHOSE[fight.pad]:format("your character's") .. '.') end
 end)
 ns.On('PLAYER_REGEN_ENABLED', function()
@@ -92,13 +88,10 @@ ns.On('PLAYER_REGEN_ENABLED', function()
 		ns.AloudSay('The fight is over. ' .. WHOSE[fight.pad]:format("the globe's again") .. '.')
 	end
 	fight = nil
-	ns.TipAgain()
 end)
 -- (opened in a fight)
 ns.GlobeOn('show', function() if InCombatLockdown() then fight = Fight() end end)
 ns.GlobeOn('hide', function() fight, over = nil, 0 end)
--- Whether what is in your hands is your character's, for a fight.
-function ns.Fighting() return fight ~= nil end
 
 -- The line now: a list of { button or key, words }.
 local function Now(pad)
@@ -274,7 +267,7 @@ local function Wanted()
 	if ns.PhotoOn and ns.PhotoOn() then return false end
 	if fight then
 		-- (the mouse taken up: it is not told what the others are)
-		if ns.Using() == 'mouse' then fight = Fight() end
+		if ns.Using() == 'mouse' and not (fight.pad and Padded()) then fight = nil end
 		return fight ~= nil
 	end
 	if ns.Using() == 'mouse' or InCombatLockdown() then return false end

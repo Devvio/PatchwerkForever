@@ -54,6 +54,11 @@ local function Call(what, about)
 	if type(what) == 'function' then return ns.Try('the globe', what, about) end
 	return what
 end
+-- What a press does with it. (In a fight the button that would do it is your character's.)
+local function Can(t, using)
+	if using and using ~= 'mouse' and ns.Fighting() then return nil end
+	return Call(t.does, t.about or t)
+end
 
 -- Say it. t: { name, what, lines (a list, or a function that gives one, told t), far (words), does (as
 -- above, or a function), last (a function told the tooltip, to add to it), about (what the functions
@@ -69,8 +74,7 @@ function ns.TipSay(tip, t, using)
 	end
 	if t.far and t.far ~= '' then tip:AddLine(t.far, GREY[1], GREY[2], GREY[3]) end
 	if t.last then t.last(tip) end
-	-- (in a fight the button that would do it is your character's: Hints.lua)
-	local does = not (using and using ~= 'mouse' and ns.Fighting()) and Call(t.does, about)
+	local does = Can(t, using)
 	for _, text in ipairs(type(does) == 'table' and Does(does, using or 'mouse') or {}) do
 		tip:AddLine(text, BLUE[1], BLUE[2], BLUE[3], true)
 	end
@@ -125,7 +129,7 @@ function tip:AddLine(text, r, g, b)
 	fs:SetText(text)
 	fs:SetTextColor(r or 1, g or 1, b or 1)
 end
--- Its lines under each other, as wide as they need up to MOST. Gives its width and height.
+-- Its lines under each other, as wide as they need up to MOST.
 local function Fold()
 	local most, wide = MOST * ns.TextScale(), 0
 	for i = 1, tip.n do
@@ -148,7 +152,6 @@ local function Fold()
 		end
 	end
 	tip:SetSize(wide + 2 * PAD, y - 3 + PAD)
-	return wide + 2 * PAD, y - 3 + PAD
 end
 
 -- Where a frame is on the screen: its left, right, bottom and top, in the screen's points; nil where not known.
@@ -178,8 +181,8 @@ local laid = {}
 local function Lay()
 	local l, r, b, t, s = Told()
 	if not l then return end
-	if l == laid[1] and r == laid[2] and b == laid[3] and t == laid[4] and not laid.new then return end
-	laid[1], laid[2], laid[3], laid[4], laid.new = l, r, b, t, nil
+	if l == laid[1] and r == laid[2] and b == laid[3] and t == laid[4] then return end
+	laid[1], laid[2], laid[3], laid[4] = l, r, b, t
 	tip:SetScale(s)
 	local w, h = tip:GetWidth() * s, tip:GetHeight() * s
 	local W, H = UIParent:GetWidth(), UIParent:GetHeight()
@@ -189,7 +192,6 @@ local function Lay()
 		if room[one] >= 0 then side = one break end
 		if not side or room[one] > room[side] then side = one end
 	end
-	laid.side = side
 	local x, y
 	if side == 'right' or side == 'left' then
 		x = side == 'right' and r + APART or l - APART - w
@@ -205,7 +207,7 @@ local function Up(t, using, where)
 	at = where
 	ns.TipSay(tip, t, using)
 	Fold()
-	laid.new = true
+	laid[1] = nil
 	Lay()
 	tip:Show()
 end
@@ -217,7 +219,7 @@ end
 
 -- The same for a thing in the picture: a mark; or by the pointer, or with keys by the cross in the middle.
 local told                            -- what was said last of a thing in the picture
-local held = false                    -- a line of a list is told of, stepped to: what is in the picture waits
+local held = false                    -- the line of a list that is told of, stepped to: what is in the picture waits
 function ns.TipHere(t)
 	told = t
 	if held then return end
@@ -228,23 +230,28 @@ function ns.TipHere(t)
 end
 -- The line stepped to in a list (Here.lua), for as long as it is lit; nil: no more, and what is in the picture again.
 function ns.TipLine(row, t)
-	held = row ~= nil
+	local was = held
+	held = row or false
 	if row then return ns.Tip(row, 'ANCHOR_RIGHT', t, ns.Using()) end
+	-- (the mouse was taken up, and is on something else already: that stays)
+	if not was or at.owner ~= was then return end
 	if told then ns.TipHere(told) else tip:Hide() end
 end
 -- (it goes with what it tells of: a mark as the globe turns, the pointer as it moves; and it goes when that does)
+local fought = false                  -- (a fight begun or over: what a press does with it is another thing)
 ns.GlobeOn('frame', function()
+	if ns.Fighting() ~= fought then
+		fought = not fought
+		if told and tip:IsShown() then ns.TipHere(told) end
+	end
 	if not tip:IsShown() then return end
 	if at.owner.IsVisible and not at.owner:IsVisible() then return ns.TipOff() end
 	Lay()
 end)
 
--- Told again, where what can be done with it has changed.
-function ns.TipAgain() if told and tip:IsShown() then ns.TipHere(told) end end
-
 -- What a press does with it, in words; nil where nothing in the picture is told of.
 function ns.TipDoes()
-	local does = told and Call(told.does, told.about or told)
+	local does = told and Can(told, ns.Using())
 	return type(does) == 'table' and does[1] or nil
 end
 
@@ -273,4 +280,4 @@ ns.GlobeOn('hide', function()
 	ns.TipOff()
 end)
 -- For the checks outside the game.
-function ns.TipState() return { frame = tip, side = laid.side, at = at, laid = laid } end
+function ns.TipState() return { frame = tip, at = at } end

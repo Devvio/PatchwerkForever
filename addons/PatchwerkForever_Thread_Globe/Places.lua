@@ -393,11 +393,13 @@ ns.LevelColour = function(least, most) return ns.LevelTint(LevelColour(least, mo
 
 -- A zone's levels in words, in the colour they have for you: '10-25', with before ('Levels ') in the same colour.
 -- (paler where the colour is a dark one, as the red is, so that it is read on the dark panels: globe_contrast.py)
-local PALE = 0.38                     -- how light the eye finds it at least, of 1
+local PALE = 0.38                     -- how light it is at least, of 1
+-- How light the eye finds a colour, 0 to 1: green the most, blue the least.
+function ns.Light(r, g, b) return 0.2126 * r ^ 2.2 + 0.7152 * g ^ 2.2 + 0.0722 * b ^ 2.2 end
 function ns.LevelsText(least, most, before)
 	local function Part(v) return math.floor(math.max(0, math.min(1, v)) * 255 + 0.5) end
 	local r, g, b = ns.LevelColour(least, most)
-	while 0.2126 * r ^ 2.2 + 0.7152 * g ^ 2.2 + 0.0722 * b ^ 2.2 < PALE do
+	while ns.Light(r, g, b) < PALE do
 		r, g, b = r + (1 - r) * 0.1, g + (1 - g) * 0.1, b + (1 - b) * 0.1
 	end
 	return ('|cff%02x%02x%02x%s%s|r'):format(Part(r), Part(g), Part(b), before or '', least == most and tostring(most) or (least .. '-' .. most))

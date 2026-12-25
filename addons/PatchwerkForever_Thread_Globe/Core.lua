@@ -24,7 +24,7 @@ ns.settings = {
 		desc = "When you speak to a flight master, open the globe beside the game's flight map, turned to your continent, with the flight points you can fly to lit. Click one for its way and cost, and again to fly there. It closes with the flight map." },
 
 	{ header = true, name = 'Reading It' },
-	{ button = 'Set', name = 'Easy To Read', click = function() ns.EasyFlip() end,
+	{ button = 'Set', name = 'Easy To Read', click = function() ns.EasyFlip() end, is = function() return ns.EasyOn() end,
 		desc = 'Sets what makes the globe easier to read together: words and marks a third larger, a dark plate behind names, a ground without stains, chart lines, candle shadows and night, and nothing moving. Click again to put back what you had. The settings below can still be changed one by one.' },
 	{ key = 'globeStyle', default = 'parchment', name = 'Map Style',
 		choices = { { 'parchment', 'Parchment' }, { 'minimap', 'Minimap Pictures' } },

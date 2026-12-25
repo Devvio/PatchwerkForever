@@ -1451,6 +1451,7 @@ function Curved.Paint(label, style, a, r)
 		local _, _, z = Seen({ cos(lat0) * cos(lon), cos(lat0) * sin(lon), sin(lat0) }, r)
 		a = min(a, Smooth(SEEN + 0.08, SEEN + 0.16, z))
 	end
+	if a <= 0.02 then return Curved.Hide(label) end
 	local along, any = -total / 2, false
 	for _, l in ipairs(letters) do
 		local mid = along + l.w / 2

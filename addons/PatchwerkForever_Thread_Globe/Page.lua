@@ -72,8 +72,8 @@ function ns.LineMarks(fs, frame, line, right)
 		m.groove:SetPoint('TOPLEFT', m.rim, 'TOPLEFT', 1, -1)
 		m.groove:SetPoint('BOTTOMRIGHT', m.rim, 'BOTTOMRIGHT', -1, 1)
 		m.full:SetPoint('TOPLEFT', m.groove, 'TOPLEFT', 0, 0)
-		m.full:SetSize(max(1, (w - 2) * min(1, have / need)), h - 2)
 		m.part = min(1, have / need)
+		m.full:SetSize(max(1, (w - 2) * m.part), h - 2)
 	end
 	return on
 end
@@ -107,9 +107,9 @@ function ns.PageFoot(scroll, count)
 	end
 	function b:Look()
 		local at, range, high = scroll:GetVerticalScroll(), scroll:GetVerticalScrollRange(), scroll:GetHeight()
-		local key = ('%d %d %d %s'):format(at, range, high, tostring(ns.TextScale()))
-		if key == self.key then return end
-		self.key = key
+		local s = ns.TextScale()
+		if at == self.at and range == self.range and high == self.high and s == self.s then return end
+		self.at, self.range, self.high, self.s = at, range, high, s
 		self:SetHeight(ns.PageFootHigh())
 		if range < 2 then return self:Hide() end
 		self.up = at > range - 2

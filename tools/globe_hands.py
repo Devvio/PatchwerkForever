@@ -1595,6 +1595,7 @@ def c46():
     assert "no voice" in ns.SayState().words, ns.SayState().words
     g.lua.execute(VOICE)
     stub.voices = g.lua.eval("{ { voiceID = 1 }, { voiceID = 3 } }")
+    stub.Fire("VOICE_CHAT_TTS_VOICES_UPDATE")
     # a voice, the game's option off: silence, but a button on the page, by the mouse and by the pad
     ns.QuestDetails([r.id for r in ns.QuestLogState().rows.values() if r.text == "Raptor Thieves"][0])
     g.frames(40)
@@ -1919,6 +1920,7 @@ def c49():
     # read out: the setting, its value and what it does; changed, the value alone
     g.lua.execute(VOICE)
     stub.voices = g.lua.eval("{ { voiceID = 3 } }")
+    stub.Fire("VOICE_CHAT_TTS_VOICES_UPDATE")
     stub.tts = True
     to("Mark Size")
     g.frames(40)
@@ -1937,6 +1939,138 @@ def c49():
     ns.GlobeByMouse()
     ns.SettingsOpen()
     assert ns.HereTitle() != "Settings" or ns.HereShowing() is None
+
+
+def c50():
+    """The ten questions by three pairs of hands that have set nothing up: a gamepad alone, keys alone, the left button alone; each answered in so many presses; and a crowd gone through one way without going back"""
+    def hands(how, zone=True, full=True):
+        g = Hands(full=full)
+        g.count = 0
+        if how == "keys":
+            g.mouse(300, 300)
+        g.frames(120)
+        if zone:                          # (Where I Am: one press, counted where the question needs it)
+            g.ns.GlobeKey("me") if how == "mouse" else g.pad("PADLSTICK", n=60) if how == "pad" else g.key("HOME", n=60)
+            if how == "mouse":
+                g.ns.GlobeByMouse()
+                g.frames(60)
+        return g
+
+    def press(g, how, *all):
+        for one in all:
+            g.count += 1
+            if how == "pad":
+                g.pad(one, n=60)
+            else:
+                g.key(one.split("-")[-1], n=60, ctrl=one.startswith("CTRL-"), shift=one.startswith("SHIFT-"))
+
+    def lines(g):
+        return [l.text for l in g.ns.HereState().all.values()]
+    KEYS = {"here": ("PADDRIGHT", "CTRL-H"), "me": ("PADLSTICK", "HOME"), "log": ("PADDLEFT", "CTRL-L"), "press": ("PAD1", "ENTER"),
+            "right": ("PADRSHOULDER", "SHIFT-RIGHT"), "back": ("PAD2", "ESCAPE")}
+    got = {}
+    for n, how in enumerate(("pad", "keys")):
+        k = {name: both[n] for name, both in KEYS.items()}
+        # 1, 2: you and where to go next are there as it opens
+        g = hands(how, zone=False)
+        assert g.ns.G.Seen and any(m.source == "next" for m in g.ns.Marks.Shown().values()), "no next stop"
+        # 4: the zones for your level, best first
+        press(g, how, k["here"])
+        assert g.ns.HereState().title.startswith("Zones For Level") and g.ns.HereLine(), g.ns.HereState().title
+        got[how, 4] = g.count
+        # 3: from there, what is in the first of them
+        press(g, how, k["press"])
+        assert g.ns.HereState().title == "What Is Here" and any("your quests" in l for l in lines(g)), lines(g)
+        # 3, 9: what is in the zone you are in, what is ready to hand in, and what is not discovered yet
+        g = hands(how)
+        press(g, how, k["here"])
+        assert any("to hand in" in l for l in lines(g)) and any("not yours yet" in l for l in lines(g)), lines(g)
+        got[how, 3] = got[how, 9] = g.count
+        # 6: how to get to a mark at hand: how far, how long
+        g = hands(how)
+        for _ in range(3):
+            press(g, how, k["right"])
+            if g.ns.TipDoes() == "how to get there":
+                break
+        press(g, how, k["press"])
+        assert g.ns.CardShown() and "Zephra" not in g.ns.CardWords(), g.ns.CardShown()
+        got[how, 6] = g.count
+        # 7: the quest log, what is ready to hand in first
+        g = hands(how)
+        press(g, how, k["log"])
+        assert g.ns.GlobeCovered()
+        got[how, 7] = g.count
+        # 8: the group: who is out of the picture has a pointer at its edge; all of them, in the menu
+        g = hands(how)
+        globe_shot.group(g)
+        g.frames(20)
+        if how == "keys":                 # (in use already, as it was before the group came)
+            g.mouse(300, 300)
+            g.key("LEFT", n=60)
+        press(g, how, "PADDDOWN" if how == "pad" else "SPACE")
+        at = lines(g).index("Your Group")
+        press(g, how, *["PADDDOWN" if how == "pad" else "DOWN"] * (at - g.ns.HereSel() + 1), k["press"])
+        assert any("Kargal" in l for l in lines(g)), lines(g)
+        got[how, 8] = g.count
+        # 5: a place by its name: the presses before the first letter
+        g = hands(how)
+        if how == "pad":
+            press(g, how, "PADDDOWN")
+            press(g, how, *["PADDDOWN"] * (lines(g).index("Find A Place") - g.ns.HereSel() + 1), "PAD1")
+        else:
+            press(g, how, "CTRL-F")
+        assert g.ns.FindBox().shown and (how == "keys" or g.ns.LettersOn())
+        got[how, 5] = g.count
+        # 10: away with it, from the whole globe
+        g = hands(how, zone=False)
+        if how == "pad":
+            press(g, how, k["back"])
+        else:
+            g.count = 1
+            g.ns.GlobeWindow()[0].Hide(g.ns.GlobeWindow()[0])       # (what Escape does with nothing open: cycle 37)
+            g.frames(60)
+        assert not g.ns.GlobeShown()
+        got[how, 10] = g.count
+    # (10, from a zone, by gamepad: the whole globe, and away)
+    g = hands("pad")
+    press(g, "pad", "PADRSTICK", "PAD2")
+    assert not g.ns.GlobeShown()
+    # the left button alone, no wheel: what is here by the zone's scroll; the zones for your level from Go To; the quest log
+    g = hands("mouse", full=False)
+    scroll = g.ns.ChartState().scroll
+    scroll.scripts["OnMouseUp"](scroll, "LeftButton")
+    g.frames(60)
+    assert g.ns.HereState().title == "What Is Here" and any("to hand in" in l for l in lines(g)), g.ns.HereState().title
+    bar = {b.words: b.frame for b in g.ns.BarState().buttons.values()}
+    bar["Go To"].scripts["OnClick"](bar["Go To"], "LeftButton")
+    said = [str(k.text) for k in g.stub.menu.kids.values()]
+    assert "Zones For Your Level" in said and any(s.startswith("Next Stop") for s in said) and "Find A Place" in said, said
+    bar["Quest Log"].scripts["OnClick"](bar["Quest Log"], "LeftButton")
+    g.frames(30)
+    assert g.ns.GlobeCovered()
+    most = {3: (1, 1), 4: (1, 1), 5: (4, 1), 6: (3, 3), 7: (1, 1), 8: (5, 5), 9: (1, 1), 10: (1, 1)}
+    for (how, q), n in got.items():
+        assert n <= most[q][how == "keys"], (how, q, n)
+    if os.environ.get('MEASURE'):
+        print(sorted(got.items()))
+    # a crowd, one way: never back to one it has been to, and out of it
+    g = hands("pad")
+    names = []
+    for _ in range(8):
+        g.pad("PADRSHOULDER", n=90)
+        m = g.ns.Marks.Hot()
+        if m:
+            names.append((m.source, m.name))
+    assert len(names) == len(set(names)) and len(names) >= 5 and any("Ratchet" in n for _, n in names), names
+    # and the names of what a quest gives keep the color of how good it is, dark enough for paper
+    g.set("globeQuestLog", True)
+    g.frames(20)
+    g.lua.execute("function GetItemQualityColor() return 0.12, 1, 0 end")
+    g.ns.QuestDetails(801)
+    g.frames(40)
+    prize = [q.frame.name for q in g.ns.QuestLogState().prizes.values() if q.name == "Raptor Hide Belt"][0]
+    ink = prize.GetTextColor(prize)
+    assert 0.25 < ink[1] < 0.6 and ink[1] > 3 * ink[0], ink
 
 
 def run(name):

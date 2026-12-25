@@ -69,6 +69,11 @@ local function Wanted()
 end
 
 ns.InputWanted = Wanted
+-- Whether what is in your hands is your character's, for a fight.
+function ns.Fighting()
+	local _, why = Wanted()
+	return why == 'combat' and ns.Using() ~= 'mouse'
+end
 function ns.PadTaken() return state.taken end
 
 local function Stick(_, stick, x, y)

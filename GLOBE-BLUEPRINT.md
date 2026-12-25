@@ -713,6 +713,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-2.md`; here is how e
 
 **49.** **The lists of settings** (`Settings.lua`) are built from the same table as the game's pages (`ns.settings`), so a setting added there is in both; the check goes through every one. While a line that has something to say is lit, its tooltip stands and what is under the cross waits (`ns.TipLine`).
 
+**50.** **The measure** is a check now (`hands 50`): each question is asked of each pair of hands with real presses and its answer looked for in what is shown, so a menu that grows cannot lengthen the way to it unseen. What the four readers found was put right in one place each: a bound key in words (`ns.BoundKeys`), a color on paper, whose the buttons are in a fight (`ns.Fighting`, Pad.lua).
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

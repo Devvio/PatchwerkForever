@@ -52,9 +52,9 @@ local PAD = {
 local shown                           -- whose page is asked for: 'mouse', 'keys' or 'pad'; nil: what is in your hands
 local laid                            -- whose it is
 
--- The keys (or the gamepad's buttons) you bound to an action yourself, in words; nil with none.
-local function Yours(action, pad)
-	local got = { pcall(rawget(_G, 'GetBindingKey') or error, HEAD .. action) }
+-- The keys (or the gamepad's buttons) bound to something of the game's or an addon's, in words; nil with none.
+function ns.BoundKeys(what, pad)
+	local got = { pcall(rawget(_G, 'GetBindingKey') or error, what) }
 	local out
 	for i = 2, got[1] and #got or 1 do
 		local key = got[i]
@@ -65,6 +65,8 @@ local function Yours(action, pad)
 	end
 	return out
 end
+-- Those you bound to an action of the globe's yourself.
+local function Yours(action, pad) return ns.BoundKeys(HEAD .. action, pad) end
 ns.OwnKey = Yours
 
 -- Whether a gamepad's Back button is the globe's to take: the game has nothing on it.
@@ -76,8 +78,7 @@ end
 local function Line(root, words, key, action)
 	local can = action and CAN[action]
 	local line = root:CreateButton(words, can and function() PatchwerkForever_Thread_Globe_Key(action:lower()) end or function() end)
-	-- (the page goes first: what is pressed is the globe's, or a list of its own)
-	line.key, line.first, line.does = key, true, can and 'do it' or 'close this page'
+	line.key, line.does = key, can and 'do it' or 'close this page'
 	return line
 end
 
@@ -139,10 +140,11 @@ function ns.ControlsOpen()
 	ns.ListOpen(Build)
 end
 function ns.ControlsOn() return ns.ListBuild() == Build end
+function ns.ControlsToggle() if ns.ControlsOn() then ns.ListStep('menu') else ns.ControlsOpen() end end
 
 ns.GlobeOn('key', function(what)
 	if what ~= 'controls' then return false end
-	if ns.ControlsOn() then ns.ListStep('menu') else ns.ControlsOpen() end
+	ns.ControlsToggle()
 	return true
 end)
 ns.GlobeOn('tools', function(root) root:CreateButton('Controls', ns.ControlsOpen) end)

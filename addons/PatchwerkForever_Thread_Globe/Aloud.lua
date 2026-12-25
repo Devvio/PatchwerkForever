@@ -39,7 +39,13 @@ local function Voice()
 	end
 	return first
 end
-function ns.CanRead() return Voice() ~= nil end
+local can                             -- whether there is one; asked for as the globe opens
+function ns.CanRead()
+	if can == nil then can = Voice() ~= nil end
+	return can
+end
+ns.GlobeOn('show', function() can = nil end)
+ns.Marks.On('VOICE_CHAT_TTS_VOICES_UPDATE', function() can = nil end)
 
 -- Words as they are said: no colours or pictures, '4/12' and '10-25' in words, no marks a voice would trip on.
 local function Plain(words)
@@ -93,16 +99,12 @@ ns.Marks.On('VOICE_CHAT_TTS_PLAYBACK_FAILED', Ended)
 local last, under                     -- what was read last, and the list or card it stood in
 -- What it is (so that a distance that changes as you walk is not news), and the words. Nil with nothing.
 local function Told()
-	if ns.LettersOn() then
+	local covered = ns.GlobeCovered()
+	if not covered and ns.LettersOn() then
 		local write = ns.LettersSay()
 		return write, write
 	end
-	local name, words = ns.TipWords()
-	if ns.GlobeCovered() then
-		if name then return name, words end
-		return ns.QuestWords(false)
-	end
-	local line = ns.HereLine()
+	local line = not covered and ns.HereLine()
 	if line then
 		local title, state = ns.HereTitle(), line.state
 		local key = title .. line.text
@@ -112,17 +114,17 @@ local function Told()
 		local tip = type(line.tip) == 'table' and ns.Sentences(line.tip) or line.tip
 		return key .. (state or ''), line.text .. (far and ', ' .. far or '') .. (tip and tip ~= '' and '. ' .. tip or ''), title
 	end
-	local press = ns.CardPress()
+	local press = not covered and ns.CardPress()
 	if press then
 		local title = ns.CardWords()
 		return title .. press, press, title
 	end
+	local name, words = ns.TipWords()
 	if name then return name, words end
+	if covered then return ns.QuestWords(false) end
 	-- (nothing under the cross: the zone it is over)
-	if not G.ByKeys() then return nil end
-	local p = G.Under(0, -G.Lift())
-	local zone = p and select(2, G.ZoneAt(p))
-	name = zone and G.ZoneName(zone)
+	local over = G.ByKeys() and G.Hover()
+	name = over and over.zone and G.ZoneName(over.zone) or nil
 	return name, name
 end
 
@@ -147,11 +149,10 @@ ns.GlobeOn('frame', function(elapsed)
 	if wait > 0 then return end
 	wait = LOOK
 	if not On() then last = nil return end
-	local key = Told()
+	local key, words, title = Told()
 	if key ~= seen then seen, since = key, 0 end
 	if not key then last = nil return end
 	if key == last or since < REST or reading or G.Turning() then return end
-	local _, words, title = Told()
 	last = key
 	-- (which list it is, once, as it is come to)
 	if title and title ~= under then words = title .. '. ' .. words end

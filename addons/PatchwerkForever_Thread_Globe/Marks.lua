@@ -505,9 +505,8 @@ local function Shine(m, r, x, y, z, scale)
 	placed[#placed + 1] = m
 end
 
--- How large a mark is drawn (points). One with a number on it grows with the number too (Text Size).
+-- How large a mark is drawn (points).
 local function Size(m, r, scale)
-	if m.text then scale = max(scale, ns.TextScale()) end
 	return m.yards and max(m.least or 12, min(m.most or 400, 2 * m.yards * Marks.PointsAYard(r))) or (m.size or 16) * scale
 end
 
@@ -676,6 +675,7 @@ local function Paint(r)
 	xMost, yLow, yHigh = G.Edges()
 	local now = GetTime()
 	local scale = ns.MarkScale and ns.MarkScale() or 1
+	local worded = max(scale, ns.TextScale())       -- (one with a number on it grows with the number too)
 	inking = false
 	local floating = not Project and G.Floating()
 	local beforeLines, beforeMarks, beforeGlows = linesUsed, marksUsed, glowsUsed
@@ -741,7 +741,7 @@ local function Paint(r)
 	local me = not Project and select(2, G.MyPlace())
 	if me then mex, mey, mez = G.Seen(me, r, G.FLOAT) end
 	for _, m in ipairs(cand) do
-		m.more, m.wide = nil, Size(m, r, scale)
+		m.more, m.wide = nil, Size(m, r, m.text and worded or scale)
 		if mez and mez > SEEN and not (m.under or m.picked) then
 			local dx, dy = m.sx - mex, m.sy - mey
 			local d = sqrt(dx * dx + dy * dy)
@@ -894,7 +894,7 @@ local function AtCross()
 	local m = Keyed(aimed)
 	if m then
 		local d = min(sqrt(m.sx * m.sx + (m.sy + lift) ^ 2), sqrt(m.sx * m.sx + m.sy * m.sy))
-		if d <= max(BESIDE, fan and fan.reach or 0) + 6 then return m end
+		if d <= BESIDE + (fan and fan.reach or 0) + 6 then return m end
 	end
 	return Marks.At(0, -lift, NEAR) or (lift ~= 0 and Marks.At(0, 0, NEAR)) or nil
 end
@@ -1034,6 +1034,7 @@ end)
 local ASIDE, TRAIL, ON = 2.2, 30, 0.42       -- what up or down counts for; so many are remembered; so much of the picture is turned on
 local WAY = { markleft = -1, markright = 1 }
 local stepped, steppedAt = {}, 0
+local been = {}                       -- those gone to one way without a pause: { way, at, [key] }
 
 local function GoTo(m, way)
 	local on = AtCross()
@@ -1082,8 +1083,13 @@ ns.GlobeOn('key', function(what)
 	end
 	local m
 	if way then
+		-- (none it has been to on the way here: of those that stand on one spot, spread out, each lies right of another)
+		local now = GetTime()
+		if been.way ~= way or now - been.at > 10 then been = { way = way } end
+		been.at = now
+		if on then been[StepKey(on)] = true end
 		m = Best(function(one, dx, dy)
-			return dx * way > 4 and one ~= on and StepKey(one) ~= aimed and one.name and dx * way + ASIDE * abs(dy) or nil
+			return dx * way > 4 and not been[StepKey(one)] and one.name and dx * way + ASIDE * abs(dy) or nil
 		end)
 		if not m then
 			local p = G.Under(way * min(ON * G.Size(), 0.8 * G.look.r), -G.Lift())
@@ -1100,7 +1106,10 @@ ns.GlobeOn('key', function(what)
 			m = Best(Fresh)
 		end
 	end
-	if m then GoTo(m, way) end
+	if m then
+		been[StepKey(m)] = true
+		GoTo(m, way)
+	end
 	return true
 end)
 

@@ -320,17 +320,13 @@ local function Draw(from)
 	local wide = max(LEAST * s, ns.TextWide(p.title) + 18, ns.TextWide(p.levels), shown.wide or 0)
 	local icon = floor(ICON * s + 0.5)
 	local _, vh = G.Size()
-	local heads = 0
-	for _, line in ipairs(lines) do if line.head or line.apart then heads = heads + 1 end end
-	local rows = min(#lines, list and list.tall and list.tall() and #lines or MOST_ROWS, max(5, floor((vh * 0.86 - y - heads * ABOVE - (ns.CartoucheHigh() or 0)) / max(LOW * s, icon + GAP))))
+	local rows = min(#lines, list and list.tall and list.tall() and #lines or MOST_ROWS, max(5, floor((vh * 0.86 - y - shown.heads * ABOVE - (ns.CartoucheHigh() or 0)) / max(LOW * s, icon + GAP))))
 	from = max(1, min(from, #lines - rows + 1))
 	shown.from, shown.rows, shown.at = from, rows, GetTime()
-	local top, headed = y, false
-	for i = 1, from - 1 do headed = lines[i].head or headed and not lines[i].apart end
+	local top = y
 	for i = 1, rows do
 		local line = lines[from + i - 1]
 		local row = Row(i)
-		headed = line.head or headed and not line.apart
 		row.line, row.n = line, from + i - 1
 		Lit(row)
 		row.icon:SetSize(icon, icon)
@@ -341,12 +337,12 @@ local function Draw(from)
 			row.icon:SetVertexColor(tint[1], tint[2], tint[3])
 		end
 		row.text:ClearAllPoints()
-		row.text:SetPoint('LEFT', row, 'LEFT', (line.icon and icon + 6 or line.inset and icon + 14 or 1) + (headed and not line.head and IN or 0), 0)
+		row.text:SetPoint('LEFT', row, 'LEFT', (line.icon and icon + 6 or line.inset and icon + 14 or 1) + (line.under and IN or 0), 0)
 		row.text:SetText(line.head and ns.Coloured(ns.WORDS.stone.title, line.text) or line.text)
 		row.rule:SetShown(line.head or false)
 		local far = line.far or line.p and ns.AwayFrom(line.p) or ''
 		row.far:SetText(far)
-		wide = max(wide, icon + (line.inset and 14 or 6) + (headed and IN or 0) + ns.TextWide(row.text) + (far ~= '' and ns.TextWide(row.far) + 14 or 0))
+		wide = max(wide, icon + (line.inset and 14 or 6) + (line.under and IN or 0) + ns.TextWide(row.text) + (far ~= '' and ns.TextWide(row.far) + 14 or 0))
 		local high = max(floor(LOW * s), icon + GAP, ceil(ns.TextHigh(row.text)) + GAP)
 		-- (a heading stands further from what is over it than from its own lines; what follows them stands apart)
 		if (line.head or line.apart) and i > 1 then y = y + ABOVE end
@@ -367,16 +363,15 @@ local function Draw(from)
 		end
 	end
 	p.rail:SetPoint('TOPLEFT', p, 'TOPLEFT', PAD + wide + 5, -top)
-	p.rail:Say(from, rows, #lines, y - top)
-	p.count:Hide()
-	if rows < #lines then
-		p.count:Show()
-		p.count:SetText(('%d to %d of %d'):format(from, from + rows - 1, #lines))
+	local more = p.rail:Say(from, rows, #lines, y - top)
+	p.count:SetShown(more ~= nil)
+	if more then
+		p.count:SetText(more)
 		p.count:ClearAllPoints()
 		p.count:SetPoint('TOPRIGHT', p, 'TOPLEFT', PAD + wide - 2, -(y + 2))
 		y = y + ceil(ns.TextHigh(p.count)) + 2
 	end
-	p:SetSize(wide + 2 * PAD + (rows < #lines and 12 or 0), y + PAD - GAP)
+	p:SetSize(wide + 2 * PAD + (more and 12 or 0), y + PAD - GAP)
 	ns.GlobePanelsPlace()
 end
 
@@ -386,7 +381,14 @@ local function Lay(what)
 	local lines = list and list.Lines() or what and Lines(what, ns.MapOfZone(what)) or Next()
 	local from = 1
 	if shown and shown.what == what then from = shown.from else sel = nil end
-	shown = { what = what, lines = lines, made = GetTime() }
+	-- (how many headings there are, and which lines stand under one)
+	local heads, headed = 0, false
+	for _, line in ipairs(lines) do
+		headed = line.head or headed and not line.apart
+		line.under = headed and not line.head
+		if line.head or line.apart then heads = heads + 1 end
+	end
+	shown = { what = what, lines = lines, heads = heads, made = GetTime() }
 	if wish then
 		sel = wish == true and 1 or wish
 		while wish == true and lines[sel] and not lines[sel].click do sel = sel + 1 end

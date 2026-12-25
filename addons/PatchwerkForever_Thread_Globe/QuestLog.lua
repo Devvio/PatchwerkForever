@@ -424,19 +424,18 @@ local function Word(name, fallback)
 	return type(word) == 'string' and word ~= '' and word or fallback
 end
 
--- The color the game writes a quest of this level in, for your level, darkened to read as ink on the page
+-- One of the game's colors, darkened to read as ink on the page
 -- (no lighter to the eye than DARKEST: the game's yellow and green are bright on dark, not on paper; so it has
--- 4.5 to 1 on the page, tools/globe_contrast.py). Only the level is written in it: the quest's name is in ink.
+-- 4.5 to 1 on the page, tools/globe_contrast.py).
 local DARKEST = 0.062
+local function OnPaper(r, g, b)
+	local k = min(0.6, (DARKEST / max(ns.Light(r, g, b), 0.001)) ^ (1 / 2.2))
+	return { r * k, g * k, b * k }
+end
+-- The color the game writes a quest of this level in, for your level: only the level is written in it.
 local function LevelInk(level)
 	local c = level and Ask(rawget(_G, 'GetQuestDifficultyColor'), level)
-	if type(c) == 'table' and c.r then
-		-- (how light the eye finds it: green the most, blue the least)
-		local light = 0.2126 * c.r ^ 2.2 + 0.7152 * c.g ^ 2.2 + 0.0722 * c.b ^ 2.2
-		local k = min(0.6, (DARKEST / max(light, 0.001)) ^ (1 / 2.2))
-		return { c.r * k, c.g * k, c.b * k }
-	end
-	return INK_SOFT
+	return type(c) == 'table' and c.r and OnPaper(c.r, c.g, c.b) or INK_SOFT
 end
 
 local Coloured = ns.Coloured
@@ -1257,8 +1256,7 @@ local function DrawDetails()
 			say[#say + 1] = it.count > 1 and it.count .. ' ' .. it.name or it.name
 			local r, g, bl
 			if it.quality and it.quality >= 2 then r, g, bl = Ask(rawget(_G, 'GetItemQualityColor'), it.quality) end
-			local k = type(r) == 'number' and min(0.6, DARKEST / max(r, g, bl, 0.01))
-			Ink(b.name, not it.usable and INK_RED or (k and { r * k, g * k, bl * k }) or INK)
+			Ink(b.name, not it.usable and INK_RED or type(r) == 'number' and OnPaper(r, g, bl) or INK)
 			b:ClearAllPoints()
 			b:SetPoint('TOPLEFT', dchild, 'TOPLEFT', 4 + ((n - 1) % 2) * (half + 4), -y)
 			b:Show()

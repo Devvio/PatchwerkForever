@@ -62,7 +62,7 @@ ns.GlobeOn('frame', function(elapsed)
 		laid.faint = faint
 		cross:SetAlpha(faint)
 	end
-	Lay(cross, floor(open * 10 + 0.5) / 10, m ~= nil or ns.TipDoes() ~= nil, s)
+	Lay(cross, floor(open * 10 + 0.5) / 10, faint == 1 and (m ~= nil or ns.TipDoes() ~= nil), s)
 end)
 
 -- For the checks outside the game.

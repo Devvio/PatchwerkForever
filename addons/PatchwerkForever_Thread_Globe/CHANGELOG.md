@@ -19,6 +19,7 @@ Worked by any hands, read by any eyes.
 - **All controls on one page.** F1, the ? at the window's foot, a gamepad's Back button (where your game has nothing on it) or the last line of the globe's menu list everything the globe can be told, for the gamepad, the keys (your own marked as yours) or the mouse, whichever you are using.
 - How To Use The Globe names a gamepad's buttons as they are printed on it, not "the third button".
 - **The settings without a mouse.** With a gamepad or keys, Settings (in the globe's menu) and All Settings (in Show) are lists beside the globe: a press turns one on or off, left and right change a size or a choice while you watch the globe change, and what each does is told beside its line.
+- Find A Place, and Your Group while you are in one, are near the top of the globe's menu.
 
 ### The mouse
 
@@ -47,6 +48,7 @@ Worked by any hands, read by any eyes.
 - **A quest log that reads easily.** A quest that is not at your level says so in a word (easy, hard, too hard), an objective you have begun has a bar, one that is done has a tick, and nothing is grey on yellow paper any more.
 - **Which way, in words.** Every distance says where to head: *520 yards south-west* in lists, tooltips, cards, your group and the ring round your next stop, *SW* in the quest log's narrow column, and between the dividers of Measure.
 - One thing, one word: quests are handed in, a click shows a place on the globe, and where you stand is "you are here", everywhere.
+- The names of a quest's rewards keep the color of how good they are, dark enough to be read on the page.
 
 ### Heard and helped
 

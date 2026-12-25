@@ -27,18 +27,18 @@ Found in the code and the pictures of 1.14.0 before anything was planned.
 
 The ten questions of `GLOBE-CYCLES.md`, each answered in three ways, by one who has set nothing up: a gamepad alone; a keyboard alone; one mouse button and no wheel. A number is presses, from the globe open.
 
-| Question | Gamepad, 1.14.0 | Keyboard, 1.14.0 | One button, 1.14.0 | Gamepad now | Keyboard now | One button now |
+| Question | Gamepad, 1.14.0 | Keyboard, 1.14.0 | One button, 1.14.0 | Gamepad, 1.15.0 | Keyboard, 1.15.0 | One button, 1.15.0 |
 |---|---|---|---|---|---|---|
-| 1. Where am I? | 0 | 0 | 0 (it opens facing you) | | | |
-| 2. Where do I go next? | 0 | 0 | 0 | | | |
-| 3. What is in this zone for me? | 2 with the globe on the zone, and reading from the third press | not possible | 1 | | | |
-| 4. Which zone suits my level? | 3 | not possible | 3: the way out needs the right button or a wheel, unless it opens zoomed out | | | |
-| 5. Where is a place? | 4 and up to 27 down a list; by name not possible | only by typing after a click | 2 and typing | | | |
-| 6. How do I get there, how long? | 3 on a mark that the cross is on already | not possible | 1; in a zone that does not fill the picture 2 | | | |
-| 7. Which quests are done, near, together? | 7 | not possible | 1 | | | |
-| 8. Where is my group? | 5 for the list | not possible | 2 | | | |
-| 9. What have I not discovered? | 2, as 3 | not possible | 1 in a zone | | | |
-| 10. Turn it off, or back to the game's map | 1 from the whole globe, else 2 to 4 | 1 (Escape), whatever was meant | 1 | | | |
+| 1. Where am I? | 0 | 0 | 0 (it opens facing you) | 0 | 0 | 0 |
+| 2. Where do I go next? | 0 | 0 | 0 | 0 | 0 | 0 |
+| 3. What is in this zone for me? | 2 with the globe on the zone, and reading from the third press | not possible | 1 | 1; from the whole globe 2 | 1; from the whole globe 2 | 1 |
+| 4. Which zone suits my level? | 3 | not possible | 3: the way out needs the right button or a wheel, unless it opens zoomed out | 1 from the whole globe, else 2 | 1 from the whole globe, else 2 | 2 from anywhere (Go To) |
+| 5. Where is a place? | 4 and up to 27 down a list; by name not possible | only by typing after a click | 2 and typing | 3 or 4, and then letters, of which only those that lead somewhere can be pressed | 1 and typing | 2 and typing; 1 more for letters to click |
+| 6. How do I get there, how long? | 3 on a mark that the cross is on already | not possible | 1; in a zone that does not fill the picture 2 | 2 for a mark beside you, 3 in a crowd | 2 for a mark beside you, 3 in a crowd | 1; in a zone that does not fill the picture 2 |
+| 7. Which quests are done, near, together? | 7 | not possible | 1 | 1 | 1 | 1 |
+| 8. Where is my group? | 5 for the list | not possible | 2 | 0 for your party (a pointer to each out of view); 5 for the list | as the gamepad | 0 for your party; 2 for the list |
+| 9. What have I not discovered? | 2, as 3 | not possible | 1 in a zone | 1 in a zone | 1 in a zone | 1 in a zone |
+| 10. Turn it off, or back to the game's map | 1 from the whole globe, else 2 to 4 | 1 (Escape), whatever was meant | 1 | 1 from the whole globe, else 2 | 1 (Escape), once nothing else is open | 1 |
 
 ## The rules
 
@@ -128,8 +128,8 @@ As in `GLOBE-CYCLES.md`, and:
 | 46 | done | The globe is read to you by the game's own voice, for who has Text to Speech on: the line you step to, what the cross is on, the quest you turn to, what the globe answers. For everyone: Read Aloud on a quest's page, and a key | `d87fe01` |
 | 47 | done | All controls on one page, for what is in your hands: the gamepad's buttons by the names printed on them, your keys as they are now, or the mouse. One press away from anywhere, and a line that can be done from there is done by a press | `feafa0e` |
 | 48 | done | When a fight begins it is said that the gamepad and the keys are your character's again, what closes the globe and what still works; and as it ends, that they are the globe's again | `856a209` |
-| 49 | done | The settings without a mouse: all four pages as lists beside the globe, sizes and choices changed with left and right and seen at once, what each does told beside its line | (cycle 49) |
-| 50 to 50 | to do | | |
+| 49 | done | The settings without a mouse: all four pages as lists beside the globe, sizes and choices changed with left and right and seen at once, what each does told beside its line | `e6b2628` |
+| 50 | done | The ten questions answered by a gamepad, by keys and by the left button alone in one to five presses; Find A Place and Your Group near the top of the globe's menu; a crowd of marks gone through one way to its end; rewards in the color of how good they are | (cycle 50) |
 
 (One row a cycle as each is done: done, swapped for something else, or taken back out.)
 
@@ -139,6 +139,22 @@ As in `GLOBE-CYCLES.md`, and:
 - **After 35.** The three pairs of hands again. Gamepad: every part is reached; what it says is still said in the chat, which a gamepad's player hardly sees (38). Keys: the same. One button: all of the map is reached now; what is left is the right-click on a quest's line (its page has the same buttons) and dragging a panel (never needed). Seen in passing: the coordinates' plate and small scale text stay hard to read on pale ground (41). The queue stays as it is.
 - **After 40.** Mouse, keys and gamepad each: open, find, act, take it back, read the answer, close. What stood in the way of each is gone, by the checks; not one of the three has been tried in the game. Reading is the larger part of what is left: the distance under a name, the counts beside a stack and the scale's words have no ground of their own, and the lines of quest areas are thin and dark (41). With larger words the lists show few lines, so how far down one is matters more (43). The queue stays as it is.
 - **After 45.** The globe, its lists, the book and the tooltip read once each, whole, at Text Size 100 and 150. What is written has ground under it and enough contrast, by measure and not by eye; how hard, how far done, which way and where in a list are in words or shapes. Seen and left for its cycle: what is read is still only read (46); the welcome names a gamepad's buttons by number (47). Seen and left as it is: a zone's levels keep a color, now with "right for you" beside it in What Is Here. The queue stays as it is.
+
+- **After 50.** The ten questions once more, now as a check with real presses (`python lua_globe.py hands 50`). Counting found two things no reading had. The globe's menu had grown until Your Group was nine presses down, more than the five of 1.14.0; it and Find A Place now stand near the top. And in a crowd of marks the right shoulder button went to and fro between two of them for ever; now it goes to each once and then on. The four readers of cycles 41 to 49 found one fault of this run's own: since cycle 41 the names of a quest's rewards were almost black. Also put right: a bound key named in two ways, the group of tests for whose the buttons are in a fight, what the voice reads worked out twice, the game's list of voices asked for ten times a second, and strings made each frame only to find nothing changed. Left as they are: the order in which the globe's parts take a press is written out in three files (one function for it touches every hand at once, and wants the game to test it in); and a line of a list says itself whether the list stays open after it.
+
+## What it costs
+
+Drawn along the same path outside the game (60 steps in full screen; milliseconds there, only to be compared with each other; the best of three).
+
+| Picture | Pieces, 1.14.0 | Pieces, 1.15.0 | A drawing, 1.14.0 | A drawing, 1.15.0 | Left still, 1.14.0 | Left still, 1.15.0 |
+|---|---|---|---|---|---|---|
+| Whole globe | 636 | 636 | 7.2 | 7.2 | 0.31 | 0.33 |
+| Whole globe, night | 636 | 636 | 7.7 | 8.3 | 0.27 | 0.32 |
+| Continent | 558 | 558 | 8.3 | 8.6 | 0.33 | 0.35 |
+| Zone | 222 | 222 | 5.2 | 6.0 | 0.22 | 0.26 |
+| Close | 112 | 112 | 4.1 | 4.3 | 0.18 | 0.22 |
+
+The addon is 0.05 MB larger, zipped.
 
 ## Choices taken
 
@@ -183,5 +199,8 @@ As in `GLOBE-CYCLES.md`, and:
 - **48.** With the mouse in hand nothing is said: nothing changes for it.
 - **49.** A press on a size puts it back as it came, rather than opening a slider: left and right are the slider.
 - **49.** With the mouse the game's options open as before: its sliders are made for it.
+- **50.** Your Group stands before Zones For Your Level in the globe's menu while you are in a group: the menu had grown to nine presses down to it.
 
 ## End
+
+All 25 cycles are done: 25 changes, one commit each, nothing swapped or taken back out. Every check passes outside the game. **Nothing of it has been seen in the game yet**: `GLOBE-TEST.md` says what to look at, in what order. What is left for another run is under "In reserve", after The queue.

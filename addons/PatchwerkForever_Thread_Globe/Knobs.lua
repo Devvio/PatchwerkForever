@@ -51,7 +51,7 @@ local function Up(one)
 	Let()
 	if not was or was.one ~= one or was.on then return end
 	if one.id == 'help' then
-		if ns.ControlsOn() then ns.ListStep('menu') else ns.ControlsOpen() end
+		ns.ControlsToggle()
 	elseif one.id == 'back' then
 		ns.GlobeBack()
 	elseif one.kind == 2 then

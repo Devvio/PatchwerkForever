@@ -87,13 +87,13 @@ local function Click(one)
 		return ns.HereFresh()
 	end
 	if one.stays then return one.fn() end
-	if one.first then
+	if stack[#stack].alone then          -- (a page to be read goes first: what is pressed is the globe's, or a list of its own)
 		Close(one.light)
 		return one.fn()
 	end
-	local was, deep = stack, #stack
+	local top = stack[#stack]
 	one.fn()
-	if #stack > deep or stack ~= was and #stack > 0 then return end              -- (it opened a list of its own)
+	if stack[#stack] and stack[#stack] ~= top then return end              -- (it opened a list of its own)
 	-- (or another list in the panel: that one is stepped through then)
 	if ns.HereShowing() ~= LIST and ns.HereShowing() then ns.HereLight(true) end
 	Close(one.light)
@@ -179,13 +179,14 @@ local function First(root)
 	local function More(text, fn) root:CreateButton(text, fn).more = true end
 	if ns.CardLines then ns.CardLines(root) end
 	More('Go To', function() ns.GoToMenu(view) end)
+	root:CreateButton('Find A Place', ns.FindAPlace)
+	if ns.GlobeGroupMenu and ns.PingSeen and ns.PingSeen() then More('Your Group', function() ns.GlobeGroupMenu(view) end) end
 	root:CreateButton(ns.ZoneInView(G.look.r) and 'What Is Here' or 'Zones For Your Level', function()
 		if not ns.HereOn() then ns.Kept().here = true end
 	end).light = true
 	if ns.ServicesUsual then More('Nearest Innkeeper, Repairs And Trainer', function() G.Menu(view, Nearest) end) end
 	if ns.WaysFromHere then root:CreateButton('Ways From Here', function() ns.WaysFromHere() end) end
 	root:CreateButton('Quest Log', function() ns.Set('globeQuestLog', true) end)
-	if ns.GlobeGroupMenu and ns.PingSeen and ns.PingSeen() then More('Your Group', function() ns.GlobeGroupMenu(view) end) end
 	if ns.GlobeRouteMenu then More('Route', function() ns.GlobeRouteMenu(view) end) end
 	if ns.GlobeShowMenu then More('Show', function() ns.GlobeShowMenu(view) end) end
 	More('Tools', function() ns.GlobeTools(view) end)

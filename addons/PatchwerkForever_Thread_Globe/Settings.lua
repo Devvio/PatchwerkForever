@@ -12,12 +12,10 @@ local max, min = math.max, math.min
 
 local function Off(def) return def.parent and not ns.Get(def.parent) end
 
--- A size, or a choice of a few: its value in words, the next one on or back, and as it came.
-local function Value(def)
-	local now = ns.Get(def.key)
-	if not def.choices then return now .. (def.percent and '%' or '') end
-	for _, one in ipairs(def.choices) do if one[1] == now then return one[2] end end
-	return tostring(now)
+-- A size, or one of a few choices, in words; and the next one on or back.
+local function Words(def, value)
+	for _, one in ipairs(def.choices or {}) do if one[1] == value then return one[2] end end
+	return value .. (def.percent and '%' or '')
 end
 local function Change(def, by)
 	local now = ns.Get(def.key)
@@ -38,15 +36,13 @@ local function Line(root, def)
 			ns.Set(def.key, def.default)
 			ns.ListAgain(false)
 		end)
-		line.key, line.stays, line.slides = '< ' .. Value(def) .. ' >', true, def.min ~= nil
+		line.key, line.stays, line.slides = '< ' .. Words(def, ns.Get(def.key)) .. ' >', true, def.min ~= nil
 		line.by = function(by) Change(def, by) end
-		local came = def.default
-		for _, one in ipairs(def.choices or {}) do if one[1] == came then came = one[2] end end
-		line.does = 'back to ' .. came .. (def.percent and '%' or '')
+		line.does = 'back to ' .. Words(def, def.default)
 	elseif def.key then
 		line = root:CreateCheckbox(def.name, function() return ns.Get(def.key) and true or false end, function() ns.Set(def.key, not ns.Get(def.key)) end)
 	else
-		line = root:CreateCheckbox(def.name, ns.EasyOn, ns.EasyFlip)
+		line = root:CreateCheckbox(def.name, def.is, def.click)
 	end
 	line.tip = def.desc
 	if Off(def) then line:SetEnabled(false) end
@@ -60,7 +56,7 @@ local function Page(page, title)
 			if def.page == page then
 				if def.header then
 					root:CreateTitle(def.name)
-				elseif def.key or def.name == 'Easy To Read' then
+				elseif def.key or def.is then
 					Line(root, def)
 				end
 			elseif def.page and not page and not seen[def.page] then

@@ -226,9 +226,9 @@ function ns.Rail(panel, by)
 	end)
 	rail:SetScript('OnEnter', function(self) ns.Tip(self, 'ANCHOR_RIGHT', { name = self.words, does = { 'a page back or on' } }) end)
 	rail:SetScript('OnLeave', ns.TipOff)
-	-- lines from `from` on, `rows` of `all`, on a rail this high (or none: all are there)
+	-- lines from `from` on, `rows` of `all`, on a rail this high; gives that in words (or none: all are there)
 	function rail:Say(from, rows, all, high)
-		if rows >= all then return self:Hide() end
+		if rows >= all then self:Hide() return nil end
 		self:SetHeight(high)
 		self.long = math.max(14, high * rows / all)
 		self.at = (high - self.long) * (from - 1) / (all - rows)
@@ -236,6 +236,7 @@ function ns.Rail(panel, by)
 		piece:SetHeight(self.long)
 		piece:SetPoint('TOP', self, 'TOP', 0, -self.at)
 		self:Show()
+		return self.words
 	end
 	rail:Hide()
 	return rail

@@ -1,5 +1,7 @@
 # Globe (Thread) 1.14.0: what to look at in the game
 
+(Newer first? The ten minutes for 1.15.0 are at the end of this file, under its own title.)
+
 All of this is built and checked outside the game (`tools/lua_globe.py`, `tools/globe_shot.py`), and **none of it has been seen in the game yet**. It is in the order to test in: the first ten minutes find what matters most; each part after it can be done on its own. The number is the cycle in `GLOBE-CYCLES.md` that made it, and each cycle is a commit of its own.
 
 ## First: ten minutes, the things most likely to be wrong
@@ -162,6 +164,25 @@ Last, as they change how everything else looks.
 
 Cycles 26 to 50 (`GLOBE-CYCLES-2.md`), built and checked outside the game and **not seen in it yet**.
 
+## First: ten minutes, the things most likely to be wrong
+
+What hangs on how the game itself behaves, which cannot be seen outside it. Details are in the table after this one.
+
+| Cycle | Do this | It should |
+|---|---|---|
+| 26 | Pointer over the globe's window: hold an arrow key, then move the pointer off and hold it again | It turns the globe; then it turns your character, who never sticks |
+| 26 | Full screen: run with W or the mouse, open chat with Enter, type | Your character runs, the chat takes every letter |
+| 27 | Take up a gamepad with the globe open | The line at the foot names its buttons as they are printed on it |
+| 34 | Push the left stick a little, then to the rim | Slow enough to aim, then quick; let go, it stands still |
+| 37 | Open a card, a list and the quest log, and press Escape again and again | One thing closes a press, then the globe; the game's menu only after that |
+| 40 | Show, Easy To Read; then the same again | Larger, plainer, still; then as it was |
+| 42 | Point at marks at the picture's right and lower edges | The tooltip lies beside the mark, never over it, never off the screen |
+| 46 | Turn on Text to Speech in the game's options, step down a list | Each line is read; nothing is read over the game's own voice |
+| 48 | Get into a fight in full screen with a gamepad or keys in use | Your character has them at once, no red error in the chat; the line says so, and says when it is over |
+| 49 | Settings by gamepad: Text Size, hold right | The words grow as you hold it |
+
+## Cycle by cycle
+
 | Cycle | Do this | It should |
 |---|---|---|
 | 26 | Nothing bound to the globe. In full screen: arrows, Page Up, Page Down, Home, Backspace, Tab, Enter, Space, Ctrl-F | Each does what the README's table says; letters go through; no error is shown |
@@ -225,3 +246,6 @@ Cycles 26 to 50 (`GLOBE-CYCLES-2.md`), built and checked outside the game and **
 | 48 | Press the key the line names | It closes the globe, in the fight |
 | 49 | By gamepad: the globe's menu, Settings, Text Size; hold right, then press the first button | The words grow as you hold it and stop at 160%; the press puts them back to 100% |
 | 49 | Open the same settings in the game's options afterwards | They show what you chose in the list |
+| 50 | By gamepad at the Crossroads: Where I Am, then the right shoulder button, again and again | Each mark of the crowd once, then on to the east; never back to one you were at |
+| 50 | Each of the ten questions in `GLOBE-CYCLES-2.md`, with a gamepad alone and with keys alone | As few presses as the table says |
+| 50 | Look at a quest with a green or blue reward | Its name is a dark green or blue, not black |
