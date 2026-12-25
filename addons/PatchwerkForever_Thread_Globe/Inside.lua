@@ -293,13 +293,15 @@ local function Dungeon(id, north, west)
 	return d
 end
 
+-- A building's map is of this one of the models.
+local function Of(d, place, index)
+	d.ui, d.index, d.floors, d.floor = 'inside:' .. d.inside.id .. ':' .. index, index, Many(d.inside, place), nil
+	d.fit, d.most = { place.mn, place.mw, place.reach * 2.4, place.reach * 1.2, place.reach * 1.2 }, ROOMY
+end
 local function Building(mp, place, index, name, north, west)
-	local d = { ui = 'inside:' .. mp.id .. ':' .. index, inside = mp, map = mp.id, name = name, floors = Many(mp, place), index = index }
-	if place.reach > LARGE and north then
-		d.cn, d.cw, d.k = north, west, OPENS
-	else
-		d.fit, d.most = { place.mn, place.mw, place.reach * 2.4, place.reach * 1.2, place.reach * 1.2 }, ROOMY
-	end
+	local d = { inside = mp, map = mp.id, name = name }
+	Of(d, place, index)
+	if place.reach > LARGE and north then d.cn, d.cw, d.k, d.fit, d.most = north, west, OPENS, nil, nil end
 	return d
 end
 
@@ -616,7 +618,7 @@ function ns.InsideLay(d, view, canvas, vw, vh)
 						t.globeLayer = layer
 						t:SetDrawLayer(layer, min(7, m[at + 7] - 8))        -- (the higher room over the lower)
 					end
-					Dress(t, under and other or d.index and d.index ~= index and beside or been and not been[key] and unseen or seen)
+					Dress(t, under and other or d.index and d.index ~= index and (d.over == index and unseen or beside) or been and not been[key] and unseen or seen)
 					if under then faint = faint + 1 end
 					t:SetVertexOffset(1, x1 + half, y1 - half)
 					t:SetVertexOffset(2, x2 + half, y2 + half)
@@ -792,9 +794,12 @@ end
 
 -- The map brought to a box of the dungeon (Fits), in a moment; at once with Reduce Motion.
 local GOES = 0.35                     -- seconds
--- spot: a place and not a box: it comes to the picture's very middle, where the cross of keys and gamepad is.
-local function Go(d, fit, spot)
+local SMALLEST = 0.4                  -- a house gone to from next door takes up at least this much of what it would, opened by itself
+-- spot: a place and not a box: it comes to the picture's very middle, where the cross of keys and gamepad is. as: so many
+-- points a yard, whatever the box would need.
+local function Go(d, fit, spot, as)
 	local north, west, k = Fit(d, fit, d.w, d.h)
+	k = as or k
 	if spot then north, west = fit[1], fit[2] end
 	Stay(d)
 	d.span, d.fitted = nil, true
@@ -838,6 +843,26 @@ function ns.InsidePart(part)
 	Marks.AllChanged()                 -- (another map, for what is marked on it)
 	Go(d, (part or d).fit)
 	return true
+end
+-- Next door: the building's map that is up is another's from now on. As close as before, where that house is all in the
+-- picture then and not lost in it.
+function ns.InsideHouse(index)
+	local d = Now()
+	local place = d and d.map and d.inside.list[index]
+	if not place or index == d.index or place.reach > LARGE then return false end
+	Of(d, place, index)
+	d.over, d.floorPicked = nil, nil
+	local k = select(3, Fit(d, d.fit, d.w, d.h))
+	Marks.AllChanged()
+	Go(d, d.fit, true, max(k * SMALLEST, min(k, d.k)))
+	return true
+end
+-- The house the pointer is on, on the map of another: it is lit.
+function ns.InsideOver(index)
+	local d = Now()
+	if not d or d.over == index then return end
+	d.over = index
+	Changed(d)
 end
 -- Going back, from a part: the whole dungeon. False where there is nothing on this map to go back to.
 function ns.InsideOut() return Now() ~= nil and Now().part ~= nil and ns.InsidePart(nil) end

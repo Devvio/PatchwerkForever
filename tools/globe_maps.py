@@ -1725,6 +1725,62 @@ def c73():
     assert g.scroll()[:2] == ("Goldshire", "In Elwynn Forest") and not list((g.ns.Kept().houses or {}).keys()), g.scroll()
 
 
+def c74():
+    """next door: on a building's map a press on another house goes on to that one's map, by mouse and by keys; it is lit as you point at it, named where it is known, and nothing else is a house"""
+    g = Maps(inside=INN)
+    houses = lambda: [m for m in g.ns.Marks.Shown().values() if m.source == "houses"]
+    d = g.ns.FlatNow()
+    inn, k0 = d.index, d.k
+    d.k = 1.5
+    g.ns.FlatDrag(1, 0)
+    g.frames(12)
+    marks = [m for m in houses() if m.sx and abs(m.sx) < 700 and abs(m.sy) < 350]
+    assert marks and all(m.name == "Another House" for m in marks), len(marks)
+    m = min(marks, key=lambda m: m.sx ** 2 + m.sy ** 2)
+    x, y = m.sx, m.sy
+
+    def at(x, y):
+        n, w = g.ns.InsidePlace(x, y)
+        got = g.ns.InsideRoomAt(d.inside, n, w, 0)
+        return got and got[1] if isinstance(got, tuple) else None
+    # a spot of it with no mark on it
+    beside = [(x + dx, y + dy) for dx in range(-60, 61, 4) for dy in range(-60, 61, 4)
+        if at(x + dx, y + dy) not in (None, inn) and not g.ns.Marks.At(x + dx, y + dy)]
+    assert beside
+    x, y = beside[0]
+    other = at(x, y)
+    before = looks(g)
+    g.mouse(x, y)
+    g.frames(8)
+    lit = looks(g)
+    assert lit.get("light ink", 0) == d.inside.list[other].model.n and lit["ink"] == before["ink"], (before, lit)
+    g.mouse(x + 900, y)
+    g.frames(8)
+    assert looks(g) == before
+    # pressed: its map, no closer than it was, its own floors
+    g.click(x, y, n=60)
+    assert g.ns.FlatNow().index == other and g.ns.FlatNow().k <= 1.6 + 1e-6, (g.ns.FlatNow().index, g.ns.FlatNow().k)
+    place = d.inside.list[other]
+    assert abs(d.cn - place.mn) < 1 and abs(d.cw - place.mw) < 1
+    assert looks(g).get("ink") == place.model.n and g.scroll()[0] != "Lion's Pride Inn", (looks(g), g.scroll())
+    # the open ground is no house: the map stays
+    empty = next((a, b) for a in range(-700, 701, 50) for b in range(-300, 301, 50) if at(a, b) is None and not g.ns.Marks.At(a, b))
+    g.click(*empty, n=20)
+    assert g.ns.FlatNow().index == other
+    # its name is written now that it is not the one the map is of; by keys: stepped to, and in
+    assert "Lion's Pride Inn" in [m.name for m in houses()]
+    for _ in range(40):
+        g.ns.GlobeKey("next")
+        g.frames(60)
+        hot = g.ns.Marks.Hot()
+        if hot and hot.name == "Lion's Pride Inn":
+            break
+    assert hot and hot.name == "Lion's Pride Inn", hot and hot.name
+    g.ns.GlobeKey("fit")
+    g.frames(60)
+    assert g.ns.FlatNow().index == inn and g.scroll()[0] == "Lion's Pride Inn", g.scroll()
+
+
 def main(only=()):
     globe_hands.main(only, "globe_maps", "its maps")
 

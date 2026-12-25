@@ -765,6 +765,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-3.md`; here is how e
 
 **73.** House.lua, `ns.HouseName(land, index)`, `ns.HouseFolk(land, index)`; `ns.Workers(land)` is everyone of your side with a trade on a land. `ns.HereFlat(fn)`: a flat map brings its own What Is Here list (Here.lua).
 
+**74.** `ns.InsideHouse(index)` makes the building's map that is up another house's; the marks and the press are the 'houses' source in House.lua.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

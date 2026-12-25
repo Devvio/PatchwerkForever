@@ -4,6 +4,9 @@
 -- Inn"). Heard once, it is kept for all your characters. Any other house is called by who works in it, as far as QuestieDB
 -- knows them (Services.lua): an inn, a bank, a smithy, the Mage Trainer's. With neither it goes by the place it is in.
 --
+-- The houses round it are quieter on its map; those that are known by name have it written there. A press on one goes next
+-- door: the map is of that house from then on (by keys and gamepad each house is a mark to step to).
+--
 -- What Is Here, over a building's map, lists your quests in it and those who work there, and they are marked on the map.
 local _, ns = ...
 if not (ns.linked and ns.InsideRoomAt and ns.HereFlat and ns.UnitGround) then return end
@@ -150,6 +153,7 @@ end)
 ns.GlobeOn('frame', function()
 	if ns.Workers and Up() and ns.ServicesRead() then
 		Marks.Changed('folk')
+		Marks.Changed('houses')
 		ns.HereStale()
 		G.Changed()
 	end
@@ -169,3 +173,47 @@ Marks.Source('folk', {
 		end
 	end,
 })
+
+---------------------------------------------------------------------------
+-- Next door
+---------------------------------------------------------------------------
+local ROUND = 500                     -- yards round the middle of the picture within which houses are marked
+local STEP = 200                      -- moved by so much they are looked for anew
+Marks.Source('houses', {
+	order = 28, plain = true,
+	Shown = function() return Up() ~= nil end,
+	Key = function()
+		local d = Up()
+		return d and ('%s:%d:%d'):format(d.ui, math.floor((d.cn or 0) / STEP), math.floor((d.cw or 0) / STEP)) or nil
+	end,
+	Fill = function(mark)
+		local d = Up()
+		if not (d and d.cn) then return end
+		for index, one in ipairs(d.inside.list) do
+			if index ~= d.index and one.reach <= TOWN and (one.mn - d.cn) ^ 2 + (one.mw - d.cw) ^ 2 < ROUND ^ 2 then
+				local name = ns.HouseName(d.map, index)
+				mark({ map = d.map, x = one.mn, y = one.mw, icon = Marks.Icon('door'), size = name and 16 or 12, alpha = name and 1 or 0.6, rank = name and 18 or 8,
+					name = name or 'Another House', words = name, nofar = true, does = 'open its map', click = function() ns.InsideHouse(index) end })
+			end
+		end
+	end,
+	Press = function(button, x, y, byKey)
+		local d = Up()
+		if button ~= 'LeftButton' or not d then return false end
+		if byKey then x, y = 0, 0 end
+		local n, w = ns.InsidePlace(x, y)
+		local _, index = ns.InsideRoomAt(d.inside, n, w, 1)
+		return index and ns.InsideHouse(index) or false
+	end,
+})
+local lit = 0
+ns.GlobeOn('frame', function(elapsed)
+	local d = Up()
+	if not (d and d.k) or ns.Using() ~= 'mouse' then return end
+	lit = lit + (elapsed or 0)
+	if lit < 0.05 then return end
+	lit = 0
+	local n, w = ns.InsidePlace(G.Pointer())
+	local place, index = ns.InsideRoomAt(d.inside, n, w, 1)
+	ns.InsideOver(place and place.reach <= TOWN and index ~= d.index and index or nil)
+end)
