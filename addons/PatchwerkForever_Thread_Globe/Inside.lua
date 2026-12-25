@@ -773,10 +773,12 @@ local function Stay(d) d.follow, d.near, d.guessed, d.go, d.fitted = nil, nil, n
 
 -- The floor drawn over the others (nil: all alike). By a step up (1) or down (-1): from all to the lowest and up to
 -- the highest, then all again; or the other way.
-function ns.InsideFloorTo(floor)
+-- by: not picked by hand, but as you go (FloorNow.lua).
+function ns.InsideFloorTo(floor, by)
 	local d = Now()
 	if not d or d.floors < 2 then return false end
 	d.floor = floor
+	if not by then d.floorPicked = true end
 	Changed(d)
 	ns.FloorsPaint(d.floors, floor)
 	return true

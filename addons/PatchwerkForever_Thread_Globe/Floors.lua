@@ -83,10 +83,15 @@ local function Button(i)
 	b:SetScript('OnEnter', function(self)
 		local many = column.many
 		ns.Tip(self, 'ANCHOR_RIGHT', self.floor
-			and { name = 'Floor ' .. self.floor .. ' of ' .. many, does = 'show this floor over the others', lines = { self.floor == 1 and 'The lowest.' or self.floor == many and 'The highest.' or 'Counted from the lowest.' } }
+			and { name = 'Floor ' .. self.floor .. ' of ' .. many, does = 'show this floor over the others',
+				lines = { column.you == self.floor and 'You are on this floor.' or self.floor == 1 and 'The lowest.' or self.floor == many and 'The highest.' or 'Counted from the lowest.' } }
 			or { name = 'All Floors', does = 'show them all, the higher over the lower' })
 	end)
 	b:SetScript('OnLeave', ns.TipOff)
+	b.you = b:CreateTexture(nil, 'OVERLAY')
+	b.you:SetTexture(ns.Marks.Icon('you'))
+	b.you:SetSize(20, 20)
+	b.you:SetPoint('CENTER', b, 'TOPRIGHT', -3, -3)
 	ns.GlobeFit(b, 'tab')
 	column.list[i] = b
 	return b
@@ -102,8 +107,12 @@ function ns.FloorsPaint(many, picked)
 		ns.GlobeKeepClear(column)
 	end
 	local scale = ns.TextScale()
-	if column:IsShown() and column.many == many and column.picked == picked and column.scale == scale then return end
-	column.many, column.picked, column.scale = many, picked, scale
+	-- (the one you are on, where that is certain: FloorNow.lua)
+	local you, sure = nil, nil
+	if ns.FloorNow then you, sure = ns.FloorNow(ns.FlatNow()) end
+	if not sure then you = nil end
+	if column:IsShown() and column.many == many and column.picked == picked and column.scale == scale and column.you == you then return end
+	column.many, column.picked, column.scale, column.you = many, picked, scale, you
 	for i = 1, many + 1 do
 		local b = Button(i)
 		b.floor = i > 1 and many + 2 - i or nil
@@ -111,6 +120,7 @@ function ns.FloorsPaint(many, picked)
 		ns.ButtonFit(b)
 		ns.RowLit(b, b.floor == picked and 'lit' or nil)
 		b:SetAlpha(b.floor == picked and 1 or 0.82)
+		b.you:SetShown(you ~= nil and b.floor == you)
 		b:Show()
 	end
 	for i = many + 2, #column.list do column.list[i]:Hide() end

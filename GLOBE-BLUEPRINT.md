@@ -761,6 +761,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-3.md`; here is how e
 
 **71.** A building's map has the same looks as a dungeon's (LOOKS in Inside.lua); `beside` is another house's.
 
+**72.** FloorNow.lua, `ns.FloorNow(d)`: the floor, and whether it is certain. It looks twice a second while you are indoors, with the globe closed too, and does nothing while you stand still.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

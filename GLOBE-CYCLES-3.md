@@ -201,8 +201,9 @@ Used where a cycle turns out not to be worth doing, or as the review says.
 | 68 | done | Your marks on a dungeon's map sent to your group, one or all: they have them on the same map with your name, to keep or take off | `83e3032` |
 | 69 | done | The dividers measure on every map, in a dungeon on foot; and by keys or a gamepad with two presses | `b5cdef9` |
 | 70 | done | Show Me The Way: a mark, a room or one of your group on a dungeon's or a battleground's map is ringed, with a line from you, how far, and an arrow at the edge while it is out of the picture | `70384a7` |
-| 71 | done | The house a building's map is of stands out; the ground round it and the other houses are quieter, in the look you have chosen | (cycle 71) |
-| 72 to 100 | to do | | |
+| 71 | done | The house a building's map is of stands out; the ground round it and the other houses are quieter, in the look you have chosen | `48f9922` |
+| 72 | done | A building's map opens on the floor you are on and goes with you, where your place says which that is; that floor's number has your arrow | (cycle 72) |
+| 73 to 100 | to do | | |
 
 ### Reviews
 
@@ -237,6 +238,7 @@ Each is one that could have gone another way. The cycle's commit can be turned b
 - **69.** Indoors only the time on foot is told, as you do not ride there.
 - **70.** The line is straight: the addon has the rooms' pictures but not their doors, and a way through walls that looks like a path would mislead more than a line that plainly is none.
 - **71.** A building's map on parchment is ink on paper too. It kept the minimap's colors before, which looked like another addon's map in the middle of a parchment globe.
+- **72.** The globe works it out itself and does not ask Routes (Thread), which has levels of its own: that would tie the two addons' versions together. An upper floor that lies wholly over the lower one is not noticed; it is then one press away.
 
 ## End
 

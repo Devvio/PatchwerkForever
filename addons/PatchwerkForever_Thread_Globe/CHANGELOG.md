@@ -32,6 +32,7 @@ Better maps, indoors and out.
 ### Buildings and caves
 
 - A building's map now follows Map Style, and the house you are in stands out from the ground and the houses round it.
+- A building's or a mine's map opens on the floor you are on, wherever your place says which it is, and changes as you go to another. Your arrow stands beside that floor's number.
 
 ### Cities and battlegrounds
 

@@ -285,3 +285,4 @@ Cycles 51 to 100 (`GLOBE-CYCLES-3.md`), built and checked outside the game and *
 | 70 | In a dungeon, press the way in, or one of your group | It is ringed; where the game gives your place, a dashed line runs to it and the yards go down as you walk |
 | 70 | On a battleground, press a flag or a graveyard | The same, until you are there or press it again |
 | 71 | Open the globe inside an inn, on parchment and with Minimap Pictures | The inn is clear, its neighbors and the ground lighter (on parchment) or darker |
+| 72 | Go into an inn or a mine, open the globe, and go upstairs or deeper | The floor shown is the one you are on once you stand where only one floor is; a floor picked by hand stays |

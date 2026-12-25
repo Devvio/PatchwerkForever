@@ -1584,6 +1584,76 @@ def c71():
         assert looks == {own, beside, "faint ink" if style == "parchment" else "faint"}, looks
 
 
+SPOTS = """function(ns, id, index, steps)
+    local mp = ns.InsideMapOf(id)
+    local place = mp.list[index]
+    local m = place.model
+    local of, many = ns.FloorsOf(m)
+    local out = {}
+    for i = 0, m.n - 1 do
+        for a = 1, 7 do for b = 1, 7 do
+            local x, y = m[i * 7 + 2] + m[i * 7 + 4] * a / 8, m[i * 7 + 3] + m[i * 7 + 5] * b / 8
+            local n, w = place.n + place.c * x - place.s * y, place.w + place.s * x + place.c * y
+            local set, count, key = {}, 0, {}
+            ns.InsideEachOver({ list = { place } }, n, w, function(_, _, j) if not set[of[j]] then set[of[j]] = true count = count + 1 end end)
+            for f = 1, many do if set[f] then key[#key + 1] = f end end
+            key = table.concat(key, ' ')
+            out[key] = out[key] or { n, w }
+        end end
+    end
+    return out
+end"""
+
+
+def c72():
+    """a building's map opens on the floor you are on, where your place says which that is, and goes with you; a floor picked by hand stays until the globe is closed; nothing known, all are shown"""
+    g = Maps(inside=INN)
+    d = g.ns.FlatNow()
+    at = g.lua.eval(SPOTS)(g.ns, 0, d.index)
+    at = {k: (v[1], v[2]) for k, v in at.items()}
+    only = [k for k in at if " " not in k]
+    both = [k for k in at if " " in k]
+    assert len(only) >= 2 and both, at
+    lo, hi = min(only), max(only)
+    more = [k for k in both if lo in k.split()][0]
+    you = lambda: [b.floor for b in g.ns.FloorsState().list.values() if b.you.shown and b.shown]
+    # where only one floor is, that is it: shown, marked, and told
+    g.walk(*at[lo], n=60)
+    assert g.ns.FloorsState().picked == int(lo) and you() == [int(lo)], (g.ns.FloorsState().picked, you())
+    b = [b for b in g.ns.FloorsState().list.values() if b.floor == int(lo)][0]
+    b.scripts["OnEnter"](b)
+    assert "You are on this floor" in g.tip(), g.tip()
+    # where there are more, you are taken to be on the one you were on, and it is not marked as certain
+    g.walk(*at[more], n=60)
+    assert g.ns.FloorsState().picked == int(lo) and you() == [], (g.ns.FloorsState().picked, you())
+    g.walk(*at[hi], n=60)
+    assert g.ns.FloorsState().picked == int(hi) and you() == [int(hi)]
+    # picked by hand, it stays as you walk; the globe closed and opened, it is yours again
+    g.ns.InsideFloorTo(None)
+    g.walk(*at[lo], n=60)
+    assert g.ns.FloorsState().picked is None and you() == [int(lo)]
+    g.ns.Toggle(False)
+    g.frames(5)
+    g.ns.Toggle(True)
+    g.frames(5)
+    assert g.ns.FloorsState().picked == int(lo)
+    # it is kept up with the globe closed: in at the door, then to where there are two
+    g.ns.Toggle(False)
+    g.enter()
+    g.frames(60)
+    g.enter(inside=(0, *at[hi], "Lion's Pride Inn"))
+    g.frames(60)
+    g.stub.player.x, g.stub.player.y = at[[k for k in both if hi in k.split()][0]]
+    g.frames(60)
+    g.ns.Toggle(True)
+    g.frames(5)
+    assert g.ns.FloorsState().picked == int(hi), g.ns.FloorsState().picked
+    # nothing known: all of them
+    more = at[both[0]]
+    g = Maps(inside=(0, *more, "Lion's Pride Inn"))
+    assert g.ns.FloorsState().picked is None and not [b for b in g.ns.FloorsState().list.values() if b.you.shown]
+
+
 def main(only=()):
     globe_hands.main(only, "globe_maps", "its maps")
 
