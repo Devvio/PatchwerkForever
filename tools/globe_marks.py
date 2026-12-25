@@ -445,7 +445,28 @@ def tower():
     return img
 
 
+# Whose a place of a battleground is, by shape as well as by color: a shield, a diamond, a round. Being taken: the taker's
+# shape with an empty middle.
+def held(points, colour, taking=False):
+    def shape(d, fill):
+        d.polygon([at(x, y) for x, y in points], fill=fill)
+    img = outlined(shape, colour, grow=0.08)
+    if taking:
+        ImageDraw.Draw(img).polygon([at(x * 0.52, y * 0.52) for x, y in points], fill=PALE)
+    return img
+
+
+SHIELD = [(-0.66, 0.74), (0.66, 0.74), (0.66, 0.02), (0.44, -0.42), (0.0, -0.80), (-0.44, -0.42), (-0.66, 0.02)]
+DIAMOND = [(0.0, 0.88), (0.84, 0.0), (0.0, -0.88), (-0.84, 0.0)]
+ROUND = [(0.60 * math.cos(math.pi * i / 18), 0.60 * math.sin(math.pi * i / 18)) for i in range(36)]
+BLUE, RED, GREY = (52, 116, 224, 255), (206, 44, 32, 255), (150, 146, 138, 255)
+
 MARKS = {
+    "ally": lambda: held(SHIELD, BLUE),
+    "allytake": lambda: held(SHIELD, BLUE, True),
+    "horde": lambda: held(DIAMOND, RED),
+    "hordetake": lambda: held(DIAMOND, RED, True),
+    "nobody": lambda: held(ROUND, GREY),
     "cave": cave,
     "mine": mine,
     "tower": tower,

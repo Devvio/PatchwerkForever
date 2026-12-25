@@ -72,6 +72,7 @@ local function Picture(m, info, ours)
 	end
 	return m
 end
+ns.PlacePicture = Picture
 
 -- Where a mark goes, given a place on one of the game's maps (0 to 1 across and down): its place in
 -- the globe's world; or, for a map that is no part of that world (a battleground's), its place on that
@@ -92,7 +93,8 @@ Marks.Source('places', {
 	Shown = function() return ns.Get('globePlaces') end,
 	Key = function(r) return r >= ZONE_FROM and (Marks.ZoneMap()) or 'far' end,
 	Fill = function(mark)
-		if Marks.Zoom() < ZONE_FROM then return end
+		-- (a battleground's own: Battle.lua)
+		if Marks.Zoom() < ZONE_FROM or ns.FieldUp and ns.FieldUp() then return end
 		local zone = Marks.ZoneMap()
 		if not zone then return end
 		-- (the places that are always there, and those of an event going on now)

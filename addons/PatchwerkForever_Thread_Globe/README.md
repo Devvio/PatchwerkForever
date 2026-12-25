@@ -97,7 +97,8 @@ A city has a map of its own, and so has a battleground. The globe shows it flat 
 - **Ways Out**, in the same list: the city's gates and which zone each leads to, a portal of its own (Darnassus's), and with Routes (Thread) the boats, zeppelins, the tram and the lifts, with how long one waits. The gates are those the game's own map tells of, and each one you have gone out by, remembered for all your characters.
 - **Two looks**: on parchment, a city's map is the game's painted one. With **Minimap Pictures** (Map Style) it is the city seen from above, its ground and its houses where they stand, and you can go twice as close.
 - A right-click, Step Out, zooming out from the whole of it or the **Globe** button goes back to the globe, turned to that place.
-- A battleground's map shows you and your group, its graveyards, towers and the like, and its flags.
+- A battleground's map shows you and your group, its places and its flags.
+- **Whose is it**: each place of a battleground has its name, and a sign that says whose it is by its shape as well as its color: a blue shield for the Alliance, a red diamond for the Horde, a grey round for nobody. While a side is taking it, that side's sign has an empty middle. What Is Here has them all by side, those being taken first, then your own; press one and the way there is shown.
 
 ## Dungeons and the insides of buildings
 

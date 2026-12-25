@@ -47,6 +47,7 @@ Better maps, indoors and out.
 - What Is Here, in a city: bank, auction house, mailbox, inn, stables, the trainers with your own class's first, and the shops by what they sell, the nearest first. A line goes to it on the map, pressed again to the next. All of them with QuestieDB; without it, those you have dealt with.
 - Ways Out, in What Is Here of a city: its gates and which zone each leads to, a portal of its own, the boats, zeppelins, the tram and the lifts. A gate the game does not tell of is known once you have gone out by it.
 - A city's map has two looks: the painted one on parchment, and with Minimap Pictures the city from above, with its houses where they stand. That one goes twice as close.
+- Whose is it: on a battleground's map every place has its name, and a sign that tells whose it is by shape as well as color, with an empty middle while it is being taken. What Is Here has them by side; press one and the way there is shown.
 
 ### Out in the world
 

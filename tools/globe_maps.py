@@ -2741,6 +2741,48 @@ def c90():
     g.said()
 
 
+def basin(g, **now):
+    """places of a battleground, as the game gives Arathi Basin's: name -> the number of its picture"""
+    at = {"Stables": (71, 1700, 1700), "Blacksmith": (72, 1500, 1500), "Farm": (73, 1350, 1450), "Gold Mine": (74, 1560, 1300), "Lumber Mill": (75, 1400, 1700), "Watch": (76, 1370, 1100)}
+    say = {None: "Uncontrolled", 1: "In Conflict", 3: "In Conflict", 2: "Alliance Controlled", 4: "Horde Controlled"}
+    first = {"Stables": 36, "Blacksmith": 26, "Farm": 31, "Gold Mine": 16, "Lumber Mill": 21}
+    for name, how in now.items():
+        name = name.replace("_", " ")
+        number, x, y = at[name]
+        picture = first[name] + how if name in first else 199
+        g.lua.execute("STUB.PoiAt(1460, %d, '%s', %d, %d, %s, nil, '%s')" % (number, name, x, y, picture, say[how or None]))
+    g.stub.Fire("AREA_POIS_UPDATED")
+    g.frames(70)
+
+
+def c91():
+    """on a battleground's map every place has its name and a sign of its holder's shape and color, hollow while it is being taken, from the start; What Is Here has them by side, those being taken first, then yours; a line goes there; a picture we do not know goes by its words; and it changes as the game says so"""
+    g = Maps(field=1460)
+    ns = g.ns
+    basin(g, Stables=2, Blacksmith=3, Farm=4, Gold_Mine=0, Watch=4)
+    held = lambda: {m.name: (m.icon.split("mark_")[-1], m.what) for m in g.ns.Marks.Shown().values() if m.source == "held"}
+    assert held() == {"Stables": ("ally", "Held by the Alliance"), "Blacksmith": ("hordetake", "The Horde is taking it"), "Farm": ("horde", "Held by the Horde"),
+                      "Gold Mine": ("nobody", "Uncontrolled"), "Watch": ("horde", "Held by the Horde")}, held()
+    assert not [m for m in ns.Marks.State().marks.values() if m.source == "places"]
+    assert all(n in g.words() for n in ("Stables", "Blacksmith", "Farm")), g.words()
+    ns.HereToggle()
+    g.frames(5)
+    assert [l[0] for l in here(g)] == ["Being Taken (1)", "Blacksmith", "Horde (2)", "Farm", "Watch", "Alliance (1)", "Stables", "Nobody (1)", "Gold Mine"] or \
+        [l[0] for l in here(g)] == ["Being Taken (1)", "Blacksmith", "Horde (2)", "Watch", "Farm", "Alliance (1)", "Stables", "Nobody (1)", "Gold Mine"], here(g)
+    assert "yards" in here(g)[1][1], here(g)
+    [l for l in ns.HereState().lines.values() if l.text == "Farm"][0].row.line.click()
+    g.frames(60)
+    assert ns.FlatNow().z > 1.5 and ns.Walking().name == "Farm"
+    # what is not held at all (a flag's room) has the game's own picture, and is said to be nobody's nowhere
+    g.lua.execute("STUB.PoiAt(1460, 90, 'Silverwing Hold', 1800, 1500, 6)")
+    g.event("AREA_POIS_UPDATED")
+    g.frames(70)
+    assert held()["Silverwing Hold"] == ("Interface\\Minimap\\POIIcons", "Place") and [l[0] for l in here(g)][-2:] == ["Places (1)", "Silverwing Hold"], (held(), here(g))
+    basin(g, Blacksmith=4)
+    assert held()["Blacksmith"] == ("horde", "Held by the Horde") and [l[0] for l in here(g)][0] == "Horde (3)", here(g)
+    g.said()
+
+
 def main(only=()):
     globe_hands.main(only, "globe_maps", "its maps")
 

@@ -92,6 +92,7 @@ Story.lua
 Together.lua
 GroupMarks.lua
 ThatWay.lua
+Battle.lua
 Group.lua
 Lists.lua
 Hints.lua
