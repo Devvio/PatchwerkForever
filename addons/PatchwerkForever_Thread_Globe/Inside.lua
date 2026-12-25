@@ -478,7 +478,7 @@ local function Ends(view, tiles, tx, ty, over, k, ink)
 			stripsUsed = stripsUsed + 1
 			local t = strips[stripsUsed]
 			if not t then
-				t = view:CreateTexture(nil, 'BACKGROUND')
+				t = ns.FlatFloor():CreateTexture(nil, 'BACKGROUND')
 				t:SetDrawLayer('BACKGROUND', -6)
 				t:SetTexture('Interface\\Buttons\\WHITE8x8')
 				strips[stripsUsed] = t
@@ -547,7 +547,7 @@ function ns.InsideLay(d, view, canvas, vw, vh)
 	end
 	local k = d.k
 	local hn, hw = vh / 2 / k, vw / 2 / k
-	d.w, d.h, d.moved = vw, vh, nil
+	d.w, d.h, d.cu, d.cv, d.moved = vw, vh, 0.5, 0.5, nil     -- (as Flat.lua has it: this map is as large as the picture)
 	d.wx0, d.wy0, d.wx1, d.wy1 = d.cn + hn, d.cw + hw, d.cn - hn, d.cw - hw
 	d.r = k * RW / FRONT
 	if d.map then
@@ -559,8 +559,9 @@ function ns.InsideLay(d, view, canvas, vw, vh)
 
 	local ink = ns.Get('globeStyle') ~= 'minimap'
 	d.ink = ink
+	local under = ns.FlatFloor()
 	if not back then
-		back = view:CreateTexture(nil, 'BACKGROUND')
+		back = under:CreateTexture(nil, 'BACKGROUND')
 		back:SetDrawLayer('BACKGROUND', -8)
 		back:SetAllPoints(view)
 	end
@@ -585,7 +586,7 @@ function ns.InsideLay(d, view, canvas, vw, vh)
 					groundUsed = groundUsed + 1
 					local t = ground[groundUsed]
 					if not t then
-						t = view:CreateTexture(nil, 'BACKGROUND')
+						t = under:CreateTexture(nil, 'BACKGROUND')
 						t:SetDrawLayer('BACKGROUND', -7)
 						ground[groundUsed] = t
 					end
@@ -965,7 +966,7 @@ end
 
 -- The wheel: closer or further, with what is under the pointer (x, y) left there. Zoomed out past all
 -- there is, the map is left. False while no such map is up (the wheel is then Flat.lua's, or the globe's).
-function ns.FlatWheel(delta, x, y)
+function ns.InsideWheel(delta, x, y)
 	local d = Now()
 	if not d then return false end
 	if d.floors > 1 and IsControlKeyDown and IsControlKeyDown() then return ns.InsideFloor(delta > 0 and 1 or -1) end
@@ -992,7 +993,7 @@ ns.GlobeOn('frame', function(elapsed)
 end)
 
 -- A drag: the map goes with the pointer.
-function ns.FlatDrag(dx, dy)
+function ns.InsideDrag(dx, dy)
 	local d = Now()
 	if not d or (dx == 0 and dy == 0) then return false end
 	d.cw, d.cn = d.cw + dx / d.k, d.cn - dy / d.k
@@ -1002,7 +1003,7 @@ function ns.FlatDrag(dx, dy)
 end
 
 -- The keys or a stick held (each -1 to 1: across, up, closer), for this long.
-function ns.FlatKeys(tx, ty, tz, elapsed)
+function ns.InsideKeys(tx, ty, tz, elapsed)
 	local d = Now()
 	if not d then return false end
 	if tx == 0 and ty == 0 and tz == 0 then return true end
@@ -1063,7 +1064,7 @@ end)
 -- (Where I Am is lit while the map goes with you)
 ns.GlobeOn('paint', function()
 	local d = Now()
-	ns.GlobeButtonLit('me', d ~= nil and d.follow == true and (d.map ~= nil or not Whole(d)))
+	ns.GlobeButtonLit('me', d ~= nil and d.follow == true and (d.map ~= nil or not Whole(d)) or ns.FlatFollows())
 end)
 -- Where I Am, with the land from close up in the picture: it comes back to you, as close as it is, and goes with you again.
 -- False where you are on another land, and where it is with you already (then the button does what it does elsewhere).

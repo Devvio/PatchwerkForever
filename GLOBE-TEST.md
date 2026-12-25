@@ -300,3 +300,5 @@ Cycles 51 to 100 (`GLOBE-CYCLES-3.md`), built and checked outside the game and *
 | 84 | Go to a zone; press Ctrl with the arrows a few times. With a gamepad: D-pad up, choose a zone, choose another | Each press goes to the neighbour on that side; the list follows to the zone chosen |
 | 84 | Click Westfall and Darkshore from further out | The zone is in the middle and fills the picture |
 | 85 | Press Goldshire's dot or name; press a line of its page; press the name again | The page lists the way there, flight point, quests and folk of that town; a line goes to it; the same press puts the page away |
+| 86 | In a city open the globe, zoom in with the wheel, walk; then drag the map; then Where I Am | It keeps you in the middle as you walk; dragged, it stays where you put it; Where I Am brings it back to you |
+| 86 | Zoom a city's map and a dungeon's in and look at the edges of the picture | Nothing of the map lies over the wooden frame or outside the window |

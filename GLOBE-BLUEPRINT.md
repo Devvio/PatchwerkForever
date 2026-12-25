@@ -789,6 +789,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-3.md`; here is how e
 
 **85.** TownPage.lua: `ns.TownPage(name)`, the source 'towns' (dots; none where the game marks the place itself), a press on a name (Towns.lua's `ns.TownNameAt`). QuestLights.lua keeps the quests left by the smaller place they start in (`ns.QuestsFrom(area)`). A mark may be `quiet`: crowded out without a count.
 
+**86.** Flat.lua has a camera (flat.z, cu, cv, aim, follow) for the game's own maps, and `ns.FlatWheel/Drag/Keys` hand on to Inside.lua's for the others. All pictures of flat maps lie on `ns.FlatFloor()`, a frame of their own under the canvas, so that they are cut off at the picture's edge.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

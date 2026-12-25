@@ -2425,6 +2425,74 @@ def c85():
     assert g.ns.HereState().title == "Sentinel Hill" and g.ns.HereLine(), g.ns.HereState().title
 
 
+def c86():
+    """closer in a city, and on a battleground: the wheel zooms about the pointer, a drag moves the map and never off the picture, keys and sticks do both; the marks and what is under the pointer go with it; it follows you until you move it, and Where I Am has it follow again; back from the whole of it, the map is left"""
+    g = Maps(city=1454)
+    ns = g.ns
+    def wheel(g, by, x=0, y=0):
+        g.mouse(x, y)
+        g.view.scripts["OnMouseWheel"](g.view, by)
+    fd = lambda: ns.FlatNow()
+    assert fd().z == 1
+    w0 = fd().w
+    # you are followed as you come closer
+    for _ in range(5):
+        wheel(g, 1, 200, 100)
+        g.frames(30)
+    assert abs(fd().w / w0 - 1.25 ** 5) < 0.01, fd().w / w0
+    me = g.flat.me
+    vw, vh = ns.G.Size()
+    assert me and abs(me[1]) < 2 and abs(me[2]) < 2 or fd().cu * fd().w - vw / 2 < 100, me
+    assert ns.FlatFollows()
+    # moved by hand: it stays there, and the place under the pointer goes with it
+    u, v = ns.FlatSpot(0, 0)
+    ns.FlatDrag(-150, 60)
+    g.frames(3)
+    x, y = ns.FlatPoints(u, v)
+    assert abs(x + 150) < 1 and abs(y - 60) < 1 and not ns.FlatFollows(), (x, y)
+    # the wheel leaves what is under the pointer there
+    u, v = ns.FlatSpot(120, -80)
+    wheel(g, 1, 120, -80)
+    g.frames(40)
+    x, y = ns.FlatPoints(u, v)
+    assert abs(x - 120) < 1.5 and abs(y + 80) < 1.5, (x, y)
+    # never off the picture
+    for _ in range(40):
+        ns.FlatDrag(-400, 400)
+    g.frames(3)
+    assert ns.FlatSpot(0, 0), "dragged off the picture"
+    # no more than so close; and back by Where I Am
+    for _ in range(12):
+        wheel(g, 1, 0, 0)
+    g.frames(60)
+    assert abs(fd().z - 4) < 0.01
+    ns.GlobeKey("me")
+    g.frames(120)
+    me = g.flat.me
+    assert ns.FlatFollows() and abs(me[1]) < 3 and abs(me[2]) < 3, me
+    # by a stick, and with Reduce Motion at once
+    ns.GlobePad(0.8, 0, 0)
+    g.frames(20)
+    ns.GlobePad(0, 0, 0)
+    assert not ns.FlatFollows() and g.flat.me[1] < -20, g.flat.me
+    # all the way out: the whole of it, and then the globe
+    for _ in range(7):
+        wheel(g, -1, 0, 0)
+        g.frames(30)
+    assert fd() and fd().z == 1, fd() and fd().z
+    wheel(g, -1, 0, 0)
+    g.frames(5)
+    assert not fd(), "not left"
+    # a battleground the same
+    g = Maps(field=1460)
+    g.set("globeStill", True)
+    wheel(g, 1, 0, 0)
+    wheel(g, 1, 0, 0)
+    g.frames(2)
+    assert abs(g.ns.FlatNow().z - 1.25 ** 2) < 0.01
+    g.said()
+
+
 def main(only=()):
     globe_hands.main(only, "globe_maps", "its maps")
 

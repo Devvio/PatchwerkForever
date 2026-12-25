@@ -5,7 +5,7 @@
 -- globe's picture, with the same marks on it as on the globe: the route, quests, places, flight
 -- points, your group, other addons' pins. (The game has no maps of dungeons, nor of the insides of
 -- buildings: those are put together from its minimap pictures by Inside.lua, and shown here as one
--- more kind of flat map, flat.inside, that can be dragged and zoomed.)
+-- more kind of flat map, flat.inside, with a camera of its own.)
 --
 --   it opens     when the globe is opened, or Where I Am is pressed, while you are in such a place
 --                (the City Maps setting); from Go To; by a click on a city that already fills the
@@ -103,7 +103,13 @@ end
 -- From the world to the picture and back
 ---------------------------------------------------------------------------
 -- A place on the flat map (0 to 1 across and down) in points from the middle of the picture.
-local function Points(u, v) return (u - 0.5) * flat.w, (0.5 - v) * flat.h end
+-- (flat.cu, flat.cv: what is at the picture's middle; flat.w, flat.h: how large the whole map is, so many times as it fits: flat.z)
+local function Points(u, v) return (u - flat.cu) * flat.w, (flat.cv - v) * flat.h end
+local function Under(x, y)
+	local u, v = x / flat.w + flat.cu, flat.cv - y / flat.h
+	if u < 0 or u > 1 or v < 0 or v > 1 then return nil end
+	return u, v
+end
 
 -- A direction on the sphere as a point of the picture: x, y, and whether it is on the map. Nothing for
 -- a place on another continent, or while the map's place in the world is not known.
@@ -126,8 +132,8 @@ end
 -- The other way: the direction on the sphere of the place at x, y of the picture; nil off the map.
 function ns.FlatUnder(x, y)
 	if not (flat and flat.map and flat.w) then return nil end
-	local u, v = x / flat.w + 0.5, 0.5 - y / flat.h
-	if u < 0 or u > 1 or v < 0 or v > 1 then return nil end
+	local u, v = Under(x, y)
+	if not u then return nil end
 	return Marks.Where(flat.map, flat.wx0 + (flat.wx1 - flat.wx0) * v, flat.wy0 + (flat.wy1 - flat.wy0) * u)
 end
 
@@ -221,9 +227,7 @@ end
 -- The place at x, y of the picture on the game's own map that is up: 0 to 1 across and down; nil off it.
 function ns.FlatSpot(x, y)
 	if not (flat and flat.w and not flat.inside) then return nil end
-	local u, v = x / flat.w + 0.5, 0.5 - y / flat.h
-	if u < 0 or u > 1 or v < 0 or v > 1 then return nil end
-	return u, v
+	return Under(x, y)
 end
 
 -- How many points a yard is on the map that is up (the scale bar's, a mark's reach); nil where it is not known.
@@ -235,7 +239,25 @@ end
 ---------------------------------------------------------------------------
 -- Drawing
 ---------------------------------------------------------------------------
--- The map's pictures, laid in the middle of the picture as large as they fit.
+-- What the maps' pictures lie on: under the canvas and its marks, and cut off at the picture's edge (as what is on the
+-- view itself might not be).
+local ground
+function ns.FlatFloor()
+	if not ground then
+		local _, view, canvas = G.Frames()
+		ground = CreateFrame('Frame', nil, view)
+		ground:SetAllPoints(view)
+		ground:SetFrameLevel(math.max(0, canvas:GetFrameLevel() - 1))
+	end
+	return ground
+end
+-- Kept over the picture: no further aside than leaves its edge this far inside the picture's (points, for what lies over the corners).
+local ROOM = 90
+local function Within(c, size, across)
+	local free = size <= across and 0 or 0.5 - (across / 2 - ROOM) / size
+	return math.max(0.5 - free, math.min(0.5 + free, c))
+end
+-- The map's pictures, laid as large as they fit, or so many times that (flat.z), about the place at the picture's middle.
 local function Layout()
 	local _, view, canvas = G.Frames()
 	local vw, vh = G.Size()
@@ -251,9 +273,12 @@ local function Layout()
 		ns.InsideLay(flat, view, canvas, vw, vh)
 		return
 	end
-	local scale = math.min(vw * FILLS / flat.lw, vh * FILLS / flat.lh)
+	flat.moved = nil
+	flat.z = flat.z or 1
+	local scale = math.min(vw * FILLS / flat.lw, vh * FILLS / flat.lh) * flat.z
 	flat.w, flat.h = flat.lw * scale, flat.lh * scale
-	flat.r = flat.map and (flat.w / math.abs(flat.wy0 - flat.wy1)) * RW / FRONT or AS_ZOOM
+	flat.cu, flat.cv = Within(flat.cu or 0.5, flat.w, vw), Within(flat.cv or 0.5, flat.h, vh)
+	flat.r = flat.map and (flat.w / math.abs(flat.wy0 - flat.wy1)) * RW / FRONT or AS_ZOOM * flat.z
 	local columns, rows = math.ceil(flat.lw / flat.tw), math.ceil(flat.lh / flat.th)
 	local before = used
 	used = 0
@@ -266,14 +291,15 @@ local function Layout()
 				used = used + 1
 				local t = tiles[used]
 				if not t then
-					t = view:CreateTexture(nil, 'BACKGROUND')
+					t = ns.FlatFloor():CreateTexture(nil, 'BACKGROUND')
+					t:SetDrawLayer('BACKGROUND', -7)
 					tiles[used] = t
 				end
 				t:SetTexture(file)
 				t:SetTexCoord(0, w / flat.tw, 0, h / flat.th)
 				t:SetSize(w * scale, h * scale)
 				t:ClearAllPoints()
-				t:SetPoint('TOPLEFT', view, 'CENTER', -flat.w / 2 + x0 * scale, flat.h / 2 - y0 * scale)
+				t:SetPoint('TOPLEFT', view, 'CENTER', x0 * scale - flat.cu * flat.w, flat.cv * flat.h - y0 * scale)
 				t:Show()
 			end
 		end
@@ -339,6 +365,114 @@ local function PaintMe()
 end
 
 ---------------------------------------------------------------------------
+-- Closer, and moved about
+---------------------------------------------------------------------------
+-- A city's or a battleground's map is zoomed and dragged as a dungeon's is (Inside.lua, which does its own): the wheel
+-- goes closer about the pointer, a drag moves it, keys and sticks do both. Turned back from the whole of it, it is left.
+-- Closer in, where you are in it, it goes with you until you move it yourself; Where I Am has it with you again.
+local NOTCH, MOST = 1.25, 4           -- one notch of the wheel; so many times as large as it fits, at the most
+local PAN, KEYED = 420, 1.6           -- points a second by keys, and how fast they zoom
+local EASE = 12
+
+local function Field() return flat and flat.w and not flat.inside and flat or nil end
+local function Shift(d)
+	d.moved = true
+	G.Changed()
+end
+-- Some of the way to what is asked for (d.aim: z, and the place u, v that stays at x, y of the picture).
+local function Zoom(d, share)
+	local aim = d.aim
+	local left = math.log(aim.z / d.z)
+	local u, v = Under(aim.x, aim.y)
+	d.z = d.z * math.exp(left * share)
+	d.w, d.h = d.w * math.exp(left * share), d.h * math.exp(left * share)
+	-- (the place to be there may be another than is there now: it comes over as the map grows)
+	u, v = (u or aim.u) + (aim.u - (u or aim.u)) * share, (v or aim.v) + (aim.v - (v or aim.v)) * share
+	local vw, vh = G.Size()
+	local cu, cv = Within(u - aim.x / d.w, d.w, vw), Within(v + aim.y / d.h, d.h, vh)
+	-- (there, or as near as the map's edge lets it come)
+	if math.abs(left * (1 - share)) < 0.002 and math.abs(cu - d.cu) * d.w + math.abs(cv - d.cv) * d.h < 0.5 then d.z, d.aim = aim.z, nil end
+	d.cu, d.cv = cu, cv
+	Shift(d)
+end
+-- To a place of the map, so close (z; as close as it is now without).
+local function To(d, u, v, z)
+	d.aim = { z = z or d.z, u = u, v = v, x = 0, y = 0 }
+	if ns.Still() then Zoom(d, 1) end
+end
+local function MyPlaceOn(d)
+	local u, v = XY(Ask(C_Map.GetPlayerMapPosition, d.ui, 'player'))
+	if u and u > 0 and u < 1 and v > 0 and v < 1 then return u, v end
+end
+
+function ns.FlatWheel(delta, x, y)
+	local d = Field()
+	if not d then return ns.InsideWheel and ns.InsideWheel(delta, x, y) end
+	local z = (d.aim and d.aim.z or d.z) * (delta > 0 and NOTCH or 1 / NOTCH)
+	if z < 1 / NOTCH * 1.001 then return false end         -- (out from the whole of it: Globe.lua leaves the map)
+	z = math.max(1, math.min(MOST, z))
+	local u, v
+	if d.follow then
+		u, v = MyPlaceOn(d)
+		if u then x, y = Points(u, v) end
+	end
+	if not u then u, v = x / d.w + d.cu, d.cv - y / d.h end
+	d.aim = { z = z, u = u, v = v, x = x, y = y }
+	if ns.Still() then Zoom(d, 1) end
+	return true
+end
+function ns.FlatDrag(dx, dy)
+	local d = Field()
+	if not d then return ns.InsideDrag and ns.InsideDrag(dx, dy) end
+	if d.z <= 1 or dx == 0 and dy == 0 then return false end
+	d.cu, d.cv, d.follow, d.aim = d.cu - dx / d.w, d.cv + dy / d.h, nil, nil
+	Shift(d)
+	return true
+end
+function ns.FlatKeys(tx, ty, tz, elapsed)
+	local d = Field()
+	if not d then return ns.InsideKeys and ns.InsideKeys(tx, ty, tz, elapsed) end
+	if tx == 0 and ty == 0 and tz == 0 then return true end
+	if tz ~= 0 then
+		if d.z <= 1 and tz < 0 then return false end
+		d.aim, d.z = nil, math.max(1, math.min(MOST, d.z * math.exp(tz * KEYED * elapsed)))
+	end
+	if tx ~= 0 or ty ~= 0 then
+		d.aim, d.follow = nil, nil
+		d.cu, d.cv = d.cu + tx * PAN * elapsed / d.w, d.cv - ty * PAN * elapsed / d.h
+	end
+	Shift(d)
+	return true
+end
+-- To one of its places (0 to 1 across and down), closer in if the whole of it is up.
+function ns.FlatGo(u, v)
+	local d = Field()
+	if not d then return false end
+	d.follow = nil
+	To(d, u, v, math.max(d.z, 2))
+	return true
+end
+-- Whether it goes with you now.
+function ns.FlatFollows()
+	local d = Field()
+	return d ~= nil and d.follow == true and d.z > 1 and MyPlaceOn(d) ~= nil
+end
+ns.GlobeOn('frame', function(elapsed)
+	local d = Field()
+	if not d then return end
+	if d.aim then return Zoom(d, math.min(1, (elapsed or 0) * EASE)) end
+	if not d.follow or d.z <= 1 then return end
+	local u, v = MyPlaceOn(d)
+	if not u then return end
+	local x, y = Points(u, v)
+	if math.abs(x) + math.abs(y) < 0.5 then return end
+	local cu, cv = d.cu, d.cv
+	d.cu, d.cv = Within(u, d.w, (G.Size())), Within(v, d.h, select(2, G.Size()))
+	-- (at the map's edge it stays, and you go on)
+	if math.abs(d.cu - cu) * d.w + math.abs(d.cv - cv) * d.h > 0.5 then Shift(d) end
+end)
+
+---------------------------------------------------------------------------
 -- Opening and closing
 ---------------------------------------------------------------------------
 -- A map put up, given as it is described (Describe, or Inside.lua's own).
@@ -376,7 +510,12 @@ function ns.ShowPlace(land, x, y, name, kind)
 		return true
 	end
 	if not ns.LandName(land) then return false end
-	if FieldOf(land) then return Open(FieldOf(land), false) end
+	if FieldOf(land) then
+		if not Open(FieldOf(land), false) then return false end
+		ns.FlatOn()
+		if flat.z > 1 then ns.FlatGo(select(2, ns.FlatFrom(land, x, y))) end
+		return true
+	end
 	if not (ns.FlatFrom(land, x, y) or ns.InsideOpen(land)) then return false end
 	if flat.part then ns.InsidePart(nil) end
 	ns.FlatOn()                        -- (laid out, so there is something to go about on)
@@ -514,7 +653,13 @@ local function Follow(asked)
 	end
 	if not asked and declined == ui then return false end
 	if asked then declined = nil end
-	return Open(ui, true)
+	local up = flat and flat.ui == ui
+	if not Open(ui, true) then return false end
+	if asked or not up then flat.follow = true end
+	-- (closer in already: it comes to you)
+	local u, v = MyPlaceOn(flat)
+	if asked and up and flat.w and flat.z > 1 and u then To(flat, u, v) end
+	return true
 end
 ns.FlatFollow = Follow
 
@@ -528,7 +673,7 @@ local function Moved()
 	if not (window and window:IsShown() and flat and flat.auto) then return end
 	local d = MineInside()
 	-- (the land from close up goes with you, in and out of its houses, by itself: Inside.lua)
-	local with = flat.follow and flat.map and ns.UnitGround('player') == flat.map
+	local with = flat.follow and flat.inside and flat.map and ns.UnitGround('player') == flat.map
 	if d then
 		if not with then Show(d, true) end
 		return

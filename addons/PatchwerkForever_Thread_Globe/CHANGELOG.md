@@ -42,6 +42,7 @@ Better maps, indoors and out.
 ### Cities and battlegrounds
 
 - On a battleground's map the line at the foot has the pointer's coordinates too, not only yours.
+- Closer: the wheel zooms a city's or a battleground's map in about the pointer, up to four times, and a drag moves it; keys, sticks and the + and - buttons too. Closer in, it goes with you as you walk, until you move it; Where I Am has it go with you again.
 
 ### Out in the world
 

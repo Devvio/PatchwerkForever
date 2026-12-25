@@ -91,7 +91,8 @@ Land you have not been to lies under a thin fog, where the world map leaves it b
 A city has a map of its own, and so has a battleground. The globe shows it flat in its window, with the same marks on it.
 
 - It opens when you open the globe, or press **Where I Am**, while you are in a city or a battleground (**City Maps** turns that off), from **Go To**, or by a click on a city that already fills the picture.
-- A right-click, Step Out, zooming out or the **Globe** button goes back to the globe, turned to that place.
+- **Closer**: the wheel zooms in about the pointer, up to four times, and a drag moves the map; keys, sticks and the **+** and **-** buttons do the same. Closer in, it goes with you as you walk until you move it yourself, and **Where I Am** has it go with you again.
+- A right-click, Step Out, zooming out from the whole of it or the **Globe** button goes back to the globe, turned to that place.
 - A battleground's map shows you and your group, its graveyards, towers and the like, and its flags.
 
 ## Dungeons and the insides of buildings
