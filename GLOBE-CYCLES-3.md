@@ -225,8 +225,9 @@ Used where a cycle turns out not to be worth doing, or as the review says.
 | 92 | done | The score of the battleground you are in on its scroll, with how long it has gone on; at the top of What Is Here, with who wins at this rate and about when | `61c19be` |
 | 93 | done | A place that is being taken has the time beside its name until it is held, counting down on the map and in What Is Here | `3c13ff6` |
 | 94 | done | Who carries a flag, by name, on the map and in What Is Here, with how far and which way; one of yours is walked to as they run | `6dfa2d3` |
-| 95 | done | A battleground's map from outside: what it is about, how many a side, from which level, whether you are signed up, the nearest battlemasters, and the places it had when you were last in it | (cycle 95) |
-| 96 to 100 | to do | | |
+| 95 | done | A battleground's map from outside: what it is about, how many a side, from which level, whether you are signed up, the nearest battlemasters, and the places it had when you were last in it | `f6323bb` |
+| 96 | done | All Maps, in Go To: every dungeon with its parts, raid, city and battleground and the houses near you in one list, the last five looked at first | (cycle 96) |
+| 97 to 100 | to do | | |
 
 ### Reviews
 
@@ -291,6 +292,7 @@ Each is one that could have gone another way. The cycle's commit can be turned b
 - **93.** How long a place takes in this game is not known to me for certain, so it starts from what it was in the old game and corrects itself after the first one it sees through.
 - **94.** Whoever carries your flag is named but not placed: to find them out from other signs would be to know more than the game means you to.
 - **95.** The levels a battleground starts at are the old game's, as the game itself says only whether you may go in; where it says you may not, your level is shown beside it.
+- **96.** Dungeons For Your Level stays beside it: that one answers which dungeon now, this one where is the map of.
 
 ## End
 

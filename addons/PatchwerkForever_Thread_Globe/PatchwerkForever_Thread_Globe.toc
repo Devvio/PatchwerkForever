@@ -97,6 +97,7 @@ Score.lua
 Turn.lua
 Flags.lua
 Before.lua
+Atlas.lua
 Group.lua
 Lists.lua
 Hints.lua

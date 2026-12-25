@@ -657,28 +657,6 @@ function ns.GlobeShowMap(ui)
 	return Open(ui, false)
 end
 
--- Go To's list of flat maps (Globe.lua asks).
-function ns.FlatMenu(root)
-	local function List(title, maps)
-		local names = {}
-		for _, ui in ipairs(maps) do
-			local info = Ask(C_Map.GetMapInfo, ui)
-			if type(info) == 'table' and type(info.name) == 'string' and info.name ~= '' and Ask(C_Map.GetMapArtLayerTextures, ui, 1) then
-				names[#names + 1] = { ui = ui, name = info.name }
-			end
-		end
-		if #names == 0 then return end
-		table.sort(names, function(a, b) return a.name < b.name end)
-		local sub = root:CreateButton(title)
-		for _, one in ipairs(names) do
-			sub:CreateButton(one.name, function() Open(one.ui, false) end)
-		end
-	end
-	List('City Maps', CITIES)
-	List('Battleground Maps', FIELDS)
-	if ns.InsideMenu then ns.InsideMenu(root) end      -- (dungeons and raids: Inside.lua)
-end
-
 -- The map of the dungeon you are in, or of the building you are inside (Inside.lua), when such maps
 -- are to open by themselves.
 local function MineInside()

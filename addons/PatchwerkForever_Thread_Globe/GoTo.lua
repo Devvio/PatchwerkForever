@@ -107,7 +107,7 @@ local function Build(root)
 	if ns.WhichDungeon then root:CreateButton('Dungeons For Your Level', function() ns.WhichDungeon() end) end      -- (WhichDungeon.lua)
 
 	Line()
-	if ns.FlatMenu then ns.FlatMenu(root:CreateButton('Maps Of Cities And Dungeons')) end      -- (Flat.lua)
+	if ns.AllMaps then root:CreateButton('All Maps', function() ns.AllMaps() end) end      -- (Atlas.lua)
 	root:CreateButton('The Whole Globe', Whole)
 	if ns.MapMenu then ns.MapMenu(root) end                -- (the game's own world map: MapKey.lua)
 end

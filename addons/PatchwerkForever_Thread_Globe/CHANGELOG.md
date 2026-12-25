@@ -76,6 +76,7 @@ Better maps, indoors and out.
 - Show Me The Way in a dungeon: press a mark or a room and the map shows a line to it, how far it is and which way, and an arrow at the edge while it is out of the picture. Press one of your group to follow them, or a mark on a battleground.
 - The mouse wheel zooms a dungeon's or a building's map smoothly, as it does the globe.
 - Less work while you look: a city map that follows you, the names on the land and the neighbouring zones are drawn with a good deal less asking.
+- All Maps, in Go To: every map there is in one list, the last five you looked at first, then the houses near you, the dungeons by level with their parts, the raids, the cities and the battlegrounds. It takes the place of the menu in a menu that was there.
 
 ## 1.15.0
 

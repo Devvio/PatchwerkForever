@@ -20,7 +20,7 @@ local OLD = {
 -- The game's maps of the cities, whose they are; and of the battlegrounds, how many a side.
 local CITY = { [1453] = 'Alliance', [1454] = 'Horde', [1455] = 'Alliance', [1456] = 'Horde', [1457] = 'Alliance', [1458] = 'Horde' }
 local FIELD = { [1459] = 40, [1460] = 10, [1461] = 15 }
-ns.FIELDS = FIELD
+ns.FIELDS, ns.CITY_SIDES = FIELD, CITY
 
 local Plain = ns.Plain
 local function Number(v) return Plain(v) and type(v) == 'number' and v > 0 and v or nil end

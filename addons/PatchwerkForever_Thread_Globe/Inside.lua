@@ -426,30 +426,6 @@ function ns.InsideNamed(name)
 	return found
 end
 
--- Go To's lists of them (Flat.lua asks, after its own).
-function ns.InsideMenu(root)
-	local lists = { [1] = {}, [2] = {}, [0] = {} }
-	for id, mp in pairs(ROOMS.maps) do
-		if mp.fit and lists[mp.kind] then
-			local list = lists[mp.kind]
-			list[#list + 1] = { id = id, name = mp.name }
-		end
-	end
-	for _, one in ipairs({ { 1, 'Dungeon Maps' }, { 2, 'Raid Maps' }, { 0, 'Other Maps' } }) do
-		local list = lists[one[1]]
-		if #list > 0 then
-			table.sort(list, function(a, b)
-				if a.name ~= b.name then return a.name < b.name end
-				return a.id < b.id
-			end)
-			local sub = root:CreateButton(one[2])
-			for _, entry in ipairs(list) do
-				sub:CreateButton(entry.name, function() ns.Try('the globe', ns.InsideOpen, entry.id) end)
-			end
-		end
-	end
-end
-
 ---------------------------------------------------------------------------
 -- Drawing
 ---------------------------------------------------------------------------

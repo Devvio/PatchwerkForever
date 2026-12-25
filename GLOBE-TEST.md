@@ -320,3 +320,5 @@ Cycles 51 to 100 (`GLOBE-CYCLES-3.md`), built and checked outside the game and *
 | 94 | When one of the other side takes yours | Their name is in What Is Here, 'out of sight' |
 | 95 | Open Warsong Gulch from Go To while you are in a city | What it is about, 10 a side, from level 10, and a battlemaster near you; pressed, the globe goes there |
 | 95 | Sign up, and look again | 'You are signed up', with how long you have waited, counting |
+| 96 | Go To > All Maps | Every map, by kind, the last ones first; press Library and the Scarlet Monastery opens at it |
+| 96 | The same with a gamepad | Down goes through the list, A opens a map |

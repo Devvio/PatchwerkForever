@@ -214,6 +214,7 @@ function CreateFrame(kind, name, parent, template)
     function f:CreateFontString(...)
         local fs = fontString(self, ...)
         function fs:SetFontObject(font) assert(type(font) == 'string' or type(font) == 'table') self.fontObject = font end
+        fs.SetShown = fs.SetShown or function(self, on) if on then self:Show() else self:Hide() end end
         return fs
     end
     function f:CreateMaskTexture()
@@ -3311,12 +3312,13 @@ def main():
     assert flat() is None, "out of the city, its map stayed"
     # (Go To lists it; Step Out, by key, leaves it)
     menu_key(ns, "goto")
-    maps = [k for k in stub.menu.kids.values() if k.text == "Maps Of Cities And Dungeons"][0].kids
-    cities = [k for k in maps.values() if k.text == "City Maps"]
-    assert cities and [k.text for k in cities[0].kids.values()] == ["Orgrimmar"], "the city is not in Go To"
-    fields = [k for k in maps.values() if k.text == "Battleground Maps"]
-    assert fields and [k.text for k in fields[0].kids.values()] == ["Warsong Gulch"]
-    cities[0].kids[1].click()
+    [k for k in stub.menu.kids.values() if k.text == "All Maps"][0].click()
+    frames(3)
+    listed = list(ns.HereState().all.values())
+    words = [l.text for l in listed]
+    i, j = words.index("Cities"), words.index("Battlegrounds")
+    assert words[i + 1:j] == ["Orgrimmar"] and words[j + 1] == "Warsong Gulch", "the city is not in Go To"
+    listed[i + 1].click()
     frames(3)
     assert flat() and not flat().auto
     stub.Fire("ZONE_CHANGED")
@@ -4490,11 +4492,12 @@ def main():
         return found[0]
 
     fx_fit = ns.FitState()
-    # (five knobs: the window's, the Explorer's Ledger's, which an earlier step opened, the legend's, a place's card's and the quest log's book's)
-    assert fx_fit.on and fx_fit.dressed.knob == 5 and fx_fit.dressed.grip == 1, ("the close buttons or the corner are not gold", dict(fx_fit.dressed))
+    # (six knobs: the window's, the Explorer's Ledger's, which an earlier step opened, the legend's, a place's card's, the quest log's book's
+    # and the list's of All Maps)
+    assert fx_fit.on and fx_fit.dressed.knob == 6 and fx_fit.dressed.grip == 1, ("the close buttons or the corner are not gold", dict(fx_fit.dressed))
     ledger_close = [f for f in stub.frames.values() if f.template == "UIPanelCloseButton" and f.GetNormalTexture(f).alpha == 0
                     and not same(f.parent, window) and not same(f.parent, ns.LegendPanel())
-                    and not same(f, ns.QuestLogState().buttons.close) and f.parent.far is None]
+                    and not same(f, ns.QuestLogState().buttons.close) and not same(f.parent, ns.HereState().panel) and f.parent.far is None]
     assert len(ledger_close) == 1, ("the ledger's close button is not a knob", len(ledger_close))
     the_ledger = ledger_close[0].parent
     assert [e for e in ns.fitted.values() if same(e.frame, the_ledger) and e.kind == "panel" and e.on], "the ledger has no rim of stone"

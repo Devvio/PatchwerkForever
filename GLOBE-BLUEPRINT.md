@@ -809,6 +809,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-3.md`; here is how e
 
 **95.** Before.lua: `ns.BeforeLines(d, add)`; the places are kept from the last time you were in (`fields` in the saved data).
 
+**96.** Atlas.lua; the last maps are kept as `atlas` in the saved data. `ns.FlatMenu` and `ns.InsideMenu` are gone.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

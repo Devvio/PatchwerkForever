@@ -2972,6 +2972,58 @@ def c95():
     assert [l for l in here(g) if "A battlemaster, in a city" in l[0]], here(g)
 
 
+def c96():
+    """every map in one list, in Go To: those looked at last first, the houses with a name near you, the dungeons by level with the parts of those that have any, the raids, the cities with your side's first, the battlegrounds; a press opens it, a part too; by keys and a gamepad from Go To's menu; kept for the next time"""
+    g = Maps(inside=INN)
+    ns = g.ns
+    ns.HereShow(None)
+    ns.AllMaps()
+    g.frames(5)
+    everything = lambda: list(ns.HereState().all.values())
+    words = lambda: [l.text for l in everything()]
+    heads = lambda: [l.text for l in everything() if l.head]
+    assert ns.HereState().title == "All Maps", ns.HereState().title
+    assert [h for h in heads() if h not in ("Looked At Last", "Near You")][:4] == ["Dungeons", "Raids", "Cities", "Battlegrounds"], heads()
+    bare = lambda w: re.sub(r"\|c\w{8}|\|r", "", w)
+    all_ = [bare(w) for w in words()]
+    dungeons = all_[all_.index("Dungeons") + 1:all_.index("Raids")]
+    assert dungeons[0].startswith("Ragefire Chasm") and any(w.startswith("Library") for w in dungeons), dungeons
+    i = [n for n, w in enumerate(dungeons) if w.startswith("Scarlet Monastery")][0]
+    assert dungeons[i + 1].startswith(("Graveyard", "Library", "Armory", "Cathedral")), dungeons[i:i + 5]
+    # a part opens at that part
+    [l for l in everything() if bare(l.text).startswith("Library")][0].click()
+    g.frames(20)
+    assert ns.FlatNow().part.name == "Library" and not ns.HereShowing(), ns.FlatNow().name
+    ns.InsideOpen(36)
+    g.frames(5)
+    ns.FlatOpen(1454)
+    g.frames(5)
+    # looked at last: without the one that is up
+    ns.AllMaps()
+    g.frames(5)
+    all_ = [bare(w) for w in words()]
+    last = all_[1:all_.index("Dungeons") if "Near You" not in all_ else all_.index("Near You")]
+    assert all_[0] == "Looked At Last" and last[0].startswith("Deadmines") and last[1].startswith("Scarlet Monastery") and not any("Orgrimmar" in w for w in last), last
+    n = len(last)
+    [l for l in everything() if l.text == last[0] or bare(l.text) == last[0]][0].click()
+    g.frames(5)
+    assert ns.FlatNow().inside.id == 36
+    # by keys and a gamepad: from Go To
+    ns.HereShow(None)
+    g.pad("PADDDOWN")
+    ns.GlobeKey("goto")
+    g.frames(3)
+    [l for l in ns.HereState().all.values() if l.text == "All Maps"][0].click()
+    g.frames(5)
+    assert ns.HereState().title == "All Maps", ns.HereState().title
+    for _ in range(12):
+        g.pad("PADDDOWN")
+        g.frames(2)
+    line = ns.HereLine()
+    assert line and line.click, line
+    g.said()
+
+
 def main(only=()):
     globe_hands.main(only, "globe_maps", "its maps")
 
