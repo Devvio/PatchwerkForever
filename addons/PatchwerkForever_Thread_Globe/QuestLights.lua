@@ -20,7 +20,7 @@
 -- reading is done, and without QuestieDB, the cities and towns are lit instead (Sky.lua draws both).
 local ADDON, ns = ...
 if not (ns.linked and ns.G and ns.Marks) then return end
-local Marks = ns.Marks
+local G, Marks = ns.G, ns.Marks
 local db = ns.Base and ns.Base.QuestDB
 local Guides = ns.Base and ns.Base.Guides
 
@@ -52,10 +52,14 @@ local lights                          -- the lights as last read: { p, kind, cou
 local stale = true                    -- they are to be read again
 local scan                            -- a reading under way: { ids, at, me, cells }
 
-local function Ready()
-	return ns.Get('globeQuestLights') and type(db) == 'table' and type(db.Ready) == 'function' and db:Ready()
+local asked = false                   -- the quests left in each zone are wanted (ns.QuestsLeft), lights or not
+local left                            -- those, as last read: by zone, { now, later }
+
+local function Can()
+	return type(db) == 'table' and type(db.Ready) == 'function' and db:Ready()
 		and type(db.Get) == 'function' and type(db.NpcSpots) == 'function' and Guides ~= nil
 end
+local function Ready() return ns.Get('globeQuestLights') and Can() end
 
 local function Band(a, b)
 	local band = bit and bit.band
@@ -212,11 +216,26 @@ local function Starts(id, me)
 	return out
 end
 
-local function Read(id, me, cells)
+local function Read(id, me, cells, zones)
 	local counts = Left(id, me)
 	if not counts then return end
 	local spots = Starts(id, me)
 	if #spots == 0 then return end
+	-- (counted once for each zone it starts in)
+	local seen = {}
+	for _, spot in ipairs(spots) do
+		local p = Marks.Where(spot[1], spot[2], spot[3])
+		local zone = p and select(2, G.ZoneAt(p))
+		if zone and not seen[zone] then
+			seen[zone] = true
+			local n = zones[zone]
+			if not n then
+				n = { now = 0, later = 0 }
+				zones[zone] = n
+			end
+			if counts == 1 then n.now = n.now + 1 else n.later = n.later + 1 end
+		end
+	end
 	local kind = Kind(id)
 	local part = 1 / #spots
 	for _, spot in ipairs(spots) do
@@ -260,21 +279,22 @@ local function Start()
 		lights = {}
 		return
 	end
-	scan = { ids = ids, at = 0, me = Me(), cells = {} }
+	scan = { ids = ids, at = 0, me = Me(), cells = {}, zones = {} }
 end
 
 ns.GlobeOn('frame', function()
 	if not scan then
-		if stale and Ready() then Start() end
+		if stale and (Ready() or asked and Can()) then Start() end
 		return
 	end
 	local ids, me, cells = scan.ids, scan.me, scan.cells
 	local upto = min(#ids, scan.at + SLICE)
 	for i = scan.at + 1, upto do
-		if type(ids[i]) == 'number' then ns.Try('the quest lights', Read, ids[i], me, cells) end
+		if type(ids[i]) == 'number' then ns.Try('the quest lights', Read, ids[i], me, cells, scan.zones) end
 	end
 	scan.at = upto
 	if upto >= #ids then
+		left = scan.zones
 		scan = nil
 		lights = Finish(cells)
 		Marks.Changed('lamps')
@@ -286,6 +306,13 @@ end)
 function ns.QuestLights()
 	if not Ready() then return nil end
 	return lights
+end
+
+-- The quests left for you in a zone: { now (to take now), later }, or nil until they are read (a second or two
+-- after they are first asked for) or without QuestieDB.
+function ns.QuestsLeft(zone)
+	asked = true
+	return left and (left[zone] or { now = 0, later = 0 }) or nil
 end
 
 local function Again()

@@ -637,6 +637,8 @@ The queue, the scores and the choices are in `GLOBE-CYCLES.md`; here is how each
 
 **13.** **A place's card.** `Card.lua`: `ns.Card({ name, what, p or map, x, y, lines, ring, pin })`. `Marks.lua` offers it a press after everything that has a use for one: a mark without `click`, then the ground, both only where `G.Fitted(p)` says a click would not move the globe. The pin is set through `Travel.lua` (`ns.PinAt`, `PinIsAt`, `PinTrack`, `PinClear`, `PinLink`), pings through `ns.PingAt`. `ns.FlightTo(map, x, y)` finds the quickest flights over the points you know from Routes (Thread)'s network and your own kept times, with the ways to and from them on foot. Quests keep their own page on a click.
 
+**14.** **What is here.** `Here.lua` asks each part for its own: `ns.QuestsLeft(zone)` (QuestLights.lua now counts by zone as it reads QuestieDB, and reads it when the list is open even with the lights off), `ns.FlightPoints()`, `ns.DungeonDoors()`, `ns.ExploreCount(ui)`, `ns.PeopleIn(zone)`. It is a panel like the others (`ns.GlobePanel`), looked at again every two seconds while shown, and not at all while closed.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

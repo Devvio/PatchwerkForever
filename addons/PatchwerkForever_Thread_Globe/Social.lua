@@ -332,13 +332,23 @@ local function People(at)
 end
 
 local filledAt, pending = 0, false
+local gathered = {}                   -- as the marks were last filled
+-- Your friends and guild members in a zone, by name.
+function ns.PeopleIn(zone)
+	for _, at in ipairs(gathered) do
+		if at.zone == zone then return People(at) end
+	end
+	return {}
+end
+
 Marks.Source('social', {
 	order = 76,
 	every = 30,                      -- (should the game not say that a list changed)
 	Shown = function() return (ns.Get('globeGuild') or ns.Get('globeFriends')) and true or false end,
 	Fill = function(mark)
 		filledAt, pending = GetTime(), false
-		for _, at in ipairs(Gather()) do
+		gathered = Gather()
+		for _, at in ipairs(gathered) do
 			local name = G.ZoneName(at.zone)
 			G.Outline(at.c, at.zone)                -- (the zone's middle, for one whose name is not written)
 			local guilded, befriended = #at.guild, #at.friend

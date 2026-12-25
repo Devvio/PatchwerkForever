@@ -54,6 +54,7 @@ local function Dungeons()
 	end
 	return dungeons
 end
+ns.DungeonDoors = Dungeons
 
 -- { { name, p, reach (how much is fitted in the picture), kind }, ... }: made when the box opens.
 local function Everything()

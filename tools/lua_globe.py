@@ -1420,7 +1420,7 @@ def main():
 
     step("the window sized by its corner: the picture follows, wider than tall, and is filled to its edges")
     window, _view = ns.GlobeWindow()
-    grip = [f for f in stub.frames.values() if f.scripts["OnMouseUp"] and not f.scripts["OnMouseWheel"]]
+    grip = [f for f in stub.frames.values() if f.scripts["OnMouseUp"] and not f.scripts["OnMouseWheel"] and f.north is None]
     assert len(grip) == 1, "no corner to size the window by"
 
     def size(w, h):
@@ -6272,6 +6272,41 @@ def newer():
     b.ns.GoToPlace(b.lua.table_from({"name": "Ratchet", "kind": "Place", "p": b.ns.Marks.Where(1, -977, -3788), "reach": 0.012}))
     b.frames(90)
     assert lead_at().name == "Ratchet" and lead_at().shown, "a place gone to by name has no card"
+    assert not list(b.problems()), list(b.problems())
+    step("cycle 14, what is here: the zone's scroll opens one list of what the zone has for you, and it stays from zone to zone")
+    b = globe_shot.Game()
+    b.lua.execute("""
+        SHOT.npcs[3001] = { name = 'Kargal Battlescar', spawns = { [17] = { { 51, 30 } } } }
+        SHOT.quests[951] = { name = 'Counterattack', questLevel = 15, requiredLevel = 10, startedBy = { { 3001 } } }
+        SHOT.quests[952] = { name = 'Much Later', questLevel = 24, requiredLevel = 22, startedBy = { { 3001 } } }
+        STUB.entrances[1413] = { { name = 'Wailing Caverns', position = { x = 0.46, y = 0.36 }, atlasName = 'Dungeon' } }
+        C_Map.GetMapChildrenInfo = function(map) return map == 1414 and { { mapID = 1413, name = 'The Barrens' } } or {} end
+    """)
+    b.open()
+    b.go(-1100, -2600, 1900)
+    here = lambda: b.ns.HereState()
+    assert not here().shown
+    scroll = [f for f in b.stub.frames.values() if f.here is not None and f.north is not None][0]
+    assert scroll.here.text == "What Is Here"
+    scroll.scripts["OnMouseUp"](scroll, "LeftButton")
+    b.stub.time += 3
+    b.frames(30)
+    bare = lambda s: re.sub(r"[|]c\w{8}|[|]r", "", s)
+    said = {bare(l.text): l for l in here().lines.values()}
+    assert here().shown and scroll.here.text == "Hide What Is Here" and bare(here().levels) == "Levels 10-25, right for you", bare(here().levels)
+    assert {"Plainstrider Menace, to hand in", "10 of your quests", "Camp Taurajo", "Ratchet, not yours yet", "Wailing Caverns, dungeon"} <= set(said), list(said)
+    assert "1 quest to pick up, 1 later" in said, list(said)
+    assert said["Camp Taurajo"].far == "2,100 yards"
+    said["Camp Taurajo"].row.scripts["OnClick"](said["Camp Taurajo"].row)
+    b.frames(90)
+    assert b.ns.CardState().name == "Camp Taurajo", "a line does not go to its place"
+    b.go(-1100, -2600, 500)
+    assert not here().shown and here().on, "it stayed with no zone in the picture"
+    b.go(300, -4200, 2600)
+    assert here().shown and "10 of your quests" not in [bare(l.text) for l in here().lines.values()], "it did not follow to the next zone"
+    here().panel.close.scripts["OnClick"](here().panel.close)
+    b.frames(2)
+    assert not here().shown and not b.ns.Kept().here
     assert not list(b.problems()), list(b.problems())
     print("Globe (Thread), what is new: all passed.")
 

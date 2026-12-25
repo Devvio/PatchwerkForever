@@ -969,6 +969,13 @@ def card(g):
     g.frames(5)
 
 
+def here(g):
+    """What is here, for the Barrens."""
+    zone(g)
+    g.ns.HereToggle()
+    g.frames(120)
+
+
 def book(g):
     g.open()
     g.ns.GlobeFull(True)
@@ -997,7 +1004,7 @@ SHOTS = {"first": (first, "the first opening, full screen"), "firstwindow": (fir
          "whole": (whole, "the whole globe, full screen, by day"), "night": (night, "the same by night"),
          "window": (window, "as it first opens, in its window"), "continent": (continent, "a continent, full screen"),
          "zone": (zone, "a zone with a full quest log, full screen"), "close": (close, "close in on where you stand, in the window"),
-         "crowd": (crowd, "marks on each other, one stack open"), "find": (find, "Find A Place, nothing typed yet"), "card": (card, "the card of a place"), "book": (book, "the quest log's book, full screen")}
+         "crowd": (crowd, "marks on each other, one stack open"), "find": (find, "Find A Place, nothing typed yet"), "card": (card, "the card of a place"), "here": (here, "what is here, in a zone"), "book": (book, "the quest log's book, full screen")}
 
 
 def take(job):

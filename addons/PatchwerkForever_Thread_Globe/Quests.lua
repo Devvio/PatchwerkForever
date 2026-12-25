@@ -99,7 +99,7 @@ local function Route(id)
 end
 local function QuestClick(_, m) Route(m.quest) end
 -- (for the quest log beside the globe: QuestLog.lua)
-ns.QuestRoute, ns.QuestChosen, ns.QuestPicked = Route, Chosen, Picked
+ns.QuestRoute, ns.QuestChosen, ns.QuestPicked, ns.QuestDone = Route, Chosen, Picked, Done
 
 Marks.Source('quests', {
 	order = 50,

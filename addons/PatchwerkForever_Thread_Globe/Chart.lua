@@ -336,9 +336,11 @@ local function Lay(f, w, h, lore, voiced, s)
 	f.arrow = arrow
 	f.north:ClearAllPoints()
 	f.north:SetPoint('CENTER', f, 'TOPLEFT', w * ARROW_AT + 4 * s, -(top + bottom) / 2 + 4 * s)
+	f.here:ClearAllPoints()
+	f.here:SetPoint('BOTTOMLEFT', f, 'TOPLEFT', left, -(bottom + 1))
 	if lore then
 		local from = top + 33 * s
-		local room = bottom - from - (voiced and 14 * s or 0)
+		local room = bottom - from - 14 * s
 		local lines = math.max(1, math.floor(room / (LINE * s) + 0.01))
 		f.lines:ClearAllPoints()
 		f.lines:SetPoint('TOPLEFT', f, 'TOPLEFT', left, -from)
@@ -360,10 +362,16 @@ local function Frame()
 	frame:SetFrameLevel(view:GetFrameLevel() + 6)
 	frame:EnableMouse(true)
 	frame:SetScript('OnEnter', function(self)
-		if not self.lore then return end
-		ns.Tip(self, 'ANCHOR_BOTTOMRIGHT', { name = self.name:GetText(), lines = { self.lore.full or self.lore.short }, far = 'From Spoken Places (warcraft.wiki.gg, CC BY-SA 4.0)' })
+		if not (self.lore or self.zone) then return end
+		ns.Tip(self, 'ANCHOR_BOTTOMRIGHT', { name = self.name:GetText(), lines = self.lore and { self.lore.full or self.lore.short } or nil,
+			far = self.lore and 'From Spoken Places (warcraft.wiki.gg, CC BY-SA 4.0)' or nil,
+			does = self.zone and { ns.HereOn() and 'close the list of what is here' or 'what is here for you' } or nil })
 	end)
 	frame:SetScript('OnLeave', ns.TipOff)
+	frame:SetScript('OnMouseUp', function(self, button)
+		ns.TipOff()
+		if button == 'LeftButton' and self.zone and ns.HereToggle then ns.HereToggle() end
+	end)
 	local back = frame:CreateTexture(nil, 'BACKGROUND')
 	back:SetAllPoints(frame)
 	back:SetTexture(FX .. 'cartouche')
@@ -393,6 +401,11 @@ local function Frame()
 		local spoken = rawget(_G, 'SpokenPlaces')
 		if frame.loreAt and type(spoken) == 'table' then pcall(spoken.PlayLore, spoken, frame.loreAt) end
 	end)
+	-- (the way into the list of what is here: Here.lua)
+	frame.here = frame:CreateFontString(nil, 'OVERLAY', 'GameFontNormalSmall')
+	ns.PanelWords(frame.here, 'small', 'paper')
+	frame.here:SetTextColor(0.55, 0.12, 0.06)
+	frame.here:SetJustifyH('LEFT')
 	-- the arrow to the north, larger, with an N at its point (turned with it)
 	frame.north = frame:CreateTexture(nil, 'OVERLAY')
 	frame.north:SetTexture(FX .. 'north')
@@ -425,6 +438,12 @@ local function Filling(r)
 	return nil
 end
 
+-- The zone that fills the picture (its continent, the zone, the point at the middle): nil further out.
+function ns.ZoneInView(r)
+	local what = Filling(r)
+	if what and what.zone then return what.c, what.zone, what.p end
+end
+
 local function ContinentName(c)
 	if c.shownName then return c.shownName end
 	local ui = G.UiMap(c.map)
@@ -432,6 +451,9 @@ local function ContinentName(c)
 	c.shownName = ui and ok and type(info) == 'table' and type(info.name) == 'string' and info.name or c.name or ''
 	return c.shownName
 end
+
+-- How far down the picture the scroll reaches (points), or nil with none.
+function ns.CartoucheHigh() return frame and frame:IsShown() and 6 + (frame:GetHeight() or 0) or nil end
 
 local function PaintCartouche(r)
 	local flat = ns.FlatOn and ns.FlatOn()
@@ -465,7 +487,8 @@ local function PaintCartouche(r)
 	f.more:SetText(table.concat(more, ', '))
 	-- the lore, where Spoken Places has it
 	local lore, at = Lore(ui)
-	f.lore, f.loreAt = lore, at
+	f.lore, f.loreAt, f.zone = lore, at, what.zone
+	f.here:SetText(what.zone and ns.HereOn and (ns.HereOn() and 'Hide What Is Here' or 'What Is Here') or '')
 	local size = lore and LARGE or SMALL
 	local s = FrameScale(size)
 	local w, h = floor(size[1] * s + 0.5), floor(size[2] * s + 0.5)

@@ -45,3 +45,8 @@ Written as the 25 cycles go (`GLOBE-CYCLES.md`). All of it is built and checked 
 | 13 | The card of a far place, with Routes (Thread) installed | A line for the flight, with the flight point to go to; the time is close to what the game takes |
 | 13 | Share, alone and in a group | Link It In Chat puts the pin's link in your chat line; Ping It For Your Group is there only in a group |
 | 13 | A double-click on the ground of a fitted zone | It zooms in on the spot; the card that the first click opened is not in the way |
+| 14 | Zoom in to a zone and click its scroll | The list opens under it; the numbers agree with your quest log and the game's flight map |
+| 14 | Turn to the next zone with the list open | It changes with the zone within a moment, with no hitch |
+| 14 | With QuestieDB, a zone you have few quests in | How many there are to pick up, a second or two after the list is first opened |
+| 14 | Click the line for parts not discovered | Faded question marks come up on the map, and go with another click |
+| 14 | Drag the list elsewhere, close the globe, open it again | It is where you put it |

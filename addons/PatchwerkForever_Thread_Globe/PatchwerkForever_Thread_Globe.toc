@@ -58,6 +58,7 @@ Services.lua
 Find.lua
 GoTo.lua
 Card.lua
+Here.lua
 Story.lua
 Together.lua
 Photo.lua

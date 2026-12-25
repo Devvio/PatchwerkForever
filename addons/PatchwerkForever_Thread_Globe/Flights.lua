@@ -65,6 +65,8 @@ local function Points()
 	return out
 end
 
+ns.FlightPoints = Points
+
 -- The flights Routes (Thread) knows: { [from] = { [to] = seconds } }, both ways.
 local function Flights()
 	local out = {}
