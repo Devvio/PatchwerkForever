@@ -1243,6 +1243,86 @@ def c66():
     assert abs(m.sx) < 5 and abs(m.sy) < 5
 
 
+def c67():
+    """a ping on a dungeon's or a battleground's map: by Alt-click, by a press on a room, from the Group menu by mouse and by keys; sent as the same place, and one that comes is seen there or opened"""
+    sent = lambda g: [m for m in g.stub.sent.values()]
+    g = Maps(36, at=(-100.0, -400.0))
+    g.lua.execute(GROUP % (-160, -400, 36, -100, -480, 36))
+    g.event("GROUP_ROSTER_UPDATE")
+    g.frames(5)
+    d = g.ns.FlatNow()
+    x, y = (d.cw + 430) * d.k, (-120 - d.cn) * d.k
+    g.lua.execute("function IsAltKeyDown() return true end")
+    g.click(x, y, n=10)
+    g.lua.execute("function IsAltKeyDown() return false end")
+    assert sent(g) == ["P:36:-120:-430"] or [abs(int(a) - b) <= 1 for a, b in zip(sent(g)[0].split(":")[2:], (-120, -430))] == [True, True], sent(g)
+    m = [m for n, m in names(g, "pings").items()][0]
+    assert abs(m.sx - x) < 2 and abs(m.sy - y) < 2 and any("pinged" in w for w in g.words()), (m.sx, x, g.words())
+    # off the rooms, nothing is pinged
+    g.frames(100)
+    n = len(sent(g))
+    g.lua.execute("function IsAltKeyDown() return true end")
+    right, low, _ = g.ns.G.Edges()
+    g.click(right - 6, low + 6)
+    g.lua.execute("function IsAltKeyDown() return false end")
+    assert len(sent(g)) == n, "the ground was pinged"
+    # a press on a room offers it
+    g.click(x, y, n=3)
+    pick(g, "Ping It For Your Group")
+    assert len(sent(g)) == n + 1
+    # the Group menu: the next press, or the cross with keys
+    def menu(words):
+        g.ns.GlobeGroupMenu(g.view)
+        [k for k in g.stub.menu.kids.values() if k.text and words in k.text][0].click()
+    menu("Ping A Place")
+    assert g.ns.NextPressSays() == "Ping this place"
+    g.click(x, y, n=3)
+    assert len(sent(g)) == n + 2
+    menu("Ping Where I Am")
+    assert sent(g)[-1] == "P:36:-100:-400"
+    g.stub.noPlace = True
+    menu("Ping Where I Am")
+    g.frames(3)
+    assert len(sent(g)) == n + 3 and "does not say where you are" in g.ns.SayState().words
+    # one that comes for the map that is up is seen there; for another map, it is said how, and the menu opens that
+    g.stub.noPlace = False
+    g.frames(800)
+    g.event("CHAT_MSG_ADDON", "PWFGlobe", "P:36:-160:-400", "PARTY", "Tessa-Realm")
+    g.frames(3)
+    assert "Tessa pinged here" in names(g, "pings") and "Tessa pinged" in g.words() and "Deadmines" in g.ns.SayState().words
+    g.event("CHAT_MSG_ADDON", "PWFGlobe", "P:43:-90:20", "PARTY", "Tessa-Realm")
+    g.frames(3)
+    assert "Wailing Caverns" in g.ns.SayState().words and "Show The Last Ping" in g.ns.SayState().words
+    menu("Show The Last Ping")
+    g.frames(60)
+    assert g.flat.name == "Wailing Caverns" and abs(names(g, "pings")["Tessa pinged here"].sx) < 5
+    g.event("CHAT_MSG_ADDON", "PWFGlobe", "P:489:1500:1600", "PARTY", "Tessa-Realm")
+    menu("Show The Last Ping")
+    g.frames(10)
+    assert g.flat.name == "Warsong Gulch" and "Tessa pinged here" in names(g, "pings")
+    # a land there is no map of is not heard
+    was = g.ns.SayState().words
+    g.event("CHAT_MSG_ADDON", "PWFGlobe", "P:9999:1:1", "PARTY", "Tessa-Realm")
+    g.frames(3)
+    assert g.ns.SayState().words == was
+    # with Reduce Motion the ring stays still
+    g.set("globeStill", True)
+    g.frames(5)
+    # by keys, at the cross
+    g = Maps(36, at=(-100.0, -400.0))
+    g.lua.execute(GROUP % (-160, -400, 36, -100, -480, 36))
+    g.event("GROUP_ROSTER_UPDATE")
+    g.key("RIGHT")
+    g.frames(40)
+    g.ns.InsideGo(-100, -400, 200)
+    g.frames(60)
+    g.ns.GlobeGroupMenu(g.view)
+    g.frames(5)
+    line = [l for l in g.ns.HereState().lines.values() if l.text and "Ping A Place" in l.text][0]
+    line.row.scripts["OnClick"](line.row, "LeftButton")
+    assert sent(g)[-1].startswith("P:36:-") , sent(g)
+
+
 def main(only=()):
     globe_hands.main(only, "globe_maps", "its maps")
 

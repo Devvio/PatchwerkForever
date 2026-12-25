@@ -751,6 +751,8 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-3.md`; here is how e
 
 **66.** A place is a land's number with x, y there, on every map: `ns.FlatFrom(land, x, y)` puts it on the flat map that is up, `ns.UnitGround(unit)` tells someone's, `ns.Away` measures it in a dungeon and on a battleground too, and a mark given `map, x, y` is drawn on whichever map shows that land. `ns.GroupWhere(one)` says where a member is. `free` marks leave no other out.
 
+**67.** `ns.PlaceUnder(x, y)`, `ns.PlaceSeen(land, x, y)`, `ns.ShowPlace(land, x, y, name, kind)` and `ns.LandName(land)` in Flat.lua work on every map. A ping's message is as it was (`P:land:x:y`), so an older globe leaves out what it has no map for. Alt-click pings before a mark gets the press.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

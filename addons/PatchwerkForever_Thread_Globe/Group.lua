@@ -30,15 +30,9 @@ local function Listed()
 	return out
 end
 
--- One of them shown: on the dungeon's map that is up, or on the globe.
-local function Shows(one) return one.p ~= nil or ns.FlatFrom(one.map, one.x, one.y) ~= nil end
-local function Show(one)
-	if one.p then
-		ns.GoToPlace({ name = one.name, kind = 'In Your Group', p = one.p }, true)
-	elseif ns.FlatFrom(one.map, one.x, one.y) then
-		ns.InsideGo(one.x, one.y, 200)
-	end
-end
+-- One of them shown: on the globe, or on the map of the dungeon or the battleground they are in.
+local function Shows(one) return one.p ~= nil or ns.LandName(one.map) ~= nil end
+local function Show(one) ns.ShowPlace(one.map, one.x, one.y, one.name, 'In Your Group') end
 
 local LIGHT = { 1, 1, 1 }
 local function Build(root)
@@ -94,7 +88,7 @@ function ns.GlobeGroupMenu(owner) G.Menu(owner, Build) end
 local made
 local function Button()
 	made = made or ns.GlobeButton('group', 'Group', ns.GlobeGroupMenu,
-		'Where your group is, pinging a place for them, and sharing your route or this view. Alt-click on the globe pings at once.')
+		'Where your group is, pinging a place for them, and sharing your route or this view. Alt-click on the map pings at once.')
 	ns.GlobeButtonOn('group', ns.PingSeen())
 end
 ns.GlobeOn('show', Button)

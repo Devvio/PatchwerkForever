@@ -277,3 +277,4 @@ Cycles 51 to 100 (`GLOBE-CYCLES-3.md`), built and checked outside the game and *
 | 65 | On a dungeon's map press Its Door in What Is Here, then Its Map on the card | The globe turns to the entrance, with a mark there; the button brings the dungeon's map back |
 | 66 | In a dungeon with a party, open What Is Here | Your Group is listed: distances if the game gives places there, else within 40 yards or near you |
 | 66 | On a battleground's map, look for your party | Their names stand under their marks |
+| 67 | With another who has the globe, Alt-click a room on a dungeon's map | Rings spread there on both maps, with your name; with their globe closed a line in chat says where |

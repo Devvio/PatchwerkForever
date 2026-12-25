@@ -149,6 +149,63 @@ local function Ground(u, v)
 	if not flat.land then return nil end
 	return flat.land, flat.wx0 + (flat.wx1 - flat.wx0) * v, flat.wy0 + (flat.wy1 - flat.wy0) * u
 end
+-- What is at x, y of the picture, as such a place; on the globe too. Nil where there is nothing.
+function ns.PlaceUnder(x, y)
+	if flat and not flat.map then
+		local u, v
+		if flat.inside then u, v = ns.InsideSpot(x, y) else u, v = ns.FlatSpot(x, y) end
+		if not u then return nil end
+		return Ground(u, v)
+	end
+	local p = G.Under(x, y)
+	if not p then return nil end
+	return Marks.Place(p)
+end
+-- Where such a place is seen in the picture: x, y from its middle, on whichever map is up; nil out of the picture, and
+-- on a map it is not on. (up: raised over the land by so much, on the globe.)
+function ns.PlaceSeen(land, x, y, up)
+	local right, low, high = G.Edges()
+	local sx, sy, on
+	if flat and not flat.map then
+		local _, u, v = ns.FlatFrom(land, x, y)
+		if not u then return nil end
+		sx, sy = ns.FlatPoints(u, v)
+		on = sx ~= nil
+	else
+		local p = Marks.Where(land, x, y)
+		if not p then return nil end
+		if flat then
+			sx, sy, on = ns.FlatProject(p)
+		else
+			local z
+			sx, sy, z = G.Seen(p, G.look.r, up)
+			on = z > G.SEEN + 0.03
+		end
+	end
+	if on and math.abs(sx) < right and sy > low and sy < high then return sx, sy end
+	return nil
+end
+-- The battlegrounds' maps, by their land.
+local fields
+local function FieldOf(land)
+	if not fields then
+		fields = {}
+		for _, ui in ipairs(FIELDS) do
+			local of = Guides.WorldOf(ui, 0, 0)
+			if of then fields[of] = ui end
+		end
+	end
+	return land and fields[land]
+end
+-- A land's name: the dungeon's or the battleground's; nil for the globe's own, and for one there is no map of.
+function ns.LandName(land)
+	if not land or G.continents[land] then return nil end
+	local ui = FieldOf(land)
+	local info = ui and Ask(C_Map.GetMapInfo, ui)
+	if info then return info.name end
+	local mp = ns.InsideMapOf(land)
+	return mp and mp.fit and mp.name or nil
+end
 -- Where someone is (you, one of your group), as such a place: by the game's word, or on a battleground's map by that
 -- map's. Nil where it says nothing.
 function ns.UnitGround(unit)
@@ -306,6 +363,22 @@ local function Open(ui, auto)
 	local d = Describe(ui)
 	if not d then return false end
 	return Show(d, auto)
+end
+
+-- Such a place shown, on its own map: the globe turned to it, or the dungeon's or the battleground's map opened there.
+-- False where there is no map of it.
+function ns.ShowPlace(land, x, y, name, kind)
+	local p = Marks.Where(land, x, y)
+	if p then
+		ns.GoToPlace({ name = name, kind = kind, p = p }, true)
+		return true
+	end
+	if not ns.LandName(land) then return false end
+	if FieldOf(land) then return Open(FieldOf(land), false) end
+	if not (ns.FlatFrom(land, x, y) or ns.InsideOpen(land)) then return false end
+	if flat.part then ns.InsidePart(nil) end
+	ns.FlatOn()                        -- (laid out, so there is something to go about on)
+	return ns.InsideGo(x, y, 200)
 end
 
 -- Back to the globe, turned to where the flat map's place is (or left as it was, for a place that is

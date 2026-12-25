@@ -1,7 +1,8 @@
 -- Globe (Thread): the globe with your group.
 --
---   pings          Alt-click a place on the globe (or Ping A Place in the Group menu): everyone in your party or raid who has the globe sees rings
---                  spread there for a while, in your class's colour, and a line in chat says where. Yours show
+--   pings          Alt-click a place on the globe or on any map in it (or Ping A Place in the Group menu; in a dungeon, a
+--                  press on a room offers it): everyone in your party or raid who has the globe sees rings
+--                  spread there for a while, on the same map, in your class's colour, and a line in chat says where. Yours show
 --                  to you too (Show Pings From Your Group)
 --   your route     Share My Route (Group menu): the stops of My Route show on their globes,
 --                  numbered, in your class's colour; a click on one has Copy To My Route
@@ -62,7 +63,7 @@ local function Colour(name)
 	return { 0.7, 0.7, 0.7 }
 end
 
--- The name of the zone at a place, or of its continent.
+-- The name of the zone at a place on the globe.
 local function Named(p)
 	G.PrepareArt()
 	local _, zone = G.ZoneAt(p)
@@ -73,33 +74,39 @@ end
 ---------------------------------------------------------------------------
 -- Pings
 ---------------------------------------------------------------------------
-local pings = {}                      -- { p, from, colour, at }
+local pings = {}                      -- { map, x, y, p (on the globe, else nil), from, colour, at }
+local last                            -- the last one of another's, to be shown from the Group menu
+local KEEPS = 300                     -- so long (seconds)
 local rings = {}
 local sentAt = -10
 
-local function Ping(p, from)
-	pings[#pings + 1] = { p = p, from = from, colour = Colour(from), at = GetTime() }
+local function Ping(map, x, y, from)
+	local one = { map = map, x = x, y = y, p = Marks.Where(map, x, y), from = from, colour = Colour(from), at = GetTime() }
+	pings[#pings + 1] = one
 	Marks.Changed('pings')
 	G.Changed()
+	return one
 end
-
-ns.GlobeOn('press', function(button, x, y, byKey)
-	if button ~= 'LeftButton' or byKey or not (IsAltKeyDown and IsAltKeyDown()) then return false end
-	local p = G.Under(x, y)
-	if not p or (ns.FlatOn and ns.FlatOn()) then return true end
-	if GetTime() - sentAt < PING_EVERY then return true end
-	sentAt = GetTime()
-	ns.PingAt(p)
+local function Place(one) return one.p and Named(one.p) or ns.LandName(one.map) end
+-- A place pinged for your group: a land and x, y there (Flat.lua).
+local function PingPlace(map, x, y)
+	if not map then return false end
+	Send(('P:%d:%d:%d'):format(map, floor(x + 0.5), floor(y + 0.5)))
+	Ping(map, x, y, Me())
 	return true
-end)
+end
+ns.PingPlace = PingPlace
+
+function ns.PingPress(button, x, y, byKey)
+	if button ~= 'LeftButton' or byKey or not (IsAltKeyDown and IsAltKeyDown()) then return false end
+	if GetTime() - sentAt < PING_EVERY then return true end
+	if PingPlace(ns.PlaceUnder(x, y)) then sentAt = GetTime() end
+	return true
+end
 
 -- (for a place's card: whether there is a group to see a ping, and a ping there)
 function ns.PingSeen() return Channel() ~= nil end
-function ns.PingAt(p)
-	local map, wx, wy = Marks.Place(p)
-	if map then Send(('P:%d:%d:%d'):format(map, floor(wx + 0.5), floor(wy + 0.5))) end
-	Ping(p, Me())
-end
+function ns.PingAt(p) PingPlace(Marks.Place(p)) end
 
 Marks.Source('pings', {
 	order = 98,
@@ -112,8 +119,8 @@ Marks.Source('pings', {
 			if now - pings[i].at > PING_FOR then table.remove(pings, i) end
 		end
 		for _, one in ipairs(pings) do
-			mark({ p = one.p, icon = Marks.Icon('dot'), tint = one.colour, size = 10, rank = 98, keep = true,
-				name = ('%s pinged here'):format(Short(one.from)), what = 'Ping', lines = { Named(one.p) } })
+			mark({ map = one.map, x = one.x, y = one.y, icon = Marks.Icon('dot'), tint = one.colour, size = 10, rank = 98, keep = true, keepWords = true,
+				name = ('%s pinged here'):format(Short(one.from)), words = Short(one.from) .. ' pinged', what = 'Ping', lines = { Place(one) } })
 		end
 	end,
 })
@@ -121,15 +128,14 @@ Marks.Source('pings', {
 -- (the rings spread each frame, laid where the ping is seen: nothing else is drawn again for them)
 ns.GlobeOn('frame', function()
 	local used = 0
-	if On('globePings') and #pings > 0 and G.Basis() and not (ns.FlatOn and ns.FlatOn()) then
+	if On('globePings') and #pings > 0 and (ns.FlatOn and ns.FlatOn() or G.Basis()) then
 		local _, _, canvas = G.Frames()
 		local now = GetTime()
-		local xMost, yLow, yHigh = G.Edges()
 		for _, one in ipairs(pings) do
 			local age = now - one.at
 			if age < PING_FOR then
-				local x, y, z = G.Seen(one.p, G.look.r)
-				if z > G.SEEN + 0.03 and abs(x) < xMost and y > yLow and y < yHigh then
+				local x, y = ns.PlaceSeen(one.map, one.x, one.y)
+				if x then
 					local k = ns.Still() and 0.4 or (age % PULSE) / PULSE       -- (Reduce Motion: one ring that stays)
 					used = used + 1
 					local t = rings[used]
@@ -255,10 +261,12 @@ Marks.On('CHAT_MSG_ADDON', function(prefix, text, _, sender)
 	local kind = text:sub(1, 2)
 	if kind == 'P:' and On('globePings') then
 		local map, x, y = text:match('^P:(%-?%d+):(%-?%d+):(%-?%d+)$')
-		local p = map and Marks.Where(tonumber(map), tonumber(x), tonumber(y))
-		if p then
-			Ping(p, sender)
-			ns.Say(('%s pinged a place on the globe: %s.'):format(Short(sender), Named(p)))
+		map, x, y = tonumber(map), tonumber(x), tonumber(y)
+		if map and (Marks.Where(map, x, y) or ns.LandName(map)) then
+			last = Ping(map, x, y, sender)
+			-- (on a map that is not up: how it is seen)
+			local seen = last.p or ns.FlatFrom(map, x, y)
+			ns.Say(('%s pinged a place %s %s.%s'):format(Short(sender), last.p and 'on the globe:' or 'in', Place(last), seen and '' or ' Group, then Show The Last Ping, opens it.'))
 		end
 	elseif kind == 'R:' then
 		local i, rest = text:match('^R:(%d+):(.*)$')
@@ -295,22 +303,25 @@ end)
 
 -- What the group can be shown, for the group's menu (Group.lua).
 function ns.GroupMenu(root)
+	if last and GetTime() - last.at < KEEPS then
+		root:CreateButton(ns.With('Show The Last Ping', Short(last.from) .. ', ' .. Place(last)), function()
+			ns.ShowPlace(last.map, last.x, last.y, Short(last.from) .. '\'s Ping', 'Ping')
+			Ping(last.map, last.x, last.y, last.from)       -- (its rings once more, for you alone)
+		end)
+	end
 	root:CreateButton('Ping A Place', function()
 		if G.ByKeys() then                 -- (the middle of the picture is the pointer)
-			local p = G.Under(0, -G.Lift())
-			if p then ns.PingAt(p) end
+			if not PingPlace(ns.PlaceUnder(0, -G.Lift())) then ns.Say('There is nothing to ping at the cross.') end
 			return
 		end
 		ns.GlobeNextPress(function(button, x, y)
-			local p = button == 'LeftButton' and not (ns.FlatOn and ns.FlatOn()) and G.Under(x, y)
-			if p then ns.PingAt(p) end
+			if button == 'LeftButton' then PingPlace(ns.PlaceUnder(x, y)) end
 			return true
-		end)
-		ns.Say('Click a place on the globe to ping it for your group. Alt-click does it at any time.')
+		end, 'Ping this place')
+		ns.Say('Click a place on the map to ping it for your group. Alt-click does it at any time.')
 	end)
 	root:CreateButton('Ping Where I Am', function()
-		local _, me = G.MyPlace()
-		if me then ns.PingAt(me) end
+		if not PingPlace(ns.UnitGround('player')) then ns.Say('The game does not say where you are in here. Ping A Place does it.') end
 	end)
 	root:CreateButton('Share My Route', ShareRoute)
 	root:CreateButton('Share This View', ShareView)
@@ -322,9 +333,8 @@ end)
 -- The last ping, while it shows: pointed to when it is out of the picture.
 ns.PointTo(2, function(add)
 	local one = On('globePings') and pings[#pings]
-	if one and GetTime() - one.at <= PING_FOR then
-		if not one.map then one.map, one.x, one.y = Marks.Place(one.p) end
-		add('ping', one.p, Short(one.from) .. ' pinged', one.map and ns.Away(one.map, one.x, one.y) or '', one.colour)
+	if one and one.p and GetTime() - one.at <= PING_FOR then
+		add('ping', one.p, Short(one.from) .. ' pinged', (ns.Away(one.map, one.x, one.y)), one.colour)
 	end
 end)
 

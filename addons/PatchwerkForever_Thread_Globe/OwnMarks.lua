@@ -82,6 +82,7 @@ local function Offer(x, y)
 	local _, view = ns.G.Frames()
 	return ns.G.Menu(view, function(root)
 		root:CreateTitle('Put Here')
+		if ns.PingSeen and ns.PingSeen() then root:CreateButton('Ping It For Your Group', function() ns.PingPlace(id, north, west) end) end
 		local target, here = Target(), d.unplaced and ns.RoomName(d.inside)
 		if here then root:CreateButton('I Am Here: ' .. here, function() ns.DungeonHere(id, here, north, west) end) end
 		if target then root:CreateButton('A Boss: ' .. target, function() Put(id, 'boss', target, north, west) end) end

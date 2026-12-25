@@ -1020,6 +1020,8 @@ ns.GlobeOn('press', function(button, x, y, byKey)
 	local flat = ns.FlatOn and ns.FlatOn()
 	-- (a right-click, or its like by key, wheel or stick, takes a flat map down)
 	if flat and button == 'RightButton' then return ns.FlatPress(button) end
+	-- (Alt-click pings, on a mark and in a dungeon's room as well: Together.lua)
+	if ns.PingPress and ns.Try('the globe', ns.PingPress, button, x, y, byKey) then return true end
 	local m
 	if byKey then m = AtCross() else m = Marks.At(x, y) end
 	if m and m.click and button == 'LeftButton' then
