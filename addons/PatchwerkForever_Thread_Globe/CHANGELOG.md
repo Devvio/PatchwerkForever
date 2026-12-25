@@ -29,6 +29,7 @@ Easier to see, easier to find, quicker to use.
 - **The quest book, by what to do.** Your quests are listed as Ready To Hand In, Near You and Further Away, the nearest first, each with how far it is; one click puts them under their zones instead, and it stays that way. Each quest's page now begins with what to do next and how far that is, and names your other quests close by.
 - No panel is in a photo any more, and an open list or card is lighter on your computer.
 - **Quest areas you can tell apart.** The areas of the quest you have selected are shaded in gold. The others are a line round the land with the quest's number in it, not a layer of blue. Point at one and all of that quest's areas light up; where several lie over each other each is named, and a click asks which one you mean.
+- **From the quest book to the globe and back.** Show On Globe now comes in until all of the quest's areas fit the picture. A button at the foot of the globe, Back To Its Page, brings you back to the page you were reading, with the globe where it was before; a right-click or Step Out does the same. Click a quest's mark on the globe and the button opens its page.
 
 ## 1.13.1
 

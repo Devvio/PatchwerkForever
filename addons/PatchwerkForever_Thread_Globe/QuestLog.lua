@@ -248,14 +248,24 @@ local function TurnTo(map, x, y)
 	return true
 end
 
--- The globe turned to where a quest is done, its mark picked out there (the book, if open, closes first).
+-- The globe turned to where a quest is done, all of its areas in the picture and its mark picked out (the book,
+-- if open, closes first), with the way back to its page (Slip.lua).
+local Region
 local function ShowQuest(id)
 	picked = id
 	Marks.Changed('quests')
-	local map, x, y
-	if Guides and Guides.QuestPlace then map, x, y = Guides.QuestPlace(id) end
+	local g = Region({ id = id })
+	local p = g and Marks.Where(g.map, -(g.Y0 + g.Y1) / 2, -(g.X0 + g.X1) / 2)
+	local view = Open() and ns.ViewNow() or nil
 	if Open() then CloseBook() end
-	if not TurnTo(map, x, y) then ns.Print('The game shows no place on the map for this quest.') end
+	if p then
+		-- (as wide as its areas reach and a little more; no closer than a spot is shown)
+		local reach = math.sqrt((g.X1 - g.X0) ^ 2 + (g.Y1 - g.Y0) ^ 2) / 2 * 1.3
+		G.GlideTo(p, min(TURN_TO, G.FitRadius(max(reach, 100) / G.RW)))
+		if ns.QuestSlip then ns.QuestSlip(id, Ask(log.GetTitleForQuestID, id), p, view) end
+	else
+		ns.Print('The game shows no place on the map for this quest.')
+	end
 	Refresh()
 end
 
@@ -772,7 +782,7 @@ end
 
 -- Where a quest is done, for its overview: the continent, its areas and spots in the world, the box round
 -- them all (in yards: X east, Y south, as a map is drawn), and where it is turned in when that is near.
-local function Region(d)
+function Region(d)
 	local shapes = ns.QuestAreaShapes and ns.QuestAreaShapes(d.id) or {}
 	local map, areas, spots = nil, {}, {}
 	for _, s in ipairs(shapes) do
@@ -979,12 +989,7 @@ end
 
 -- The book closed and the globe turned to the middle of the overview.
 local function OverviewToGlobe()
-	local g, box = ov.region, ov.box
-	if not (shown and g and box) then return end
-	picked = shown.id
-	Marks.Changed('quests')
-	CloseBook()
-	TurnTo(g.map, -(box.Y0 + box.bh / 2), -(box.X0 + box.bw / 2))
+	if shown and ov.region then ShowQuest(shown.id) end
 end
 
 ---------------------------------------------------------------------------

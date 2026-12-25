@@ -5173,7 +5173,9 @@ def main():
     frames(90)
     place = lua.eval("function() return { PatchwerkForever.Guides.QuestPlace(9101) } end")()
     x, y, _z = ns.GlobeWhere(place[1], place[2], place[3])
-    assert abs(x) < 1 and abs(y) < 1, ("Show On Globe did not turn the globe to where the quest is done", x, y)
+    assert abs(x) < 300 and abs(y) < 200, ("Show On Globe did not turn the globe to where the quest is done", x, y)
+    _qs, areas = quest_areas()
+    assert all(abs(px) < 600 and abs(py) < 380 for a in areas if a["quest"] == 9101 for px, py in a["pts"]), "not all of its areas are in the picture"
     assert not ns.QuestLogState().shown and not ns.Get("globeQuestLog"), "Show On Globe did not shut the book"
     # (a click on the overview does the same, to the middle of what it shows)
     assert ns.QuestDetails(9101)
@@ -6404,6 +6406,46 @@ def newer():
     assert b.ns.QuestAreaPress("LeftButton", x, y, False)
     asked = [k.text for k in b.stub.menu.kids.values()]
     assert sorted(asked) == ["Harpy Raiders", "The Zhevra"], asked
+    assert not list(b.problems()), list(b.problems())
+    step("cycle 18, between book and globe: Show On Globe and back again in one step, the view and the page kept")
+    b = globe_shot.Game()
+    b.open()
+    b.go(-1100, -2600, 1900)
+    was = b.ns.GlobeState().look
+    was = (was.lat, was.lon, was.r)
+    b.ns.Set("globeQuestLog", True)
+    b.frames(90)
+    b.ns.QuestDetails([a.quest for a in b.ns.QuestAreasState().areas.values() if a.title == "Harpy Raiders"][0])
+    b.frames(5)
+    page = b.ns.QuestLogState().detail
+    for how in ("click", "key", "right"):
+        show = b.ns.QuestLogState().buttons.show
+        show.scripts["OnClick"](show)
+        b.frames(120)
+        s = b.ns.SlipState()
+        assert s and s.shown and s.words.startswith("Back To Its Page: Harpy Raiders") and not b.ns.QuestLogState().open, (how, s and s.words)
+        look = b.ns.GlobeState().look
+        assert math.dist((look.lat, look.lon), was[:2]) > 0.005, "the globe did not go to the quest"
+        if how == "click":
+            s.frame.scripts["OnClick"](s.frame)
+        elif how == "key":
+            b.ns.GlobeKey("back")
+        else:
+            b.stub.over = True
+            b.view.scripts["OnMouseDown"](b.view, "RightButton")
+            b.view.scripts["OnMouseUp"](b.view, "RightButton")
+        b.frames(150)
+        look = b.ns.GlobeState().look
+        assert b.ns.QuestLogState().open and b.ns.QuestLogState().detail == page, (how, "not back at the page")
+        assert math.dist((look.lat, look.lon, look.r / 1e4), (was[0], was[1], was[2] / 1e4)) < 0.002, (how, look.lat, look.lon, look.r, was)
+        assert b.ns.SlipState() is None
+    # (turned away from the quest, the slip goes; so does it with the globe)
+    show = b.ns.QuestLogState().buttons.show
+    show.scripts["OnClick"](show)
+    b.frames(120)
+    b.go(-9000, 100, 1900)
+    b.frames(60)
+    assert b.ns.SlipState() is None, "the slip stayed after the quest was out of view"
     assert not list(b.problems()), list(b.problems())
     print("Globe (Thread), what is new: all passed.")
 

@@ -2233,7 +2233,7 @@ function ns.GlobeKey(what, down)
 	elseif what == 'back' then
 		if ns.QuestLogClose and ns.QuestLogClose() then return end      -- (the quest journal closes first, then a place's card)
 		if ns.CardClose and ns.CardClose() then return end
-		Fire('key', what)
+		if Fire('key', what) then return Changed() end
 		if not (ns.FlatOn and ns.FlatOn() and Fire('press', 'RightButton', 0, 0, true)) then StepOut() end
 	elseif what == 'full' then
 		Full()

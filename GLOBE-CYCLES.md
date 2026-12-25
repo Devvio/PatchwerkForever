@@ -129,8 +129,9 @@ What is known already is given as a start, not as the answer. P numbers are from
 | 14 | done | A click on a zone's scroll opens What Is Here: levels, quests to hand in, to do and to pick up, flight points, dungeons, what is not discovered, and friends, each line a click away | `a2c43e6` |
 | 15 | done | Zoomed out, the same list ranks the zones for your level, the best first, with their levels and the quests waiting there; a click goes there, and Go To has them too | `376590d` |
 | 16 | done | The quest book lists what to hand in, then what is near you, then what is further away, the nearest first with how far; the page begins with what to do now, and names the quests worth doing with it | `80698b1` |
-| 17 | done | Your selected quest's areas are gold, the others a thin line with the quest's number, so a full log covers no land; where several lie over each other all are named, and a click asks which | (cycle 17) |
-| 18 to 25 | to do | | |
+| 17 | done | Your selected quest's areas are gold, the others a thin line with the quest's number, so a full log covers no land; where several lie over each other all are named, and a click asks which | `7ff9905` |
+| 18 | done | From a quest's page to the globe and back in one step each way: Show On Globe fits all of the quest's areas in the picture, and Back To Its Page, a right-click or Step Out returns to the page and the view you left | (cycle 18) |
+| 19 to 25 | to do | | |
 
 (One row a cycle as each is done: done, swapped for something else, or taken back out.)
 
@@ -188,6 +189,8 @@ Scored from the globe shut, on a character standing at the Crossroads with twelv
 - **16.** Quests are sorted and none is hidden. The other way, a filter (only near, only tracked), is one more thing to remember you have on.
 - **17.** Quests are told apart by number, not by color. The other way, a color for each, runs out after five or six, and leaves out who cannot tell them apart.
 - **17.** The quiet areas have no shade at all. The other way, a very faint one, still adds up to a blur where six lie over each other.
+- **18.** A button with the quest's name, and Step Out as well. The other way, the book kept open beside the globe as a narrow strip, leaves neither enough room at 1080p.
+- **18.** Clicking a quest's mark still starts the route; the page is one more click. Opening the book at once would cover the route just drawn.
 
 ## The goal
 

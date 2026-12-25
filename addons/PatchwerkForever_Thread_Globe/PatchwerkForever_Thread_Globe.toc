@@ -29,6 +29,7 @@ Travel.lua
 Quests.lua
 QuestAreas.lua
 QuestLog.lua
+Slip.lua
 Next.lua
 Names.lua
 Places.lua

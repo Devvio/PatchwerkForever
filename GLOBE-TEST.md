@@ -64,3 +64,7 @@ Written as the 25 cycles go (`GLOBE-CYCLES.md`). All of it is built and checked 
 | 17 | Point at a quest's area, then at its mark | All its areas light up in blue, either way |
 | 17 | Point where two areas lie over each other, then click | Both quests are named; the click asks which |
 | 17 | No quest selected and only a few in the zone | They are shaded in blue as before |
+| 18 | In the quest log, press Show On Globe | The globe comes in on all of the quest's areas; Back To Its Page is at its foot |
+| 18 | Press it; then do the same with a right-click, with the Step Out key and with a gamepad | The book opens at the same page each time, and the globe is where it was before |
+| 18 | Show On Globe, then drag the globe far away | The button goes, and a right-click steps out as usual |
+| 18 | Click a quest's mark on the globe | The button reads Open Its Page |

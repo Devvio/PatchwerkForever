@@ -97,7 +97,10 @@ local function Route(id)
 		end
 	end
 end
-local function QuestClick(_, m) Route(m.quest) end
+local function QuestClick(_, m)
+	Route(m.quest)
+	if ns.QuestSlip then ns.QuestSlip(Chosen(m.quest) and m.quest or nil, m.name, m.p) end      -- (the way to its page)
+end
 -- (for the quest log beside the globe: QuestLog.lua)
 ns.QuestRoute, ns.QuestChosen, ns.QuestPicked, ns.QuestDone = Route, Chosen, Picked, Done
 
