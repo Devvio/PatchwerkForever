@@ -1,5 +1,19 @@
 # Patchwerk Forever: Globe (Thread)
 
+## 1.15.0
+
+Worked by any hands, read by any eyes.
+
+### Gamepad and keys
+
+- **Keys that work at once.** Nothing has to be bound any more. With the globe in full screen, or the pointer over its window: the arrow keys turn it, Page Up and Page Down zoom, Home is Where I Am, Backspace steps out and Ctrl-F finds a place. Once you are using keys, Enter chooses, Tab goes to the next mark and Space opens the globe's menu. Everywhere else, in a fight and while you type they are the game's as before; a key that casts is never taken, and a key you bound yourself does what you bound it to. Under the setting **Use It By Gamepad And Keys**, which was Gamepad Turns The Globe.
+
+### The mouse
+
+### Easier to read
+
+### Heard and helped
+
 ## 1.14.0
 
 Easier to see, easier to find, quicker to use. The globe fills its window and opens facing you, with your next stop ringed. One click on a place says how to get there, one on a zone's scroll what is in it for you. Show sets a whole look at once. And all of it works with a gamepad or keys alone. What you had set stays set.

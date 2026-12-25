@@ -157,3 +157,14 @@ Last, as they change how everything else looks.
 | 22 | With Reduce Motion, look for anything that still moves (candle, clouds, sea, storms, portrait, ping, a flight) | Nothing does |
 | 25 | With Reduce Motion, open the globe during a flight | Your arrow goes along the dashed line in small steps, five a second; the line itself stands still |
 | 25 | Take hold of the window's corner and drag it about, small and large | The buttons go along with it without a stutter, and lie right at every size |
+
+# Globe (Thread) 1.15.0: what to look at in the game
+
+Cycles 26 to 50 (`GLOBE-CYCLES-2.md`), built and checked outside the game and **not seen in it yet**.
+
+| Cycle | Do this | It should |
+|---|---|---|
+| 26 | Nothing bound to the globe. In full screen: arrows, Page Up, Page Down, Home, Backspace, Tab, Enter, Space, Ctrl-F | Each does what the README's table says; letters go through; no error is shown |
+| 26 | Hold W or run with the arrows, then move the pointer onto the globe's window and let go | Your character stops when you let go: it never runs on |
+| 26 | The globe in its window, the pointer over your character: arrows, Tab, Enter, Space | Turn, target, chat and jump as ever |
+| 26 | Hold an arrow over the globe while a fight begins | The globe stops; from then on the keys are your character's |

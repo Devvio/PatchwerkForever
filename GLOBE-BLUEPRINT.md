@@ -661,6 +661,12 @@ The queue, the scores and the choices are in `GLOBE-CYCLES.md`; here is how each
 
 **25.** **Finish.** What a drawing costs, outside the game, at the start of the run and now, turning at noon in full screen: the whole globe 432 pieces and 5.2 ms, now 577 and 5.6 (a ball of 252 points against 191); a continent 394 pieces both times, 7.8 ms and 6.9; a zone 152 both times, 3.1 ms both; close in 126 both times, 4.0 ms and 3.4. Still, at most 0.4 ms against 0.7. Left out since: a drawing for each frame of a fade (`glide.there`), or of a flight with Reduce Motion (five a second); a button dressed in the font it wears (`button.worn`), or fitted again to a width, a text and a Text Size it was fitted to (`b.fits`); the scale's words measured again (`b.said`); the board's two asked about while leaned in or under the book. `Here.lua` is told what to light when it opens a list (`ns.HereShow(list, light)`) and is split in `Lay` (what is in it) and `Draw` (which lines are seen). The open book takes the globe's own turning and zooming, held keys and sticks alike, in one place (`Update`). `unused()` in `tools/lua_globe.py` fails for a setting nothing reads, a function of ours nothing calls, or a picture nothing shows.
 
+## Cycles 26 to 50 (from 2026-12-25, 1.15.0)
+
+The queue, the measure and the choices are in `GLOBE-CYCLES-2.md`; here is how each was built and why.
+
+**26.** **Keys.** `Keys.lua`: a frame that hears every key and says of each, by `SetPropagateKeyboardInput`, whether the game may have it too. The other way was default bindings in `Bindings.xml`: they hold for as long as the game runs, not only while the globe is open, and would take the arrows from who walks by them. A key is the globe's only while the globe is plainly meant (full screen, the pointer over it, or keys used last), and Enter, Tab and Space only in the last case, since they open the chat, target and jump. A key's release goes where its press went, or a runner would run on. Moving the pointer 24 points over the globe hands it back to the mouse (`MOVES.TAKEN`). `ns.GlobeKeyName` gives the globe's own key where none is bound, so tooltips, the welcome and the card name it.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

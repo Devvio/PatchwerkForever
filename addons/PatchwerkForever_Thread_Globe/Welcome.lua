@@ -20,8 +20,8 @@ local TURNED, ZOOMED = 0.12, 0.25     -- how far the globe is turned (radians) o
 
 -- Each: what is done, and how: by mouse, by key (nil where no key is bound), by gamepad.
 local STEPS = {
-	{ id = 'turn', mouse = 'Drag to turn the globe.', pad = 'Turn the globe with the left stick.', key = 'LEFT', by = 'Turn the globe with %s.' },
-	{ id = 'zoom', mouse = 'Zoom with the mouse wheel.', pad = 'Zoom with the right stick.', key = 'IN', by = 'Zoom in with %s.' },
+	{ id = 'turn', mouse = 'Drag to turn the globe.', pad = 'Turn the globe with the left stick.', key = 'LEFT', by = 'Turn the globe with %s.', own = 'Turn the globe with the arrow keys.' },
+	{ id = 'zoom', mouse = 'Zoom with the mouse wheel.', pad = 'Zoom with the right stick.', key = 'IN', by = 'Zoom in with %s.', own = 'Zoom with %s and %s.', too = 'OUT' },
 	{ id = 'go', mouse = 'Click a zone to go to it.', pad = 'Go to the zone at the middle with the first button.', key = 'FIT', by = 'Go to the zone at the middle with %s.' },
 	{ id = 'back', mouse = 'Right-click to step back out.', pad = 'Step back out with the second button.', key = 'BACK', by = 'Step back out with %s.' },
 	{ id = 'mark', mouse = 'Point at a mark to see what it is.', pad = 'Go to the next mark with the third button.', key = 'NEXT', by = 'Go to the next mark with %s.' },
@@ -37,6 +37,9 @@ local was = {}                        -- the globe as it was at the last frame
 
 local function Words(step)
 	if how == 'pad' then return step.pad end
+	if how == 'keys' and step.own and not ns.BindingName('PATCHWERKFOREVER_GLOBE_' .. step.key) then
+		return step.own:format(ns.GlobeKeyName(step.key), step.too and ns.GlobeKeyName(step.too))
+	end
 	local key = how == 'keys' and ns.GlobeKeyName(step.key)
 	return key and step.by:format(key) or step.mouse
 end
@@ -114,7 +117,7 @@ local function Lay()
 			y = y + high + GAP
 		end
 	end
-	p.more:SetText(offer and 'That is all you need. Open the globe\nin place of the world map from now on?' or left == 0 and 'That is all you need.' or how == 'pad' and 'The D-pad opens all the rest.' or MORE)
+	p.more:SetText(offer and 'That is all you need. Open the globe\nin place of the world map from now on?' or left == 0 and 'That is all you need.' or how == 'pad' and 'The D-pad opens all the rest.' or how == 'keys' and ns.GlobeKeyName('MENU') and ns.GlobeKeyName('MENU') .. ' opens all the rest.' or MORE)
 	p.more:ClearAllPoints()
 	p.more:SetPoint('TOPLEFT', p, 'TOPLEFT', PAD, -(y + 3))
 	wide = max(wide, ns.TextWide(p.more))

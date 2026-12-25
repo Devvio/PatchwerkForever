@@ -35,8 +35,8 @@ ns.settings = {
 		desc = 'How large the marks on the globe are drawn.' },
 
 	{ header = true, name = 'Using It' },
-	{ key = 'globePad', default = true, name = 'Gamepad Turns The Globe',
-		desc = 'While the globe is open and you are not in combat, a gamepad turns it with the left stick and zooms with the right stick or the triggers. Its four face buttons press what is at the middle of the picture (or fit the zone there), step out (and close from the whole globe), go to the next mark, and set or clear the map pin. Your character does not move by the left stick meanwhile. Off: the gamepad is left alone, and the keys under Key Bindings can be given to its buttons.' },
+	{ key = 'globePad', default = true, name = 'Use It By Gamepad And Keys',
+		desc = 'While the globe is open and you are not in combat. Gamepad: the left stick turns the globe, the right stick or the triggers zoom, the D-pad opens a list of everything. Your character does not move by the left stick meanwhile. Keyboard, in full screen or with the pointer over the globe: the arrow keys turn it, Page Up and Page Down zoom, Enter chooses, Backspace steps out, Tab goes to the next mark, Space opens the list. A key that casts stays as it is. Off: only what you bind under Key Bindings works the globe.' },
 	{ key = 'globeFade', default = false, name = 'Fade While Moving',
 		desc = "While your character moves, fade the globe's window so the world shows through it; it comes back when you stop." },
 	{ key = 'globeStill', menu = 'Movement And Sound', default = false, name = 'Reduce Motion',

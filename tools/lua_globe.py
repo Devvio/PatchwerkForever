@@ -5942,7 +5942,7 @@ def unused():
     folder = os.path.join(ADDONS, GLOBE)
     files = {f: open(os.path.join(folder, f), encoding="utf-8").read() for f in os.listdir(folder) if f.endswith(".lua")}
     everything = "\n".join(files.values())
-    tools = "\n".join(open(os.path.join(HERE, f), encoding="utf-8").read() for f in ("lua_globe.py", "globe_shot.py"))
+    tools = "\n".join(open(os.path.join(HERE, f), encoding="utf-8").read() for f in ("lua_globe.py", "globe_shot.py", "globe_hands.py"))
     keys = set(re.findall(r"key = '(globe\w+)'", files["Core.lua"]))
     readers = "\n".join(text for f, text in files.items() if f not in ("Core.lua", "Show.lua"))
     idle = sorted(k for k in keys if "'%s'" % k not in readers)
@@ -7003,8 +7003,12 @@ def newer():
 
 if __name__ == "__main__":
     import sys
-    # (both; or "new" or "old" alone, to run the two side by side)
-    if "old" not in sys.argv[1:]:
+    # (all three parts; or "new", "hands" or "old" alone, to run them side by side)
+    part = sys.argv[1] if len(sys.argv) > 1 else None
+    if part in (None, "new"):
         newer()
-    if "new" not in sys.argv[1:]:
+    if part in (None, "hands"):
+        import globe_hands
+        globe_hands.main(sys.argv[2:])
+    if part in (None, "old"):
         main()

@@ -1,6 +1,6 @@
 -- Globe (Thread): a gamepad.
 --
--- While the globe is open (and Gamepad Turns The Globe is on, and you are not in combat), a frame the
+-- While the globe is open (and Use It By Gamepad And Keys is on, and you are not in combat), a frame the
 -- size of the window takes the gamepad: the left stick turns the globe, the right stick (up and down)
 -- and the triggers zoom, the first button fits the zone at the middle of the picture (or presses the
 -- mark there), the second steps out, and closes the window from the whole globe, the third turns the

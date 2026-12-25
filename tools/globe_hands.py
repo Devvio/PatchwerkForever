@@ -1,0 +1,206 @@
+"""Globe (Thread) in everyone's hands: the checks of cycles 26 to 50 (GLOBE-CYCLES-2.md).
+
+    python lua_globe.py hands            all of them, side by side (each has a session of its own)
+    python lua_globe.py hands 26 31      only those
+
+A session here is a player at the Crossroads with twelve quests, as globe_shot.py draws it, with real presses: a
+key goes to the globe's own frame and is passed on, or not, as the game would; a gamepad button likewise.
+"""
+import multiprocessing
+import os
+import sys
+import time
+import traceback
+
+import globe_shot
+
+# what the game binds the keys to that the globe asks for, as it comes
+BOUND = r"""
+STUB.bindings = { UP = 'MOVEFORWARD', DOWN = 'MOVEBACKWARD', LEFT = 'TURNLEFT', RIGHT = 'TURNRIGHT', W = 'MOVEFORWARD', SPACE = 'JUMP',
+    ENTER = 'OPENCHAT', NUMPADENTER = 'OPENCHAT', TAB = 'TARGETNEARESTENEMY', ['='] = 'ACTIONBUTTON12', ['-'] = 'ACTIONBUTTON11',
+    NUMPADPLUS = 'MINIMAPZOOMIN', NUMPADMINUS = 'MINIMAPZOOMOUT', ['SHIFT-UP'] = 'PREVIOUSACTIONPAGE', PAGEUP = 'CHATPAGEUP', ESCAPE = 'TOGGLEGAMEMENU',
+    M = 'TOGGLEWORLDMAP' }
+function GetBindingAction(key) return STUB.bindings[key] or '' end
+function GetBindingKey(action) for key, what in pairs(STUB.bindings) do if what == action then return key end end end
+function GetBindingText(key) return key end
+"""
+
+
+class Hands(globe_shot.Game):
+    def __init__(self, *a, full=True, **k):
+        super().__init__(*a, **k)
+        self.lua.execute(BOUND)
+        self.open()
+        if full:
+            self.ns.GlobeFull(True)
+            self.frames(4)
+
+    # ---- the keyboard
+    def down(self, key, shift=False, ctrl=False):
+        """The key goes down: True where the globe took it (the game did not have it)."""
+        c = self.ns.KeysState().catcher
+        if not (c and c.shown):
+            return False
+        self.stub.shift, self.stub.ctrl = shift, ctrl
+        c.scripts["OnKeyDown"](c, key)
+        self.stub.shift = self.stub.ctrl = False
+        return not c.passes
+
+    def up(self, key):
+        c = self.ns.KeysState().catcher
+        if not (c and c.shown):
+            return False
+        c.scripts["OnKeyUp"](c, key)
+        return not c.passes
+
+    def key(self, key, n=6, **k):
+        took = self.down(key, **k)
+        self.up(key)
+        self.frames(n)
+        return took
+
+    # ---- the gamepad
+    def pad(self, button, n=6, hold=0):
+        c = self.ns.PadState().catcher
+        c.scripts["OnGamePadButtonDown"](c, button)
+        passed = c.passes
+        if hold:
+            self.frames(hold)
+        c.scripts["OnGamePadButtonUp"](c, button)
+        self.frames(n)
+        return not passed
+
+    def stick(self, which, x, y, n=1):
+        h = self.ns.PadState().holder
+        h.scripts["OnGamePadStick"](h, which, x, y, (x * x + y * y) ** 0.5)
+        self.frames(n)
+
+    # ---- the mouse
+    def mouse(self, x, y):
+        """The pointer at x, y points from the middle of the picture."""
+        L, B, R, T = self.lua.globals().SHOT.Rect(self.view)
+        self.stub.cursor[1], self.stub.cursor[2] = (L + R) / 2 + x, (B + T) / 2 + y
+        self.stub.over = True
+        self.frames(3)
+
+    def click(self, button="LeftButton", n=6):
+        self.view.scripts["OnMouseDown"](self.view, button)
+        self.frames(1)
+        self.view.scripts["OnMouseUp"](self.view, button)
+        self.frames(n)
+
+    @property
+    def look(self):
+        return self.ns.G.look
+
+    def at(self):
+        return (self.look.lat, self.look.lon, self.look.r)
+
+    def said(self):
+        assert not list(self.problems()), list(self.problems())
+
+
+# ---------------------------------------------------------------- the cycles
+def c26():
+    """keys that work at once: turned, zoomed, chosen and stepped back with nothing bound, and never in the game's way"""
+    g = Hands()
+    ns, look = g.ns, g.look
+    ns.GlobeFull(False)
+    g.stub.over = False
+    g.frames(4)
+    # in its window, the pointer elsewhere: every key is the game's
+    for key in ("UP", "LEFT", "PAGEUP", "ENTER", "SPACE", "TAB", "W", "HOME"):
+        assert not g.key(key), (key, "is taken though the globe is not meant")
+    # over it: those that turn and zoom are the globe's, those of the game's stay
+    g.mouse(40, 40)
+    for key in ("ENTER", "SPACE", "TAB", "W", "=", "1", "ESCAPE"):
+        assert not g.key(key), (key, "is taken from who uses the mouse")
+    was = g.at()
+    assert g.down("RIGHT")
+    g.frames(10)
+    assert look.lon > was[1] + 0.02, "the arrow does not turn it"
+    assert g.up("RIGHT"), "the game heard a key let go of that it never had"
+    on = look.lon
+    g.frames(10)
+    assert abs(look.lon - on) < 1e-6 and ns.KeysState().held == 0, "it turns on"
+    r = look.r
+    assert g.down("PAGEUP") and (g.frames(20), g.up("PAGEUP")) and look.r > r * 1.3
+    r = look.r
+    assert g.down("DOWN", shift=True), "Shift and down is not taken"
+    g.frames(20)
+    assert g.up("DOWN") and look.r < r / 1.15, ("Shift and down does not zoom out", r, look.r)
+    # keys are used now: the rest work too; but none that casts
+    assert ns.Using() == "keys"
+    assert not g.key("="), "a key that casts is taken"
+    g.lua.execute("STUB.bindings['='] = nil")
+    assert g.key("=")
+    assert not g.key("W"), "a letter is taken"
+    g.go(-450, -2590, 900)
+    g.key("LEFT", 1)
+    r = look.r
+    assert g.key("ENTER", 60) and look.r > r * 1.2, "Enter does not go to the zone"
+    assert g.key("BACKSPACE", 60) and look.r < 3000
+    assert g.key("SPACE") and ns.ListState().title == "Globe", "Space does not open the menu"
+    before = ns.HereLine().text
+    was = g.at()
+    assert g.key("DOWN") and ns.HereLine().text != before and g.at() == was, "an arrow does not step through the list"
+    assert g.key("SPACE") and not ns.ListState().open
+    assert g.key("TAB", 40)
+    # bound to something of the globe's: the binding does it
+    g.lua.execute("STUB.bindings.HOME = 'PATCHWERKFOREVER_GLOBE_FULL'")
+    assert not g.key("HOME") and ns.GlobeKeyName("FULL") == "HOME" and ns.GlobeKeyName("ZOOM") is None
+    # the words name the keys there are
+    assert ns.PressWord() == "ENTER" and ns.GlobeKeyName("BACK") == "BACKSPACE"
+    ns.Welcome()
+    g.key("LEFT")
+    lines = [r.text.text for r in ns.WelcomeState().panel.rows.values()]
+    assert "arrow keys" in lines[0] and "PAGEUP" in lines[1] and "PAGEDOWN" in lines[1] and "ENTER" in lines[2] and "TAB" in lines[4], lines
+    # the pointer moved: the mouse is used again, and Enter opens the chat again
+    g.mouse(-300, -200)
+    assert ns.Using() == "mouse" and not g.key("ENTER")
+    # a fight: a key held is let go of, and all are the game's
+    g.down("LEFT")
+    g.stub.Fire("PLAYER_REGEN_DISABLED")
+    g.stub.combat = True
+    lon = look.lon
+    g.frames(10)
+    assert abs(look.lon - lon) < 1e-6 and not g.key("LEFT") and not ns.KeysState().on
+    g.stub.combat = False
+    g.stub.Fire("PLAYER_REGEN_ENABLED")
+    assert g.key("LEFT")
+    # turned off, or the globe shut: nothing is heard
+    g.set("globePad", False)
+    assert not g.key("LEFT") and ns.GlobeKeyName("BACK") is None
+    g.set("globePad", True)
+    ns.Toggle(False)
+    g.frames(5)
+    assert not ns.KeysState().on
+    g.said()
+
+
+def run(name):
+    began = time.time()
+    try:
+        globals()[name]()
+        return name, time.time() - began, None
+    except BaseException:
+        return name, time.time() - began, traceback.format_exc()
+
+
+def main(only=()):
+    names = sorted(n for n in globals() if n[0] == "c" and n[1:].isdigit() and (not only or n[1:] in only))
+    failed = 0
+    with multiprocessing.Pool(max(1, min(len(names), (os.cpu_count() or 2) - 1))) as pool:
+        for name, secs, wrong in pool.imap(run, names):
+            print("  cycle %s, %s  (%.0f s)" % (name[1:], globals()[name].__doc__, secs))
+            if wrong:
+                failed += 1
+                print("".join(wrong[-1500:]))
+    if failed:
+        print("Globe (Thread), in everyone's hands: %d failed." % failed)
+        sys.exit(1)
+    print("Globe (Thread), in everyone's hands: all passed.")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

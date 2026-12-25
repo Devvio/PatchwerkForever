@@ -159,6 +159,7 @@ local MOVES = {
 	-- a glide takes the first of these at least, and the second more for each picture's width it goes past and
 	-- each time it zooms by e (both on a scale that grows ever more slowly: ln)
 	HOP = 0.28, MORE = 0.34, ZOOMS = 0.6,
+	TAKEN = 24,                       -- the pointer moved this far (points) after keys were used: the mouse is used again
 }
 
 ---------------------------------------------------------------------------
@@ -2143,6 +2144,16 @@ local function Update(_, elapsed)
 	else
 		turning = false
 	end
+	-- (the pointer moved well away from where it lay while keys were used: the mouse is used again)
+	if byKeys and ns.PadBy and ns.PadBy() == 'keys' then
+		local x, y = Pointer()
+		if not MOVES.keyX then MOVES.keyX, MOVES.keyY = x, y end
+		if view:IsMouseOver() and abs(x - MOVES.keyX) + abs(y - MOVES.keyY) > MOVES.TAKEN then
+			byKeys = false
+			Changed()
+		end
+	end
+	if not byKeys then MOVES.keyX = nil end
 	-- the zone under the pointer (left as it is while the globe is turned by hand)
 	if cross:IsShown() ~= byKeys then cross:SetShown(byKeys) end
 	if not drag then

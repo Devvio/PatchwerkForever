@@ -1,0 +1,122 @@
+# Globe (Thread): cycles 26 to 50, everyone's hands and eyes
+
+Written 2026-12-25, at Globe 1.14.0, for the second run of 25. What the player asked for: **user experience, readability, accessibility and ease of use, from a controller and from keyboard and mouse.** The first run, its rules and its ten questions are in `GLOBE-CYCLES.md`; the steps of a cycle and the rules there hold here too, with the changes under "The rules". The status table is the run's memory: go on from the first cycle not done.
+
+## What is hard today
+
+Found in the code and the pictures of 1.14.0 before anything was planned.
+
+1. **Keys do nothing until you bind them.** All 32 actions are listed under Key Bindings and none has a key. Whoever opens the globe with a keyboard and no patience has a mouse map.
+2. **Nothing says what a button does now.** The gamepad has four buttons, a D-pad, two triggers and two sticks, and each does something else on the globe, in a list, on a card and in the quest log. It is told in the first welcome and in the README.
+3. **Holding does not repeat.** A list of 28 zones is 28 presses of the D-pad.
+4. **The cross in the middle is faint, thin, and has to be put on a mark by hand** to within 14 points. Next Mark goes on only; there is no way back, and none to "that one over there".
+5. **A card's buttons cannot be stepped to.** By gamepad they are four presses away, in the globe's menu.
+6. **Find A Place cannot be used without a keyboard.**
+7. **Zooming needs a wheel, stepping out a right button, turning a drag held down.** One button and a pointer cannot work it.
+8. **Escape closes the whole globe**, also when only a card, a list or the quest log was to be closed.
+9. **What the globe answers goes to the chat window**, 25 messages of it, and the globe in full screen lies over the chat.
+10. **Nothing can be undone**: a map pin replaced, a look chosen, a stop removed.
+11. **Reading aids are spread over eleven settings on three pages**, and who needs them most has to read small words to find them.
+12. **Tooltips are not in reach of Text Size**, and lie over what they are about.
+13. **In a list, headings look like lines**: the same size and place, a little yellower.
+14. **How hard a quest is, is told by the color of its number alone.** Finished objectives are grey on yellow paper. Distances have no direction.
+15. **Nothing can be heard.** The game can read text aloud; the globe never asks it to.
+16. **The options are the game's own page**, which a gamepad works badly, and which hides what is being changed.
+
+## The measure
+
+The ten questions of `GLOBE-CYCLES.md`, each answered in three ways, by one who has set nothing up: a gamepad alone; a keyboard alone; one mouse button and no wheel. A number is presses, from the globe open.
+
+| Question | Gamepad, 1.14.0 | Keyboard, 1.14.0 | One button, 1.14.0 | Gamepad now | Keyboard now | One button now |
+|---|---|---|---|---|---|---|
+| 1. Where am I? | 0 | 0 | 0 (it opens facing you) | | | |
+| 2. Where do I go next? | 0 | 0 | 0 | | | |
+| 3. What is in this zone for me? | 2 with the globe on the zone, and reading from the third press | not possible | 1 | | | |
+| 4. Which zone suits my level? | 3 | not possible | 3: the way out needs the right button or a wheel, unless it opens zoomed out | | | |
+| 5. Where is a place? | 4 and up to 27 down a list; by name not possible | only by typing after a click | 2 and typing | | | |
+| 6. How do I get there, how long? | 3 on a mark that the cross is on already | not possible | 1; in a zone that does not fill the picture 2 | | | |
+| 7. Which quests are done, near, together? | 7 | not possible | 1 | | | |
+| 8. Where is my group? | 5 for the list | not possible | 2 | | | |
+| 9. What have I not discovered? | 2, as 3 | not possible | 1 in a zone | | | |
+| 10. Turn it off, or back to the game's map | 1 from the whole globe, else 2 to 4 | 1 (Escape), whatever was meant | 1 | | | |
+
+## The rules
+
+As in `GLOBE-CYCLES.md`, and:
+
+- **One version.** The run is Globe 1.15.0: one changelog entry, begun in cycle 26.
+- **No net new settings** still holds. What is new follows what is set already, or the game's own accessibility options.
+- **What worked goes on working.** A key bound to an action keeps it; a button of the gamepad changes its meaning only where the old one is still a press away.
+- **Nothing is told in one way only.** Not by color alone, by sound alone, by movement alone, or by a word that goes before it can be read.
+- **The game's own keys come first.** A key is taken from your character only while it is plain that you mean the globe, never in a fight, and never one used to move, chat or fight.
+- **Checked by measuring**: contrast in numbers, sizes in points, presses counted, in `tools/lua_globe.py hands`.
+- Every fifth cycle: the last five read together as one player would meet them, and the queue put in order again. The four readers (`/simplify`) go over the run at cycle 38 and at cycle 50.
+
+## The queue
+
+### A. Hands: controller and keyboard
+
+| # | Name | What it is for |
+|---|---|---|
+| 26 | **Keys that work at once** | With the globe open: arrows turn, + and - zoom, Enter chooses, Backspace steps out, Tab goes to the next mark, Home is Where I Am, and so on, with nothing bound. Taken only over the globe or in full screen, and never in a fight |
+| 27 | **What each button does now** | One line at the foot, with the buttons and keys that do something here and what: other words on the globe, on a mark, on a card, in a list, in the quest log. Not there while the mouse is used |
+| 28 | **Hold to go on** | The D-pad and keys repeat while held; the shoulders and Page Up and Down take a page at a time; Home and End |
+| 29 | **A cross that finds things** | Large and dark-edged enough to see on any ground; slower over a mark, and drawn to it when let go; the name of what it is on beside it |
+| 30 | **Back and forth between marks** | The shoulders go to the mark on the left or right of this one, both ways, by where they lie; what can be done with it is one press away |
+| 31 | **A card you can press** | Opened with a gamepad or keys, the card's first button is lit; left and right go along them |
+| 32 | **Every main part one press away** | Where I Am, the whole globe, the quest log and What Is Here on buttons of the gamepad that did nothing, and on keys |
+| 33 | **Find without a keyboard** | Letters picked from a grid with the D-pad, leaving only those that lead somewhere |
+| 34 | **Sticks that are fast and fine** | Slow near the middle, quick at the rim, the same speed on the screen at every zoom; both zoom and turn at once; a wandering stick kept still |
+
+### B. Hands: the mouse
+
+| # | Name | What it is for |
+|---|---|---|
+| 35 | **One button is enough** | Knobs for closer, further and back, at the picture's edge; a click on them held goes on; arrows at the edge in place of a drag |
+| 36 | **Easier to hit** | A mark taken from a little further off, never under 24 points; close knobs, rows and boxes no smaller |
+| 37 | **Escape closes one thing** | What was opened last goes first, and the globe last; the mouse's back button does the same |
+| 38 | **Said where you look** | What the globe answers is shown on the globe, long enough to be read, and kept in a list; with the four readers |
+| 39 | **Undo** | The last pin, look, route change or removal taken back with one press, from the message that says it was done |
+
+### C. Eyes
+
+| # | Name | What it is for |
+|---|---|---|
+| 40 | **Easy To Read, in one click** | Larger words and marks, a plate behind names, no motion, quiet ground: set together, taken back together, offered at the first opening |
+| 41 | **Contrast in numbers** | Every word 4.5 to 1 on its ground, every line and mark that tells something 3 to 1, by day and by night, measured and kept by a check |
+| 42 | **Tooltips you can read** | As large as Text Size says, beside what they are about and never over it |
+| 43 | **Lists with a shape** | Headings that look like headings, what is chosen shown by more than color, how far down a long list you are |
+| 44 | **A quest log that reads easily** | How hard a quest is in a word, how far it is done as a bar, a tick for what is done, more below said |
+| 45 | **Which way, in words** | "520 yards south-west" wherever a distance stands; one word for one thing everywhere |
+
+### D. Ears, help and a fight
+
+| # | Name | What it is for |
+|---|---|---|
+| 46 | **Read to me** | What is stepped to, what the cross is on, and a quest's page spoken by the game's own voice, for who has that turned on; on a button for everyone |
+| 47 | **All controls on one page** | For what is in your hands now: every button or key, what it does, and which you bound yourself; from anywhere with one press |
+| 48 | **When a fight begins** | It is said that the gamepad and keys are your character's again, what still works, and that they are the globe's again after |
+| 49 | **Settings without a mouse** | The first page of options as a list of the globe's own, sizes changed with left and right and seen at once |
+| 50 | **Finish** | The measure again, by the three pairs of hands; cost; what nothing uses taken out; the documents; the four readers |
+
+**In reserve:** a tick in the hand (vibration) when the cross finds a mark; names of smaller places closer in; the menus as lists for the mouse too.
+
+## Status
+
+| Cycle | State | What the player got | Commit |
+|---|---|---|---|
+| 26 | done | Keys work the globe with nothing bound: arrows turn, Page Up and Page Down zoom, Enter chooses, Backspace steps out, Tab goes to the next mark, Space opens the list of everything | (cycle 26) |
+| 27 to 50 | to do | | |
+
+(One row a cycle as each is done: done, swapped for something else, or taken back out.)
+
+### Reviews
+
+## Choices taken
+
+(Cycle, the choice, the other way, why. For the user to go through.)
+
+- **26.** The arrow keys turn the globe in its window too, while the pointer is over it. The other way, only in full screen, would leave the window without keys; who walks by the arrows moves the pointer off it, or turns the setting off.
+- **26.** Keys and gamepad share one setting. The other way, one each, adds a setting for something hardly anyone will turn off alone.
+
+## End

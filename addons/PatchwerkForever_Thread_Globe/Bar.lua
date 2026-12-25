@@ -33,8 +33,9 @@ function ns.BindingName(binding)
 	local ok, key = pcall(rawget(_G, 'GetBindingKey'), binding)
 	return ok and type(key) == 'string' and ns.KeyText(key) or nil
 end
--- The same for an action of the globe's (its name in Bindings.xml, without the head).
-function ns.GlobeKeyName(action) return ns.BindingName('PATCHWERKFOREVER_GLOBE_' .. action) end
+-- The same for an action of the globe's (its name in Bindings.xml, without the head): the key you bound, or the
+-- globe's own (Keys.lua).
+function ns.GlobeKeyName(action) return ns.BindingName('PATCHWERKFOREVER_GLOBE_' .. action) or ns.KeyOwn and ns.KeyOwn(action) or nil end
 
 -- How wide a button is to be for its words: `pad` more than they are, and `least` at least.
 function ns.ButtonWide(b, least, pad)
