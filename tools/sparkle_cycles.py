@@ -1707,6 +1707,19 @@ def c94():
     assert "1 object on the ignore list" in said and "Mailbox (Other Object): not sparkling" in said, said
 
 
+def c95():
+    """one line at the very first login, never again, and never to who had Sparkle before"""
+    def greeted(saved=None):
+        g = Game(saved=saved, login=False)
+        g.stub.Fire("PLAYER_LOGIN")
+        said = g.chat()
+        g.stub.Fire("PLAYER_LOGIN")
+        assert g.chat() == ""
+        return "Come up to an herb" in said
+    assert greeted() is True
+    assert greeted("{ greeted = true }") is False and greeted("{ settings = { nameSize = 14 } }") is False and greeted("{ passed = {} }") is False
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

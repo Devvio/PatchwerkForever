@@ -2009,8 +2009,19 @@ pcall(ns.On, 'LOOT_OPENED', function()
 	if looting and last.corpse then ns.Try('the tally', ns.Tally, last) end
 	Refresh()
 end)
+-- Once, for who has never had Sparkle before: what it does and where its options are.
+local function Greet()
+	local db = PatchwerkForever_Thread_SparkleDB
+	if type(db) ~= 'table' or db.greeted then return end
+	local before = type(db.settings) == 'table' and next(db.settings) or db.sparkleIgnored or db.passed or db.looks
+	db.greeted = true
+	if not before then
+		ns.Print('Come up to an herb, a vein, a chest or a quest object and it sparkles. /sparkle config has the options, /sparkle check helps when nothing does.')
+	end
+end
 ns.On('PLAYER_LOGIN', function()
 	Needs(ns.Get('sparkle'))
+	ns.Try('the first login', Greet)
 end)
 -- (put back at every logout and reload, so the game keeps its own values should the addon be gone at
 -- the next login; the login turns them on again)
