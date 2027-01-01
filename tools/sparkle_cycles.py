@@ -1256,6 +1256,16 @@ def c66():
     assert list(g.stub.sounds.values()) == [3175]
 
 
+def c67():
+    """specks, stardust or no tail at all"""
+    for kind, file in (("specks", "mote"), ("stardust", "glint"), ("none", None)):
+        g = Game({"wispTail": kind}, before=LOOT)
+        w, = loot(g, {"icon": 1, "name": "Linen Cloth"})
+        g.run(0.5)
+        shown = [s for s in w.tail.values() if s.shown]
+        assert bool(shown) == (file is not None) and all(s.path.endswith(file) for s in shown), kind
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

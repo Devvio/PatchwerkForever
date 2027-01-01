@@ -237,13 +237,19 @@ local function Fly(w, now)
 		Put(w.glow, x, y, size * shrink * (0.95 + 0.08 * sin(t * 14)), 0.7 * arrive)
 		Put(w.core, x, y, size * 0.32 * shrink, arrive)
 		for i, speck in ipairs(w.tail) do
-			local back = u - i * 0.035
-			if back > 0 then
+			local back = u - i * (w.stars and 0.055 or 0.035)
+			if back > 0 and not w.bare then
 				local tx, ty = Curve(w, Ease(back))
 				local sway = sin(t * 9 + i * 1.7) * size * 0.04
 				speck:Show()
-				Put(speck, tx + sway, ty + sway * 0.5, size * 0.28 * (1 - i / (TAIL + 1)) * shrink,
-					0.75 * (1 - i / (TAIL + 1)) * arrive)
+				if w.stars then
+					-- (wider, sinking a little, each twinkling in its own time)
+					Put(speck, tx + sway * 4, ty + sway * 2 - i * size * 0.05, size * 0.34 * (1 - 0.1 * i) * shrink,
+						(0.5 + 0.5 * sin(t * 17 + i * 2.3)) * (1 - 0.12 * i) * arrive)
+				else
+					Put(speck, tx + sway, ty + sway * 0.5, size * 0.28 * (1 - i / (TAIL + 1)) * shrink,
+						0.75 * (1 - i / (TAIL + 1)) * arrive)
+				end
 			else
 				speck:Hide()
 			end
@@ -373,6 +379,8 @@ local function Launch(ax, ay, bx, by, kind, icon, item, colour)
 		w.n, w.what, w.quest = item and item.n or 1, icon, item and item.quest
 		w.name, w.quality, w.landed, w.saying = item and item.name, item and item.quality, false, false
 		w.coins = icon == COIN
+		w.stars, w.bare = ns.Get('wispTail') == 'stardust', ns.Get('wispTail') == 'none'
+		for _, speck in ipairs(w.tail) do speck:SetTexture(MEDIA .. (w.stars and 'glint' or 'mote')) end
 		w.count:SetText('x' .. w.n)
 		Tint(w, r, g, b)
 		w.flying = true

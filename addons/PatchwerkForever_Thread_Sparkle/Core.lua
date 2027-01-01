@@ -352,6 +352,9 @@ do
 		desc = 'With three or fewer free slots left, how many is said over your bag as a wisp lands.' })
 	add({ key = 'wispRareSound', default = 'none', name = 'Rare Loot Sound', choices = ns.SOUNDS, parent = 'wisp',
 		desc = 'A sound the game plays when a Rare item or better flies to your bag.' })
+	add({ key = 'wispTail', default = 'specks', name = 'Tail', parent = 'wisp',
+		choices = { { 'specks', 'Specks' }, { 'stardust', 'Stardust' }, { 'none', 'None' } },
+		desc = 'What the wisp leaves behind it: a few specks, a wider trail of twinkling stars, or nothing.' })
 	add({ key = 'wispMoney', default = true, name = 'Coins Fly To Your Bag', parent = 'wisp',
 		desc = 'Money you loot flies to your backpack as a small gold wisp.' })
 	add({ key = 'wispQuest', default = true, name = 'Quest Items Fly To The Tracker', parent = 'wisp',
