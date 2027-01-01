@@ -382,6 +382,24 @@ local EFFECTS = {
 			Put(p.a, m, s * 1.1, a * (0.45 + 0.15 * sin(t * 1.3)), t * 0.15)
 			Put(p.c, m, s * 0.8, a * (0.35 + 0.15 * sin(t * 1.7 + 1)), -t * 0.22)
 		end },
+	-- A blossom that opens, stands a moment, and is blown away petal by petal.
+	petals = { pieces = { { 'a', 'petal' }, { 'b', 'petal' }, { 'c', 'petal' }, { 'd', 'petal' }, { 'e', 'petal' }, { 'g', 'glow' } }, white = { g = true },
+		tick = function(m, p, t, s, a)
+			local n, u = Turn(t, 5, 0)
+			local open = Fade(u / 0.3)
+			open = open * (2 - open)                          -- (fast, then slower)
+			Put(p.g, m, s * 0.22, a * 0.5 * open * (1 - Fade((u - 0.5) / 0.2)))
+			for i = 1, 5 do
+				local piece = p[LETTERS[i]]
+				local way = i * 2 * PI / 5 + n * 0.7
+				local gone = Fade((u - 0.5 - i * 0.05) / 0.25)
+				local out = s * (0.04 + 0.10 * open)
+				Spot(piece, m, cos(way) * out + gone * s * (0.35 + 0.1 * Chance(i, n)),
+					sin(way) * out - gone * gone * s * 0.22 + sin(gone * PI) * s * 0.08,
+					s * 0.26 * (0.3 + 0.7 * open) * (1 - 0.3 * gone), a * 0.85 * open * (1 - gone))
+				piece:SetRotation(way - PI / 2 + gone * 3)
+			end
+		end },
 	none = { pieces = {}, tick = function() end },
 }
 

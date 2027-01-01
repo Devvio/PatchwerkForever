@@ -70,7 +70,7 @@ Sixteen effects, and none for a fisher or a far-sighted eye.
 
 | Cycle | Name | What it is for | State |
 |---|---|---|---|
-| 21 | **Petals** | Blossoms opening and blown away: herbs | |
+| 21 | **Petals** | Blossoms opening and blown away: herbs | done |
 | 22 | **Crystals** | Shards that catch the light one after the other: ore | |
 | 23 | **Runes** | A ring of signs turning on the ground: quest objects | |
 | 24 | **Bubbles** | Bubbles that rise and burst: the bobber | |
@@ -223,4 +223,5 @@ None of it has been seen in the game. What to look at, by cycle:
 - **8.** A quest object: is the count on it the right one?
 - **9.** Cast a line: does the bobber ripple, and at the right height?
 - **11.** Name Backdrop in Winterspring or Dun Morogh.
+- **21.** All six new effects, by Preview Sparkle: which are worth keeping?
 <!-- look -->

@@ -19,6 +19,7 @@ local EFFECTS = {
 	{ 'ripple', 'Subtle: Ground Ripple' }, { 'wisp', 'Subtle: Wisp' },
 	{ 'leaves', 'Themed: Falling Leaves' }, { 'embers', 'Themed: Embers' }, { 'coins', 'Themed: Coin Glints' },
 	{ 'rays', 'Themed: Sun Rays' },
+	{ 'petals', 'Blossom' },
 	{ 'none', 'None (Name Only)' },
 }
 -- (the waypoint's place on screen comes from C_Navigation, which patch 1.60.2 closes to addons)

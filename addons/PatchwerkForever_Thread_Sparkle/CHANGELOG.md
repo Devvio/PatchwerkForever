@@ -28,6 +28,10 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 - **How far**: yards to an herb or a vein that Routes (Thread) remembers, counting down as you walk.
 - Preview Name and Preview Sparkle show the second line too.
 
+### New looks
+
+- **Blossom**: petals that open round a light and are blown away.
+
 ## 1.6.1
 
 - Ready for patch 1.60.2: the game no longer lists this addon as out of date there. It works on 1.60.1 as before.

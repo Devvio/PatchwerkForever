@@ -27,6 +27,9 @@ function CreateFrame(...)
         local Size, Alpha, Turn = tex.SetSize, tex.SetAlpha, tex.SetRotation
         function tex:SetSize(w, h) Size(self, w, h) self.w, self.h = w, h end
         function tex:SetAlpha(a) Alpha(self, a) self.alpha = a end
+        local File, Coord = tex.SetTexture, tex.SetTexCoord
+        function tex:SetTexture(path, ...) File(self, path, ...) self.path = path end
+        function tex:SetTexCoord(...) if Coord then Coord(self, ...) end self.coord = { ... } end
         function tex:SetPoint(p, to, rel, x, y) self.at = { p, to, rel, x, y } end
         function tex:SetRotation(a) Turn(self, a) self.turn = a end
         return tex
@@ -170,6 +173,23 @@ class Game:
             self.lua.table_from([self.lua.table_from([v, line[k], k.capitalize() + " craft"]) for k, v in ranks.items()]))
         self.lua.execute("function GetProfessions() local p = STUB.profs return p[1] and 1 or nil, p[2] and 2 or nil, nil, p[3] and 3 or nil, nil end")
         self.stub.Fire("SKILL_LINES_CHANGED")
+
+    def drawn(self, effect, seconds=12, step=0.05):
+        """An effect on an herb, moment by moment: [{ piece: (x, y, w, h, alpha, turn) }], sizes in shares of the mark's."""
+        self.ns.Set("look.herb.effect", effect)
+        m = self.point("Peacebloom", 1618)
+        out, s = [], m.look.size
+        for file in {p.path.split("\\")[-1] for p in m.parts.values()}:
+            assert os.path.exists(os.path.join(ADDONS, SPARKLE, "Media", file + ".tga")), file
+        for _ in range(int(seconds / step)):
+            self.run(step, step)
+            now = {}
+            for key, p in m.parts.items():
+                at = list(p.at.values()) if p.at else ["CENTER", None, None, 0, 0]
+                now[key] = ((at[3] or 0) / s, (at[4] or 0) / s, p.w / s, p.h / s, p.alpha or 0, p.turn or 0)
+                assert abs(now[key][0]) < 0.9 and abs(now[key][1]) < 0.9 and 0 < p.w < 2.6 * s and 0 < p.h < 2.6 * s, (effect, key, now[key])
+            out.append(now)
+        return out[10:]
 
     def press(self, name):
         found = [b for b in self.stub.buttons.values() if b.name == name]
@@ -495,6 +515,18 @@ def c20():
     assert "|cffff6a5cMining|r" in g.words()[1], g.words()
     g.skills(ore=5)
     assert "Mining" not in g.words()[1].replace("No Mining Pick", "")
+
+
+def c21():
+    """a blossom: five petals round a middle, each pointing outward, all gone before the next one opens"""
+    import math
+    seen = Game().drawn("petals")
+    full = max(seen, key=lambda now: sum(now[k][4] for k in "abcde"))
+    for k in "abcde":
+        x, y, w, h, alpha, turn = full[k]
+        assert alpha > 0.7 and abs(math.hypot(x, y) - 0.14) < 0.02, (k, full[k])
+        assert abs(math.remainder(math.atan2(y, x) - math.pi / 2 - turn, 2 * math.pi)) < 0.05, (k, full[k])
+    assert min(sum(now[k][4] for k in "abcde") for now in seen) < 0.1
 
 
 def main(only):
