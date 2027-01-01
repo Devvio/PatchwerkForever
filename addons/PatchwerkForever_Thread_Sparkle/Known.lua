@@ -90,9 +90,9 @@ function ns.Detail(order, fn)
 	table.sort(says, function(a, b) return a[1] < b[1] end)
 end
 
--- What is to be said of a record: { { text =, colour =, bad = }, ... }, by Second Line.
-function ns.DetailsOf(was)
-	local out, how = {}, ns.Get('nameDetail')
+-- What is to be said of a record: { { text =, colour =, bad = }, ... }, by Second Line (whole: all of it).
+function ns.DetailsOf(was, whole)
+	local out, how = {}, whole and 'all' or ns.Get('nameDetail')
 	if how == 'off' or not was then return out end
 	for _, say in ipairs(says) do
 		local text, colour = say[2](was)

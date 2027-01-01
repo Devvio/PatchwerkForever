@@ -332,6 +332,19 @@ def c9():
     assert len(xs) == 10 and max(xs) - min(xs) < g.G.UIParent.width, xs
 
 
+def c10():
+    """/sparkle status says what the second line knows, also with the line off; debug says the number"""
+    g = Game({"nameDetail": "off"})
+    g.stub.bag[2901] = None
+    g.skills(ore=40)
+    g.point("Tin Vein", 1732, MINE)
+    said = g.slash("status")
+    assert "Tin Vein (Ore): sparkling." in said and "Ore craft 65 (you have 40); No Mining Pick." in said, said
+    assert "(number 1732)" in g.slash("debug")
+    g.point("Battered Chest", 2843, "Cursor_LootAll")
+    assert g.slash("status").endswith("Battered Chest (Chest): sparkling."), g.slash("status")
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

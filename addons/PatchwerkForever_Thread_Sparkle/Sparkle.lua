@@ -1506,6 +1506,9 @@ function ns.SparkleSay()
 	Refresh()
 	if Pointed() and last then
 		ns.Print(Told(last))
+		local parts = {}
+		for i, one in ipairs(ns.DetailsOf(last, true)) do parts[i] = one.text end
+		if #parts > 0 then ns.Print('  ' .. table.concat(parts, '; ') .. '.') end
 	else
 		ns.Print('No object is targeted right now.')
 		if last then
@@ -1560,7 +1563,7 @@ function ns.SparkleDebug()
 		return
 	end
 	ns.Print(('Last object: %s; targeted now: %s; type %s (%s); cursor %s; nameplate %s; shown %s; ignored %s; cannot gather: %s; hidden by: %s.')
-		:format(tostring(last.name), tostring(Pointed()), last.kind, last.known and 'known' or 'guessed',
+		:format(tostring(last.name) .. (last.number and (' (number %d)'):format(last.number) or ''), tostring(Pointed()), last.kind, last.known and 'known' or 'guessed',
 			tostring(last.cursor), last.plate and 'yes' or 'no', tostring(last.shown), tostring(last.ignored),
 			tostring(last.cannot or 'no'), tostring(last.barred or last.why or (last.hidden and 'its Show setting') or 'nothing')))
 	-- The probe (1.5.0): what the game's tooltip says of the thing pointed at now, line by line with the

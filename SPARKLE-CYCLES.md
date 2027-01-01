@@ -45,7 +45,7 @@ Sparkle hung a light on a thing and knew little about it.
 | 7 | **Locked** | A locked chest says it is locked | done |
 | 8 | **What the quest still wants** | A quest object or quest corpse says what it counts toward: 3/8 | done |
 | 9 | **The bobber** | Your fishing bobber is a kind of its own, with its own look | done |
-| 10 | **Looked over** | /sparkle status says everything the second line knows | |
+| 10 | **Looked over** | /sparkle status says everything the second line knows | done |
 
 ### B. To be read
 
