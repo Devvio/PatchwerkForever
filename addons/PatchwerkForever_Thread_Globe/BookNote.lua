@@ -10,6 +10,7 @@ local B = ns.Book
 local Font, Ink, RUBRIC = B.Font, B.Ink, B.RUBRIC
 local max = math.max
 local PEN = { 0.09, 0.16, 0.42 }      -- blue ink
+B.PEN = PEN
 local LONGEST = 300                   -- letters
 local SIZE = 1.05
 
@@ -65,6 +66,13 @@ function B.Note(child, again)
 		again()
 	end
 	n.End = Done
+	-- (while the page is being laid already)
+	local function Quietly()
+		local was = again
+		again = function() end
+		Done()
+		again = was
+	end
 	edit:SetScript('OnEnterPressed', Done)
 	edit:SetScript('OnEscapePressed', Done)
 	edit:SetScript('OnEditFocusLost', Done)
@@ -84,12 +92,7 @@ function B.Note(child, again)
 
 	-- The note of a page, its top at y; how high it is.
 	function n.Lay(kind, id, width, y)
-		if n.writing and (n.kind ~= kind or n.id ~= id) then
-			local was = again
-			again = function() end                                -- (this page is being laid already)
-			Done()
-			again = was
-		end
+		if n.writing and (n.kind ~= kind or n.id ~= id) then Quietly() end
 		n.kind, n.id, n.width = kind, id, width
 		b:SetShown(not n.writing)
 		edit:SetShown(n.writing and true or false)
@@ -114,7 +117,7 @@ function B.Note(child, again)
 		return max(22, high)
 	end
 	function n.Hide()
-		if n.writing then Done() end
+		Quietly()
 		b:Hide()
 		edit:Hide()
 	end

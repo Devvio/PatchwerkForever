@@ -600,7 +600,7 @@ local function Apply()
 	elseif B.dim:IsShown() then
 		if B.target == 1 then ns.TableSound('shut') end
 		B.target, B.asking, B.trail = 0, false, {}
-		for _, note in ipairs({ B.note or B.notes, B.notes }) do note.End() end
+		B.NotesEnd()
 		Light(nil)
 		B.dim:EnableMouse(false)              -- (while it shuts, the globe can be used already)
 		B.book:EnableMouse(false)

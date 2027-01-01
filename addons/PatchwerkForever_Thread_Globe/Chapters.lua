@@ -8,7 +8,7 @@
 --
 -- A chapter is a table (B.AddChapter):
 --     key, tab, title, order           its name in the code, on its tab and over its list; where its tab stands
---     Rows()                           its list: { { key =, text =, right = }, ... } or { head = true, text = }; its second value,
+--     Rows()                           its list: { { key =, text =, right =, note = words under it in your ink }, ... } or { head = true, text = }; its second value,
 --                                      the words at the head's right
 --     Page(key, P)                     writes the page of the one picked, with P's functions below; not called with none picked
 --     empty                            what the list says with nothing in it
@@ -31,6 +31,11 @@ local picks = {}                      -- { [chapter's key] = the row picked }
 local L, R                            -- its two pages, as frames; built with the first chapter opened
 B.pages = {}
 
+-- What is being written is done, wherever it is.
+function B.NotesEnd()
+	if B.note then B.note.End() end
+	if B.notes then B.notes.End() end
+end
 function B.AddChapter(c)
 	all[#all + 1] = c
 	table.sort(all, function(a, b) return a.order < b.order end)
@@ -44,11 +49,11 @@ function B.OpenChapter(key, pick)
 	local c
 	for _, one in ipairs(all) do if one.key == key then c = one end end
 	if not c then return false end
+	B.NotesEnd()
 	if pick ~= nil then picks[key] = pick end
 	local was = B.chapter
 	B.chapter = c.key ~= 'quests' and c or nil
 	B.asking, B.trail = false, {}
-	if B.note then B.note.End() end
 	B.Light(nil)
 	ns.TipOff()
 	if not B.Open() then
@@ -245,6 +250,10 @@ local function Row(i)
 	r.text:SetWordWrap(true)
 	r.right = r:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
 	r.right:SetJustifyH('RIGHT')
+	r.note = r:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
+	r.note:SetJustifyH('LEFT')
+	r.note:SetWordWrap(false)
+	r.note:SetPoint('TOPLEFT', r.text, 'BOTTOMLEFT', 0, -2)
 	r:SetScript('OnClick', function(self)
 		if self.row and not self.row.head then B.Pick(self.row.key) end
 	end)
@@ -313,6 +322,14 @@ local function DrawList(c)
 		r.text:ClearAllPoints()
 		r.text:SetPoint('TOPLEFT', r, 'TOPLEFT', from, -Room(4))
 		local high = max(Room(row.head and HEAD or ROW), ns.TextHigh(r.text, nil, wide) + Room(7))
+		Showing(r.note, row.note ~= nil)
+		if row.note then
+			Font(r.note, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1)
+			Ink(r.note, B.PEN)
+			r.note:SetWidth(width - from - 8)
+			r.note:SetText(row.note)
+			high = high + Room(16)
+		end
 		r:SetSize(width, high)
 		r.top, r.high = y, high
 		Showing(r.line, row.head and true or false)

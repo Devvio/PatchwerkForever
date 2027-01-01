@@ -557,3 +557,4 @@ Cycles 201 to 250 (`GLOBE-CYCLES-5.md`), built and checked outside the game and 
 | 238 | Play for a while, open Your Days and Today | A map with the way you went in red, a flag where you are, and marks that say what they are when pointed at |
 | 239 | Open Your Days and Today after a while of play | Time played, experience and money as figures under the map, near to what you remember; on a day before this version only the yards |
 | 240 | Open Your Days, then Milestones, and press one | Signs, days and places; the globe at the place where it was |
+| 241 | Press Write A Note on Today, write, press Enter | Your words in blue on the page, and under Today in the list; still there after a reload |

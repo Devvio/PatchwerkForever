@@ -7,14 +7,14 @@
 --     Milestones                     You were in The Barrens and ...                20 February, The Barrens
 --
 -- A chapter of the book (Chapters.lua), a day told in the order it went. Shown on the globe from a day's page, the way you went that day lies on the globe as a dotted line. A day's zones, quests, levels,
--- deaths, dungeons and way are kept for the last seven days this character was played, from the time this version is
--- installed. Your place comes from the look Story.lua has every few seconds; nothing of its own runs here.
+-- deaths, dungeons and way are kept for the last seven days this character was played, and for each day you wrote a note on. Your place comes from the look Story.lua has every few seconds; nothing of its own runs here.
 local _, ns = ...
 if not (ns.linked and ns.HereShow and ns.Book) then return end
 local G, Marks = ns.G, ns.Marks
 local floor, max, abs = math.floor, math.max, math.abs
 local GREY = ns.SOFT
 local DAYS = 7                        -- days kept
+local OLD = 80                        -- points of the way of a day older than that, kept for its note
 local STRIDE = 120                    -- yards between two points of a day's way
 local POINTS = 400                    -- points of it at most: then every second one goes, and the stride is twice as long
 local LEAP = 1500                     -- farther than this from the last point, a new piece begins (a flight, a ship, a stone)
@@ -32,7 +32,21 @@ local function Kept()
 	return mine.days                  -- { { day = '2026-11-10', t, zones, quests, levels, deaths, dungeons, way, stride }, ... }, the last one last
 end
 
--- Today's, made when something of it is noted; the oldest goes.
+-- The oldest goes once there are more than seven beside those you wrote a note on: these stay, their way in fewer points.
+local function Forget(all)
+	local plain, first = 0, nil
+	for i, day in ipairs(all) do
+		if not ns.NoteOf('days', day.day) then plain, first = plain + 1, first or i end
+	end
+	if plain > DAYS then table.remove(all, first) end
+	for i = 1, #all - DAYS do
+		local way, less = all[i].way, {}
+		local every = math.ceil(#way / OLD)
+		for n, p in ipairs(way) do if every < 2 or n % every == 1 or p[4] or n == #way then less[#less + 1] = p end end
+		if every > 1 then all[i].way = less end
+	end
+end
+-- Today's, made when something of it is noted.
 local function Today()
 	local t = Clock()
 	local day = t and Date('%Y-%m-%d', t)
@@ -42,7 +56,7 @@ local function Today()
 	if not one or one.day ~= day then
 		one = { day = day, t = t, zones = {}, quests = {}, levels = {}, deaths = 0, dungeons = {}, way = {}, stride = STRIDE }
 		all[#all + 1] = one
-		if #all > DAYS then table.remove(all, 1) end
+		Forget(all)
 	end
 	return one
 end
@@ -352,6 +366,7 @@ local function DayPage(day, P)
 	if abs(money) >= 1 then Figure(ns.Coins(abs(money)), money > 0 and 'earned' or 'spent') end
 	if yards >= 100 then Figure(ns.Grouped(yards), 'yards walked') end
 	P.Figures(figures)
+	P.Note('days', day.day)
 	if #told == 0 then
 		-- (a day noted before its order was)
 		local zones, says = {}, {}
@@ -414,7 +429,7 @@ ns.Book.AddChapter({ key = 'days', tab = 'Your Days', title = 'Your Days', order
 		local out, all = {}, Kept()
 		for i = #all, 1, -1 do
 			local day = all[i]
-			out[#out + 1] = { key = day.day, text = Name(day), right = #day.quests > 0 and ns.Count(#day.quests, '1 quest', '%d quests') or #day.levels > 0 and 'a level' or ns.Count(#day.zones, '1 zone', '%d zones') }
+			out[#out + 1] = { key = day.day, text = Name(day), note = ns.NoteOf('days', day.day), right = #day.quests > 0 and ns.Count(#day.quests, '1 quest', '%d quests') or #day.levels > 0 and 'a level' or ns.Count(#day.zones, '1 zone', '%d zones') }
 		end
 		out[#out + 1] = { key = 'stones', text = 'Milestones', right = tostring(#Stones()) }
 		return out

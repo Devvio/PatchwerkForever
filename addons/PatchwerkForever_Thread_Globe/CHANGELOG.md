@@ -53,6 +53,7 @@ The quest log, and your journal in it.
 - Each day has its map: the way you went drawn in red ink, with marks where you reached a level, handed in a quest or died.
 - Each day tells how long you played, the experience you gained, and what you earned or spent.
 - Milestones show their sign, day and place, and how far the next one is; every hundredth quest is one.
+- Write a few words of your own on any day. A day with a note is kept for good; the others stay for seven days of play.
 
 ## 1.17.0
 

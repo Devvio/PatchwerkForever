@@ -1107,6 +1107,8 @@ The queue and the choices are in `GLOBE-CYCLES-5.md`; here is how each was built
 
 **240.** `P.Line` takes an `icon` and words `under` it.
 
+**241.** `Forget(all)` in `Diary.lua`: the oldest day without a note goes past seven; older ones keep 80 points of their way. A row of a chapter's list may have a `note`.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

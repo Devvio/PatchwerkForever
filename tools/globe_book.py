@@ -1407,6 +1407,52 @@ def c240():
         assert not g.problems(), (args, g.problems())
 
 
+def c241():
+    """your own words on a day: written on its page, kept with it, and the first line of them under it in the list; another day, a page with no note and the book shut end the writing and keep it; a day with a note stays when seven others have come, its way in fewer points"""
+    for args in ({}, dict(full=False, text=150)):
+        g = Book(**args)
+        g.frames(60)
+        g.days()
+        days = g.ns.Mine().days
+        name = days[3].day
+        g.ns.DiaryOpen(name)
+        g.frames(60)
+        n = g.ns.Book.notes
+        write = lambda: (n.button.scripts["OnClick"](n.button), g.frames(5))
+        write()
+        assert n.edit.shown and g.stub.writes is not None
+        n.edit.SetText(n.edit, "The caverns with Torben and Anna. We got lost twice, and it was the best evening in weeks.")
+        g.frames(260)
+        assert n.edit.shown, "the page drawn anew ends the writing"
+        g.ns.MilestonesOpen()
+        g.frames(40)
+        assert not n.edit.shown and not n.button.shown and g.stub.writes is None
+        assert g.ns.NoteOf("days", name).startswith("The caverns with Torben"), g.ns.NoteOf("days", name)
+        rows = [r for r in g.c.rows.values() if r.shown]
+        assert [bool(r.note.shown) for r in rows] == [False, True, False, False, False], [r.note.shown for r in rows]
+        g.ns.DiaryOpen(name)
+        g.frames(40)
+        assert any(w.startswith("Your note: The caverns") for w in g.chapter()[1])
+        write()
+        n.edit.SetText(n.edit, "The caverns.")
+        g.shut()
+        g.open()
+        assert g.ns.NoteOf("days", name) == "The caverns." and g.stub.writes is None
+        # ten more days
+        long = g.lua.eval("function() local out = {} for i = 1, 300 do out[i] = { 1, -450 - i * 10, -2650, i == 1 } end return out end")()
+        days[3].way = long
+        for i in range(1, 11):
+            g.stub.now = 1_790_000_000 + 86400 * i
+            g.event("PLAYER_LEVEL_UP", 16 + i)
+        kept = [d.day for d in g.ns.Mine().days.values()]
+        assert len(kept) == 8 and kept[0] == name, kept
+        assert 40 <= len(g.ns.Mine().days[1].way) <= 82, len(g.ns.Mine().days[1].way)
+        g.ns.DiaryOpen(name)
+        g.frames(40)
+        assert g.chapter()[1][0] == "20 September" and g.ns.Book.dayMap.shown, g.chapter()[1]
+        assert not g.problems(), (args, g.problems())
+
+
 def main(only=()):
     if not globe_world.REAL:
         print("Globe (Thread), the book: passed over, no checkout of QuestieDB (see globe_world.py).")
