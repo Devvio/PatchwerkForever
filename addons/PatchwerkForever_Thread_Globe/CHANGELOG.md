@@ -50,6 +50,7 @@ What you would look up elsewhere.
 - **Send It To Your Group**, under Share on any card: it lies on their globes with your name, to keep as their own. Link It In Chat writes the name and the numbers too, for those without the globe.
 - **As text**: at the foot of Your Places, all of them as lines to copy, and lines from a friend or a web page to take in. They read and write as TomTom's `/way` lines do.
 - They are found like the rest: in What Is Here of their zone, in Find A Place by name, and in My Route.
+- **Tell Me When I Am Near**, in a place's Change menu: a word and a soft sound as you come to it, even with the globe closed.
 
 ### Quests
 

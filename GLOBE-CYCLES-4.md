@@ -239,8 +239,9 @@ Less, lighter, clear.
 | 134 | done | /globe 45.2 61.3, /globe The Barrens 45.2 61.3 The Cave, and the same after /way where no other addon has it; Find A Place takes the numbers too | `2ce2253` |
 | 135 | done | Share on any card: Send It To Your Group lays it on the globes of those who have one, with your name, until they keep it or leave; Link It In Chat now writes the name, zone and numbers with the game's link | `89c7a63` |
 | 136 | done | Your Places as lines of text in a window, selected, to copy out; others' lines put in there are taken in together, without those you have, with one Undo | `52d9e1e` |
-| 137 | done | Your places are in What Is Here of their zone (two by name, more as one line that opens the list), in Find A Place, and go into My Route from their card | (cycle 137) |
-| 138 to 200 | to do | | |
+| 137 | done | Your places are in What Is Here of their zone (two by name, more as one line that opens the list), in Find A Place, and go into My Route from their card | `ab05b63` |
+| 138 | done | Tell Me When I Am Near, in a place's Change menu: called out once with a soft sound as you come within 80 yards, the globe closed too, and again only after you have been 200 yards away | (cycle 138) |
+| 139 to 200 | to do | | |
 
 ## Choices taken
 
@@ -256,5 +257,6 @@ Less, lighter, clear.
 - **131.** The mark is put down from the card and not from a menu of its own: the press that opens the card is the one everybody makes already. On the maps of dungeons the older marks of cycle 60 stay as they are.
 - **134.** /way is taken only at login and only where no addon has it: it is what people paste to each other, and the globe is one more addon that understands it.
 - **136.** A line of text and not a code: it can be read, mended by hand, and used by those who do not have the globe. A player with a gamepad in hand is not offered it, since letters are copied and put in with a keyboard.
+- **138.** The rule that nothing runs while the globe is closed is kept for everybody who does not ask for this. It is off for every place until asked for, a place marked Danger too.
 
 ## End

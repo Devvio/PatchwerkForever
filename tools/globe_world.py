@@ -1202,6 +1202,48 @@ def c137():
     assert not g.problems()
 
 
+def c138():
+    """told when near: a place that asks for it is called out once as you come to it, the globe closed too; nothing runs where none asks"""
+    g = World(level=16, at=(1, -450, -2650), before="STUB.timers = {} C_Timer = { After = function(s, fn) STUB.timers[#STUB.timers + 1] = { s, fn } end }")
+    here(g)
+    put(g, *SOME)
+    n = lambda: len([t for t in g.stub.timers.values() if t[1] == 3])
+    def tick():
+        t = [t for t in g.stub.timers.values() if t[1] == 3][-1]
+        t[2]()
+    g.event("PLAYER_ENTERING_WORLD")
+    assert n() == 0
+    g.ns.Card(g.lua.table(name="Raptor Nest", map=1, x=-700, y=-2500))
+    change(g, "Tell Me When I Am Near")
+    assert n() == 1
+    g.ns.Toggle(False)
+    said, say = [], g.ns.Say
+    g.ns.Say = lambda words, undo=None: (said.append(words), say(words, undo))[1]
+    words = lambda: said
+    p = g.stub.player
+    def at(x, y):
+        p.x, p.y = x, y
+        tick()
+    at(-450, -2650)
+    at(-700, -2560)
+    assert any(w.startswith("Raptor Nest is near: 60 yards") for w in words()), words()[-3:]
+    k = len(words())
+    at(-700, -2540)
+    at(-700, -2600)
+    assert len(words()) == k
+    at(-700, -2800)
+    at(-700, -2530)
+    assert len(words()) == k + 1, words()[-3:]
+    assert n() == 7
+    g.ns.Toggle(True)
+    g.frames(5)
+    g.ns.Card(g.lua.table(name="Raptor Nest", map=1, x=-700, y=-2500))
+    change(g, "Tell Me No Longer")
+    tick()
+    assert n() == 7
+    assert not g.problems()
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

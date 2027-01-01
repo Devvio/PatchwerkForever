@@ -897,6 +897,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **137.** `ns.PlacesLines(zone, add)`; Find A Place takes them in where it takes your quests.
 
+**138.** A timer of three seconds that starts only while a place asks for it and ends by itself. It compares numbers of the few places that ask, nothing more.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

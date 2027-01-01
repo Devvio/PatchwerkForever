@@ -3,7 +3,7 @@
 -- Every card of a place (Card.lua) has Keep This Place: the ground pressed, a mark, a place found by name. It takes a name, and
 -- a sign of its own if you like (a flag, a chest, danger ...). Pressed, its card changes it or takes it off; Undo takes that back.
 -- On the maps of dungeons your own marks are OwnMarks.lua's.
--- Kept: places = { { name, sign, map, x, y }, ... }.
+-- Kept: places = { { name, sign, map, x, y, near (told when near) }, ... }.
 local _, ns = ...
 if not (ns.linked and ns.G and ns.Marks and ns.Card) then return end
 local G, Marks = ns.G, ns.Marks
@@ -102,6 +102,7 @@ function ns.ChangePlace(button, one)
 		for _, sign in ipairs(SIGNS) do
 			sub:CreateButton((one.sign == sign[1] and '> ' or '') .. sign[2], function() Alter(one, 'sign', sign[1], one.name .. ' has another sign.', 'the sign it had') end)
 		end
+		root:CreateButton(one.near and 'Tell Me No Longer When Near' or 'Tell Me When I Am Near', function() ns.PlaceTell(one) end)
 		root:CreateButton('Take It Off', function()
 			Change({ one }, {}, one.name .. ' is off the globe.', one.name .. ' on the globe again')
 		end)
@@ -406,3 +407,48 @@ LISTED[#LISTED + 1] = function(add)
 	-- (letters are copied and put in with a keyboard: no use to a gamepad)
 	if ns.Using() ~= 'pad' then add({ icon = 'note', text = 'As Text, To Copy Or Bring In', does = 'open them as lines of text', click = ns.PlacesWindow }) end
 end
+
+---------------------------------------------------------------------------
+-- Told when near
+---------------------------------------------------------------------------
+-- A place with Tell Me When I Am Near is called out as you come to it, the globe open or not: once, until you have been away from
+-- it again. This alone runs while the globe is closed, every few seconds, and only while a place asks for it.
+local EVERY, NEAR, AWAY = 3, 80, 200  -- seconds; yards
+local told, watching = {}, false
+local function Watch()
+	local timer = rawget(_G, 'C_Timer')
+	local any = false
+	for _, one in ipairs(List()) do any = any or one.near end
+	if watching or not any or not (type(timer) == 'table' and timer.After) then return end
+	watching = true
+	timer.After(EVERY, function()
+		watching = false
+		ns.Try('the globe', ns.PlacesNear)
+		Watch()
+	end)
+end
+function ns.PlacesNear()
+	local land, x, y = ns.UnitGround('player')
+	if not land then return end
+	for _, one in ipairs(List()) do
+		if one.near and one.map == land then
+			local yards = math.sqrt((one.x - x) ^ 2 + (one.y - y) ^ 2)
+			if yards > AWAY then
+				told[one] = nil
+			elseif yards < NEAR and not told[one] then
+				told[one] = true
+				ns.Say(('%s is near: %s.'):format(one.name, (ns.AwayBy(one.x - x, one.y - y))))
+				local kit = rawget(_G, 'SOUNDKIT')
+				if PlaySound and type(kit) == 'table' and kit.MAP_PING then pcall(PlaySound, kit.MAP_PING) end
+			end
+		end
+	end
+end
+function ns.PlaceTell(one)
+	local on = not one.near
+	one.near = on or nil
+	told[one] = on or nil               -- (not at once, where you stand by it now)
+	ns.Say(on and ('You are told when you come near %s.'):format(one.name) or ('You are no longer told of %s.'):format(one.name))
+	Watch()
+end
+Marks.On('PLAYER_ENTERING_WORLD', Watch)

@@ -402,3 +402,4 @@ Cycles 101 to 200 (`GLOBE-CYCLES-4.md`), built and checked outside the game and 
 | 135 | Link It In Chat with no line of chat open | A line opens with the place's name, zone, numbers and the link; before, nothing happened |
 | 136 | Your Places, As Text, Ctrl-C, paste into a file; take the places off, paste the lines back, Take Them In | They are all there again with their names and signs; Undo takes them all off; Escape closes the window |
 | 137 | Keep a place, open What Is Here of its zone, then type its name in Find A Place | It stands in both, as Your Place, and opens the same card |
+| 138 | Keep a place, Change, Tell Me When I Am Near, close the globe, walk off 200 yards and back | Chat says once that it is near and how far; it does not repeat while you stand there |
