@@ -211,7 +211,12 @@ ns.GlobeOn('paint', function(r)
 	local zone = ns.Get('globeNames') and ns.ZoneInView(r)
 	if zone then ns.WildIn(zone) end
 end)
+-- (and drawn anew only where that made a difference)
 ns.WildNew(function()
-	Marks.Changed('towns')
-	Marks.Changed('places')
+	for _, town in ipairs(ns.TownPlaces()) do
+		if town.town and side[town.name] == nil and ns.TownTheirs(town) then
+			Marks.Changed('towns')
+			Marks.Changed('places')
+		end
+	end
 end)

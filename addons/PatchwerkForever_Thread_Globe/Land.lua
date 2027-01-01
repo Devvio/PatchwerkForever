@@ -126,4 +126,4 @@ ns.GlobeOn('paint', function(r)
 		Marks.Changed('land')
 	end
 end)
-ns.WildNew(function() Marks.Changed('land') end)
+ns.WildNew(function() if now then Marks.Changed('land') end end)

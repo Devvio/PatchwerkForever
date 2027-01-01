@@ -174,7 +174,7 @@ end
 
 Marks.Source('nodes', {
 	order = 10,
-	Shown = function() return ns.Get('globeNodes') and HasTrails() end,
+	Shown = function() return ns.Get('globeNodes') and (HasTrails() or ns.GrowAround ~= nil and ns.LoreKnown()) end,
 	Key = function(r)
 		if r < NODES_FROM then return 'far' end
 		local map, x, y = Middle()
@@ -187,10 +187,21 @@ Marks.Source('nodes', {
 		if r < NODES_FROM then return end
 		local map, x, y = Middle()
 		if not map then return end
-		Trails:NodesAround(map, x, y, Reach(r) * 2, function(nx, ny, name, icon, kind)
+		local told = {}                     -- by name and the square of 30 yards
+		local function Square(name, nx, ny, i, j) return ('%s %d %d'):format(name or '', floor(nx / 30) + i, floor(ny / 30) + j) end
+		if HasTrails() then Trails:NodesAround(map, x, y, Reach(r) * 2, function(nx, ny, name, icon, kind)
+			for i = -1, 1 do for j = -1, 1 do told[Square(name, nx, ny, i, j)] = true end end
 			mark({ map = map, x = nx, y = ny, icon = icon, coords = icon and { 0.08, 0.92, 0.08, 0.92 } or nil, size = 14, rank = 5, minor = true,
 				from = NODES_FROM, name = name or 'Node', lines = { kind == 'h' and 'Herb' or kind == 'o' and 'Ore' or nil } })
-		end)
+		end) end
+		-- (and where QuestieDB knows of more that you can gather: Grow.lua)
+		if ns.GrowAround then ns.GrowAround(map, x, y, Reach(r), function(nx, ny, one)
+			if told[Square(one.name, nx, ny, 0, 0)] then return end
+			local colour, words = ns.GrowSays(one)
+			local icon = ns.GrowIcon(one)
+			mark({ map = map, x = nx, y = ny, icon = icon or Marks.Icon('place'), coords = icon and { 0.08, 0.92, 0.08, 0.92 } or nil, size = 14, rank = 4, minor = true, from = NODES_FROM, name = one.name,
+				lines = { one.what == 'herb' and 'Herb' or 'Ore', words and colour:format(words) or nil }, does = { 'its page' }, click = function() ns.LoreOpen('Object', one.ids, one.name) end })
+		end) end
 	end,
 })
 

@@ -863,6 +863,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **120.** Marks.lua takes room for what an `outlined` mark has written on it.
 
+**121.** Grow.lua: what can be gathered by name, skill and the item had from it; `GetProfessions` by skill line. Spots Routes has recorded are not marked twice (30 yards). Also put right: the land was drawn anew for the levels of a zone while they were not shown.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

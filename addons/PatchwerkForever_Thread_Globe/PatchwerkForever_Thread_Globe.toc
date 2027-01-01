@@ -88,6 +88,7 @@ RaresMet.lua
 Wild.lua
 Land.lua
 Fight.lua
+Grow.lua
 Gates.lua
 City.lua
 House.lua

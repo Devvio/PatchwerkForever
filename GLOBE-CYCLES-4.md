@@ -222,8 +222,9 @@ Less, lighter, clear.
 | 117 | done | Towns of the other side have their sign on the map in place of the dot, and say when pointed at and on their page that their people will attack you | `1b25aa5` |
 | 118 | done | Around You, in What Is Here, lists the creatures within sight of you, the nearest first; its line says how many are too strong for you | `eeb8717` |
 | 119 | done | The card of a spot of ground says who lives there, with their levels, and when they are too strong for you | `4945806` |
-| 120 | done | The ten as one thing: names of places step aside for the levels written on the land; the land costs next to nothing while you look (0.3 ms a frame turning about) | (cycle 120) |
-| 121 to 200 | to do | | |
+| 120 | done | The ten as one thing: names of places step aside for the levels written on the land; the land costs next to nothing while you look (0.3 ms a frame turning about) | `68dde07` |
+| 121 | done | Herb And Ore Nodes no longer needs Routes: with QuestieDB, close in, it marks the veins and herbs of your own trades that you can gather and still learn by, each with the game's own picture | (cycle 121) |
+| 122 to 200 | to do | | |
 
 ## Choices taken
 
@@ -233,5 +234,6 @@ Less, lighter, clear.
 - **107.** One thing is shown at a time: two kinds of dots would need a key to tell them apart.
 - **111.** People of your own side and animals of level 1 that only hop about are left out of Who Lives Here: a town's page tells of its people.
 - **112.** No new setting: it is the same question as Zones Colored By Level, answered closer.
+- **121.** What teaches you nothing more is left off the land: with it the Barrens have some three hundred marks. It is in the list, and each kind can be shown from its page.
 
 ## End

@@ -384,3 +384,4 @@ Cycles 101 to 200 (`GLOBE-CYCLES-4.md`), built and checked outside the game and 
 | 118 | What Is Here, Around You, out in the wild | What you see round you is on the list; a skull for what is too strong |
 | 119 | Zoom in to a zone and click the open ground | Here: two creatures with their levels, and how many more; in red if some are too strong |
 | 120 | Zones Colored By Level on, close in, and turn the globe about | Smooth, and no level written through a name |
+| 121 | With Mining or Herbalism, zoom right in | The ore and herbs you would pick are marked with their own pictures; those that teach you nothing more are not |

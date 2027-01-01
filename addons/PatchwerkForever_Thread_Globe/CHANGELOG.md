@@ -30,6 +30,7 @@ What you would look up elsewhere.
 - Around You: what lives within sight of you, the nearest first, and how many of those are too strong.
 - Click the ground, and the card says who lives there, with their levels, and a word when it is too much for you.
 - Place names make room for the levels written on the land.
+- Herb And Ore Nodes shows, close in, every vein and herb you have the skill for and can still learn by. With QuestieDB it needs no Routes, and no spot has to be found first.
 
 ### Your own places
 

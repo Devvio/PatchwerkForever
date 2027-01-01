@@ -699,6 +699,46 @@ def c120():
     g.said()
 
 
+TRADES = """GetProfessions = function() return 1, 2, nil, 4 end
+STUB.trades = { { 'Mining', 136248, %d, %d, 0, 0, 186 }, { 'Herbalism', 136065, %d, %d, 0, 0, 182 }, [4] = { 'Fishing', 136245, %d, 75, 0, 0, 356 } }
+GetProfessionInfo = function(i) return unpack(STUB.trades[i]) end
+STUB.Fire('SKILL_LINES_CHANGED')"""
+
+
+def trades(g, mining, herbs, fishing=1):
+    most = lambda n: 75 * max(1, -(-n // 75))
+    g.lua.execute(TRADES % (mining, most(mining), herbs, most(herbs), fishing))
+
+
+def nodes(g):
+    """Those of ours on the land, not what Routes recorded."""
+    return [m.mark for m in g.ns.Marks.State().marks.values() if m.source == "nodes" and m.mark.does]
+
+
+def c121():
+    """veins and herbs on the land close in: what of your own trades you can gather and still learn by, without Routes"""
+    g = World(level=16)
+    trades(g, 74, 130)
+    g.ns.G.GlideTo(g.ns.G.MyPlace()[1], g.ns.G.VIEW * 10)
+    g.frames(90)
+    there = {m.name for m in nodes(g)}
+    assert "Copper Vein" in there and "Tin Vein" in there and "Mageroyal" in there and not there & {"Silver Vein", "Silverleaf", "Liferoot"}, there
+    one = next(m for m in nodes(g) if m.name == "Tin Vein")
+    assert list(one.lines.values()) == ["Ore", "|cffff9a4dYou can, and learn by it each time.|r"]
+    one.click()
+    g.frames(3)
+    assert g.here()[0] == "Tin Vein"
+    # a trade you have not learned shows nothing; nor does the setting turned off, nor further out
+    g.ns.Set("globeNodes", False)
+    g.frames(5)
+    assert not nodes(g)
+    g.ns.Set("globeNodes", True)
+    g.lua.execute("GetProfessions = function() return 4 end STUB.Fire('SKILL_LINES_CHANGED')")
+    g.frames(5)
+    assert not nodes(g)
+    g.said()
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")
