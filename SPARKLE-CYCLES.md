@@ -106,7 +106,7 @@ The bags know how much. Nobody knows how well.
 |---|---|---|---|
 | 41 | **A tally** | Each herb, vein, chest and corpse you took is counted, for this character | done |
 | 42 | **Today** | /sparkle today: what you gathered since you logged in | done |
-| 43 | **A page for it** | Sparkle: Gathered, the most first | |
+| 43 | **A page for it** | Sparkle: Gathered, the most first | done |
 | 44 | **By the hour** | How many an hour, leaving out the time you did something else | |
 | 45 | **What it taught you** | Skill gained is counted and said with the rest | |
 | 46 | **Nothing left to learn** | Herbs and ore that teach you nothing more can be dimmed | |

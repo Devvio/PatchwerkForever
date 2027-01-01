@@ -275,6 +275,13 @@ do
 	add({ voice = 'Patchwerk can count to many. Patchwerk has gathered many.' })
 	add({ key = 'tally', default = true, name = 'Count What I Gather',
 		desc = 'Count the herbs, ore, chests, quest objects, skins and corpses you take, for each of your characters. Nothing leaves your computer.' })
+	if LISTS then
+		add({ list = function() return ns.TallyRows() end, name = 'Gathered',
+			empty = 'Nothing gathered yet. What you take is counted here, the most first.',
+			desc = 'What this character has gathered, the most first.' })
+	end
+	add({ button = 'Empty', name = 'Empty The Tally', click = function() ns.TallyClearAsk() end,
+		desc = 'Begin this character\'s tally again from nothing, after asking. Your other characters keep theirs.' })
 end
 -- the sparkle fading where it comes over your character
 do

@@ -103,3 +103,39 @@ function ns.TallySay()
 	if not any then ns.Print(ns.Get('tally') and 'Nothing gathered since you logged in.' or 'Count What I Gather is disabled (Sparkle: Gathered).') end
 	return any
 end
+
+---------------------------------------------------------------------------
+-- The page
+---------------------------------------------------------------------------
+local KINDS = { herb = 'Herb', ore = 'Ore', loot = 'Chest', quest = 'Quest Object' }
+local describe = {}           -- fn(item) -> more words for a line
+function ns.TallyRows()
+	local rows = {}
+	for i, item in ipairs((Most(Mine()))) do
+		local kind = KINDS[item.kind]
+		local text = ('%s%s: %d'):format(item.name, kind and (' (%s)'):format(kind) or '', item.n)
+		for _, fn in ipairs(describe) do text = text .. (fn(item) or '') end
+		rows[i] = { text = text }
+	end
+	return rows
+end
+
+function ns.TallyClear()
+	local db = PatchwerkForever_Thread_SparkleDB
+	local mine = Mine()
+	for name in pairs(mine) do mine[name] = nil end
+	db.today = nil
+	ns.Print('This character\'s tally is empty again.')
+end
+-- The button: asks first with the game's own yes-or-no box, where the client has one.
+function ns.TallyClearAsk()
+	local show, dialogs = rawget(_G, 'StaticPopup_Show'), rawget(_G, 'StaticPopupDialogs')
+	if not next(Mine()) or not (type(show) == 'function' and type(dialogs) == 'table') then return ns.TallyClear() end
+	dialogs.PATCHWERKFOREVER_SPARKLE_TALLY = dialogs.PATCHWERKFOREVER_SPARKLE_TALLY or {
+		text = 'Empty this character\'s Sparkle tally? This cannot be undone.',
+		button1 = rawget(_G, 'YES') or 'Yes', button2 = rawget(_G, 'NO') or 'No',
+		OnAccept = function() ns.Try('the tally', ns.TallyClear) end,
+		timeout = 0, whileDead = true, hideOnEscape = true,
+	}
+	show('PATCHWERKFOREVER_SPARKLE_TALLY')
+end

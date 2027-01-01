@@ -907,6 +907,21 @@ def c42():
     assert "Nothing gathered" in g.slash("today") and tally(g)["Silverleaf"] == 2
 
 
+def c43():
+    """the page lists the most first, and Empty The Tally asks before it empties this character's alone"""
+    g = Game(saved="{ tally = { ['Player-9'] = { Peacebloom = { kind = 'herb', n = 5 } } } }")
+    mine = g.ns.TallyOf()
+    for name, kind, n in (("Silverleaf", "herb", 3), ("Tin Vein", "ore", 12), ("Corpses", "corpse", 7)):
+        mine[name] = g.lua.table_from({"kind": kind, "n": n})
+    rows = [r.text for r in g.ns.TallyRows().values()]
+    assert rows == ["Tin Vein (Ore): 12", "Corpses: 7", "Silverleaf (Herb): 3"], rows
+    g.lua.execute("ASKED = nil function StaticPopup_Show(which) ASKED = which end StaticPopupDialogs = {}")
+    g.press("Empty The Tally")
+    assert tally(g)["Corpses"] == 7
+    g.G.StaticPopupDialogs[g.G.ASKED].OnAccept()
+    assert tally(g) == {} and g.G.PatchwerkForever_Thread_SparkleDB.tally["Player-9"].Peacebloom.n == 5
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

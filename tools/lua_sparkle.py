@@ -303,7 +303,7 @@ def main():
     assert by_key["look.waypoint.effect"].default == "beam" and by_key["look.waypoint.height"].default == 0
     assert by_key["sparkleReach"].default == "game" and by_key["sparkleNear"].default is True and by_key["cueRumble"].default is False
     lists = [r for r in stub.rows.values() if r.template == "PatchwerkForeverListTemplate"]
-    assert [r.data.name for r in lists] == ["Ignored Objects", "Passed"] and [r.page for r in lists] == ["Sparkle (Thread) > Ignore List", "Sparkle (Thread) > Passed"],         [(r.data.name, r.page) for r in lists]
+    assert [r.data.name for r in lists] == ["Ignored Objects", "Passed", "Gathered"] and [r.page for r in lists] == ["Sparkle (Thread) > Ignore List", "Sparkle (Thread) > Passed", "Sparkle (Thread) > Gathered"],         [(r.data.name, r.page) for r in lists]
     for k in ("corpse", "skin"):
         for part in ("effect", "colour", "size", "bright", "height", "speed"):
             assert by_key["look.%s.%s" % (k, part)].page == "Sparkle: Appearance", (k, part)
