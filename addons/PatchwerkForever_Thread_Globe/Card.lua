@@ -88,6 +88,7 @@ local BUTTONS = {
 		on = function() return at.what == 'Place' and not at.flat and ns.TownNamed ~= nil and ns.TownNamed(at.name) ~= nil end },
 	{ id = 'keep', words = 'Keep This Place', click = function() ns.KeepPlace(at) end, tip = 'Puts a mark of your own there, with a name you give it.',
 		on = function() return ns.KeepPlace ~= nil and not at.mine and G.continents[at.map] ~= nil end },
+	{ id = 'mine', words = 'Change', click = function(self) ns.ChangePlace(self, at.mine) end, tip = 'Another name or sign, or takes it off.', on = function() return at.mine ~= nil end },
 	{ id = 'share', words = 'Share', click = Share, tip = 'Ping it on the globes of your group, or link it in chat.' },
 	{ id = 'clear', words = 'Remove Pin', click = function() ns.PinClear() if at and at.pin then Close() else Lay() end end, on = function() return (Pinned()) end },
 }
@@ -221,6 +222,15 @@ function Lay()
 	end
 	if lit and not There(lit) then ns.CardLight(1) end
 	c:SetSize(wide + 2 * PAD, y + HIGH + PAD)
+end
+
+-- One of your places was changed or taken off: its card with it (YourPlaces.lua).
+function ns.CardFresh()
+	if not (at and at.mine) then return end
+	local mine = ns.MyPlaceAt(at.map, at.x, at.y)
+	if not mine then return Close() end
+	at.mine, at.name = mine, mine.name
+	Lay()
 end
 
 -- The same in a menu (Lists.lua): what its buttons do.

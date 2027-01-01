@@ -885,6 +885,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **131.** `YourPlaces.lua`; kept as `places` for the account: name, sign, land, x, y. The card asks `ns.MyPlaceAt` whether its spot is one of yours, so a place remembered by Find A Place or reached by any other way has the right card without being told.
 
+**132.** The signs are pictures the globe has already. `ns.PlaceMenu` holds what later files add to the menu.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

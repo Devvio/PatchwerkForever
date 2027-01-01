@@ -395,3 +395,4 @@ Cycles 101 to 200 (`GLOBE-CYCLES-4.md`), built and checked outside the game and 
 | 129 | With Skinning: What Grows Here, Leather | Beasts only, and the skill beside each is what the game asks for |
 | 130 | Find A Place: type 'herbs', then 'rares', then a trade of yours | The list stands near the top, and picking it opens it |
 | 131 | Press the open ground of a zone that fills the picture, then Keep This Place, and write a name | A small flag lies there with that name; its card says Your Place; Undo takes it off; another character sees it too |
+| 132 | Press a place of yours, then Change, Another Sign, Danger | The flag becomes a skull; Undo makes it a flag again |

@@ -25,6 +25,7 @@ local function List()
 end
 local function Changed()
 	Marks.Changed('mine')
+	ns.CardFresh()
 	ns.HereStale()
 end
 -- Some put in and some taken off together, said, with an Undo.
@@ -77,3 +78,34 @@ Marks.Source('mine', {
 		end
 	end,
 })
+
+---------------------------------------------------------------------------
+-- Another name, another sign, or off with it
+---------------------------------------------------------------------------
+local function Alter(one, key, value, words, undo)
+	local was = one[key]
+	local function Set(v)
+		one[key] = v
+		Changed()
+	end
+	Set(value)
+	ns.Did(words, undo, function() Set(was) end)
+end
+-- Card.lua's button, for one of yours.
+function ns.ChangePlace(button, one)
+	G.Menu(button, function(root)
+		root:CreateTitle(one.name)
+		root:CreateButton('Another Name ...', function()
+			AskName(one.name, function(name) Alter(one, 'name', name, one.name .. ' is now ' .. name .. '.', 'the name ' .. one.name) end)
+		end)
+		local sub = root:CreateButton('Another Sign')
+		for _, sign in ipairs(SIGNS) do
+			sub:CreateButton((one.sign == sign[1] and '> ' or '') .. sign[2], function() Alter(one, 'sign', sign[1], one.name .. ' has another sign.', 'the sign it had') end)
+		end
+		for _, More in ipairs(ns.PlaceMenu) do More(root, one) end
+		root:CreateButton('Take It Off', function()
+			Change({ one }, {}, one.name .. ' is off the globe.', one.name .. ' on the globe again')
+		end)
+	end)
+end
+ns.PlaceMenu = {}                     -- what the files after this one add to it

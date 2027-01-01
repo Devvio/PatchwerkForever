@@ -998,6 +998,47 @@ def c131():
     assert not g.problems(), g.problems()
 
 
+def keep(g, name, sign=None):
+    """A place on open ground kept under a name."""
+    g.ns.CardClose()
+    g.frames(4)
+    ground(g)
+    push(g, "keep")
+    named(g, name)
+    if sign:
+        change(g, "Another Sign", sign)
+
+
+def change(g, *words):
+    """A line of the menu of a place of yours, and of what is in it."""
+    push(g, "mine")
+    kids = g.stub.menu.kids
+    for w in words:
+        k = next(k for k in kids.values() if k.text and w in k.text)
+        kids = k.kids
+    k.click()
+    g.frames(4)
+
+
+def c132():
+    """named anew, another sign, or off with it, from its card; each taken back"""
+    g = World(level=16)
+    here(g)
+    keep(g, "A Cave", "Danger")
+    assert mine(g) == [("A Cave", "dead")] and "skull" not in str(g.said())
+    assert seen(g)[0].icon.endswith("dead.tga") or "dead" in seen(g)[0].icon, seen(g)[0].icon
+    change(g, "Another Name")
+    named(g, "Kolkar Cave")
+    assert mine(g) == [("Kolkar Cave", "dead")] and g.ns.CardState().name == "Kolkar Cave"
+    g.ns.Undo()
+    assert mine(g) == [("A Cave", "dead")] and g.ns.CardState().name == "A Cave"
+    change(g, "Take It Off")
+    assert mine(g) == [] and not g.ns.CardState()
+    g.ns.Undo()
+    g.ns.Undo()
+    assert mine(g) == [("A Cave", "flag")], mine(g)
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

@@ -44,6 +44,7 @@ What you would look up elsewhere.
 ### Your own places
 
 - **Keep This Place**, on the card of any spot on the globe, puts a mark of your own there with the name you give it. All your characters have it.
+- **Change**, on its card: another name, another sign (a chest, danger, a mine, a bed ...), or off with it.
 
 ### Quests
 
