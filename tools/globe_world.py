@@ -461,9 +461,9 @@ def c111():
     assert 30 < n < 90, n
     title, lines = g.press("Who Lives Here")
     assert title == "Who Lives In The Barrens", title
-    assert [l.split("  ")[0] for l in lines[:6]] == ["One Of A Kind", "Rare", "Too Strong For You", "For More Than One", "No Match For You", "Color The Land By Level"], lines
+    assert [l.split("  ")[0] for l in lines[1:7]] == ["One Of A Kind", "Rare", "Too Strong For You", "For More Than One", "No Match For You", "Color The Land By Level"], lines
     whole = g.whole()
-    assert "Savannah Prowler  14-15" in whole and len(whole) == n + 7 and not any("Sergra" in l or "Chicken" in l for l in whole), whole
+    assert "Savannah Prowler  14-15" in whole and len(whole) == n + 8 and not any("Sergra" in l or "Chicken" in l for l in whole), whole
     title, lines = g.press("Too Strong For You")
     assert title == "Too Strong For You In The Barrens" and lines[0].startswith("Back To All") and not any("Savannah Prowler" in l for l in lines), lines
     title, lines = g.press("Back To All Of Them")
@@ -474,7 +474,7 @@ def c111():
     g = World(level=40)
     here(g)
     title, lines = g.press("Who Lives Here")
-    assert len(lines) <= 9 and "No Match For You  1" in " ".join(lines), lines
+    assert len(lines) <= 10 and "No Match For You  1" in " ".join(lines), lines
     g.said()
 
 

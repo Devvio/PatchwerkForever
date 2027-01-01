@@ -27,7 +27,6 @@ local function Kinds(kinds, most)
 	for i = 1, math.min(most, #kinds) do words[i] = ('%s %s'):format(kinds[i][1].name, kinds[i][1].low < kinds[i][1].high and kinds[i][1].low .. '-' .. kinds[i][1].high or kinds[i][1].high) end
 	return words
 end
-ns.KindsSaid = Kinds
 
 -- The good ground of a zone: { { name, p, n, kinds, yards }, ... }, the best first; nil while it is read.
 function ns.FightWhere(zone)

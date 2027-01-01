@@ -106,8 +106,9 @@ function ns.WildFor(one)
 	if one.low > me + EVEN then return 'strong' end
 	return one.high < me - WEAK and 'grey' or 'even'
 end
--- Whether it is one to fight at all: no people of your side, nothing that hops about the grass.
-function ns.WildGame(one) return (one.how == 'foe' or one.how == 'theirs' or one.how == 'calm' and one.high > 1) end
+-- Whether it is one to fight at all: no people of your side, nothing that hops about the grass, and nothing that is of any
+-- level (a cat of 7 to 30 is somebody's).
+function ns.WildGame(one) return one.high - one.low <= 15 and (one.how == 'foe' or one.how == 'theirs' or one.how == 'calm' and one.high > 1) end
 
 ---------------------------------------------------------------------------
 -- Who Lives Here

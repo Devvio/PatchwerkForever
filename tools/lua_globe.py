@@ -1320,7 +1320,8 @@ def main():
     lua.execute("""
         OPENED = {}
         local db = PatchwerkForever.QuestDB
-        SAVED_DB = { db.Ready, db.MapOfArea }
+        SAVED_DB = { db.Ready, db.MapOfArea, db.Ids }
+        db.Ids = function() return {} end
         db.Ready = function() return true end
         db.MapOfArea = function(area) return area == 17 and 1413 or area == 14 and 1411 or nil end
         PatchwerkForever_Thread_Routes_ZoneOpen = function(map) table.insert(OPENED, map); return true end
@@ -1333,7 +1334,7 @@ def main():
     click()
     assert list(G.OPENED.values()) == [1413] and look.r == r0 and look.lat == lat0, "the zone's quests did not open, or the globe moved"
     lua.execute("STUB.shift = false; PatchwerkForever_Thread_Routes_ZoneOpen = nil; "
-                "PatchwerkForever.QuestDB.Ready, PatchwerkForever.QuestDB.MapOfArea = unpack(SAVED_DB)")
+                "PatchwerkForever.QuestDB.Ready, PatchwerkForever.QuestDB.MapOfArea, PatchwerkForever.QuestDB.Ids = unpack(SAVED_DB)")
     point_at(*RAZOR_HILL)
     frames(2)
 
