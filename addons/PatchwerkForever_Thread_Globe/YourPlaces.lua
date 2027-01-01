@@ -102,13 +102,11 @@ function ns.ChangePlace(button, one)
 		for _, sign in ipairs(SIGNS) do
 			sub:CreateButton((one.sign == sign[1] and '> ' or '') .. sign[2], function() Alter(one, 'sign', sign[1], one.name .. ' has another sign.', 'the sign it had') end)
 		end
-		for _, More in ipairs(ns.PlaceMenu) do More(root, one) end
 		root:CreateButton('Take It Off', function()
 			Change({ one }, {}, one.name .. ' is off the globe.', one.name .. ' on the globe again')
 		end)
 	end)
 end
-ns.PlaceMenu = {}                     -- what the files after this one add to it
 
 ---------------------------------------------------------------------------
 -- All of them
@@ -141,11 +139,12 @@ function ns.PlacesOfMine(zone)
 	end)
 	return out
 end
-local LISTED = {}                     -- what the files after this one put at the foot of the list: functions of add
+local FIRST, LISTED = {}, {}          -- what the parts below put over the list and at its foot: functions of add
 local page = { title = 'Your Places', flat = false }
 function page.Lines()
 	local out, zones, by = {}, {}, {}
 	local function add(line) out[#out + 1] = line end
+	for _, More in ipairs(FIRST) do More(add) end
 	for _, one in ipairs(ns.PlacesOfMine()) do
 		local zone = ZoneOf(one) or 'sea'
 		if not by[zone] then
@@ -163,7 +162,12 @@ function page.Lines()
 	return out
 end
 function ns.PlacesOpen() ns.HereShow(page, ns.Using() ~= 'mouse' or nil) end
-function ns.PlacesAny() return #List() > 0 end
+function ns.PlacesAny()
+	if #List() > 0 then return true end
+	local any = false
+	for _, More in ipairs(FIRST) do More(function() any = true end) end
+	return any
+end
 ns.FindPage('Your Places', 'marks flags notes kept', function() return ns.PlacesAny() and '' end, ns.PlacesOpen)
 
 ---------------------------------------------------------------------------
@@ -217,3 +221,89 @@ Marks.On('PLAYER_LOGIN', function()
 		if not ns.Try('the globe', ns.GoByNumbers, text) then ns.Print('Write /way and the numbers of a place on the map of the zone: /way 45.2 61.3, or /way The Barrens 45.2 61.3 and what is there.') end
 	end
 end)
+
+---------------------------------------------------------------------------
+-- Between you and your group
+---------------------------------------------------------------------------
+-- A card's place sent from its Share menu: to those with the globe it lies on theirs, with your name, until they keep it, log
+-- out or leave the group. To all others it can be written in chat, in words and numbers.
+local GIVEN = 40                      -- of one of your group's at most
+local given = {}                      -- { { name, sign, map, x, y, from, short, colour }, ... }
+
+-- One of yours in the numbers of a map: the map's number, and 0 to 100 across and down it.
+local function Numbers(map, x, y)
+	local p = Marks.Where(map, x, y)
+	local zone = p and select(2, G.ZoneAt(p))
+	for _, ui in pairs({ zone and ns.MapOfZone(zone) or false, G.UiMap(map) or false }) do
+		local ok, on, pos = pcall(C_Map.GetMapPosFromWorldPos, map, CreateVector2D(x, y), ui or 0)
+		local u, v
+		if ui and ok and on and pos then u, v = pos:GetXY() end
+		if ns.Plain(u) and type(u) == 'number' and u >= 0 and u <= 1 and v >= 0 and v <= 1 then return ui, u * 100, v * 100, zone end
+	end
+	return nil
+end
+-- "The Cave, The Barrens 45.2, 61.3"
+function ns.PlaceWords(at)
+	local ui, across, down, zone = Numbers(at.map, at.x, at.y)
+	if not ui then return at.name end
+	return ('%s, %s %.1f, %.1f'):format(Clean(at.name), zone and G.ZoneName(zone) or '', across, down)
+end
+function ns.PlaceSend(at)
+	ns.GroupSend(('K:%d:%d:%d:%s:%s'):format(at.map, math.floor(at.x + 0.5), math.floor(at.y + 0.5), at.sign or 'flag', Clean(at.name)))
+	ns.Say(Clean(at.name) .. ' is sent to your group.')
+end
+function ns.PlaceCame(from, short, colour, rest)
+	local map, x, y, sign, name = rest:match('^(%d+):(%-?%d+):(%-?%d+):(%a+):(.+)$')
+	map, x, y = tonumber(map), tonumber(x), tonumber(y)
+	name = Clean(name)
+	local p = map and name ~= '' and Marks.Where(map, x, y)
+	if not p then return end
+	local n = 0
+	for i = #given, 1, -1 do
+		local one = given[i]
+		if one.from == from then
+			n = n + 1
+			if n >= GIVEN or one.name == name and one.map == map and one.x == x and one.y == y then table.remove(given, i) end
+		end
+	end
+	given[#given + 1] = { name = name, sign = SIGN[sign] and sign or 'flag', map = map, x = x, y = y, from = from, short = short, colour = colour }
+	Marks.Changed('sent')
+	ns.HereStale()
+	G.PrepareArt()
+	local zone = select(2, G.ZoneAt(p))
+	ns.Say(('%s sent you a place: %s%s. It is on your globe, and in Your Places.'):format(short, name, zone and ', ' .. G.ZoneName(zone) or ''))
+end
+local function Given()
+	local out = {}
+	for _, one in ipairs(given) do if not ns.MyPlaceAt(one.map, one.x, one.y) then out[#out + 1] = one end end
+	return out
+end
+local function GivenCard(one) return { name = one.name, what = 'From ' .. one.short, kind = 'From ' .. one.short, map = one.map, x = one.x, y = one.y, p = Marks.Where(one.map, one.x, one.y), sign = one.sign, reach = 0.004 } end
+Marks.Source('sent', {
+	order = 77,
+	Shown = function() return #given > 0 end,
+	Fill = function(mark)
+		for _, one in ipairs(Given()) do
+			mark({ map = one.map, x = one.x, y = one.y, icon = Marks.Icon(one.sign), tint = one.colour, size = 20, rank = 67, from = FROM, name = one.name, what = 'From ' .. one.short, does = { 'its card, to keep it' },
+				click = function() ns.Card(GivenCard(one)) end })
+		end
+	end,
+})
+Marks.On('GROUP_ROSTER_UPDATE', function()
+	if #given > 0 and not ns.PingSeen() then
+		given = {}
+		Marks.Changed('sent')
+		ns.HereStale()
+	end
+end)
+FIRST[#FIRST + 1] = function(add)
+	local list = Given()
+	if #list > 0 then add({ head = true, text = 'From Your Group' }) end
+	for _, one in ipairs(list) do
+		add({ icon = one.sign, tint = one.colour, text = one.name .. GREY:format(', from ' .. one.short), key = one, far = ns.AwayFrom(Marks.Where(one.map, one.x, one.y)) or '', does = 'show it on the globe',
+			click = function()
+				ns.GoToPlace(GivenCard(one), true)
+				ns.Card(GivenCard(one))
+			end })
+	end
+end

@@ -398,3 +398,5 @@ Cycles 101 to 200 (`GLOBE-CYCLES-4.md`), built and checked outside the game and 
 | 132 | Press a place of yours, then Change, Another Sign, Danger | The flag becomes a skull; Undo makes it a flag again |
 | 133 | Keep three places in two zones, then Go To, Your Places | The zone you are in first, its nearest place on top, with yards; a press shows it with its card |
 | 134 | Write /globe The Barrens 52 30 The Crossroads, then /way 45 61 | The globe opens there with the card of that name; the second in your own zone. With TomTom on, /way stays TomTom's |
+| 135 | In a group with another player who has the globe: Share on a card, Send It To Your Group | They read who sent what, find it in Your Places under From Your Group, and Keep This Place makes it theirs |
+| 135 | Link It In Chat with no line of chat open | A line opens with the place's name, zone, numbers and the link; before, nothing happened |

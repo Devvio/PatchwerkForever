@@ -395,17 +395,18 @@ local function SetPin(x, y)
 	return true
 end
 
-local function Link()
+-- The pin's link put in the line of chat you are writing, or in a new one. words: what goes before it (a place's name and
+-- numbers, for those whom the link tells nothing), and stands alone where the game gives no link.
+local function Link(words)
 	local ok, link = pcall(C_Map.GetUserWaypointHyperlink)
+	link = ok and type(link) == 'string' and link or nil
+	local text = words and link and words .. ' ' .. link or words or link
+	if not text then return end
 	local chat = rawget(_G, 'ChatFrameUtil')
-	if ok and type(link) == 'string' then
-		if type(chat) == 'table' and chat.InsertLink then
-			chat.InsertLink(link)
-		elseif ChatEdit_InsertLink then
-			ChatEdit_InsertLink(link)
-		end
-		Sound('UI_MAP_WAYPOINT_CHAT_SHARE')
-	end
+	local Insert = type(chat) == 'table' and chat.InsertLink or rawget(_G, 'ChatEdit_InsertLink')
+	local Open = type(chat) == 'table' and chat.OpenChat or rawget(_G, 'ChatFrame_OpenChat')
+	if not (Insert and Insert(text)) and Open then Open(text) end
+	Sound('UI_MAP_WAYPOINT_CHAT_SHARE')
 end
 
 local function Lead(on)

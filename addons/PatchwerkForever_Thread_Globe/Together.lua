@@ -6,6 +6,7 @@
 --                  to you too (Show Pings From Your Group)
 --   your route     Share My Route (Group menu): the stops of My Route show on their globes,
 --                  numbered, in your class's colour; a click on one has Copy To My Route
+--   a place        Send It To Your Group (Share, on its card): it lies on their globes, to be kept (YourPlaces.lua)
 --   a view         Share This View (Group menu): a line in their chat names the place, and
 --                  /globe shared turns their globe to it
 --
@@ -297,6 +298,8 @@ Marks.On('CHAT_MSG_ADDON', function(prefix, text, _, sender)
 		end
 	elseif kind == 'M:' and ns.GroupMarkCame then
 		ns.GroupMarkCame(sender, Short(sender), Colour(sender), text:sub(3))
+	elseif kind == 'K:' and ns.PlaceCame then
+		ns.PlaceCame(sender, Short(sender), Colour(sender), text:sub(3))
 	elseif kind == 'R:' then
 		local i, rest = text:match('^R:(%d+):(.*)$')
 		i = tonumber(i)

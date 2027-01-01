@@ -71,9 +71,12 @@ end
 local function Share(self)
 	G.Menu(self, function(root)
 		root:CreateTitle('Share')
+		if ns.PlaceSend and ns.PingSeen() and G.continents[at.map] then root:CreateButton('Send It To Your Group', function() if at then ns.PlaceSend(at) end end) end
 		if ns.PingSeen and ns.PingSeen() then root:CreateButton('Ping It For Your Group', function() if at then ns.PingAt(at.p) end end) end
 		root:CreateButton('Link It In Chat', function()
-			if at and (Pinned() or ns.PinAt(at.map, at.x, at.y)) then ns.PinLink() end
+			if not at then return end
+			local _ = Pinned() or ns.PinAt(at.map, at.x, at.y)
+			ns.PinLink(ns.PlaceWords and G.continents[at.map] and ns.PlaceWords(at) or nil)
 			if at then Lay() end
 		end)
 	end)
@@ -89,7 +92,7 @@ local BUTTONS = {
 	{ id = 'keep', words = 'Keep This Place', click = function() ns.KeepPlace(at) end, tip = 'Puts a mark of your own there, with a name you give it.',
 		on = function() return ns.KeepPlace ~= nil and not at.mine and G.continents[at.map] ~= nil end },
 	{ id = 'mine', words = 'Change', click = function(self) ns.ChangePlace(self, at.mine) end, tip = 'Another name or sign, or takes it off.', on = function() return at.mine ~= nil end },
-	{ id = 'share', words = 'Share', click = Share, tip = 'Ping it on the globes of your group, or link it in chat.' },
+	{ id = 'share', words = 'Share', click = Share, tip = 'Send it to the globes of your group, or write it in chat.' },
 	{ id = 'clear', words = 'Remove Pin', click = function() ns.PinClear() if at and at.pin then Close() else Lay() end end, on = function() return (Pinned()) end },
 }
 
@@ -283,7 +286,7 @@ function ns.Card(place)
 	local _, zone = G.ZoneAt(p)
 	local mine = ns.MyPlaceAt and ns.MyPlaceAt(map, x, y)
 	at = { name = place.name, what = place.what, p = p, map = map, x = x, y = y, lines = type(place.lines) == 'table' and place.lines or {},
-		ring = place.ring and not mine, mine = mine, pin = place.pin, inside = place.inside, ground = place.ground and zone or nil, flat = ns.FlatNow and ns.FlatNow(), zone = zone and G.ZoneName(zone) or nil }
+		ring = place.ring and not mine, mine = mine, sign = mine and mine.sign or place.sign, pin = place.pin, inside = place.inside, ground = place.ground and zone or nil, flat = ns.FlatNow and ns.FlatNow(), zone = zone and G.ZoneName(zone) or nil }
 	Marks.Changed('card')
 	Lay()
 	Place()

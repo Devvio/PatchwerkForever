@@ -47,6 +47,7 @@ What you would look up elsewhere.
 - **Change**, on its card: another name, another sign (a chest, danger, a mine, a bed ...), or off with it.
 - **Your Places** in the Go To menu lists all of them by zone, the nearest first.
 - **By numbers**: `/globe 45.2 61.3` (or with a zone before them, and a name after) shows that place; so does `/way` where no other addon uses it, and typing them into Find A Place.
+- **Send It To Your Group**, under Share on any card: it lies on their globes with your name, to keep as their own. Link It In Chat writes the name and the numbers too, for those without the globe.
 
 ### Quests
 

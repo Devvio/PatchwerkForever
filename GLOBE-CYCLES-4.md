@@ -236,8 +236,9 @@ Less, lighter, clear.
 | 131 | done | Every card of a place has Keep This Place: it takes a name, lies on the globe and its flat maps as a flag, for all your characters, and Undo takes it back | `9a21084` |
 | 132 | done | Its card's Change gives it another name or one of eight signs (a chest, danger, a bed ...), or takes it off; each can be taken back, and the card that is open follows | `2e5e1aa` |
 | 133 | done | Your Places, a list by zone with the nearest first and how far each is; from Go To once there is one, and by name in Find A Place | `40925c0` |
-| 134 | done | /globe 45.2 61.3, /globe The Barrens 45.2 61.3 The Cave, and the same after /way where no other addon has it; Find A Place takes the numbers too | (cycle 134) |
-| 135 to 200 | to do | | |
+| 134 | done | /globe 45.2 61.3, /globe The Barrens 45.2 61.3 The Cave, and the same after /way where no other addon has it; Find A Place takes the numbers too | `2ce2253` |
+| 135 | done | Share on any card: Send It To Your Group lays it on the globes of those who have one, with your name, until they keep it or leave; Link It In Chat now writes the name, zone and numbers with the game's link | (cycle 135) |
+| 136 to 200 | to do | | |
 
 ## Choices taken
 

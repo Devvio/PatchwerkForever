@@ -1105,6 +1105,46 @@ def c134():
     assert not g.problems() and not h.problems()
 
 
+def c135():
+    """a place to your group: on the globes of those who have one, with your name, to keep as their own; as words, numbers and the game's link in chat for all others"""
+    g = World(level=16, at=(1, -450, -2650))
+    g.lua.execute("IsInGroup = function(c) return not c end")
+    here(g)
+    put(g, ("The Tree: old", "note", 1, -1100, -2700))
+    g.ns.Card(g.lua.table(name="The Tree: old", what="Your Place", map=1, x=-1100, y=-2700))
+    g.frames(3)
+    push(g, "share")
+    globe_maps.pick(g, "Send It To Your Group")
+    assert list(g.stub.sent.values())[-1] == "K:1:-1100:-2700:note:The Tree: old", list(g.stub.sent.values())
+    push(g, "share")
+    globe_maps.pick(g, "Link It In Chat")
+    chat = g.stub.chatOpened or g.stub.linked
+    assert chat.startswith("The Tree: old, The Barrens ") and re.search(r"\d+\.\d, \d+\.\d", chat), chat
+    # the numbers in it lead back to the same place
+    n = g.ns.PlaceByNumbers(re.search(r"The Barrens \d+\.\d, \d+\.\d", chat).group())
+    assert abs(n.x + 1100) < 12 and abs(n.y + 2700) < 12, (n.x, n.y)
+    # with the one who gets it
+    h = World(level=16, at=(1, -450, -2650))
+    h.lua.execute("IsInGroup = function(c) return not c end")
+    here(h)
+    for m in ("K:1:-1100:-2700:note:The Tree: old", "K:1:-1100:-2700:note:The Tree: old", "K:77:1:1:note:x", "K:1:1:1:note:", "K:x"):
+        h.event("CHAT_MSG_ADDON", "PWFGlobe", m, "PARTY", "Tessa-Realm")
+    h.frames(5)
+    assert h.ns.SayState().words.startswith("Tessa sent you a place: The Tree: old, The Barrens."), h.ns.SayState().words
+    h.menu("goto")["Your Places"].click()
+    h.frames(5)
+    assert h.here()[1][0] == "From Your Group" and h.here()[1][1].startswith("The Tree: old, from Tessa"), h.here()
+    h.press("The Tree")
+    h.frames(40)
+    assert h.ns.CardState().what.startswith("From Tessa")
+    push(h, "keep")
+    named(h, "")
+    assert mine(h) == [("The Tree: old", "note")]
+    h.frames(70)
+    assert "From Your Group" not in h.here()[1], h.here()
+    assert not g.problems() and not h.problems()
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

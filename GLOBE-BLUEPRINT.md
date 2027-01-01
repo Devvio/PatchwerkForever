@@ -885,11 +885,13 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **131.** `YourPlaces.lua`; kept as `places` for the account: name, sign, land, x, y. The card asks `ns.MyPlaceAt` whether its spot is one of yours, so a place remembered by Find A Place or reached by any other way has the right card without being told.
 
-**132.** The signs are pictures the globe has already. `ns.PlaceMenu` holds what later files add to the menu.
+**132.** The signs are pictures the globe has already.
 
 **133.** `ns.PlacesOfMine(zone)` gives them in order; the page is a plain list of What Is Here's panel. Go To has the line only once there is a place.
 
 **134.** `ns.PlaceByNumbers(text)` reads a zone's name or `#` and the number of a map, two numbers, and a name; with no zone it is the one in the picture, else yours.
+
+**135.** Message `K:land:x:y:sign:name` by the globe's own channel. Given places live in memory only and go when the group is left. The link into chat opens a line when none is being written: `InsertLink` says whether it found one.
 
 ## Rules this keeps
 
