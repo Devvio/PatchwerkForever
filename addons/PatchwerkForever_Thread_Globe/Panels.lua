@@ -110,13 +110,14 @@ end
 
 -- Every panel shown put where it belongs now: where it is being dragged, where it was dragged to, at its
 -- home on the board, or in its old corner; and wholly in the picture.
+local lay = 0                         -- how the panels lay when they were last placed, as one number
 function ns.GlobePanelsPlace()
 	local _, view = G.Frames()
 	if not view then return end
 	local vw, vh = G.Size()
 	local homes
-	local photo = ns.PhotoOn and ns.PhotoOn() or false
-	for _, p in ipairs(panels) do
+	local photo, now = ns.PhotoOn and ns.PhotoOn() or false, 0
+	for i, p in ipairs(panels) do
 		-- (none is in a photo)
 		if photo or p.unseen then
 			p.unseen = photo
@@ -148,7 +149,13 @@ function ns.GlobePanelsPlace()
 				p.frame:ClearAllPoints()
 				p.frame:SetPoint('CENTER', view, 'TOPLEFT', x, -y)
 			end
+			now = now + i * 1e6 + math.floor(x) * 3 + math.floor(y) * 5 + math.floor(w) * 7 + math.floor(h) * 11
 		end
+	end
+	-- (one came, went or grew: the names on the map keep off it, so the map is drawn once more)
+	if now ~= lay and not drag then
+		lay = now
+		G.Changed()
 	end
 end
 

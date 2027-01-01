@@ -2961,6 +2961,35 @@ def c189():
     assert not g.problems(), g.problems()
 
 
+def c190():
+    """the looks as one thing: a list that is open when the text is made larger or bolder is laid anew at once, no words over others at any size"""
+    g = World(level=16, at=(1, -450, -2650))
+    here(g)
+    if not g.ns.HereState().shown:
+        g.ns.HereToggle()
+    g.frames(40)
+    def clear(what):
+        for l in g.ns.HereState().lines.values():
+            row = l.row
+            if l.far:
+                gap = row.far.GetLeft(row.far) - row.text.GetRight(row.text)
+                assert gap >= 4, (what, plain(l.text), l.far, gap)
+    clear("100")
+    for size in (125, 150, 80, 100):
+        g.set("globeTextSize", size)
+        g.frames(2)
+        clear(size)
+    g.set("globeBold", True)
+    g.frames(2)
+    clear("bold")
+    over = []
+    g.ns.EachOver(lambda l, r, b, t: over.append((l, r, b, t)))
+    for l in g.ns.G.Labels().values():
+        if l.kind == "zone" and l.shown:
+            assert not any(min(l.x + l.wide, o[1]) - max(l.x - l.wide, o[0]) > 1 and min(l.y + l.high, o[3]) - max(l.y - l.high, o[2]) > 1 for o in over), l.text
+    assert not g.problems(), g.problems()
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

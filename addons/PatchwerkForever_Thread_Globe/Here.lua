@@ -443,6 +443,9 @@ local function Draw(from)
 	ns.GlobePanelsPlace()
 end
 
+-- How its words are written now (Text Size, Bolder Text): written otherwise, it is laid anew.
+local function Hand() return ns.TextScale() + (ns.Get('globeBold') and 100 or 0) end
+
 -- Laid for a zone, for none (the zones for your level), or for another list, its lines asked for anew. The line
 -- stepped to stays, or the one above it that can be pressed.
 local function Lay(what)
@@ -452,7 +455,7 @@ local function Lay(what)
 	if shown and shown.what == what then
 		from = shown.from
 		-- (it gets no narrower while it is there, or the map beside it would move each time its words are others)
-		if shown.scale == ns.TextScale() then wide = shown.wide end
+		if shown.scale == Hand() then wide = shown.wide end
 		-- (the line stepped to may stand elsewhere now: the nearest that is the same)
 		local was, at = sel and shown.lines[sel], nil
 		for i, line in ipairs(was and lines or {}) do
@@ -469,7 +472,7 @@ local function Lay(what)
 		line.under = headed and not line.head
 		if line.head or line.apart then heads = heads + 1 end
 	end
-	shown = { what = what, lines = lines, heads = heads, made = GetTime(), wide = wide, scale = ns.TextScale() }
+	shown = { what = what, lines = lines, heads = heads, made = GetTime(), wide = wide, scale = Hand() }
 	if wish then
 		sel = wish == true and 1 or wish
 		while wish == true and lines[sel] and not lines[sel].click do sel = sel + 1 end
@@ -590,7 +593,7 @@ end)
 ns.GlobeOn('frame', function()
 	-- (on the way over other zones the list stays as it is until the globe comes to rest)
 	if not (shown and panel:IsShown()) or G.Turning() or G.Gliding() then return end
-	if shown.what ~= want then return Lay(want) end
+	if shown.what ~= want or shown.scale ~= Hand() then return Lay(want) end
 	if GetTime() - shown.at < EVERY then return end
 	if shown.stale or GetTime() - shown.made > AGAIN then return Lay(want) end
 	shown.at = GetTime()

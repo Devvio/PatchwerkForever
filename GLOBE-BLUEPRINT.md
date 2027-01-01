@@ -1001,6 +1001,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **189.** One texture a row in Here.lua (`row.lead`), fixed between the two texts; shown where more than 30 points lie between them.
 
+**190.** Found in a picture at Text Size 150. Here.lua compares how its words are written at each frame; Panels.lua asks for one drawing when its panels lie otherwise.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

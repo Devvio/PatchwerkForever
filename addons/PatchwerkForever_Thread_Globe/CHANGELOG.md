@@ -113,6 +113,7 @@ What you would look up elsewhere.
 - Ships' courses lie more quietly on the sea.
 - Signs of their own for day and night, the weather, a level reached and how long something takes.
 - A faint line leads the eye across wide lists.
+- Mended: an open list whose words overlapped for a while after Text Size was changed.
 
 ### For everybody
 
