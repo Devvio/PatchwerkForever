@@ -115,7 +115,9 @@ class Book(World):
             mine.days = {
                 Day(9, { zones = { 14 }, quests = { 786, 790 }, levels = { 6, 7 }, way = Way(-600, -4300, 20, 30, 20) }),
                 Day(2, { zones = { 17 }, deaths = 2, way = Way(-400, -2600, 6, -90, 30) }),
-                Day(1, { zones = { 17, 14, 1637 }, quests = { 844, 870, 877 }, levels = { 16 }, deaths = 1, dungeons = { 'Wailing Caverns' }, way = Way(-450, -2650, 40, -60, 35) }),
+                Day(1, { zones = { 17, 14, 1637 }, quests = { 844, 870, 877 }, levels = { 16 }, deaths = 1, dungeons = { 'Wailing Caverns' }, way = Way(-450, -2650, 40, -60, 35),
+                    tale = { { now - D - 18000, 'zone', 17 }, { now - D - 17000, 'quest', 844 }, { now - D - 16500, 'quest', 870 }, { now - D - 16000, 'level', 16 }, { now - D - 15000, 'zone', 14 }, { now - D - 14900, 'zone', 1637 },
+                        { now - D + 9000, 'zone', 17 }, { now - D + 9600, 'dungeon', 'Wailing Caverns' }, { now - D + 11000, 'death' }, { now - D + 11500, 'death' }, { now - D + 15000, 'quest', 877 } } }),
                 Day(0, { zones = { 17 }, quests = { 845 }, way = Way(-450, -2650, 8, 40, 70) }),
             }
             mine.firsts = { since = now - 40 * D, flight = { t = now - 9 * D, map = 1, x = -441, y = -2596, words = 'First Flight' }, party = { t = now - D, map = 1, x = -740, y = -2210, words = 'First Dungeon: Wailing Caverns' } }
@@ -1227,7 +1229,7 @@ def c236():
             assert all(r[1] >= title[3] - 2 for r in at), (args, at, title)
         g.pick("Yesterday") if g.c.left.shown else None
         rows, page = g.chapter()
-        assert page[0] == "Yesterday" and "The Barrens, Durotar and Orgrimmar" in page[2] and "Plainstrider Menace" in page, page
+        assert page[0] == "Yesterday" and "The Barrens" in page[3] and "Plainstrider Menace" in page, page
         assert "Wailing Caverns" in g.ns.QuestWords(True)[1]
         before = g.c.pick
         g.ns.QuestStep("down")
@@ -1247,6 +1249,43 @@ def c236():
         g.shut()
         g.open()
         assert g.c.key == "quests"
+        assert not g.problems(), (args, g.problems())
+
+
+def c237():
+    """a day, a page: told in the order it went, by the parts of the day, each with the quests handed in then; a walk to and fro over an edge is one line of its zones; a day noted before its order was is told in short; the longest day is scrolled whole, no line cut"""
+    for args in ({}, dict(full=False, text=150)):
+        g = Book(**args)
+        g.frames(60)
+        g.days()
+        g.ns.DiaryOpen(g.ns.Mine().days[3].day)
+        g.frames(60)
+        page = g.chapter()[1]
+        assert page[2:] == ["In The Morning", "You were in The Barrens, reached level 16 and went on through Durotar and Orgrimmar.", "You handed in 2 quests:", "Plainstrider Menace", "The Forgotten Pools",
+                            "In The Afternoon", "You went to The Barrens, went into Wailing Caverns and died twice.", "In The Evening", "You handed in a quest:", "The Stagnant Oasis", "In all you went 3,000 yards."], page
+        g.ns.Book.Pick(g.ns.Mine().days[1].day)
+        g.frames(40)
+        page = g.chapter()[1]
+        assert page[2] == "You went 1,000 yards, through Durotar. You reached levels 6 and 7." and page[3] == "2 Quests Handed In", page
+        # over an edge and back, all day long
+        day = g.ns.Mine().days[3]
+        day.tale = g.lua.eval("function(n) local out = {} for i = 1, 300 do out[i] = { n - 86400 + i * 60, i % 7 == 0 and 'quest' or 'zone', i % 7 == 0 and 840 + i % 40 or i % 2 == 0 and 17 or 14 } end return out end")(1_790_000_000)
+        g.ns.Book.Pick(day.day)
+        g.frames(40)
+        page = g.chapter()[1]
+        assert page[3] == "You were in Durotar and The Barrens." and max(len(w) for w in page) < 90, page
+        scroll = g.c.right.scroll
+        seen = 0
+        for _ in range(60):
+            g.ns.QuestPull(20)
+            g.frames(2)
+            T, B = g.rect(scroll)[3], g.rect(scroll)[1]
+            for b in g.c.right.lines.values():
+                if b.shown and b.alpha > 0:
+                    r = g.rect(b)
+                    assert r[3] <= T + 1.5 and r[1] >= B - 1.5, (args, r, T, B)
+                    seen += 1
+        assert seen > 50
         assert not g.problems(), (args, g.problems())
 
 

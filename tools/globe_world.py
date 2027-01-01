@@ -2738,7 +2738,7 @@ def c178():
     assert rows[:2] == ["Today  1 zone", "Yesterday  1 quest"], rows
     g.ns.Book.Pick(days[1].day)
     rows, page = chapter(g)
-    assert page[0] == "Yesterday" and "You went 1,7" in page[2] and "You reached level 17." in page[2] and "You died once." in page[2] and "Plainstrider Menace" in page and "through The Barrens" in page[2], page
+    assert page[0] == "Yesterday" and "You were in The Barrens, reached level 17 and died." in page and "Plainstrider Menace" in page and page[-1].startswith("In all you went 1,7"), page
     b = g.ns.ChapterState().right.buttons[1]
     b.scripts["OnClick"](b)
     g.frames(60)

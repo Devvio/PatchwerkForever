@@ -49,6 +49,7 @@ The quest log, and your journal in it.
 ### The journal
 
 - Your Days is a chapter of the book: tabs at its head lead from your quests to the days you played and your milestones, and back.
+- A day reads like a diary: what you did in the morning, the afternoon and the evening, in the order you did it, with the quests you handed in under each.
 
 ## 1.17.0
 

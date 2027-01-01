@@ -6,7 +6,7 @@
 --     Monday       a level           level 16.                                    First Dungeon ...
 --     Milestones                     12 Quests Handed In ...
 --
--- A chapter of the book (Chapters.lua). Shown on the globe from a day's page, the way you went that day lies on the globe as a dotted line. A day's zones, quests, levels,
+-- A chapter of the book (Chapters.lua), a day told in the order it went. Shown on the globe from a day's page, the way you went that day lies on the globe as a dotted line. A day's zones, quests, levels,
 -- deaths, dungeons and way are kept for the last seven days this character was played, from the time this version is
 -- installed. Your place comes from the look Story.lua has every few seconds; nothing of its own runs here.
 local _, ns = ...
@@ -18,6 +18,9 @@ local DAYS = 7                        -- days kept
 local STRIDE = 120                    -- yards between two points of a day's way
 local POINTS = 400                    -- points of it at most: then every second one goes, and the stride is twice as long
 local LEAP = 1500                     -- farther than this from the last point, a new piece begins (a flight, a ship, a stone)
+local TALE = 300                      -- what is noted of one day's order at most
+-- What an hour belongs to: until which, and how it is told.
+local PARTS = { { 5, 'After Midnight' }, { 12, 'In The Morning' }, { 18, 'In The Afternoon' }, { 22, 'In The Evening' }, { 24, 'At Night' } }
 local INK = { 0.72, 0.16, 0.10, 0.9 }
 
 local function Clock() return ns.NumberOf(ns.Ask(rawget(_G, 'time'))) end
@@ -47,6 +50,11 @@ local function Put(list, what)
 	list[#list + 1] = what
 end
 
+-- The day in its order: { { t, what, value }, ... }, what: 'zone', 'quest', 'level', 'death' or 'dungeon'.
+local function Tell(day, what, value)
+	day.tale = type(day.tale) == 'table' and day.tale or {}
+	if #day.tale < TALE then day.tale[#day.tale + 1] = { Clock(), what, value } end
+end
 -- Where you are, every few seconds out of a fight and a flight (Story.lua).
 function ns.DayStep(map, x, y)
 	local c = G.continents[map]
@@ -63,7 +71,11 @@ function ns.DayStep(map, x, y)
 		day.way, day.stride = less, day.stride * 2
 	end
 	local _, zone = G.ZoneAt(Marks.Where(map, x, y))
-	if zone then Put(day.zones, zone.id) end
+	if zone then
+		Put(day.zones, zone.id)
+		if day.at ~= zone.id then Tell(day, 'zone', zone.id) end
+		day.at = zone.id
+	end
 	ns.First('land' .. map, c.name and 'First Steps In ' .. c.name or nil)
 	if ns.DayShown() then Marks.Changed('diary') end
 end
@@ -86,15 +98,21 @@ end
 
 Marks.On('QUEST_TURNED_IN', function(id)
 	local day = ns.NumberOf(id) and Today()
-	if day then Put(day.quests, id) end
+	if not day then return end
+	Put(day.quests, id)
+	Tell(day, 'quest', id)
 end)
 Marks.On('PLAYER_LEVEL_UP', function(level)
 	local day = ns.NumberOf(level) and Today()
-	if day then Put(day.levels, level) end
+	if not day then return end
+	Put(day.levels, level)
+	Tell(day, 'level', level)
 end)
 Marks.On('PLAYER_DEAD', function()
 	local day = Today()
-	if day then day.deaths = day.deaths + 1 end
+	if not day then return end
+	day.deaths = day.deaths + 1
+	Tell(day, 'death')
 end)
 Marks.On('PLAYER_MOUNT_DISPLAY_CHANGED', function()
 	if ns.Ask(IsMounted) == true and not (UnitOnTaxi and ns.Ask(UnitOnTaxi, 'player')) then ns.First('ride', 'First Ride') end
@@ -105,7 +123,11 @@ Marks.On('PLAYER_ENTERING_WORLD', function()
 	name, kind = ok and ns.TextOf(name), ok and ns.TextOf(kind)
 	if not (name and (kind == 'party' or kind == 'raid')) then return end
 	local day = Today()
-	if day then Put(day.dungeons, name) end
+	if day then
+		Put(day.dungeons, name)
+		if day.at ~= name then Tell(day, 'dungeon', name) end
+		day.at = name
+	end
 	ns.First(kind, ('First %s: %s'):format(kind == 'raid' and 'Raid' or 'Dungeon', name))
 end)
 if type(rawget(_G, 'TakeTaxiNode')) == 'function' and hooksecurefunc then
@@ -205,27 +227,98 @@ local function WayOut(go)
 	ns.Book.CloseBook()
 	go()
 end
+local function ZoneName(id)
+	local _, zone = Zone(id)
+	return zone and G.ZoneName(zone)
+end
+-- A quest handed in: its name, and its page where that is known.
+local function QuestLine(P, id)
+	local known = ns.LoreKnown()
+	local name = known and ns.TextOf(ns.Base.QuestDB.Get('Quest', id, 'name')) or ns.TextOf(ns.Ask(C_QuestLog and C_QuestLog.GetTitleForQuestID, id))
+	P.Line(name or ('Quest %d'):format(id), nil, name and known and function() WayOut(function() ns.LoreOpen('Quest', { id }, name) end) end or nil, 'open its page')
+end
+-- A day's order told: its parts ('In The Morning'), each with its sentences and the quests handed in then.
+--   { { head =, words = 'You were in The Barrens, reached level 16 and went on to Durotar.', quests = { id, ... } }, ... }
+local function Parts(day)
+	local out, part, last = {}, nil, nil
+	for _, one in ipairs(type(day.tale) == 'table' and day.tale or {}) do
+		local hour = one[1] and tonumber((Date('%H', one[1])))
+		local head
+		for _, p in ipairs(PARTS) do if not head and hour and hour < p[1] then head = p[2] end end
+		if head and not (part and part.head == head) then
+			part = { head = head, quests = {}, did = {} }
+			out[#out + 1] = part
+			last = nil
+		end
+		local did, what, value = part and part.did, one[2], one[3]
+		if not did then                                     -- (the clock told nothing)
+		elseif what == 'zone' then
+			local name = ZoneName(value)
+			if name and last == 'zone' then
+				-- (from one into the next: one line of them, each named once)
+				local to = did[#did].to
+				local there = false
+				for _, n in ipairs(to) do there = there or n == name end
+				if not there then to[#to + 1] = name end
+			elseif name then
+				did[#did + 1] = { first = #out == 1 and #did == 0, to = { name } }
+			end
+			if name then last = 'zone' end
+		elseif what == 'quest' then
+			part.quests[#part.quests + 1] = value
+		elseif what == 'level' then
+			did[#did + 1] = { words = ('reached level %s'):format(tostring(value)) }
+			last = what
+		elseif what == 'dungeon' then
+			did[#did + 1] = { words = ('went into %s'):format(tostring(value)) }
+			last = what
+		elseif last == 'death' then
+			did[#did].times = did[#did].times + 1
+		else
+			did[#did + 1] = { words = 'died', times = 1 }
+			last = what
+		end
+	end
+	for _, p in ipairs(out) do
+		local says, some = {}, {}
+		for i, d in ipairs(p.did) do
+			local words = d.words
+			if d.to then words = (d.first and 'were in ' or #d.to > 1 and 'went on through ' or 'went to ') .. And(d.to) end
+			if (d.times or 1) > 1 then words = words .. (d.times == 2 and ' twice' or (' %d times'):format(d.times)) end
+			some[#some + 1] = words
+			if #some == 3 or i == #p.did then
+				says[#says + 1] = 'You ' .. And(some) .. '.'
+				some = {}
+			end
+		end
+		p.words = table.concat(says, ' ')
+	end
+	return out
+end
 local function DayPage(day, P)
 	P.Title(Name(day), LongDate(day.t))
-	local zones = {}
-	for _, id in ipairs(day.zones) do
-		local _, zone = Zone(id)
-		if zone then zones[#zones + 1] = G.ZoneName(zone) end
-	end
 	local yards = floor(Yards(day.way) / 100 + 0.5) * 100
-	local says = {}
-	if #zones > 0 then says[1] = (yards >= 100 and ('You went %s yards, through '):format(ns.Grouped(yards)) or 'You were in ') .. And(zones) .. '.' end
-	for _, name in ipairs(day.dungeons) do says[#says + 1] = ('You went into %s.'):format(name) end
-	if day.levels[1] then says[#says + 1] = ('You reached level %s.'):format(And(day.levels)) end
-	if day.deaths > 0 then says[#says + 1] = ns.Count(day.deaths, 'You died once.', 'You died %d times.') end
-	if #says == 0 and #day.quests == 0 then says[1] = 'Nothing of it was noted.' end
-	if #says > 0 then P.Say(table.concat(says, ' ')) end
-	if #day.quests > 0 then P.Head(ns.Count(#day.quests, 'A Quest Handed In', '%d Quests Handed In')) end
-	for _, id in ipairs(day.quests) do
-		local name = ns.LoreKnown() and ns.TextOf(ns.Base.QuestDB.Get('Quest', id, 'name')) or ns.TextOf(ns.Ask(C_QuestLog and C_QuestLog.GetTitleForQuestID, id))
-		local open = name and ns.LoreKnown()
-		P.Line(name or ('Quest %d'):format(id), nil, open and function() WayOut(function() ns.LoreOpen('Quest', { id }, name) end) end or nil, 'open its page')
+	local told = Parts(day)
+	if #told == 0 then
+		-- (a day noted before its order was)
+		local zones, says = {}, {}
+		for _, id in ipairs(day.zones) do zones[#zones + 1] = ZoneName(id) end
+		if #zones > 0 then says[1] = (yards >= 100 and ('You went %s yards, through '):format(ns.Grouped(yards)) or 'You were in ') .. And(zones) .. '.' end
+		for _, name in ipairs(day.dungeons) do says[#says + 1] = ('You went into %s.'):format(name) end
+		if day.levels[1] then says[#says + 1] = (#day.levels > 1 and 'You reached levels %s.' or 'You reached level %s.'):format(And(day.levels)) end
+		if day.deaths > 0 then says[#says + 1] = ns.Count(day.deaths, 'You died once.', 'You died %d times.') end
+		if #says == 0 and #day.quests == 0 then says[1] = 'Nothing of it was noted.' end
+		if #says > 0 then P.Say(table.concat(says, ' ')) end
+		if #day.quests > 0 then P.Head(ns.Count(#day.quests, 'A Quest Handed In', '%d Quests Handed In')) end
+		for _, id in ipairs(day.quests) do QuestLine(P, id) end
 	end
+	for _, p in ipairs(told) do
+		P.Head(p.head)
+		if p.words ~= '' then P.Say(p.words) end
+		if #p.quests > 0 then P.Say(ns.Count(#p.quests, 'You handed in a quest:', 'You handed in %d quests:'), 'soft', true) end
+		for _, id in ipairs(p.quests) do QuestLine(P, id) end
+	end
+	if #told > 0 and yards >= 100 then P.Gap(8) P.Say(('In all you went %s yards.'):format(ns.Grouped(yards)), 'soft', true) end
 	if #day.way > 1 then P.Button('Show On Globe', function() WayOut(function() Open(day) end) end, 'Closes the book: the way you went that day lies on the globe.') end
 end
 -- Milestones: every tenth level, and what this character did first, the last one first; each where it was.

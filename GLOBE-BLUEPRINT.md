@@ -1099,6 +1099,8 @@ The queue and the choices are in `GLOBE-CYCLES-5.md`; here is how each was built
 
 **236.** `Chapters.lua`: `B.AddChapter{ key, tab, title, order, Rows, Page, First, empty }`, `B.OpenChapter(key, pick)`, two frames shared by all chapters (`B.pages`), a page written with `P.Title/Head/Say/Line/Note/Frame/Button`. `B.chapter` nil is the quests. `Diary.lua` adds 'days'.
 
+**237.** A day keeps `tale` (`{ t, what, value }`, 300 at most) beside what it kept before; `Parts(day)` makes the sentences.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.
