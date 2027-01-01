@@ -51,6 +51,7 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 - **Hide While Mounted** (off).
 - **Scale With Camera** (off): smaller from far out, larger close by.
 - On a slow computer (under 25 frames a second) the effects are drawn half as often.
+- Less work in a crowd: another creature's nameplate coming or going no longer makes Sparkle look again.
 
 ## 1.6.1
 

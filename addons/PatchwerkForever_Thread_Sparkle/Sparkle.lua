@@ -1865,14 +1865,22 @@ end
 ---------------------------------------------------------------------------
 -- Events
 ---------------------------------------------------------------------------
+local function Same(token)
+	local ok, same = pcall(function() return UnitIsUnit(token, UNIT) == true end)
+	return not ok or same
+end
 ns.On('PLAYER_SOFT_INTERACT_CHANGED', Refresh)
 ns.On('NAME_PLATE_UNIT_ADDED', function(token)
 	if type(token) == 'string' then plates[token] = true end
+	-- (every creature that comes into sight brings one: only the one of the thing pointed at matters, or any
+	-- while that has no sparkle yet)
+	if not Pointed() then return end
+	if live and live:IsShown() and not Same(token) then return end
 	Refresh()
 end)
 ns.On('NAME_PLATE_UNIT_REMOVED', function(token)
 	if type(token) == 'string' then plates[token] = nil end
-	Refresh()
+	if live and live:IsShown() then Refresh() end
 end)
 ns.On('PLAYER_ENTERING_WORLD', Refresh)
 pcall(ns.On, 'PLAYER_MOUNT_DISPLAY_CHANGED', Refresh)

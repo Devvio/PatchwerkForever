@@ -812,6 +812,27 @@ def c38():
     assert drawn(15) == (20, 2.0), drawn(15)
 
 
+def c39():
+    """a crowd of nameplates coming and going costs nothing while nothing is pointed at, and little while a sparkle shows; the thing's own plate still counts"""
+    g = Game()
+    g.lua.execute("LOOKS = 0 local was = C_TooltipInfo and C_TooltipInfo.GetUnit C_TooltipInfo = C_TooltipInfo or {} C_TooltipInfo.GetUnit = function(...) LOOKS = LOOKS + 1 if was then return was(...) end end")
+    def crowd():
+        before = g.G.LOOKS
+        for i in range(40):
+            g.stub.Fire("NAME_PLATE_UNIT_ADDED", "nameplate%d" % i)
+        return g.G.LOOKS - before
+    assert crowd() == 0
+    g.point("Peacebloom", 1618)
+    assert crowd() == 0 and g.mark()
+    g.point("Peacebloom", 1618, plate=None)
+    g.stub.soft.plate = None
+    g.stub.Fire("PLAYER_SOFT_INTERACT_CHANGED")
+    assert g.mark() is None
+    g.stub.soft.plate = g.plate
+    g.stub.Fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
+    assert g.mark()
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:
