@@ -1229,6 +1229,20 @@ def c64():
     assert not a.words.shown
 
 
+def c65():
+    """three free slots or fewer are said as a wisp lands, each number once; coins say nothing, nor does a bag with room"""
+    g = Game(before=LOOT)
+    def land(free, icon=1):
+        g.stub.free = free
+        w, = loot(g, {"icon": icon, "name": "Linen Cloth"})
+        g.run(1.2)
+        text = w.words.text if w.words.shown else None
+        g.run(3)
+        return text
+    assert [land(n) for n in (4, 3, 3, 0)] == [None, "|cffffb84d3 free|r", None, "|cffff6a5cBags full|r"]
+    assert land(9) is None and land(2) == "|cffffb84d2 free|r"
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

@@ -83,6 +83,7 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 - Ten pieces of one thing are one wisp, x10.
 - **Skip Poor Items** (off): no wisp for gray items.
 - **Show Item Name** (off): the item's name rises over the bag as its wisp lands, in the color of its quality.
+- With three or fewer free slots left, the bag says so as a wisp lands.
 
 ## 1.6.1
 

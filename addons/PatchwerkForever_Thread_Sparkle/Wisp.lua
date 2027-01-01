@@ -200,12 +200,19 @@ end
 
 -- What is said over the bag as a wisp lands, if anything: put in its words, and true.
 local SAID = 1.6              -- seconds
+local FEW = 3                 -- free slots or fewer are worth a word
+local roomSaid                -- the number said last, so that it is said once
 local function Landed(w)
 	local parts = {}
 	if w.name and ns.Get('wispName') then
 		local r, g, b = QualityColour(w.quality or 1)
 		parts[1] = ('|cff%02x%02x%02x%s%s|r'):format((r or 1) * 255, (g or 1) * 255, (b or 1) * 255, w.name, w.n > 1 and ' x' .. w.n or '')
 	end
+	local free = not w.coins and ns.Get('wispRoom') and ns.FreeSlots()
+	if free and free <= FEW and roomSaid ~= free then
+		parts[#parts + 1] = free == 0 and '|cffff6a5cBags full|r' or ('|cffffb84d%d free|r'):format(free)
+	end
+	roomSaid = free and free <= FEW and free or nil
 	if #parts == 0 then return false end
 	w.words:SetText(table.concat(parts, '  '))
 	-- (above the words of others that landed just before)
@@ -365,6 +372,7 @@ local function Launch(ax, ay, bx, by, kind, icon, item, colour)
 		if w.showIcon then w.icon:SetTexture(icon) end
 		w.n, w.what, w.quest = item and item.n or 1, icon, item and item.quest
 		w.name, w.quality, w.landed, w.saying = item and item.name, item and item.quality, false, false
+		w.coins = icon == COIN
 		w.count:SetText('x' .. w.n)
 		Tint(w, r, g, b)
 		w.flying = true

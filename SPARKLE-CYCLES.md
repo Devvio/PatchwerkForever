@@ -142,7 +142,7 @@ Pretty, and it could tell you something.
 | 62 | **One wisp for a heap** | Ten pieces of one thing are one wisp | done |
 | 63 | **Leave the junk** | No wisp for gray items, if you like | done |
 | 64 | **Its name as it lands** | The item's name over the bag, in its quality's color | done |
-| 65 | **Your last free slots** | Three or fewer left: the number on the bag as it lands | |
+| 65 | **Your last free slots** | Three or fewer left: the number on the bag as it lands | done |
 | 66 | **A sound for something rare** | Only for a Rare item or better | |
 | 67 | **Tails** | Specks, Stardust or none | |
 | 68 | **Straight home** | A straight flight; and with Reduce Motion none, only the glow | |

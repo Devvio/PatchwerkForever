@@ -348,6 +348,8 @@ do
 		desc = 'No wisp for gray items.' })
 	add({ key = 'wispName', default = false, name = 'Show Item Name', parent = 'wisp',
 		desc = 'The item\'s name rises over your bag as its wisp lands, in the color of its quality.' })
+	add({ key = 'wispRoom', default = true, name = 'Warn When Bags Are Nearly Full', parent = 'wisp',
+		desc = 'With three or fewer free slots left, how many is said over your bag as a wisp lands.' })
 	add({ key = 'wispMoney', default = true, name = 'Coins Fly To Your Bag', parent = 'wisp',
 		desc = 'Money you loot flies to your backpack as a small gold wisp.' })
 	add({ key = 'wispQuest', default = true, name = 'Quest Items Fly To The Tracker', parent = 'wisp',
