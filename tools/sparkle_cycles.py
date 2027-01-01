@@ -1003,6 +1003,18 @@ def c49():
     assert "Bags full" not in (g.words()[1] or "")
 
 
+def c50():
+    """a broken saved file is mended; 300 names at most, the smallest go; a thousand things taken take no time"""
+    g = Game(saved="(function() local t = { [5] = 1, a = 'x', b = { n = 'y' }, c = { kind = 'herb', n = 0 } } for i = 1, 400 do t['Thing ' .. i] = { kind = 'herb', n = i } end return { tally = { Broken = 7, ['Player-9'] = t }, today = 5, looks = 3, things = false } end)()")
+    t = g.G.PatchwerkForever_Thread_SparkleDB.tally["Player-9"]
+    assert len(list(t.keys())) == 300 and t["Thing 400"] and t["Thing 100"] is None and g.G.PatchwerkForever_Thread_SparkleDB.tally.Broken is None
+    start = time.time()
+    for i in range(1000):
+        g.ns.Tally(g.lua.table_from({"name": "Peacebloom", "kind": "herb", "guid": "G%d" % i}))
+    assert tally(g)["Peacebloom"] == 1000 and time.time() - start < 1
+    assert "1000 herbs" in g.slash("today")
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

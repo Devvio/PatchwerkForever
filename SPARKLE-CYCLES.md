@@ -113,7 +113,7 @@ The bags know how much. Nobody knows how well.
 | 47 | **The first of its kind** | The first time you gather something new is a small occasion | done |
 | 48 | **Where you found them** | The zone each came from, and the best one | done |
 | 49 | **Room in your bags** | Bags full: said on the thing before you gather it | done |
-| 50 | **Looked over** | The tally kept small, and kept right | |
+| 50 | **Looked over** | The tally kept small, and kept right | done |
 
 ### F. What you passed
 

@@ -226,3 +226,25 @@ describe[#describe + 1] = function(item)
 	if not best then return nil end
 	return zones == 1 and (', in ' .. best) or (', most in %s (%d)'):format(best, most)
 end
+
+---------------------------------------------------------------------------
+-- Kept small, and kept right
+---------------------------------------------------------------------------
+-- At login: what is not a tally goes, and of more than NAMES entries the smallest.
+local NAMES = 300
+local function Tidy()
+	local db = PatchwerkForever_Thread_SparkleDB
+	for who, things in pairs(type(db.tally) == 'table' and db.tally or {}) do
+		if type(things) ~= 'table' then
+			db.tally[who] = nil
+		else
+			for name, one in pairs(things) do
+				if type(name) ~= 'string' or type(one) ~= 'table' or type(one.n) ~= 'number' or one.n < 1 then things[name] = nil end
+			end
+			local list = Most(things)
+			for i = NAMES + 1, #list do things[list[i].name] = nil end
+			if not next(things) then db.tally[who] = nil end
+		end
+	end
+end
+ns.On('PLAYER_LOGIN', function() ns.Try('the tally', Tidy) end)
