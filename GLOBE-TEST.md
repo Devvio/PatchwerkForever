@@ -530,3 +530,4 @@ Cycles 201 to 250 (`GLOBE-CYCLES-5.md`), built and checked outside the game and 
 | 220 | A character with no quests: open the book | Your log is empty, and where to find quests; the right page is blank |
 | 221 | Open a quest near you, and walk with the book open | The distance under the name counts down, and the arrow turns as you pass the place; north is up |
 | 221 | Open a quest of the other continent | In Durotar, or the like, and no arrow |
+| 222 | Open a quest that asks for two or three things, and point at each line | 1. and 2. before the lines and on the map; the ground of the one pointed at is darker, the others faint |

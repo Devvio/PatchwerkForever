@@ -29,7 +29,7 @@ local TURNIN = { 0.86, 0.62, 0.05 }   -- the turn-in's question mark, the game's
 ---------------------------------------------------------------------------
 -- The right page: the quest selected
 ---------------------------------------------------------------------------
-B.texts, B.prizes = {}, {}
+B.texts, B.prizes, B.asks = {}, {}, {}
 -- (their widths are the page's: their words as large as fit)
 local function ButtonsFit()
 	for _, b in ipairs({ B.routeButton, B.mineButton, B.showButton, B.abandonButton, B.trackButton, B.shareButton, B.yesButton, B.noButton }) do ns.ButtonFit(b) end
@@ -169,6 +169,36 @@ local function Text(i)
 		B.texts[i] = fs
 	end
 	return fs
+end
+
+-- One of the things asked, to be pointed at: its ground stands out on the map.
+local function AskedEnter(self)
+	if B.ov.only == self.line.n then return end
+	B.ov.only = self.line.n
+	B.DrawOverview(B.shown)
+end
+local function AskedLeave()
+	if not B.ov.only then return end
+	B.ov.only = nil
+	if B.shown then B.DrawOverview(B.shown) end
+end
+local function Asked(i, line, t)
+	local b = B.asks[i]
+	if not b then
+		b = CreateFrame('Button', nil, B.dchild)
+		b.lit = b:CreateTexture(nil, 'HIGHLIGHT')
+		b.lit:SetAllPoints(b)
+		b.lit:SetColorTexture(INK[1], INK[2], INK[3], 0.08)
+		b:SetScript('OnEnter', AskedEnter)
+		b:SetScript('OnLeave', AskedLeave)
+		B.asks[i] = b
+	end
+	local fs = B.texts[t]
+	b.line = line
+	b:ClearAllPoints()
+	b:SetPoint('TOPLEFT', B.dchild, 'TOPLEFT', 0, -fs.top + 1)
+	b:SetSize(B.dchild:GetWidth(), fs.high + 2)
+	b:Show()
 end
 
 -- (what an item is, only the game's own tooltip can say)
@@ -437,9 +467,11 @@ local function DrawDetails()
 	end
 	Put(Word('QUEST_OBJECTIVES', 'Quest Objectives'), 'QuestTitleFont', 'GameFontNormal', RUBRIC)
 	if d.aim and d.aim ~= '' then Put(d.aim, 'QuestFont', 'GameFontHighlight', INK, 6) end
-	for _, line in ipairs(d.lines) do
+	for i, line in ipairs(d.lines) do
 		local done = line.done or d.done
-		Put(done and line.text or '- ' .. line.text, 'QuestFontNormalSmall', 'GameFontHighlightSmall', INK_SOFT, 2, { text = line.text, done = done, middle = y + Room(7) })
+		-- (numbered as on the map, where it has numbers)
+		Put(done and line.text or (B.ov.region and B.ov.region.many and line.n .. '.  ' or '- ') .. line.text, 'QuestFontNormalSmall', 'GameFontHighlightSmall', INK_SOFT, 2, { text = line.text, done = done, middle = y + Room(7) })
+		Asked(i, line, t)
 	end
 	if mine and mine.with[1] then
 		Put(B.Named(mine.with) .. (mine.with[2] and ' have' or ' has') .. ' it too.', 'QuestFontNormalSmall', 'GameFontHighlightSmall', INK_GREEN, 2)
@@ -476,6 +508,7 @@ local function DrawDetails()
 		Put('What It Leads To', 'QuestTitleFont', 'GameFontNormal', RUBRIC)
 		Put(leads, 'QuestFont', 'GameFontHighlight', INK, 4)
 	end
+	for i = #d.lines + 1, #B.asks do B.asks[i]:Hide() end
 	for i = t + 1, #B.texts do
 		B.texts[i]:Hide()
 		ns.LineMarks(B.texts[i], B.dchild, nil, 1)

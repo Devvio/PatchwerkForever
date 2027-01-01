@@ -65,9 +65,9 @@ end
 
 local function Objectives(id)
 	local out = {}
-	for _, o in ipairs(Ask(log.GetQuestObjectives, id) or {}) do
+	for n, o in ipairs(Ask(log.GetQuestObjectives, id) or {}) do
 		if type(o) == 'table' and type(o.text) == 'string' and o.text ~= '' then
-			out[#out + 1] = { text = o.text, done = o.finished and true or false }
+			out[#out + 1] = { n = n, text = o.text, done = o.finished and true or false }
 		end
 	end
 	return out

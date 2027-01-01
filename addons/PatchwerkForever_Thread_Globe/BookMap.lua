@@ -14,12 +14,13 @@ local ROUND_MASK = 'Interface\\CharacterFrame\\TempPortraitAlphaMask'
 local MOST_SPOTS = 150                -- spots drawn on the overview at most
 local AT_LEAST = 500                  -- yards the overview shows across at least
 local SPIN = 0.5                      -- the portrait turns this fast (radians a second)
+local BESIDE = { { 0, 0 }, { 1.05, 0 }, { -1.05, 0 }, { 0, 1.05 }, { 0, -1.05 } }      -- where a number lies, by its own size
 local AREA = { 0.12, 0.26, 0.58 }     -- a quest's area on the overview: the game's quest blue, as ink
 
 ---------------------------------------------------------------------------
 -- The overview: the zone's map, inked, round where the quest is done
 ---------------------------------------------------------------------------
-B.ov = { tiles = { {}, {}, {} }, fills = {}, lines = {}, dots = {} }      -- (tiles: the continent's, the zones round, the zone's)
+B.ov = { tiles = { {}, {}, {} }, fills = {}, lines = {}, dots = {}, nums = {} }      -- (tiles: the continent's, the zones round, the zone's)
 
 local function Pool(pool, n, make)
 	local t = pool[n]
@@ -39,12 +40,17 @@ end
 function B.Region(d)
 	local shapes = ns.QuestAreaShapes and ns.QuestAreaShapes(d.id) or {}
 	local map, areas, spots = nil, {}, {}
-	for _, s in ipairs(shapes) do
+	-- (each by the number of what is asked that is done there)
+	local first, many = nil, false
+	for n, s in ipairs(shapes) do
 		for _, a in ipairs(s.areas) do
 			map = map or a.map
 			if a.map == map then
+				first = first or n
+				many = many or n ~= first
+				a.n = n
 				areas[#areas + 1] = a
-				for _, p in ipairs(a.spots) do spots[#spots + 1] = p end
+				for _, p in ipairs(a.spots) do spots[#spots + 1] = { p[1], p[2], n = n } end
 			end
 		end
 	end
@@ -79,14 +85,17 @@ function B.Region(d)
 		turnin = nil
 	end
 	if X0 == math.huge then return nil end
-	return { map = map, areas = areas, spots = spots, turnin = turnin, X0 = X0, Y0 = Y0, X1 = X1, Y1 = Y1 }
+	return { map = map, many = many, areas = areas, spots = spots, turnin = turnin, X0 = X0, Y0 = Y0, X1 = X1, Y1 = Y1 }
 end
 
 local function DrawOverview(d)
 	local f = B.overview
 	local w, h = f:GetWidth(), f:GetHeight()
-	local tilesUsed, fillsUsed, linesUsed, dotsUsed = 0, 0, 0, 0
+	local tilesUsed, fillsUsed, linesUsed, dotsUsed, numsUsed = 0, 0, 0, 0, 0
 	local g = B.Region(d)
+	-- (one of the things asked pointed at: the ground of the others steps back)
+	local only = g and g.many and B.ov.only
+	local function Dim(n) return only and n ~= only and 0.25 or 1 end
 	for _, pool in ipairs(B.ov.tiles) do pool.used = 0 end
 	B.ov.region, B.ov.zone, B.ov.you, B.ov.turnin, B.ov.box = g, nil, false, false, nil
 	Showing(f.none, g == nil)
@@ -186,7 +195,7 @@ local function DrawOverview(d)
 				t:SetVertexOffset(2, sx[i], sy[i] + h)
 				t:SetVertexOffset(4, sx[j] - w, sy[j] + h)
 				t:SetVertexOffset(3, sx[l] - w, sy[l])
-				t:SetVertexColor(AREA[1], AREA[2], AREA[3], 0.22)
+				t:SetVertexColor(AREA[1], AREA[2], AREA[3], (only == a.n and 0.34 or 0.22) * Dim(a.n))
 				t:Show()
 			end
 			local n = #sx
@@ -196,9 +205,9 @@ local function DrawOverview(d)
 				local line = Pool(B.ov.lines, linesUsed, function()
 					local l = f:CreateLine(nil, 'ARTWORK', nil, 2)
 					l:SetThickness(1.6)
-					l:SetColorTexture(AREA[1], AREA[2], AREA[3], 0.85)
 					return l
 				end)
+				line:SetColorTexture(AREA[1], AREA[2], AREA[3], 0.85 * Dim(a.n))
 				line:SetStartPoint('TOPLEFT', f, sx[i], sy[i])
 				line:SetEndPoint('TOPLEFT', f, sx[k], sy[k])
 				line:Show()
@@ -217,8 +226,42 @@ local function DrawOverview(d)
 			local x, y = At(s[1], s[2])
 			t:ClearAllPoints()
 			t:SetPoint('CENTER', f, 'TOPLEFT', x, y)
-			t:SetVertexColor(INK[1], INK[2], INK[3], 0.9)
+			t:SetVertexColor(INK[1], INK[2], INK[3], 0.9 * Dim(s.n))
 			t:Show()
+		end
+		-- the number of what is asked there, where more than one thing is (beside
+		-- its place where another lies there already; one where several of the same would lie close together)
+		local put, apart = {}, B.Room(15)
+		for _, a in ipairs(g.many and g.areas or {}) do
+			local x0, y0 = At(a.x, a.y)
+			local x, y, free
+			for _, off in ipairs(BESIDE) do
+				x, y = x0 + off[1] * apart, y0 + off[2] * apart
+				free = x > apart / 2 and x < w - apart / 2 and y < -apart / 2 and y > apart / 2 - h
+				for _, at in ipairs(put) do free = free and ((at[1] - x) ^ 2 + (at[2] - y) ^ 2 > (at[3] == a.n and 9 or 1) * apart ^ 2) end
+				if free then break end
+			end
+			if free then
+				put[#put + 1] = { x, y, a.n }
+				numsUsed = numsUsed + 1
+				local m = Pool(B.ov.nums, numsUsed, function()
+					local one = CreateFrame('Frame', nil, f)
+					one.disc = one:CreateTexture(nil, 'ARTWORK')
+					one.disc:SetTexture(ROUND_MASK)
+					one.disc:SetVertexColor(0.95, 0.85, 0.62, 1)
+					one.disc:SetAllPoints(one)
+					one.text = one:CreateFontString(nil, 'OVERLAY', 'GameFontNormalSmall')
+					one.text:SetPoint('CENTER', one, 'CENTER', 0, 0)
+					return one
+				end)
+				m:SetSize(apart, apart)
+				m:SetPoint('CENTER', f, 'TOPLEFT', x, y)
+				B.Font(m.text, 'GameFontNormalSmall', 'GameFontNormalSmall', 1.1)
+				B.Ink(m.text, AREA)
+				m.text:SetText(tostring(a.n))
+				m:SetAlpha(only and only ~= a.n and 0.45 or 1)
+				m:Show()
+			end
 		end
 		-- where it is turned in, and where you are
 		local function Put(region, wx, wy)
@@ -237,7 +280,8 @@ local function DrawOverview(d)
 	HideFrom(B.ov.fills, fillsUsed)
 	HideFrom(B.ov.lines, linesUsed)
 	HideFrom(B.ov.dots, dotsUsed)
-	B.ov.counts = { tiles = tilesUsed, fills = fillsUsed, lines = linesUsed, dots = dotsUsed }
+	HideFrom(B.ov.nums, numsUsed)
+	B.ov.counts = { tiles = tilesUsed, fills = fillsUsed, lines = linesUsed, dots = dotsUsed, nums = numsUsed }
 	f.caption:SetText(B.ov.zone or '')
 end
 

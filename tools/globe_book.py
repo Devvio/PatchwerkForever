@@ -27,6 +27,13 @@ for id, q in pairs(STUB.quests) do
 end
 """
 
+THREE = """-- Disrupt the Attacks: three things asked, each done in places of its own
+    STUB.QuestAt(871, 'Disrupt the Attacks', 1, -250, -3200)
+    STUB.quests[871].level = 12
+    STUB.quests[871].objectives = { { text = 'Razormane Water Seeker slain: 2/8', type = 'monster', finished = false },
+        { text = 'Razormane Thornweaver slain: 0/8', type = 'monster', finished = false }, { text = 'Razormane Hunter slain: 3/3', type = 'monster', finished = true } }
+    STUB.questOrder[#STUB.questOrder + 1] = 871"""
+
 
 class Book(World):
     """A player with the book of quests open (full: the window as large as the screen)."""
@@ -66,6 +73,14 @@ class Book(World):
         row.scripts["OnClick"](row, button)
         self.frames(40)
 
+
+    def three(self):
+        """A quest more, that asks for three things; its page open."""
+        self.lua.execute(THREE)
+        self.ns.Base.QuestDB.Forget()
+        self.stub.Fire("QUEST_LOG_UPDATE")
+        self.frames(10)
+        self.click("Disrupt the Attacks")
 
     def written(self):
         """What is written on the book's open pages, line by line as it is seen: (words, left, top, right, bottom), in points from
@@ -666,6 +681,28 @@ def c221():
     far = Book(at=(0, -8900, -100))
     far.click("The Zhevra")
     assert far.s.now == "Zhevra Hooves: 1/4, in The Barrens" and not far.s.right.arrow.shown, far.s.now
+    g.said()
+
+
+def c222():
+    """which is where: what is asked is numbered where it is more than one thing, in the list of it and on the map; pointed at, its ground stands out and the rest steps back"""
+    g = Book()
+    g.three()
+    texts = list(g.s.texts.values())
+    assert "1.  Razormane Water Seeker slain: 2/8" in texts and "2.  Razormane Thornweaver slain: 0/8" in texts and "Razormane Hunter slain: 3/3" in texts, texts
+    ov = g.ns.Book.ov
+    nums = lambda: {m.text.text: m.rec.alpha for m in ov.nums.values() if m.shown}
+    assert set(nums()) == {"1", "2"} and all(a == 1 for a in nums().values()), nums()
+    asks = list(g.ns.Book.asks.values())
+    asks[1].scripts["OnEnter"](asks[1])
+    assert nums()["2"] == 1 and nums()["1"] < 0.6, nums()
+    light = sorted({round(t.rec.alpha, 3) for t in ov.fills.values() if t.shown})
+    assert len(light) == 2 and light[1] > 4 * light[0], light
+    asks[1].scripts["OnLeave"](asks[1])
+    assert all(a == 1 for a in nums().values())
+    g.tidy()
+    g.click("The Zhevra")
+    assert "- Zhevra Hooves: 1/4" in list(g.s.texts.values()) and not nums()
     g.said()
 
 

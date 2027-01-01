@@ -1069,6 +1069,8 @@ The queue and the choices are in `GLOBE-CYCLES-5.md`; here is how each was built
 
 **221.** `SayNow()` twice a second while the page is seen: words and arrow from where you stand, and the page laid anew only where the arrow comes or goes. The arrow is the lists' own `mark_point`.
 
+**222.** `B.Region` keeps with each area and spot which objective it is for (`n`, the game's own count); the numbers are laid beside their place where another lies there, and left out where the same number is near. `B.asks` are the lines' buttons, `B.ov.only` the one pointed at.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.
