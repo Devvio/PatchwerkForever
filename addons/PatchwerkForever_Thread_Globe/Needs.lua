@@ -3,6 +3,7 @@
 --     Your armor is worn, 32% left                       260 yards south
 --     Your bags are full, 2 places free                   90 yards west
 --
+-- Before You Leave Town says the same while you are in one, sooner, with the mail that waits, the flight point and the quests there.
 -- Over What Is Here of any zone while you are out in the world, and gone once it is seen to. Each line goes to the nearest of
 -- your side who can help: by QuestieDB, or without it one you have dealt with yourself (Met.lua).
 local _, ns = ...
@@ -10,8 +11,9 @@ if not (ns.linked and ns.HereShow and ns.WorkersFor and ns.ServicesThat) then re
 local G, Marks = ns.G, ns.Marks
 local Ask, NumberOf = ns.Ask, ns.NumberOf
 
-local WORN = 0.35                     -- of a piece's strength: less is said
-local FULL = 2                        -- free places in the bags: so few is said
+local WORN, WORN_HERE = 0.35, 0.80    -- of a piece's strength: less is said; and in a town, where it is mended at once
+local FULL, FULL_HERE = 2, 8          -- free places in the bags: so few is said; the same
+local town                            -- the town you are in, or nil (Needs)
 local CLOSE = 0.004
 -- What can be needed, in the order it is said: functions giving { key, icon, text, Who (function: so many of the nearest who can help, and
 -- whether they are still being read), tip } or nil.
@@ -48,7 +50,7 @@ NEEDS[1] = function()
 		now, most = ok and NumberOf(now), ok and NumberOf(most)
 		if now and most and most > 0 then least = math.min(least or 1, now / most) end
 	end
-	if not least or least > WORN then return nil end
+	if not least or least > (town and WORN_HERE or WORN) then return nil end
 	return { key = 'repair', icon = 'smith', text = least <= 0 and 'Something you wear is broken' or ('Your armor is worn, %d%% left'):format(math.ceil(least * 100)),
 		tip = { 'Of the piece that is worst.' }, Who = Who('repairs', ns.MENDS) }
 end
@@ -61,7 +63,7 @@ NEEDS[2] = function()
 		n, family = ok and NumberOf(n), ok and NumberOf(family)
 		if n and (family or 0) == 0 then free, any = free + n, any or (NumberOf(Ask(bags.GetContainerNumSlots, bag)) or 0) > 0 end
 	end
-	if not any or free > FULL then return nil end
+	if not any or free > (town and FULL_HERE or FULL) then return nil end
 	return { key = 'bags', icon = 'shop', text = free == 0 and 'Your bags are full' or ns.Count(free, 'Your bags have 1 place left', 'Your bags have %d places left'), tip = { 'Any merchant will do.' }, Who = Who('sells', { 'vendor', 'merchant', 'shop', 'goods' }) }
 end
 -- (a hunter's: what is in the quiver's own place)
@@ -231,12 +233,22 @@ NEEDS[5] = function()
 end
 
 ---------------------------------------------------------------------------
--- What you need now: { { key, icon, text, tip, who (the nearest: { name, kind, p }, or nil) }, ... }; nothing where you are not in the world.
+-- The place by name that is the ground at p; in a city, the city.
+local function TownOf(p)
+	local area, _, zone = ns.AreaAt(p)
+	return zone and not ns.MapLevels(ns.MapOfZone(zone)) and G.ZoneName(zone) or area
+end
+-- What you need now: { { key, icon, text, tip, who (the nearest: { name, kind, p }, or nil) }, ... }; nothing where you are not in the world. And the
+-- town you are in: more is said there, for it is done on the way out.
 local waiting = false
 function ns.Needs()
 	local out = {}
-	waiting = false
-	if not G.MyPlace() or UnitIsDeadOrGhost and Ask(UnitIsDeadOrGhost, 'player') then return out end
+	waiting, town = false, nil
+	local _, me = G.MyPlace()
+	if not me or UnitIsDeadOrGhost and Ask(UnitIsDeadOrGhost, 'player') then return out end
+	local name = TownOf(me)
+	local here = name and ns.TownNamed and ns.TownNamed(name)
+	town = name and (here and here.town or not here) and name or nil
 	for _, Need in ipairs(NEEDS) do
 		local one = Need()
 		if one then
@@ -245,15 +257,11 @@ function ns.Needs()
 			out[#out + 1] = one
 		end
 	end
-	return out
+	return out, town
 end
 -- The town nearest to you that has someone for everything needed, where the nearest of each are not in one town already:
 -- { name, p, kind, who = those there }; nil where there is none within reach, or nothing to gain.
 local AROUND, LOOK = 2500, 60         -- yards to walk at most; so many of the nearest looked through for each thing
-local function TownOf(p)
-	local area, _, zone = ns.AreaAt(p)
-	return area or zone and not ns.MapLevels(ns.MapOfZone(zone)) and G.ZoneName(zone) or nil
-end
 function ns.AllInOne(all)
 	if #all < 2 then return nil end
 	local towns, first, apart = {}, nil, false
@@ -280,25 +288,56 @@ function ns.AllInOne(all)
 	return best
 end
 
+-- What else there is to see to in the town you are in, as lines: mail, a flight point not yours yet, quests to pick up.
+local boxes
+local function Mailbox()
+	if not boxes then
+		local lib = ns.QuestieLib()
+		local ok, ids = pcall(lib and lib.Object and lib.Object.IdsByName or error, 'Mailbox')
+		boxes = ok and type(ids) == 'table' and ids or {}
+	end
+	local spot, off
+	if #boxes > 0 and ns.LoreKnown() then spot, off = ns.LoreNearest('Object', boxes) end
+	return off and { name = 'Mailbox', kind = 'Mail', p = Marks.Where(spot[1], spot[2], spot[3]), reach = CLOSE } or Dealt({ 'mailbox' })
+end
+function ns.TownLeft(name)
+	local out = {}
+	local place = ns.TownNamed and ns.TownNamed(name)
+	if Ask(rawget(_G, 'HasNewMail')) then
+		local box = Mailbox()
+		out[1] = { icon = 'note', key = 'mail', text = 'You have mail', far = box and (ns.AwayFrom(box.p)) or '', does = box and 'show the nearest mailbox' or nil, click = box and function() ns.GoToPlace(box, true) end or nil }
+	end
+	for _, one in pairs(ns.FlightPoints and ns.FlightPoints() or {}) do
+		if not one.known and one.p and TownOf(one.p) == name then
+			out[#out + 1] = { icon = 'flightoff', key = 'flight', text = 'Its flight point is not yours yet', far = (ns.AwayFrom(one.p)), tip = { 'Speak to the flight master.' }, does = 'show it on the globe', click = function() ns.GoToPlace({ name = ns.FlightName(one), kind = 'Flight Point', p = one.p }, true) end }
+		end
+	end
+	local now = place and ns.QuestsFrom and ns.QuestsFrom(place.id) or {}
+	if #now > 0 then out[#out + 1] = { icon = 'bang', key = 'quests', text = ns.Count(#now, '1 quest to pick up here', '%d quests to pick up here'), does = 'open the page of ' .. name, click = function() ns.TownPage(name, ns.Using() ~= 'mouse' or nil) end } end
+	return out
+end
+
 -- As lines of What Is Here.
 function ns.NeedLines(add)
 	if ns.DeadLines and ns.DeadLines(add) then return 0 end      -- (Graves.lua)
-	local all = ns.Needs()
-	for i, one in ipairs(all) do
-		if i == 1 then add({ head = true, text = 'You Need' }) end
+	local all, here = ns.Needs()
+	local more = here and ns.TownLeft(here) or {}
+	if #all + #more > 0 then add({ head = true, text = here and 'Before You Leave Town' or 'You Need' }) end
+	for _, one in ipairs(all) do
 		local who = one.who
 		add({ icon = one.icon, tint = { 1.00, 0.62, 0.36 }, key = one.key, text = one.text, far = who and (ns.AwayFrom(who.p)) or '', tip = who and { who.name .. ', ' .. who.kind } or one.tip,
 			does = who and 'show the nearest who can help' or nil, click = who and function() ns.GoToPlace(who, true) end or nil })
 	end
-	local town = ns.AllInOne(all)
-	if town then
+	for _, line in ipairs(more) do add(line) end
+	local one = not here and ns.AllInOne(all)
+	if one then
 		local tip = {}
-		for i, who in ipairs(town.who) do tip[i] = who.name .. ', ' .. who.kind end
-		add({ icon = 'place', key = 'all', text = 'All Of It In ' .. town.name, far = (ns.AwayFrom(town.p)), tip = tip, does = 'show the town', click = function() ns.GoToPlace({ name = town.name, kind = 'Town', p = town.p, reach = CLOSE }, true) end })
+		for i, who in ipairs(one.who) do tip[i] = who.name .. ', ' .. who.kind end
+		add({ icon = 'place', key = 'all', text = 'All Of It In ' .. one.name, far = (ns.AwayFrom(one.p)), tip = tip, does = 'show the town', click = function() ns.GoToPlace({ name = one.name, kind = 'Town', p = one.p, reach = CLOSE }, true) end })
 	end
 	return #all
 end
 
 -- (who can help is read only while there is something to help with: a few creatures each frame, Services.lua)
 ns.WorkersFor(function() return waiting end, ns.HereStale)
-for _, event in ipairs({ 'UPDATE_INVENTORY_DURABILITY', 'BAG_UPDATE_DELAYED', 'PLAYER_EQUIPMENT_CHANGED', 'PLAYER_ALIVE', 'PLAYER_UNGHOST' }) do Marks.On(event, ns.HereStale) end
+for _, event in ipairs({ 'UPDATE_INVENTORY_DURABILITY', 'BAG_UPDATE_DELAYED', 'PLAYER_EQUIPMENT_CHANGED', 'PLAYER_ALIVE', 'PLAYER_UNGHOST', 'UPDATE_PENDING_MAIL' }) do Marks.On(event, ns.HereStale) end

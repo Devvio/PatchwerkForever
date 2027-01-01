@@ -79,6 +79,7 @@ What you would look up elsewhere.
 - **All Of It In** one town: with two or more things needed, the nearest town that has somebody for each.
 - **Where To Rest** (Find A Place: inn): how rested you are, and the nearest inns.
 - A town's page says **what its people think of you**.
+- **Before You Leave Town**: in a town the same list says it sooner, and adds your mail, the flight point you have not got yet and the quests to pick up there.
 
 ### Days and looks
 

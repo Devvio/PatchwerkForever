@@ -1694,9 +1694,18 @@ def needs(g, **k):
     g.event("BAG_UPDATE_DELAYED")
     g.frames(90)
     whole = g.whole()
-    if "You Need" not in whole:
+    head = next((h for h in ("You Need", "Before You Leave Town") if h in whole), None)
+    if not head:
         return []
-    return whole[whole.index("You Need") + 1:]
+    rest = whole[whole.index(head) + 1:]
+    n = len(list(needed(g))) + any(l.startswith("All Of It") for l in rest)
+    return rest[:n]
+
+
+def needed(g):
+    """What is needed, as the addon has it."""
+    r = g.ns.Needs()
+    return (r[0] if isinstance(r, tuple) else r).values()
 
 
 def c151():
@@ -1789,7 +1798,7 @@ def c152():
         h.stub.level = 18
         h.event("PLAYER_LEVEL_UP", 18)
         needs(h)
-        who = next(n for n in h.ns.Needs().values() if n.key == "learn").who
+        who = next(n for n in needed(h) if n.key == "learn").who
         assert who.name not in ("Harutt Thunderhorn", "Frang"), who.name
     assert not g.problems(), g.problems()
 
@@ -1901,7 +1910,7 @@ def c156():
     for x, y in spots:
         g, said = at(x, y)
         line = next((l for l in said if "All Of It In " in l), None)
-        all_ = list(g.ns.Needs().values())
+        all_ = list(needed(g))
         town = lambda p: (lambda a: a[0] if isinstance(a, tuple) else a)(g.ns.AreaAt(p))
         two = {town(n.who.p) for n in all_ if n.who}
         if line:
@@ -1956,6 +1965,45 @@ C_Reputation = { GetFactionDataByID = function(id) local s = STANDS[id] return s
     for town, want in (("The Crossroads", "Friendly with Orgrimmar  2,300 of 6,000"), ("Ratchet", "Neutral with Ratchet  1,200 of 3,000"), ("Everlook", "Hostile with Everlook  2,000 of 3,000"), ("Camp Taurajo", "Exalted with Thunder Bluff"), ("Gadgetzan", None)):
         assert page(town) == want, (town, page(town), want)
     assert not g.problems(), g.problems()
+
+
+def c159():
+    """before you leave town: in a town the list says it sooner, with the mail that waits, a flight point not yours yet and the quests to pick up there; out of it, or with nothing to see to, it is gone"""
+    MAIL = NEED + "HasNewMail = function() return STUB.mail or false end"
+    def left(g, **k):
+        needs(g, **k)
+        g.frames(90)
+        w = g.whole()
+        if "Before You Leave Town" not in w:
+            return []
+        return w[w.index("Before You Leave Town") + 1:]
+    g = World(level=16, at=(1, -450, -2650), before=MAIL)
+    here(g)
+    reading(g, 80)
+    said = left(g, wear={5: 70}, free=6)
+    assert said[0].startswith("Your armor is worn, 70% left") and said[1].startswith("Your bags have 6 places left") and any(re.match(r"\d+ quests to pick up here", l) for l in said[:5]) and not any("You have mail" in l for l in said), said[:5]
+    assert not any("All Of It" in l for l in said)
+    g.stub.mail = True
+    g.event("UPDATE_PENDING_MAIL")
+    said = left(g)
+    assert said[0].startswith("You have mail  "), said[:3]
+    g.press("You have mail")
+    g.frames(10)
+    assert g.ns.CardState().name == "Mailbox"
+    line = next(l for l in g.whole() if "to pick up here" in l)
+    g.press(line)
+    g.frames(5)
+    assert g.here()[0] == "The Crossroads"
+    out = World(level=16, at=(1, -1100, -2900), before=MAIL)
+    here(out)
+    out.stub.mail = True
+    assert not left(out, wear={5: 70}, free=6) and "You Need" not in out.whole(), out.whole()[:4]
+    city = World(level=16, at=(1, 1600, -4400), before=MAIL)
+    here(city)
+    city.stub.mail = True
+    assert left(city, wear={5: 70})[0].startswith("Your armor is worn"), city.whole()[:4]
+    for w in (g, out, city):
+        assert not w.problems(), w.problems()
 
 
 def main(only=()):

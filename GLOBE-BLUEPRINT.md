@@ -939,6 +939,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **158.** By the creatures' factionID, which the addon puts to 17 reputations; the most frequent among those who work in the town counts. Looked up against 60 towns in the data.
 
+**159.** A town is ground whose name has houses in Towns.lua; a city is a zone without levels.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

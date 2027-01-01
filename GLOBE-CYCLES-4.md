@@ -260,8 +260,9 @@ Less, lighter, clear.
 | 155 | done | Who Sells It in Find A Place: food, water, arrows and bullets, your class's reagents and a bag, each for your level with the nearest who has it; a reagent you have carried before and have none of any more is said under You Need | `4027fc2` |
 | 156 | done | Where you need two things or more and the nearest who help stand in different places, All Of It In a town within 2,500 yards that has someone for each, with who they are in its tooltip | `df8f8e3` |
 | 157 | done | Where To Rest in Find A Place: how much of a level your rest doubles, whether you are resting, and the five nearest inns with their towns | `3cacae1` |
-| 158 | done | A town's page says your standing with its people and how far to the next, by whose people most who work there are | (cycle 158) |
-| 159 to 200 | to do | | |
+| 158 | done | A town's page says your standing with its people and how far to the next, by whose people most who work there are | `43aa1ef` |
+| 159 | done | Before You Leave Town: in a town or a city the list says what you need sooner (armor under 80%, eight free places or fewer), with the mail that waits, its flight point if it is not yours yet, and how many quests there are to pick up there; gone when nothing is on it | (cycle 159) |
+| 160 to 200 | to do | | |
 
 ## Choices taken
 
@@ -286,5 +287,6 @@ Less, lighter, clear.
 - **152.** No list of spells by level is built in: what is said comes from the trainer's own list, so it is right for this game's changed classes too.
 - **154.** The game decides by zone which graveyard is yours and does not tell before you die, so the nearest is named and its tooltip says that.
 - **155.** A reagent is asked for only once you have carried it: a mage who never ports is not told to buy runes.
+- **159.** Quests to hand in are not on it: they stand by name right under it, in the zone's own lines.
 
 ## End
