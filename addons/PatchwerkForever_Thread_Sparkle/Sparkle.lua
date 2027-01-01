@@ -1201,6 +1201,16 @@ end
 
 local test, testing = nil, 0
 
+-- What the second line would say of the preview's thing.
+local SAMPLES = { herb = { need = 1, rank = 20 }, ore = { need = 1, rank = 60 }, skin = { need = 1, rank = 1 },
+	quest = { lines = { {}, { text = 'Quest Object: 3/8' } } }, questcorpse = { lines = { {}, { text = 'Quilboar Tusk: 2/5' } } } }
+local function Sample(kind)
+	local one = { kind = kind, name = '', preview = true }
+	for k, v in pairs(SAMPLES[kind] or {}) do one[k] = v end
+	if CRAFTS[kind] then one.craft = select(2, ns.SkillOf(kind)) or CRAFTS[kind][1] end
+	return one
+end
+
 -- Shows a preview sparkle of a kind for a few seconds, as a real one is laid out. keep: it is the
 -- same preview again after a change of setting, so it does not come in over again.
 function ns.SparkleTest(kind, keep)
@@ -1214,7 +1224,7 @@ function ns.SparkleTest(kind, keep)
 	test:SetFrameStrata('DIALOG')
 	test:ClearAllPoints()
 	test:SetPoint('CENTER', spot, 'CENTER', 0, look.height)
-	Write(test, spot, PREVIEW_NAMES[kind] or kind, look)
+	Write(test, spot, PREVIEW_NAMES[kind] or kind, look, ns.DetailsOf(Sample(kind)), Sample(kind))
 	test:Show()
 	-- (its alert sound too, when the button was pressed: not each time a setting changes)
 	if not keep and ns.CuePlay then ns.CuePlay(look.sound) end
@@ -1251,7 +1261,7 @@ function ns.SparkleTestAll()
 		m:SetFrameStrata('DIALOG')
 		m:ClearAllPoints()
 		m:SetPoint('CENTER', m.anchor, 'CENTER', 0, kind[1] == 'waypoint' and look.height or 0)
-		Write(m, m.anchor, PREVIEW_NAMES[kind[1]] or kind[2], look)
+		Write(m, m.anchor, PREVIEW_NAMES[kind[1]] or kind[2], look, ns.DetailsOf(Sample(kind[1])), Sample(kind[1]))
 		m:Show()
 	end
 	rows = rows + 1
@@ -1558,7 +1568,7 @@ local function Told(was)
 		TYPES[was.kind] or was.kind, how)
 end
 
-function ns.SparkleMark() return live end          -- (for the checks in tools/sparkle_cycles.py)
+function ns.SparkleMark(preview) return preview and test or live end          -- (for the checks in tools/sparkle_cycles.py)
 
 -- /sparkle status: what the game is pointing at just now, and why it does or does not sparkle.
 function ns.SparkleSay()

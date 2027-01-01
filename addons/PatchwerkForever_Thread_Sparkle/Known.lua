@@ -213,7 +213,7 @@ function ns.Gathered(was)
 	end
 end
 ns.Detail(20, function(was)
-	local tool = ns.ToolMissing(was.kind)
+	local tool = not was.preview and ns.ToolMissing(was.kind)
 	if tool then return 'No ' .. tool, ns.BAD end
 end)
 

@@ -26,6 +26,7 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 - **Color Blind Friendly Colors** (Sparkle: Appearance): one button gives every object type a color that stays apart from the others; pressed again, yours are back.
 - **Show Object Type** (Sparkle: Names, off) says Herb, Ore or Chest in words.
 - **How far**: yards to an herb or a vein that Routes (Thread) remembers, counting down as you walk.
+- Preview Name and Preview Sparkle show the second line too.
 
 ## 1.6.1
 

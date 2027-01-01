@@ -446,6 +446,22 @@ def c17():
     assert "yd" not in g.words()[1]
 
 
+def c18():
+    """the preview has a second line for each kind that has one, by the settings, and never says you lack a tool"""
+    g = Game()
+    g.stub.bag[2901] = None
+    g.skills(ore=300)
+    for kind, want in (("herb", "Herbalism 1"), ("ore", "Ore craft 1"), ("quest", "Quest Object: 3/8"), ("questcorpse", "2/5"), ("loot", None)):
+        g.ns.SparkleTest(kind)
+        d = g.ns.SparkleMark(True).detail
+        assert (want in d.text if want else not d.shown) if d.shown or want else True, (kind, d.text)
+        assert "No " not in (d.text or "")
+    g.ns.Set("nameDetail", "off")
+    g.ns.SparkleTest("ore")
+    assert not g.ns.SparkleMark(True).detail.shown
+    g.press("Preview All Types")
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:
