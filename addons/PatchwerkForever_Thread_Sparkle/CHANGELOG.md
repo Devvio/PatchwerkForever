@@ -122,6 +122,7 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 - On patch 1.60.2, which closes the waypoint's place on screen to addons, its settings are no longer shown; `/sparkle status` still says why.
 - `/sparkle on` and `/sparkle off`, and a key for it: **Turn Sparkles On Or Off**.
 - Two more keys: **Nearest Passed Chest To My Route**, and **Say What Is In Front Of Me**, in chat and aloud.
+- **`/sparkle check`**: nothing sparkles? It goes through everything that could be in the way, and says what to do.
 
 ## 1.6.1
 

@@ -1688,6 +1688,25 @@ def c93():
     assert "Tin Vein, Ore. Ore craft 65 (you have 40)." in g.chat() and g.stub.spoken[1] == "Tin Vein, Ore. Ore craft 65 (you have 40)."
 
 
+def c94():
+    """/sparkle check: nothing in the way, or each thing that is, with what to do; a game setting found off is turned on"""
+    g = Game()
+    assert "Nothing is in the way" in g.slash("check")
+    g.G.SetCVar("SoftTargetNameplateInteract", "0")
+    assert "SoftTargetNameplateInteract was off. It is on again now." in g.slash("check") and g.G.GetCVar("SoftTargetNameplateInteract") == "1"
+    for key, value, want in (("sparkle", False, "Type /sparkle on."), ("sparkleKeyboard", False, "for a gamepad only"), ("look.ore.show", False, "Turned off: Ore."),
+                             ("sparkleCorpse", False, "Turned off: Corpses With Loot."), ("look.herb.effect", "none", "the name only: Herbs."), ("sparkleCannot", "hide", "cannot gather them: herbs.")):
+        g = Game({key: value})
+        g.skills(ore=5)
+        said = g.slash("check")
+        assert want in said, (key, said)
+    g = Game()
+    g.point("Mailbox", 32349, "Cursor_Interact_64")
+    g.slash("ignore")
+    said = g.slash("check")
+    assert "1 object on the ignore list" in said and "Mailbox (Other Object): not sparkling" in said, said
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

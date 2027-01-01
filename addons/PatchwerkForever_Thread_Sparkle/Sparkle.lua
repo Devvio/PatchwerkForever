@@ -1820,6 +1820,52 @@ function ns.SparkleSay()
 	if ns.WaypointSay then ns.WaypointSay() end
 end
 
+-- /sparkle check: everything that can keep a sparkle away, one after the other, each with what to do about it.
+function ns.SparkleCheck()
+	local wrong = {}
+	local function Say(...) wrong[#wrong + 1] = (...):format(select(2, ...)) end
+	if not ns.Get('sparkle') then
+		Say('Enable Sparkles is off. Type /sparkle on.')
+	else
+		for name, value in pairs(NEEDS) do
+			local now = GetCVar and GetCVar(name)
+			if now ~= nil and now ~= value then
+				Needs(true)
+				Say(GetCVar(name) == value and 'The game setting %s was off. It is on again now.' or 'The game setting %s is off and cannot be turned on just now. Try again out of combat.', name)
+			end
+		end
+		if not Keyboard(GetCVar and GetCVar(INTERACT)) then
+			Say('The game points at things for a gamepad only. With keyboard and mouse, turn on Sparkle With Keyboard And Mouse.')
+		end
+		local barred = Barred()
+		if barred then Say('Just now %s.', barred) end
+		if not (C_NamePlate and C_NamePlate.GetNamePlateForUnit) then Say('The game has no nameplates to hang a sparkle from.') end
+		local off, bare = {}, {}
+		for _, kind in ipairs(ns.KINDS) do
+			if not Shown(kind[1]) or kind[1] == 'corpse' and not ns.Get('sparkleCorpse') or kind[1] == 'skin' and not ns.Get('sparkleSkin') then
+				off[#off + 1] = kind[2]
+			elseif ns.Get('look.' .. kind[1] .. '.effect') == 'none' then
+				bare[#bare + 1] = kind[2]
+			end
+		end
+		if #off > 0 then Say('Turned off: %s.', table.concat(off, ', ')) end
+		if #bare > 0 then Say('Without an effect, the name only: %s.', table.concat(bare, ', ')) end
+		local has = Professions()
+		if has and ns.Get('sparkleCannot') == 'hide' and not (has.herb and has.ore) then
+			Say('Hidden, since this character cannot gather them: %s.', not has.herb and not has.ore and 'herbs and ore' or has.herb and 'ore' or 'herbs')
+		end
+		local ignored = Count()
+		if ignored > 0 then Say('%s on the ignore list: /sparkle list.', Objects(ignored)) end
+		if last and not last.shown then Say('The last thing you came to: %s', Told(last)) end
+	end
+	if #wrong == 0 then
+		ns.Print('Nothing is in the way. Walk up to an herb, a vein or a chest until the game\'s icon shows over it, and it sparkles.')
+		return
+	end
+	ns.Print('What could keep a sparkle away:')
+	for _, words in ipairs(wrong) do ns.Print('  ' .. words) end
+end
+
 -- /sparkle debug: the raw values, for a bug report.
 function ns.SparkleDebug()
 	local parts = {}

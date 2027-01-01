@@ -411,6 +411,7 @@ local function Help()
 	ns.Print('Sparkle commands (/sparkle or /pfs):')
 	ns.Print('  /sparkle on, /sparkle off: turn sparkles on or off')
 	ns.Print('  /sparkle status: show the targeted object or corpse, and why it does or does not sparkle')
+	ns.Print('  /sparkle check: nothing sparkles? This goes through everything that could be in the way')
 	ns.Print('  /sparkle ignore: add the targeted object to the ignore list')
 	ns.Print('  /sparkle undo: take the last ignore back')
 	ns.Print('  /sparkle list: show the ignore list')
@@ -437,6 +438,8 @@ SlashCmdList.PATCHWERKFOREVER_SPARKLE = function(text)
 		ns.Try('sparkle', ns.SparkleSwitch, word == 'on')
 	elseif word == 'status' or word == 'say' or word == 'sparkle' then
 		ns.Try('sparkle', ns.SparkleSay)
+	elseif word == 'check' then
+		ns.Try('sparkle', ns.SparkleCheck)
 	elseif word == 'debug' then
 		ns.Try('sparkle', ns.SparkleDebug)
 	elseif word == 'ignore' then
