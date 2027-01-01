@@ -899,6 +899,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **138.** A timer of three seconds that starts only while a place asks for it and ends by itself. It compares numbers of the few places that ask, nothing more.
 
+**139.** Setting `globeOwn`, on in every look but Clean Map. A choice of one's own that was kept before a setting existed leaves that setting as it is (Show.lua).
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

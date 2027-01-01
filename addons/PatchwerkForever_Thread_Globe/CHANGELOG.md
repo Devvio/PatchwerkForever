@@ -51,6 +51,7 @@ What you would look up elsewhere.
 - **As text**: at the foot of Your Places, all of them as lines to copy, and lines from a friend or a web page to take in. They read and write as TomTom's `/way` lines do.
 - They are found like the rest: in What Is Here of their zone, in Find A Place by name, and in My Route.
 - **Tell Me When I Am Near**, in a place's Change menu: a word and a soft sound as you come to it, even with the globe closed.
+- With many of them the list is by zone, a zone's can be taken off together, and **Your Places** in the Show menu hides them all.
 
 ### Quests
 

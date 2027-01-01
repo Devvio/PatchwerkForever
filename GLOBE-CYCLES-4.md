@@ -240,8 +240,9 @@ Less, lighter, clear.
 | 135 | done | Share on any card: Send It To Your Group lays it on the globes of those who have one, with your name, until they keep it or leave; Link It In Chat now writes the name, zone and numbers with the game's link | `89c7a63` |
 | 136 | done | Your Places as lines of text in a window, selected, to copy out; others' lines put in there are taken in together, without those you have, with one Undo | `52d9e1e` |
 | 137 | done | Your places are in What Is Here of their zone (two by name, more as one line that opens the list), in Find A Place, and go into My Route from their card | `ab05b63` |
-| 138 | done | Tell Me When I Am Near, in a place's Change menu: called out once with a soft sound as you come within 80 yards, the globe closed too, and again only after you have been 200 yards away | (cycle 138) |
-| 139 to 200 | to do | | |
+| 138 | done | Tell Me When I Am Near, in a place's Change menu: called out once with a soft sound as you come within 80 yards, the globe closed too, and again only after you have been 200 yards away | `3d31988` |
+| 139 | done | More than fourteen places are listed by zone with their number, each zone with a page and Take All Off (with Undo); with more than forty they make room for other marks; Your Places in the Show menu hides them all | (cycle 139) |
+| 140 to 200 | to do | | |
 
 ## Choices taken
 

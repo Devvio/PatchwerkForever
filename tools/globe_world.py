@@ -1244,6 +1244,50 @@ def c138():
     assert not g.problems()
 
 
+def many(n, zones=((1, -700, -2500), (1, 300, -4400), (0, -9000, 100))):
+    return [("Place %d" % i, "flag", m, x + (i * 37) % 400, y + (i * 53) % 500) for i in range(n) for m, x, y in (zones[i % len(zones)],)]
+
+
+def c139():
+    """many of them: by zone, each zone with a page, taken off together and brought back; they leave room for other marks, and can be hidden; quick with five hundred"""
+    g = World(level=16, at=(1, -450, -2650))
+    here(g)
+    put(g, *many(30))
+    g.ns.PlacesOpen()
+    g.frames(5)
+    lines = g.here()[1]
+    assert lines[0].startswith("The Barrens  ") and sum(int(l.split("  ")[1]) for l in lines[:-1]) == 30, lines
+    n = int(lines[0].split("  ")[1])
+    g.press("The Barrens")
+    assert g.here()[0] == "Your Places In The Barrens" and len(g.whole()) == n + 2, g.whole()
+    g.ns.HereScroll(99)
+    g.frames(4)
+    g.press("Take All")
+    assert len(mine(g)) == 30 - n and g.here()[0] == "Your Places"
+    g.ns.Undo()
+    assert len(mine(g)) == 30
+    here(g)
+    g.ns.Marks.Changed("mine")
+    g.frames(4)
+    assert seen(g)
+    g.ns.Set("globeOwn", False)
+    g.frames(4)
+    assert not seen(g)
+    g.ns.Set("globeOwn", True)
+    put(g, *[(a + " b", *r) for a, *r in many(470)])
+    assert len(mine(g)) == 500
+    g.ns.PlacesOpen()
+    t = time.time()
+    g.frames(3)
+    assert time.time() - t < 0.5, time.time() - t
+    # and no more than five hundred
+    g.ns.CardClose()
+    ground(g)
+    push(g, "keep")
+    assert not g.ns.FindBox().ask or not g.ns.FindShown()
+    assert not g.problems()
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

@@ -64,6 +64,8 @@ ns.settings = {
 	{ page = SHOWN, header = true, name = 'Places And Finds' },
 	{ page = SHOWN, key = 'globePlaces', default = true, name = 'Places',
 		desc = 'Show towns, landmarks, and dungeon and raid entrances as you zoom in; the place a city guard points you to; while you are dead, your corpse and the spirit healer; and on a battleground\'s map its places and flags.' },
+	{ page = SHOWN, key = 'globeOwn', default = true, name = 'Your Places',
+		desc = 'Show the places you kept yourself (Keep This Place, on the card of any place) and those your group sent you, as you zoom in.' },
 	{ page = SHOWN, key = 'globeDiscover', default = true, name = 'Places To Discover',
 		desc = 'Zoomed in to a zone, put a faded question mark on each part of it you have not discovered yet, by the name of its largest place.' },
 	{ page = SHOWN, key = 'globeNodes', default = true, name = 'Herb And Ore Nodes',

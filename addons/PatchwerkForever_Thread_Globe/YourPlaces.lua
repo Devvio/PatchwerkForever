@@ -68,11 +68,13 @@ end
 
 Marks.Source('mine', {
 	order = 76,
-	Shown = function() return #List() > 0 end,
+	Shown = function() return ns.Get('globeOwn') and #List() > 0 end,
 	Fill = function(mark)
+		-- (many of them leave room for the rest)
+		local rank = #List() > 40 and 30 or 66
 		for _, one in ipairs(List()) do
 			if Marks.Where(one.map, one.x, one.y) then
-				mark({ map = one.map, x = one.x, y = one.y, icon = Marks.Icon(SIGN[one.sign] and one.sign or 'flag'), size = 20, rank = 66, from = FROM, name = one.name, what = 'Your Place', does = { 'its card' },
+				mark({ map = one.map, x = one.x, y = one.y, icon = Marks.Icon(SIGN[one.sign] and one.sign or 'flag'), size = 20, rank = rank, from = FROM, name = one.name, what = 'Your Place', does = { 'its card' },
 					click = function() Show(one) end })
 			end
 		end
@@ -142,10 +144,10 @@ function ns.PlacesOfMine(zone)
 end
 local FIRST, LISTED = {}, {}          -- what the parts below put over the list and at its foot: functions of add
 local page = { title = 'Your Places', flat = false }
-function page.Lines()
-	local out, zones, by = {}, {}, {}
-	local function add(line) out[#out + 1] = line end
-	for _, More in ipairs(FIRST) do More(add) end
+-- With more than so many, the zones first, each with a page of its own.
+local WHOLE = 14
+local function ByZone()
+	local zones, by = {}, {}
 	for _, one in ipairs(ns.PlacesOfMine()) do
 		local zone = ZoneOf(one) or 'sea'
 		if not by[zone] then
@@ -154,9 +156,35 @@ function page.Lines()
 		end
 		table.insert(by[zone], one)
 	end
+	return zones, by
+end
+local function Named(zone) return zone ~= 'sea' and G.ZoneName(zone) or 'Elsewhere' end
+local function ZonePage(zone)
+	ns.HereShow({ title = 'Your Places In ' .. Named(zone), flat = false, Lines = function()
+		local out = { { icon = 'point', turn = math.pi / 2, text = 'Back To All Of Them', does = 'go back', click = ns.PlacesOpen } }
+		local list = select(2, ByZone())[zone] or {}
+		for _, one in ipairs(list) do out[#out + 1] = Line(one) end
+		if #list > 1 then
+			out[#out + 1] = { icon = 'nobody', text = ('Take All %d Off'):format(#list), does = 'take them off the globe; Undo brings them back', click = function()
+				Change(list, {}, ('%d places in %s are off the globe.'):format(#list, Named(zone)), ('those %d places on the globe again'):format(#list))
+				ns.PlacesOpen()
+			end }
+		end
+		return out
+	end }, ns.Using() ~= 'mouse' or nil)
+end
+function page.Lines()
+	local out = {}
+	local function add(line) out[#out + 1] = line end
+	for _, More in ipairs(FIRST) do More(add) end
+	local zones, by = ByZone()
 	for _, zone in ipairs(zones) do
-		add({ head = true, text = zone ~= 'sea' and G.ZoneName(zone) or 'Elsewhere' })
-		for _, one in ipairs(by[zone]) do add(Line(one)) end
+		if #List() > WHOLE then
+			add({ icon = 'flag', text = Named(zone), key = zone, far = tostring(#by[zone]), does = 'list them', click = function() ZonePage(zone) end })
+		else
+			add({ head = true, text = Named(zone) })
+			for _, one in ipairs(by[zone]) do add(Line(one)) end
+		end
 	end
 	if #out == 0 then add({ text = GREY:format('None yet. Press a place on the globe, then Keep This Place.') }) end
 	for _, More in ipairs(LISTED) do More(add) end
@@ -166,7 +194,7 @@ function ns.PlacesOpen() ns.HereShow(page, ns.Using() ~= 'mouse' or nil) end
 -- What Is Here's lines for a zone: two by name, more than that as one line.
 function ns.PlacesLines(zone, add)
 	local list = ns.PlacesOfMine(zone)
-	if #list > 2 then return add({ icon = 'flag', text = ('%d of your places'):format(#list), does = 'list them', click = ns.PlacesOpen }) end
+	if #list > 2 then return add({ icon = 'flag', text = ('%d of your places'):format(#list), does = 'list them', click = function() ZonePage(zone) end }) end
 	for _, one in ipairs(list) do add(Line(one)) end
 end
 ns.FindPage('Your Places', 'marks flags notes kept', function() return '' end, ns.PlacesOpen)
@@ -286,7 +314,7 @@ end
 local function GivenCard(one) return { name = one.name, what = 'From ' .. one.short, kind = 'From ' .. one.short, map = one.map, x = one.x, y = one.y, p = Marks.Where(one.map, one.x, one.y), sign = one.sign, reach = 0.004 } end
 Marks.Source('sent', {
 	order = 77,
-	Shown = function() return #given > 0 end,
+	Shown = function() return ns.Get('globeOwn') and #given > 0 end,
 	Fill = function(mark)
 		for _, one in ipairs(Given()) do
 			mark({ map = one.map, x = one.x, y = one.y, icon = Marks.Icon(one.sign), tint = one.colour, size = 20, rank = 67, from = FROM, name = one.name, what = 'From ' .. one.short, does = { 'its card, to keep it' },
