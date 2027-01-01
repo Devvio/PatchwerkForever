@@ -449,10 +449,14 @@ local function DrawDetails()
 		B.prizes[i].prize = nil
 		B.prizes[i]:Hide()
 	end
-	B.dchild:SetHeight(max(1, y))
-	if B.dscroll.GetVerticalScrollRange and B.dscroll:GetVerticalScroll() > B.dscroll:GetVerticalScrollRange() then
-		B.dscroll:SetVerticalScroll(B.dscroll:GetVerticalScrollRange())
+	-- (a page opened again is where you left it; one grown shorter is scrolled back into range)
+	local at = B.dscroll:GetVerticalScroll()
+	if B.reading ~= d.id then
+		if B.reading then B.read[B.reading] = at end
+		B.reading, at = d.id, B.read[d.id] or 0
 	end
+	B.dchild:SetHeight(max(1, y))
+	B.ScrollTo(B.dscroll, y, at)
 	-- the buttons: as the game's own quest log enables them
 	local routed = ns.QuestChosen and ns.QuestChosen(d.id)
 	B.routeButton:SetText(routed and 'Stop Routing' or 'Route To Quest')

@@ -512,3 +512,5 @@ Cycles 201 to 250 (`GLOBE-CYCLES-5.md`), built and checked outside the game and 
 | 205 | Look down your list in a small window, and with Text Size 150 | Every name whole; level and distance beside the first line of each |
 | 206 | Look down both pages | The names, distances, bars and buttons end at the same line at the right; the scroll bar stands beside them in the margin, on the paper |
 | 207 | Open the book, turn a few pages, shut it | The quest log's own sounds, and paper for each page, soft and once each |
+| 208 | Fold a heading, open a quest further down, scroll its page, turn to another and back | The page is where you left it |
+| 208 | /reload, open the book | The same quest lies open and the same headings are folded |

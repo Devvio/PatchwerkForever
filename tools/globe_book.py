@@ -276,6 +276,44 @@ def c207():
     g.said()
 
 
+def c208():
+    """where you left it: the quest, how far its page was read, the list's place and what is folded; the folds and the quest after a reload too, each character its own"""
+    g = Book()
+    g.click("Tribes at War") if any("Tribes" in r[1] for r in g.rows()) else None
+    g.click("Ready To Hand In")
+    assert g.rows()[1][0] == "heading", g.rows()[:3]
+    g.ns.QuestStep("down")
+    g.ns.QuestStep("down")
+    g.frames(30)
+    picked = g.s.picked
+    d = g.s.dscroll
+    d.SetVerticalScroll(d, 60)
+    g.ns.QuestStep("down")
+    g.frames(30)
+    assert d.GetVerticalScroll(d) == 0
+    g.ns.QuestStep("up")
+    g.frames(30)
+    assert g.s.picked == picked and d.GetVerticalScroll(d) == 60, d.GetVerticalScroll(d)
+    g.shut()
+    g.open()
+    assert g.s.picked == picked and d.GetVerticalScroll(d) == 60 and g.rows()[1][0] == "heading"
+    kept = g.ns.Mine().book
+    assert kept.at == picked and kept.folded["h:Ready To Hand In"]
+    # another sitting: what was kept is there, and the line of the quest is in view
+    g = Book(before="""_G['PatchwerkForever_Thread_GlobeDB'] = _G['PatchwerkForever_Thread_GlobeDB'] or {}""")
+    g.shut()
+    g.ns.Mine().book = g.lua.eval("{ at = 878, folded = { ['h:Near You'] = true } }")
+    g.ns.QuestLogState().picked = None
+    g.lua.eval("function(ns) ns.Book.picked = nil end")(g.ns)
+    g.open()
+    assert g.s.picked == 878 and g.s.title == "Tribes at War", (g.s.picked, g.s.title)
+    r = g.row("Tribes at War")
+    at = g.s.scroll.GetVerticalScroll(g.s.scroll)
+    assert at <= r.top and r.top + r.high <= at + g.s.scroll.GetHeight(g.s.scroll) + 0.5, (at, r.top, r.high)
+    assert [k for k, t, _ in g.rows() if k == "heading"] and not any("Raptor Thieves" in t for _, t, _ in g.rows())
+    g.said()
+
+
 def main(only=()):
     if not globe_world.REAL:
         print("Globe (Thread), the book: passed over, no checkout of QuestieDB (see globe_world.py).")

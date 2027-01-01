@@ -11,18 +11,33 @@ local min, max, abs, floor, sin, cos, pi = math.min, math.max, math.abs, math.fl
 -- How it stands now, and its frames, for the files that write in it.
 -- (Where two pages would be too narrow to be read it shows one at a time, as large as the picture allows: B.one. B.side is
 -- then the page that lies open, 'list' or 'page'.)
-local B = { side = 'list', rows = {}, list = {}, quests = {}, folded = {}, laid = {}, phase = 0, target = 0, turn = 1, dirty = true, since = 0 }
+local B = { side = 'list', rows = {}, list = {}, quests = {}, read = {}, laid = {}, phase = 0, target = 0, turn = 1, dirty = true, since = 0 }
 --   dim, book, lid       the shade over the globe, the book, and its turning leaves
 --   left, right          the two pages' words
 --   rows, list           the left page's rows, used again for each drawing; what they show now, in order
 --   quests               your quests as last read
---   folded               the headings folded (by their words)
+--   folded               the headings folded (by their words), kept for this character
+--   read                 how far down each quest's page was read
 --   picked, asking       the quest selected (its id), or a journal stop's key; true while Abandon asks first
 --   shown                what the right page shows now
 --   phase, target        0 shut, 1 open; and which way it is going
 --   turn                 the right page turning: 0 to 1, 1 at rest
 --   laid                 the size the book was laid out for
 ns.Book = B
+-- What is kept of the book for this character: { at = the quest it lay open at, folded = { [heading] = true } }.
+function B.Kept()
+	local mine = ns.Mine()
+	if type(mine.book) ~= 'table' then mine.book = {} end
+	return mine.book
+end
+B.folded = setmetatable({}, {
+	__index = function(_, heading) return (B.Kept().folded or {})[heading] end,
+	__newindex = function(_, heading, on)
+		local kept = B.Kept()
+		kept.folded = kept.folded or {}
+		kept.folded[heading] = on
+	end,
+})
 local log = rawget(_G, 'C_QuestLog') or {}
 
 local ART = 'Interface\\AddOns\\' .. ADDON .. '\\Art\\Journal\\'
@@ -515,9 +530,11 @@ local function Apply()
 			B.phase, B.turn = 0, 1
 			B.listed = B.side == 'list'
 			ns.TableSound('open')
-			-- (opened with nothing selected: the quest picked out on the globe, or the first of the list)
+			-- (opened with nothing selected: the quest it lay open at when you left, the one your route leads to, or the first
+			-- of the list)
 			if B.picked == nil or (type(B.picked) == 'number' and not Ask(log.GetLogIndexForQuestID, B.picked)) then
-				B.picked = ns.QuestPicked and ns.QuestPicked() or nil
+				local at = B.Kept().at
+				B.picked = at and Ask(log.GetLogIndexForQuestID, at) and at or ns.QuestPicked and ns.QuestPicked() or nil
 				if not (B.picked and Ask(log.GetLogIndexForQuestID, B.picked)) then
 					B.picked = nil
 					for _, row in ipairs(B.Read()) do
@@ -539,6 +556,7 @@ local function Apply()
 		if Still() then B.phase = 1 end
 		Pose()
 		B.Refresh()
+		B.InView()
 	elseif B.dim:IsShown() then
 		if B.target == 1 then ns.TableSound('shut') end
 		B.target, B.asking = 0, false

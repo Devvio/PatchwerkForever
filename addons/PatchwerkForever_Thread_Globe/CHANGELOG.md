@@ -10,6 +10,7 @@ The quest log, and your journal in it.
 - In a small window, or with large text, the book shows one page at a time, whole: your list, then the quest you pick. **< All Quests**, Back or a right-click goes back to the list.
 - The pages are set to one measure: everything begins and ends at the same edge, and the story has more air between its lines.
 - It sounds like a book: the cover as it opens and shuts, a rustle as a page turns (Map Sounds).
+- It opens where you left it: at the quest you read last, and with the same headings folded, after logging out too.
 
 ### The list
 

@@ -390,6 +390,19 @@ local function Row(i)
 	return r
 end
 
+-- A page scrolled to so far down, no further than its end (`high`: how high what it scrolls is now, which the game reckons
+-- with only at the next frame).
+function B.ScrollTo(scroll, high, to) scroll:SetVerticalScroll(max(0, min(high - scroll:GetHeight(), to))) end
+-- The line of the quest picked, in view in the list.
+function B.InView()
+	for _, r in ipairs(B.rows) do
+		if r:IsShown() and r.row and r.row.key == B.picked and r.row.kind ~= 'line' and r.top then
+			local at, room = B.scroll:GetVerticalScroll(), B.scroll:GetHeight()
+			if r.top < at then B.ScrollTo(B.scroll, B.child:GetHeight(), r.top) elseif r.top + r.high > at + room then B.ScrollTo(B.scroll, B.child:GetHeight(), r.top + r.high - room) end
+		end
+	end
+end
+
 -- How far down a line of words begins that stands in the middle of `h`.
 local function Down(fs, h)
 	local _, size = fs:GetFont()
@@ -503,9 +516,7 @@ local function DrawList()
 	end
 	B.child:SetHeight(max(1, y))
 	-- (a list grown shorter is scrolled back into range)
-	if B.scroll.GetVerticalScrollRange and B.scroll:GetVerticalScroll() > B.scroll:GetVerticalScrollRange() then
-		B.scroll:SetVerticalScroll(B.scroll:GetVerticalScrollRange())
-	end
+	B.ScrollTo(B.scroll, y, B.scroll:GetVerticalScroll())
 	if #out == 0 then
 		local r = Row(1)
 		r.row = nil
@@ -620,8 +631,8 @@ B.Select = function(id, stay)
 		Marks.Changed('quests')
 		-- (one after another in haste: the page is there at once, not turning anew each time)
 		if not stay and not (B.one and B.side == 'list') then B.Leaf() end
-		if B.dscroll then B.dscroll:SetVerticalScroll(0) end
 	end
+	B.Kept().at = id
 	B.asking = false
 	if Open() then
 		if not stay and B.side ~= 'page' then B.Side('page') end
@@ -658,13 +669,7 @@ local function Turn(by, stop, far)
 	local id = ids[(to - 1) % #ids + 1]
 	if not Open() then return ShowQuest(id) end
 	B.Select(id, B.one and B.side == 'list')
-	-- (its line in view in the list)
-	for _, r in ipairs(B.rows) do
-		if r:IsShown() and r.row and r.row.id == id and r.top then
-			local at, room = B.scroll:GetVerticalScroll(), B.scroll:GetHeight()
-			if r.top < at then B.scroll:SetVerticalScroll(r.top) elseif r.top + r.high > at + room then B.scroll:SetVerticalScroll(r.top + r.high - room) end
-		end
-	end
+	B.InView()
 end
 
 -- The open book by keys or a gamepad (Lists.lua): up and down turn from quest to quest, left and right go along the

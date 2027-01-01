@@ -113,8 +113,9 @@ Looked at in the large picture, in the window as it comes, and with Text Size at
 | 204 | done | The head of a quest's page is laid by what is written in it: the name on two lines where it needs them, the next step under it, the portrait's words under its ring, who takes the quest beside the zone or under it. With large text in a small window the portrait goes, then the map, before the words do | `1d10628` |
 | 205 | done | No name is cut in the list: a long one goes on below on a second line, and level and distance stand beside its first. The word at the right takes only the room it needs; long objectives wrap too | `51e0647` |
 | 206 | done | All that is written on a page begins at one edge and ends at one: the head, the list, the words, the rewards and the buttons. The scroll bars stand in the margin. The story has a little air between its lines, and the parts of a page stand further apart | `810bf6b` |
-| 207 | done | The cover sounds as it opens and shuts, and a leaf as it turns: the game's own sounds for a quest log and a page, under Map Sounds; held down, the pages do not rattle | (cycle 207) |
-| 208 to 250 | to do | | |
+| 207 | done | The cover sounds as it opens and shuts, and a leaf as it turns: the game's own sounds for a quest log and a page, under Map Sounds; held down, the pages do not rattle | `f9948d5` |
+| 208 | done | The book opens where you left it: at the quest you read last, as far down its page as you were, its line in view in the list, the headings folded that you folded. The quest and the folds are kept over a reload, for each character | (cycle 208) |
+| 209 to 250 | to do | | |
 
 ## Reserve
 
@@ -128,5 +129,6 @@ Looked at in the large picture, in the window as it comes, and with Text Size at
 - **203.** The older checks of the two-page book now use a window 140 points wider.
 - **204.** A quest without a portrait has a map as wide as the page.
 - **207.** No setting of its own: Map Sounds has it, and its tooltip says so.
+- **208.** The quest read last goes before the one the route leads to: the route's has its own mark in the list.
 
 ## End

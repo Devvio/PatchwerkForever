@@ -1041,6 +1041,8 @@ The queue and the choices are in `GLOBE-CYCLES-5.md`; here is how each was built
 
 **207.** `ns.TableSound` (Things.lua) has two more kinds, `open` and `shut`, and plays nothing within 0.15 seconds of its last. `B.Leaf()` is the one place where a leaf starts to turn, and sounds.
 
+**208.** `B.Kept()` is `ns.Mine().book`: `at`, the quest, and `folded`. How far each page was read (`B.read`) is for the sitting. `B.ScrollTo` reckons a page's end from its new height itself: the game's own scroll range is right only a frame later.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.
