@@ -1587,6 +1587,17 @@ def c86():
     assert lose("TANK", None)[0] == 0 and lose("DAMAGER", 0)[0] == 0
 
 
+def c87():
+    """the edge flashes red with the alert, alone if it is all you want; the preview shows it and does not complain of a gamepad"""
+    g = Game({"threatFlash": True}, before=THREAT)
+    threat(g, 1, 3)
+    f = g.ns.ScreenFlash
+    assert f.shown and tuple(f.light.colour.values()) == (1, 0.15, 0.1)
+    g.run(2)
+    assert not f.shown
+    assert "No gamepad" not in g.press("Preview Threat Alert") and f.shown
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

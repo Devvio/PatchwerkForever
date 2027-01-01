@@ -53,7 +53,7 @@ end
 
 -- Is an alert wanted just now? (Alert For)
 local function Wanted()
-	if not (ns.Get('threatRumble') or (ns.Get('threatSound') or 'none') ~= 'none' or ns.Get('threatName')) then return false end
+	if not (ns.Get('threatRumble') or (ns.Get('threatSound') or 'none') ~= 'none' or ns.Get('threatName') or ns.Get('threatFlash')) then return false end
 	if ns.Get('threatWhen') == 'always' then return true end
 	return Grouped() and not Tank()
 end
@@ -64,6 +64,7 @@ local function Alert(test, unit, words)
 		local name = unit and Ask(rawget(_G, 'UnitName'), unit)
 		ns.Shout((Plain(name) and type(name) == 'string' and name or 'An enemy') .. (words or ' attacks you'), 1, 0.42, 0.36)
 	end
+	if ns.Get('threatFlash') then ns.Flash(1, 0.15, 0.1) end
 	local sound = ns.Get('threatSound') or 'none'
 	if sound ~= 'none' then ns.CuePlay(sound) end
 	if not (test or ns.Get('threatRumble')) then return sound ~= 'none' end
@@ -122,7 +123,7 @@ ns.On('PLAYER_REGEN_ENABLED', function() on, near = {}, {} end)
 
 -- The Preview Threat Alert button.
 function ns.ThreatTest()
-	if not Alert(true) then
+	if not Alert(true) and not (ns.Get('threatFlash') or ns.Get('threatName') or (ns.Get('threatSound') or 'none') ~= 'none') then
 		ns.Print('No gamepad in use, or the game did not let the gamepad rumble.')
 	elseif not ns.Get('threatRumble') then
 		ns.Print('Preview only: Rumble When I Pull Threat is disabled.')

@@ -254,6 +254,8 @@ do
 		desc = 'Say on the screen which enemy has turned on you, for a moment.' })
 	add({ key = 'threatLost', default = false, name = 'Alert When I Lose Threat As A Tank',
 		desc = 'The same alert the other way round: while your group role is Tank, when an enemy that was attacking you turns to somebody else.' })
+	add({ key = 'threatFlash', default = false, name = 'Flash The Screen Edge Red',
+		desc = 'A soft red light at the edges of the screen with the threat alert, once.' })
 	add({ button = 'Test', name = 'Preview Threat Alert', click = function() ns.ThreatTest() end,
 		desc = 'Play the threat alert once: the sound, and the rumble.' })
 	add({ header = true, name = 'Fishing' })

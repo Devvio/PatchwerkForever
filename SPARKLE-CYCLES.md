@@ -178,7 +178,7 @@ Two alerts that knew one thing each.
 | 84 | **Before it turns** | A light rumble as you come near to pulling threat | done |
 | 85 | **Who it is** | The enemy's name on the screen | done |
 | 86 | **The tank's side** | A tank is told of an enemy lost | done |
-| 87 | **A red edge** | Threat seen at the screen's edge | |
+| 87 | **A red edge** | Threat seen at the screen's edge | done |
 | 88 | **Not for the weak** | No threat alert for enemies far below your level | |
 | 89 | **Voices too** | Speech is turned down with the music while you fish | |
 | 90 | **Looked over** | A fight and an hour's fishing, played through | |
