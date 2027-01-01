@@ -17,6 +17,7 @@ What you would look up elsewhere.
 - The list of Find A Place goes on past its ten rows: Down, or the mouse wheel. The closest names are first.
 - Bosses and everything else inside dungeons and raids are found too, and what they drop says where: press it for the dungeon's door.
 - Find A Place's list is wider, and a long line no longer runs into the next.
+- Find A Place opens lists too: type herbs, rares, mining or leather and the list for the zone in view is there to pick.
 
 ### What lives and grows there
 

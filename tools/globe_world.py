@@ -907,6 +907,35 @@ GetProfessionInfo = function(i) return unpack(STUB.trades[i]) end STUB.Fire('SKI
     g.said()
 
 
+def c130():
+    """the review: every list of these is found by name too; What Grows Here costs little, and is nowhere without QuestieDB"""
+    g = World(level=16)
+    trades(g, 74, 130)
+    here(g)
+    for text, name, title in (("mining", "Your Trades", "Your Trades"), ("herbs", "What Grows Here", "What Grows In The Barrens"), ("rares", "Rares", "Rare In The Barrens"), ("grind", "Where To Fight", "Where To Fight In The Barrens"), ("who lives", "Who Lives Here", "Who Lives In The Barrens")):
+        rows = g.find(text, 10)
+        i = next(i for i, r in enumerate(rows) if r.startswith(name + "  ") or r.startswith(name))
+        box = g.ns.FindBox()
+        box.Take(next(one for one in box.list.values() if one.name == name))
+        g.frames(6)
+        assert g.here()[0] == title, (text, rows, g.here()[0])
+    assert not any(r.startswith("Leather,") or r.startswith("Leather  List") for r in g.find("leather", 10))
+    # what it costs: the whole list, and the marks close in
+    zone = g.ns.ZoneMeant()
+    t = time.time()
+    for i in range(20):
+        g.ns.GrowIn(zone)
+    each = (time.time() - t) / 20 * 1000
+    assert each < 3, each
+    g = World(level=16)
+    g.lua.eval('function(ns) ns.Base.QuestDB:SetEnabled(false) end')(g.ns)
+    trades(g, 74, 130)
+    here(g)
+    assert not any(w in l for l in g.here()[1] for w in ("What Grows Here", "Who Lives Here", "Around You")), g.here()
+    assert not any("List" in r for r in g.find("mining", 10))
+    g.said()
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

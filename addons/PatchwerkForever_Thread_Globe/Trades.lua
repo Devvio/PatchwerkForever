@@ -267,3 +267,5 @@ function ns.RoundLine(zone)
 		if ns.RouteAdd(stops, function(n) return ns.Count(n, '1 stop is in My Route.', '%d stops are in My Route.') end) == 0 then ns.Say('They are in My Route already.') end
 	end }
 end
+
+ns.FindPage('Your Trades', 'professions skills mining herbalism skinning fishing cooking first aid blacksmithing leatherworking alchemy tailoring engineering enchanting', function() return ns.LoreKnown() and next(ns.MySkills()) and '' end, ns.TradesOpen)

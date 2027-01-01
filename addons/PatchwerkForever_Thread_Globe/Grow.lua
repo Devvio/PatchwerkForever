@@ -260,3 +260,7 @@ function ns.GrowAround(map, x, y, reach, fn)
 		end
 	end
 end
+
+local function There() return ns.LoreKnown() and ns.ZoneMeant() and G.ZoneName(ns.ZoneMeant()) end
+ns.FindPage('What Grows Here', 'herbs ore veins fish schools chests gathering', There, function() ns.GrowHere(ns.ZoneMeant()) end)
+ns.FindPage('Leather', 'skinning beasts hides', function() return ns.MySkill('skin') and There() end, function() ns.LeatherHere(ns.ZoneMeant()) end)

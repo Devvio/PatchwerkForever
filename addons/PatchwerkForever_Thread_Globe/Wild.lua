@@ -191,6 +191,10 @@ ns.WildNew(function() if ns.HereShowing() == page then ns.HereStale() end end)
 function ns.WildLine(zone)
 	if not (ns.LoreKnown() and zone and zone.id) then return nil end
 	local parts = ns.WildParts(zone)
+	if parts and #ns.WildIn(zone) == 0 then return nil end
 	return { icon = 'dead', text = 'Who Lives Here', far = parts and #parts.even > 0 and ('%d for your level'):format(#parts.even) or '', does = 'list them by level', click = function() ns.WildHere(zone) end }
 end
 ns.WildNew(ns.HereStale)
+local function There() return ns.LoreKnown() and ns.ZoneMeant() and G.ZoneName(ns.ZoneMeant()) end
+ns.FindPage('Who Lives Here', 'creatures levels elites', There, function() ns.WildHere(ns.ZoneMeant()) end)
+ns.FindPage('Rares', 'rare creatures', There, function() ns.WildHere(ns.ZoneMeant(), 'rare') end)

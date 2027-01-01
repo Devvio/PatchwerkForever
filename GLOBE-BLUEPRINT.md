@@ -881,6 +881,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **129.** Nobody lists which creatures are beasts: told by their names (in English, as the data has them), so one of an odd name is missed. The skill is the game's rule: 10 a level above 10 to level 20, then 5 times the level.
 
+**130.** `ns.FindPage(name, words, Here, Open)` in Find.lua: any list may say by what words it is found and whether there is one now.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

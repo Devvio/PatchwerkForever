@@ -165,6 +165,28 @@ local function Slips(name, want)
 	return least
 end
 
+-- The lists of What Is Here's panel by name ("mining", "rare"), each opened at once. words: what else it is found by. Here:
+-- whether there is one now, and what goes after its kind (the zone). Needed: two letters of a word of it.
+local pages = {}
+function ns.FindPage(name, words, Here, Open) pages[#pages + 1] = { name = name, words = (name .. ' ' .. words):lower(), Here = Here, Open = Open } end
+-- The zone such a list is about: the one in the picture, else the one you are in.
+function ns.ZoneMeant()
+	local zone = ns.ZoneInView(G.look.r)
+	if zone then return zone end
+	local _, me = G.MyPlace()
+	return me and select(2, G.ZoneAt(me)) or nil
+end
+local function Pages(want)
+	local out = {}
+	for _, page in ipairs(#want >= 3 and pages or {}) do
+		if (' ' .. page.words):find(' ' .. want, 1, true) then
+			local about = page.Here()
+			if about then out[#out + 1] = { name = page.name, kind = about == '' and 'List' or 'List, ' .. about, Open = page.Open } end
+		end
+	end
+	return out
+end
+
 -- Before anything is typed: your target, what was found last, and the services asked for most.
 local function Last()
 	local mine = ns.Mine()
@@ -201,8 +223,9 @@ local function Matching(list, text)
 	end
 	-- (nothing by that name: a slip in the spelling is forgiven)
 	local offered = ns.ServicesFor and #want >= 2 and ns.ServicesFor(want) or {}
+	local lists = Pages(want)
 	local lore = ns.LoreFor(want, LISTED / 3)   -- (creatures, items and things: Lore.lua)
-	if #found == 0 and #offered == 0 and #lore == 0 and #want >= 4 then
+	if #found == 0 and #offered == 0 and #lore == 0 and #lists == 0 and #want >= 4 then
 		for _, one in ipairs(list) do
 			local slips = Slips(one.low, want)
 			if slips then found[#found + 1] = { one = one, rank = 3 + slips } end
@@ -217,6 +240,7 @@ local function Matching(list, text)
 	local out = {}
 	local function Put(one) if #out < LISTED then out[#out + 1] = one end end
 	for _, f in ipairs(found) do if f.rank <= 1 then Put(f.one) end end
+	for _, one in ipairs(lists) do Put(one) end
 	for _, one in ipairs(offered) do Put(one) end
 	for _, one in ipairs(lore) do if one.rank <= 1 then Put(one) end end
 	for _, f in ipairs(found) do if f.rank > 1 then Put(f.one) end end
@@ -252,6 +276,7 @@ local function Remember(one)
 	table.insert(last, 1, { name = one.name, kind = one.kind, p = p and { p[1], p[2], p[3] }, reach = one.reach, dungeon = one.dungeon, city = one.city, lore = one.lore })
 end
 local function Go(one, plain)
+	if one.Open then return one.Open() end
 	-- (an item is no place, and of some creatures nobody knows the place: their page tells what there is, LorePage.lua)
 	if one.lore and ns.LoreKnown() then ns.LoreFill(one) end
 	if one.lore and not one.p then

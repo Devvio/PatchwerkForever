@@ -74,12 +74,15 @@ local function Listed(title, zone, back, Of, none)
 	ns.HereShow(page, ns.Using() ~= 'mouse' or nil)
 end
 
+local function ToFight(zone)
+	Listed('Where To Fight In ' .. G.ZoneName(zone), zone, { 'Back To All Of Them', function() ns.WildHere(zone) end }, function() return ns.FightWhere(zone) end, 'Nowhere here are many of your level together.')
+end
+ns.FindPage('Where To Fight', 'level grind', function() return ns.LoreKnown() and ns.ZoneMeant() and G.ZoneName(ns.ZoneMeant()) end, function() ToFight(ns.ZoneMeant()) end)
+
 -- (the lines of Who Lives Here, by the part of it that is shown)
 function ns.FightLine(zone, part)
 	if not part then
-		return { icon = 'tower', text = 'Where To Fight', does = 'list the ground with most creatures of your level', click = function()
-			Listed('Where To Fight In ' .. G.ZoneName(zone), zone, { 'Back To All Of Them', function() ns.WildHere(zone) end }, function() return ns.FightWhere(zone) end, 'Nowhere here are many of your level together.')
-		end }
+		return { icon = 'tower', text = 'Where To Fight', does = 'list the ground with most creatures of your level', click = function() ToFight(zone) end }
 	end
 	return { icon = 'tower', text = 'Where They Are', does = 'list the ground where more than one is needed', click = function()
 		Listed('Elite Ground In ' .. G.ZoneName(zone), zone, { 'Back To ' .. 'For More Than One', function() ns.WildHere(zone, 'group') end }, function()
@@ -161,7 +164,7 @@ end
 -- The line of What Is Here, of the zone you are in.
 function ns.AroundLine(zone)
 	local map, x, y, mine = Mine()
-	if not map or mine ~= zone then return nil end
+	if not map or mine ~= zone or not ns.LoreKnown() then return nil end
 	local near = ns.WildNear(map, x, y, SIGHT, zone)
 	if near and #near == 0 then return nil end
 	local bad = near and Bad(near) or 0
