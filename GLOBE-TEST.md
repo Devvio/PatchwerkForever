@@ -1,8 +1,8 @@
 # Globe (Thread) 1.14.0: what to look at in the game
 
-(Newer first? 1.17.0 is at the end of this file, with ten minutes of its own to begin with.)
+(Newer first? 1.18.0 is at the end of this file, with ten minutes of its own to begin with.)
 
-**1.14.0, 1.15.0 and 1.16.0 were tried in the game and are good** (told 2027-01-01). Their lists stay here to go back to; what is new and not seen yet is 1.17.0, at the end of this file.
+**1.14.0 to 1.17.0 were tried in the game and are good** (told 2027-01-01). Their lists stay here to go back to; what is new and not seen yet is 1.18.0, at the end of this file.
 
 All of this was built and checked outside the game (`tools/lua_globe.py`, `tools/globe_shot.py`). It is in the order to test in: the first ten minutes find what matters most; each part after it can be done on its own. The number is the cycle in `GLOBE-CYCLES.md` that made it, and each cycle is a commit of its own.
 
@@ -496,3 +496,11 @@ If one of these fails, write it down and go on; the rest does not hang on it.
 | 199 | Copper Vein, then Show Them All | The whole zone with its veins, not one spot |
 | 199 | A hunter with arrows on them: open What Is Here | No line that says you have none. If it says so all the time, tell me: the game may keep them elsewhere than I think |
 | 200 | Play an evening with it | Say what you did not use, what you looked for and did not find, and what was in the way: the next run begins with that |
+
+# Globe (Thread) 1.18.0: what to look at in the game
+
+Cycles 201 to 250 (`GLOBE-CYCLES-5.md`), built and checked outside the game and **not seen in it yet**.
+
+| Cycle | Do this | It should |
+|---|---|---|
+| 201 | Open the quest log, turn a few pages, shut it | It is as it was in 1.17.0: this cycle only made room for the next ones |

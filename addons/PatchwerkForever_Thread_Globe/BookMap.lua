@@ -1,0 +1,388 @@
+-- Globe (Thread): the map and the portrait on a quest's page of the book (BookPage.lua).
+--
+-- The overview is the zone's own map, inked, round where the quest is done, with its ground shaded on it, the spots of what it
+-- asks for, where you stand and where it is turned in; the portrait, what it asks you to slay or what drops it, in a gold ring.
+local _, ns = ...
+if not ns.Book then return end
+local G, Marks = ns.G, ns.Marks
+local Guides = ns.Base.Guides
+local min, max, abs, floor, pi = math.min, math.max, math.abs, math.floor, math.pi
+local B = ns.Book
+local Ask, Showing, Still, Word, ART, PLAIN, INK, INK_RED = B.Ask, B.Showing, B.Still, B.Word, B.ART, B.PLAIN, B.INK, B.INK_RED
+
+local ROUND_MASK = 'Interface\\CharacterFrame\\TempPortraitAlphaMask'
+local MOST_SPOTS = 150                -- spots drawn on the overview at most
+local AT_LEAST = 500                  -- yards the overview shows across at least
+local SPIN = 0.5                      -- the portrait turns this fast (radians a second)
+local AREA = { 0.12, 0.26, 0.58 }     -- a quest's area on the overview: the game's quest blue, as ink
+
+---------------------------------------------------------------------------
+-- The overview: the zone's map, inked, round where the quest is done
+---------------------------------------------------------------------------
+B.ov = { tiles = { {}, {}, {} }, fills = {}, lines = {}, dots = {} }      -- (tiles: the continent's, the zones round, the zone's)
+
+local function Pool(pool, n, make)
+	local t = pool[n]
+	if not t then
+		t = make()
+		pool[n] = t
+	end
+	return t
+end
+
+local function HideFrom(pool, n)
+	for i = n + 1, #pool do pool[i]:Hide() end
+end
+
+-- Where a quest is done, for its overview: the continent, its areas and spots in the world, the box round
+-- them all (in yards: X east, Y south, as a map is drawn), and where it is turned in when that is near.
+function B.Region(d)
+	local shapes = ns.QuestAreaShapes and ns.QuestAreaShapes(d.id) or {}
+	local map, areas, spots = nil, {}, {}
+	for _, s in ipairs(shapes) do
+		for _, a in ipairs(s.areas) do
+			map = map or a.map
+			if a.map == map then
+				areas[#areas + 1] = a
+				for _, p in ipairs(a.spots) do spots[#spots + 1] = p end
+			end
+		end
+	end
+	local turnin = d.turnin
+	if not map then
+		-- (nothing left to do there: where it is turned in, or where the game says it is done)
+		if turnin then
+			map = turnin[1]
+		elseif Guides and Guides.QuestPlace then
+			local m, x, y = Guides.QuestPlace(d.id)
+			if m then
+				map = m
+				spots[1] = { x, y }
+			end
+		end
+	end
+	if not map then return nil end
+	local X0, Y0, X1, Y1 = math.huge, math.huge, -math.huge, -math.huge
+	local function Take(wx, wy)
+		local X, Y = -wy, -wx
+		X0, Y0, X1, Y1 = min(X0, X), min(Y0, Y), max(X1, X), max(Y1, Y)
+	end
+	for _, a in ipairs(areas) do
+		for _, o in ipairs(a.outline) do Take(o[1], o[2]) end
+	end
+	for _, p in ipairs(spots) do Take(p[1], p[2]) end
+	if turnin and turnin[1] == map then
+		-- (the turn-in is shown with them when it is near them)
+		local near = X0 == math.huge or (abs(-turnin[3] - (X0 + X1) / 2) < 1500 and abs(-turnin[2] - (Y0 + Y1) / 2) < 1500)
+		if near then Take(turnin[2], turnin[3]) else turnin = nil end
+	else
+		turnin = nil
+	end
+	if X0 == math.huge then return nil end
+	return { map = map, areas = areas, spots = spots, turnin = turnin, X0 = X0, Y0 = Y0, X1 = X1, Y1 = Y1 }
+end
+
+local function DrawOverview(d)
+	local f = B.overview
+	local w, h = f:GetWidth(), f:GetHeight()
+	local tilesUsed, fillsUsed, linesUsed, dotsUsed = 0, 0, 0, 0
+	local g = B.Region(d)
+	for _, pool in ipairs(B.ov.tiles) do pool.used = 0 end
+	B.ov.region, B.ov.zone, B.ov.you, B.ov.turnin, B.ov.box = g, nil, false, false, nil
+	Showing(f.none, g == nil)
+	f.turnin:Hide()
+	f.you:Hide()
+	if g then
+		-- the box: a quarter more round them, at least AT_LEAST across, to the overview's shape
+		local cx, cy = (g.X0 + g.X1) / 2, (g.Y0 + g.Y1) / 2
+		local bw, bh = max(AT_LEAST, (g.X1 - g.X0) * 1.25), max(AT_LEAST * h / w, (g.Y1 - g.Y0) * 1.25)
+		if bw / bh < w / h then bw = bh * w / h else bh = bw * h / w end
+		local X0, Y0 = cx - bw / 2, cy - bh / 2
+		local function At(wx, wy) return (-wy - X0) / bw * w, -(-wx - Y0) / bh * h end
+		B.ov.box = { X0 = X0, Y0 = Y0, bw = bw, bh = bh }
+		-- the maps under it, inked, their pictures cut to the box: the zone's own on top, the zones round it
+		-- under it where the box runs past its edge, and the continent's under all, where no zone's reaches
+		local function Lay(z, layer)
+			local zx0, zy0 = -z.wy0, -z.wx0                       -- (the zone's top left, as X, Y)
+			local zxw, zyh = z.wy0 - z.wy1, z.wx0 - z.wx1         -- (and its size)
+			local cols, rws = math.ceil(z.lw / z.tw), math.ceil(z.lh / z.th)
+			local pool = B.ov.tiles[layer]
+			for r = 0, rws - 1 do
+				for c = 0, cols - 1 do
+					local file = z.files[r * cols + c + 1]
+					-- the tile's part of the map (pixels), and where that lies (yards)
+					local px0, py0 = c * z.tw, r * z.th
+					local px1, py1 = min(px0 + z.tw, z.lw), min(py0 + z.th, z.lh)
+					local tx0, ty0 = zx0 + px0 / z.lw * zxw, zy0 + py0 / z.lh * zyh
+					local tx1, ty1 = zx0 + px1 / z.lw * zxw, zy0 + py1 / z.lh * zyh
+					local ix0, iy0, ix1, iy1 = max(tx0, X0), max(ty0, Y0), min(tx1, X0 + bw), min(ty1, Y0 + bh)
+					if file and ix1 > ix0 and iy1 > iy0 then
+						tilesUsed = tilesUsed + 1
+						pool.used = pool.used + 1
+						local t = Pool(pool, pool.used, function()
+							local tex = f:CreateTexture(nil, 'BACKGROUND', nil, layer)
+							if tex.SetDesaturated then tex:SetDesaturated(true) end
+							return tex
+						end)
+						t:SetTexture(file)
+						local function U(X) return (X - tx0) / (tx1 - tx0) * (px1 - px0) / z.tw end
+						local function V(Y) return (Y - ty0) / (ty1 - ty0) * (py1 - py0) / z.th end
+						t:SetTexCoord(U(ix0), U(ix1), V(iy0), V(iy1))
+						t:ClearAllPoints()
+						t:SetPoint('TOPLEFT', f, 'TOPLEFT', (ix0 - X0) / bw * w, -(iy0 - Y0) / bh * h)
+						t:SetSize(max(1, (ix1 - ix0) / bw * w), max(1, (iy1 - iy0) / bh * h))
+						t:SetVertexColor(0.92, 0.80, 0.62, 0.9)       -- (sepia: the map in ink on the page)
+						t:Show()
+					end
+				end
+			end
+		end
+		local function Covers(z)
+			return -z.wy0 <= X0 and -z.wx0 <= Y0 and -z.wy1 >= X0 + bw and -z.wx1 >= Y0 + bh
+		end
+		local function Zone(X, Y)
+			local at = Marks.Where(g.map, -Y, -X)
+			local id = at and Marks.ZoneMapAt and (Marks.ZoneMapAt(at))
+			local z = id and ns.FlatDescribe and ns.FlatDescribe(id)
+			return z and z.map == g.map and z or nil, id
+		end
+		local z, id = Zone(cx, cy)
+		if z then B.ov.zone = z.name end
+		if not (z and Covers(z)) then
+			-- (the zones at the box's corners and the middles of its sides)
+			local seen = { [id or false] = true }
+			for _, at in ipairs({ { 0, 0 }, { 0.5, 0 }, { 1, 0 }, { 0, 0.5 }, { 1, 0.5 }, { 0, 1 }, { 0.5, 1 }, { 1, 1 } }) do
+				local n, nid = Zone(X0 + at[1] * bw, Y0 + at[2] * bh)
+				if n and not seen[nid] then
+					seen[nid] = true
+					Lay(n, 2)
+				end
+			end
+			local whole = G.UiMap and G.UiMap(g.map)
+			local c = whole and ns.FlatDescribe and ns.FlatDescribe(whole)
+			if c and c.map == g.map then
+				Lay(c, 1)
+				B.ov.zone = B.ov.zone or c.name
+			end
+		end
+		if z then Lay(z, 3) end
+		-- its areas: shaded, with a line round each
+		for _, a in ipairs(g.areas) do
+			local sx, sy = {}, {}
+			for i, o in ipairs(a.outline) do sx[i], sy[i] = At(o[1], o[2]) end
+			local mx, my = At(a.x, a.y)
+			local fan = a.fan
+			for k = 1, #fan, 3 do
+				local i, j, l = fan[k], fan[k + 1], fan[k + 2]
+				fillsUsed = fillsUsed + 1
+				local t = Pool(B.ov.fills, fillsUsed, function()
+					local tex = f:CreateTexture(nil, 'ARTWORK', nil, 1)
+					tex:SetTexture(PLAIN)
+					tex:SetAllPoints(f)
+					return tex
+				end)
+				-- (its corners moved from the overview's own: upper left to the middle, then three of the outline)
+				t:SetVertexOffset(1, mx, my)
+				t:SetVertexOffset(2, sx[i], sy[i] + h)
+				t:SetVertexOffset(4, sx[j] - w, sy[j] + h)
+				t:SetVertexOffset(3, sx[l] - w, sy[l])
+				t:SetVertexColor(AREA[1], AREA[2], AREA[3], 0.22)
+				t:Show()
+			end
+			local n = #sx
+			for i = 1, n do
+				local k = i % n + 1
+				linesUsed = linesUsed + 1
+				local line = Pool(B.ov.lines, linesUsed, function()
+					local l = f:CreateLine(nil, 'ARTWORK', nil, 2)
+					l:SetThickness(1.6)
+					l:SetColorTexture(AREA[1], AREA[2], AREA[3], 0.85)
+					return l
+				end)
+				line:SetStartPoint('TOPLEFT', f, sx[i], sy[i])
+				line:SetEndPoint('TOPLEFT', f, sx[k], sy[k])
+				line:Show()
+			end
+		end
+		-- the spots of what it asks for
+		for n, s in ipairs(g.spots) do
+			if n > MOST_SPOTS then break end
+			dotsUsed = dotsUsed + 1
+			local t = Pool(B.ov.dots, dotsUsed, function()
+				local tex = f:CreateTexture(nil, 'ARTWORK', nil, 3)
+				tex:SetTexture(PLAIN)
+				tex:SetSize(3, 3)
+				return tex
+			end)
+			local x, y = At(s[1], s[2])
+			t:ClearAllPoints()
+			t:SetPoint('CENTER', f, 'TOPLEFT', x, y)
+			t:SetVertexColor(INK[1], INK[2], INK[3], 0.9)
+			t:Show()
+		end
+		-- where it is turned in, and where you are
+		local function Put(region, wx, wy)
+			local x, y = At(wx, wy)
+			if x < 0 or x > w or y > 0 or y < -h then return false end
+			region:ClearAllPoints()
+			region:SetPoint('CENTER', f, 'TOPLEFT', x, y)
+			region:Show()
+			return true
+		end
+		if g.turnin then B.ov.turnin = Put(f.turnin, g.turnin[2], g.turnin[3]) end
+		local px, py, here = Guides.Here()
+		if px and here == g.map then B.ov.you = Put(f.you, px, py) end
+	end
+	for _, pool in ipairs(B.ov.tiles) do HideFrom(pool, pool.used) end
+	HideFrom(B.ov.fills, fillsUsed)
+	HideFrom(B.ov.lines, linesUsed)
+	HideFrom(B.ov.dots, dotsUsed)
+	B.ov.counts = { tiles = tilesUsed, fills = fillsUsed, lines = linesUsed, dots = dotsUsed }
+	f.caption:SetText(B.ov.zone or '')
+end
+
+---------------------------------------------------------------------------
+-- The portrait of what to slay
+---------------------------------------------------------------------------
+local facing = 0
+
+local function DrawPortrait(d)
+	local f, t = B.portrait, d.target
+	f.model:Hide()
+	f.wait = nil
+	if t and t.npc then
+		if f.npc ~= t.npc then
+			f.npc = t.npc
+			Ask(f.model.ClearModel, f.model)
+			Ask(f.model.SetCreature, f.model, t.npc)
+			f.wait = 0
+		end
+		Ask(f.model.SetFacing, f.model, facing)
+		f.model:Show()
+	else
+		f.npc = nil
+	end
+	-- (until the model is there, or where there is none: a picture of what is asked for)
+	local icon = 'Interface\\Icons\\INV_Misc_QuestionMark'
+	if t and t.item then
+		local item = rawget(_G, 'C_Item')
+		icon = Ask(rawget(_G, 'GetItemIcon'), t.item) or (type(item) == 'table' and Ask(item.GetItemIconByID, t.item)) or icon
+	elseif t and t.npc then
+		icon = 'Interface\\Icons\\Ability_DualWield'
+	elseif t and t.object then
+		icon = 'Interface\\Icons\\INV_Misc_Gear_01'
+	end
+	f.icon:SetTexture(icon)
+	local loaded = t and t.npc and f.loaded == t.npc
+	Showing(f.icon, t ~= nil and not loaded)
+	f.name:SetText(t and t.name or '')
+	local under = ''
+	if t and t.low then
+		under = (t.high and t.high ~= t.low) and ('%s %d-%d'):format(Word('LEVEL', 'Level'), t.low, t.high) or ('%s %d'):format(Word('LEVEL', 'Level'), t.low)
+	end
+	if t and t.item and t.itemName then
+		under = (under ~= '' and under .. '\n' or '') .. (t.rate and ('Drops %s (%d%%)'):format(t.itemName, floor(t.rate + 0.5)) or ('Drops %s'):format(t.itemName))
+	end
+	f.under:SetText(under)
+	f.turnin:SetText(d.turnin and d.turnin.name and ('Hand in to %s'):format(d.turnin.name) or '')
+	f:SetShown(t ~= nil)
+end
+
+-- (a model whose creature the game had not loaded yet is there a moment later, or never: its picture stays)
+local function PortraitFrame(elapsed)
+	local f = B.portrait
+	if not (f and f:IsShown() and f.model:IsShown()) then return end
+	if not Still() then
+		facing = (facing + elapsed * SPIN) % (2 * pi)
+		Ask(f.model.SetFacing, f.model, facing)
+	end
+	if f.wait then
+		f.wait = f.wait + elapsed
+		local id = Ask(f.model.GetModelFileID, f.model)
+		if type(id) == 'number' and id > 0 then
+			f.loaded = f.npc
+			f.icon:Hide()
+			f.wait = nil
+		elseif f.wait > 3 then
+			f.wait = nil
+		end
+	end
+end
+
+-- The overview and the portrait, on the right page.
+function B.BuildMap()
+	-- its overview
+	B.overview = CreateFrame('Button', nil, B.right)
+	if B.overview.SetClipsChildren then B.overview:SetClipsChildren(true) end
+	if B.overview.RegisterForClicks then B.overview:RegisterForClicks('LeftButtonUp') end
+	B.overview.paper = B.overview:CreateTexture(nil, 'BACKGROUND', nil, 0)
+	B.overview.paper:SetAllPoints(B.overview)
+	B.overview.paper:SetTexture(PLAIN)
+	B.overview.paper:SetVertexColor(0.55, 0.42, 0.25, 0.16)
+	for i, side in ipairs({ { 'TOPLEFT', 'TOPRIGHT' }, { 'BOTTOMLEFT', 'BOTTOMRIGHT' }, { 'TOPLEFT', 'BOTTOMLEFT' }, { 'TOPRIGHT', 'BOTTOMRIGHT' } }) do
+		local e = B.overview:CreateTexture(nil, 'OVERLAY')
+		e:SetTexture(PLAIN)
+		e:SetVertexColor(INK[1], INK[2], INK[3], 0.85)
+		e:SetPoint(side[1], B.overview, side[1], 0, 0)
+		e:SetPoint(side[2], B.overview, side[2], 0, 0)
+		if i <= 2 then e:SetHeight(1.5) else e:SetWidth(1.5) end
+	end
+	B.overview.none = B.overview:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
+	B.overview.none:SetPoint('CENTER', B.overview, 'CENTER', 0, 0)
+	B.overview.none:SetText('No map for this quest.')
+	B.overview.turnin = B.overview:CreateFontString(nil, 'OVERLAY', 'GameFontNormalLarge')
+	B.overview.turnin:SetText('?')
+	B.overview.you = B.overview:CreateTexture(nil, 'OVERLAY')
+	B.overview.you:SetTexture(PLAIN)
+	B.overview.you:SetSize(6, 6)
+	B.overview.you:SetVertexColor(INK_RED[1], INK_RED[2], INK_RED[3], 1)
+	B.overview.caption = B.right:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
+	B.overview.caption:SetPoint('TOPLEFT', B.overview, 'BOTTOMLEFT', 0, -3)
+	B.overview:SetScript('OnClick', function() if B.shown and B.ov.region then B.ShowQuest(B.shown.id) end end)
+	B.overview:SetScript('OnEnter', function(self)
+		ns.Tip(self, 'ANCHOR_RIGHT', { name = B.ov.zone or 'Show On Globe', does = { 'close the quest log and show it on the globe' },
+			lines = { B.ov.turnin and '|cffdb9e0d?|r  Where it is turned in' or '', B.ov.you and '|cffc02010*|r  Where you are' or '' } })
+	end)
+	B.overview:SetScript('OnLeave', B.Leave)
+	-- its portrait
+	B.portrait = CreateFrame('Frame', nil, B.right)
+	B.portrait.disc = B.portrait:CreateTexture(nil, 'BACKGROUND')
+	B.portrait.disc:SetTexture(PLAIN)
+	B.portrait.disc:SetVertexColor(0.25, 0.17, 0.10, 0.55)
+	B.portrait.disc:SetPoint('TOP', B.portrait, 'TOP', 0, -4)
+	B.portrait.icon = B.portrait:CreateTexture(nil, 'BORDER')
+	B.portrait.icon:SetPoint('CENTER', B.portrait.disc, 'CENTER', 0, 0)
+	if B.portrait.CreateMaskTexture then
+		local mask = B.portrait:CreateMaskTexture()
+		mask:SetTexture(ROUND_MASK)
+		mask:SetAllPoints(B.portrait.disc)
+		if B.portrait.disc.AddMaskTexture then B.portrait.disc:AddMaskTexture(mask) end
+		-- (the icon's own: the disc's is larger than the icon, and leaves its corners square)
+		local round = B.portrait:CreateMaskTexture()
+		round:SetTexture(ROUND_MASK)
+		round:SetAllPoints(B.portrait.icon)
+		if B.portrait.icon.AddMaskTexture then B.portrait.icon:AddMaskTexture(round) end
+	end
+	B.portrait.model = CreateFrame('PlayerModel', nil, B.portrait)
+	B.portrait.model:SetPoint('CENTER', B.portrait.disc, 'CENTER', 0, 0)
+	local over = CreateFrame('Frame', nil, B.portrait)
+	over:SetAllPoints(B.portrait)
+	B.portrait.over = over
+	over:SetFrameLevel((B.portrait.model:GetFrameLevel() or 1) + 2)
+	B.portrait.ring = over:CreateTexture(nil, 'OVERLAY')
+	B.portrait.ring:SetTexture(ART .. 'ring')
+	B.portrait.ring:SetPoint('CENTER', B.portrait.disc, 'CENTER', 0, 0)
+	B.portrait.name = over:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
+	B.portrait.name:SetPoint('TOP', B.portrait.ring, 'BOTTOM', 0, -1)
+	B.portrait.name:SetJustifyH('CENTER')
+	B.portrait.under = over:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
+	B.portrait.under:SetPoint('TOP', B.portrait.name, 'BOTTOM', 0, -1)
+	B.portrait.under:SetJustifyH('CENTER')
+	B.portrait.turnin = B.right:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
+	B.portrait.turnin:SetPoint('TOPRIGHT', B.overview, 'BOTTOMRIGHT', 0, -3)
+	B.portrait.turnin:SetPoint('RIGHT', B.right, 'RIGHT', -2, 0)
+	B.portrait.turnin:SetJustifyH('RIGHT')
+end
+
+-- For the other parts of the book.
+B.DrawOverview, B.DrawPortrait, B.PortraitFrame = DrawOverview, DrawPortrait, PortraitFrame

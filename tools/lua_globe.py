@@ -5995,7 +5995,7 @@ def unused():
     folder = os.path.join(ADDONS, GLOBE)
     files = {f: open(os.path.join(folder, f), encoding="utf-8").read() for f in os.listdir(folder) if f.endswith(".lua")}
     everything = "\n".join(files.values())
-    tools = "\n".join(open(os.path.join(HERE, f), encoding="utf-8").read() for f in ("lua_globe.py", "globe_shot.py", "globe_hands.py", "globe_maps.py", "globe_world.py"))
+    tools = "\n".join(open(os.path.join(HERE, f), encoding="utf-8").read() for f in ("lua_globe.py", "globe_shot.py", "globe_hands.py", "globe_maps.py", "globe_world.py", "globe_book.py"))
     keys = set(re.findall(r"key = '(globe\w+)'", files["Core.lua"]))
     readers = "\n".join(text for f, text in files.items() if f not in ("Core.lua", "Show.lua"))
     idle = sorted(k for k in keys if "'%s'" % k not in readers)
@@ -7063,7 +7063,7 @@ def newer():
 
 if __name__ == "__main__":
     import sys
-    # (all five parts; or "new", "hands", "maps", "contrast" or "old" alone, to run them side by side)
+    # (all its parts; or "new", "hands", "maps", "world", "book", "contrast" or "old" alone, to run them side by side)
     part = sys.argv[1] if len(sys.argv) > 1 else None
     if part in (None, "new"):
         newer()
@@ -7076,6 +7076,9 @@ if __name__ == "__main__":
     if part in (None, "world"):
         import globe_world
         globe_world.main(sys.argv[2:] if part else ())
+    if part in (None, "book"):
+        import globe_book
+        globe_book.main(sys.argv[2:] if part else ())
     if part in (None, "contrast"):
         import globe_contrast
         if globe_contrast.main(sys.argv[2:]):

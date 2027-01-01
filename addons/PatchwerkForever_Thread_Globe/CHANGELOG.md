@@ -1,5 +1,19 @@
 # Patchwerk Forever: Globe (Thread)
 
+## 1.18.0
+
+The quest log, and your journal in it.
+
+### The book
+
+### The list
+
+### A quest's page
+
+### The journal
+
+### For everybody
+
 ## 1.17.0
 
 What you would look up elsewhere.

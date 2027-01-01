@@ -1,0 +1,119 @@
+# Globe (Thread): cycles 201 to 250, the quest log and the journal
+
+Written 2027-01-01, at Globe 1.17.0, for the fifth run, of 50. Cycles 1 to 200 were tried in the game by the player who asks for these. The steps and rules of a cycle are in `GLOBE-CYCLES.md` and the files after it; what is different is here.
+
+What was asked: visual and usability improvements to the journal and quest log book. The book is `QuestLog.lua` (1.13.0); the journal, what the globe notes of your days and what you did first, is so far only a list in What Is Here (178, 179). They become one book.
+
+## What is wrong with it today
+
+Looked at in the large picture, in the window as it comes, and with Text Size at 150:
+
+1. **In the window it cannot be read.** Names are cut to "Plainst...", and of the quest itself nothing is seen: its objectives lie under the fold.
+2. **Words lie over words**: the one who takes the quest is written over what the creature drops.
+3. **A pink edge** round the leather, left from cutting the picture out.
+4. **The list says everything at the same strength.** What is ready to hand in still lists what was asked; what is new or moved on looks like the rest.
+5. **The page tells and does not lead.** What is asked, who takes it and what comes next are words: nothing behind them can be pressed.
+6. **The rewards do not help to choose.** What you wear in their place, and what they sell for, are not said.
+7. **It is a log and no journal.** Your days, your milestones and the quests you did are elsewhere, or nowhere.
+8. **The file is full**: Lua allows 200 names in one, and it has 194.
+
+## The rules, besides the old ones
+
+- **It stays the same book**: the leather, the two pages, the ribbon, the buttons where they are. Who knows it finds everything.
+- **Paper first.** What is added is ink on the page. No new window, no frame round a frame.
+- **Everything by mouse, keys and gamepad, and read aloud**, as the globe is.
+- **Nothing the game does not tell.** What comes from QuestieDB is not there without it, and the page closes up over the gap.
+- **The game's quest log is not touched**: read, never opened, and what was selected in it is selected again.
+- **One version**: Globe 1.18.0.
+
+## The queue
+
+### A. The book
+
+| Cycle | Name | What it is for |
+|---|---|---|
+| 201 | **Four parts** | The file is taken apart: the book, its list, its page, its map. Nothing looks different |
+| 202 | **Clean edges** | The pink round the leather, the ribbon and the ring goes |
+| 203 | **One page at a time** | Where two pages are too narrow to read, the book shows one, whole: the list, and the quest when it is picked |
+| 204 | **Nothing over anything** | The head of the quest's page: a long name on two lines, each word in a place of its own |
+| 205 | **Whole names** | No quest's name is cut in the list |
+| 206 | **Room** | The pages' margins, the lines' distances, the sizes of its words, as one |
+| 207 | **Its sounds** | Opened, shut, a page turned: the game's own, with the globe's other sounds |
+| 208 | **Where you left it** | The place in the list and the folded headings are as you left them |
+| 209 | **How far in** | The leaves at its sides, more at the left the further down the list you are |
+| 210 | **Looked over** | The ten sizes side by side |
+
+### B. The list
+
+| Cycle | Name | What it is for |
+|---|---|---|
+| 211 | **Said once** | What is ready says who takes it, and no longer what was asked |
+| 212 | **Headings** | How many under each, always; a sign of our own for folded |
+| 213 | **What kind** | A sign for a dungeon's, a group's, a raid's, a class's, a daily one |
+| 214 | **What moved** | What is new, and what went on since you last looked |
+| 215 | **Three orders** | By what to do, by zone, by level, from one small menu |
+| 216 | **The game's habits** | Shift-click to track, to link where a line of chat is open; what is tracked has its sign |
+| 217 | **Your group** | Who of your group has it too |
+| 218 | **Nearly full** | Said before it is, with the quests that are worth least |
+| 219 | **What can be done with it** | The right-click menu whole, and the same by gamepad |
+| 220 | **Looked over** | A long list, a short one, none |
+
+### C. The page
+
+| Cycle | Name | What it is for |
+|---|---|---|
+| 221 | **What to do now** | One line, first and plain, with an arrow the way it lies |
+| 222 | **Which is where** | Each thing asked has its number on the map, and lights its ground |
+| 223 | **The map nearer** | The wheel goes in and out; a scale; you, when you are out of the picture |
+| 224 | **Who takes it** | By name, where and how far, and pressed it is shown |
+| 225 | **Each of them** | The portrait goes through all that is asked, and opens its page |
+| 226 | **What is asked** | One list, with how far each has come, each leading to its page |
+| 227 | **Which to choose** | What you wear in its place, what it sells for, which sells best |
+| 228 | **What it is worth** | Experience as a part of your level, money, standing |
+| 229 | **Where in the tale** | Which part of how many, what came before and what comes after, each to be opened |
+| 230 | **Its words** | The first letter drawn large, paragraphs, lines of a length that is read easily |
+| 231 | **Fewer buttons at once** | What is done most is large, the rest is small |
+| 232 | **Abandon** | What it costs is said before it is asked |
+| 233 | **In the margin** | A note of your own to a quest |
+| 234 | **Back and on** | To the page read before, as in any book |
+| 235 | **Looked over** | The longest quest, the shortest, one with nothing known of it |
+
+### D. The journal
+
+| Cycle | Name | What it is for |
+|---|---|---|
+| 236 | **Chapters** | Tabs at the book's head: Quests, To Pick Up, Done, Your Days |
+| 237 | **A day, a page** | Your days at the left, the day at the right, written to be read |
+| 238 | **The way you went** | Drawn in ink on the day's map |
+| 239 | **More of a day** | Experience, money, and how long you played |
+| 240 | **Milestones** | In the same chapter, each with its place |
+| 241 | **Your own words** | A line or a few of your own to a day |
+| 242 | **Done** | The quests you have done, by zone, each with its page |
+| 243 | **To pick up** | A quest read before it is taken, on a page like your own |
+| 244 | **The week** | Seven days in one picture |
+| 245 | **Looked over** | The four as one book |
+
+### E. In everyone's hands
+
+| Cycle | Name | What it is for |
+|---|---|---|
+| 246 | **By gamepad** | Chapters, lists and pages, each one press away, and said at the foot |
+| 247 | **By mouse and keys** | The wheel where the pointer is, the chapters by their keys |
+| 248 | **To be read** | Read Aloud for every page; a plainer paper in Easy To Read |
+| 249 | **Reviewed by others** | Readers who did not build it: the code, and a player's eye |
+| 250 | **The end** | Costs, documents, what to look at first |
+
+## Status
+
+| Cycle | State | What it does now | Commit |
+|---|---|---|---|
+| 201 | done | The book is four files that share one table, `ns.Book`: the book itself, the list, a quest's page, its map. Not a point of it looks different: the pictures before and after are the same in three sizes | (cycle 201) |
+| 202 to 250 | to do | | |
+
+## Reserve
+
+## Choices taken
+
+- **201.** The split came first, before anything to see: every later cycle needs room in these files.
+
+## End

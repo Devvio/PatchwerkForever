@@ -1023,6 +1023,12 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **200.** Nothing new is built here. The costs and what only the game can tell are at the end of `GLOBE-CYCLES-4.md`.
 
+## Cycles 201 to 250 (from 2027-01-01, 1.18.0)
+
+The queue and the choices are in `GLOBE-CYCLES-5.md`; here is how each was built and why.
+
+**201.** Lua allows 200 names in a file's main part, and `QuestLog.lua` had 194. It is now `Book.lua` (boards, leaves, opening and turning, the inks), `BookMap.lua` (the overview and the portrait), `BookPage.lua` (a quest's page, its buttons, its voice) and `QuestLog.lua` (the list, and what opens the book), loaded in that order. What they share is a field of `ns.Book`, `B`: the frames, how the book stands now (`B.phase`, `B.turn`), what it shows (`B.picked`, `B.shown`), and the functions one part has for another. A part names a function of a later part as `B.Name`, so that it is looked up when it is called.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

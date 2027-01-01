@@ -1,0 +1,630 @@
+-- Globe (Thread): a quest on the right page of the book (Book.lua).
+--
+-- Most of the game's details are read from the quest selected in its own quest log: the quest is selected
+-- for the reading only, and what was selected before is selected again. Nothing of the game's own quest log
+-- is opened or moved.
+local _, ns = ...
+if not ns.Book then return end
+local G, Marks = ns.G, ns.Marks
+local MyRoute = ns.Base.MyRoute
+local db = ns.Base.QuestDB
+local min, max, floor = math.min, math.max, math.floor
+local B = ns.Book
+local log = rawget(_G, 'C_QuestLog') or {}
+local Ask, Coloured, DrawOverview, DrawPortrait, Font, Ink, LevelInk, OnPaper, Open = B.Ask, B.Coloured, B.DrawOverview, B.DrawPortrait, B.Font, B.Ink, B.LevelInk, B.OnPaper, B.Open
+local Room, Showing, Word, PLAIN, INK, INK_SOFT, INK_FADED, INK_RED, INK_GREEN = B.Room, B.Showing, B.Word, B.PLAIN, B.INK, B.INK_SOFT, B.INK_FADED, B.INK_RED, B.INK_GREEN
+local RUBRIC = B.RUBRIC
+
+local TOGETHER = 300                  -- yards: two quests worth doing in one go
+local BUTTON_H = 24                   -- the buttons' height
+local ICON = 26                       -- a reward's picture
+local BODY = 1.12                     -- the right page's words, this much larger than the game's quest log has them
+local TURNIN = { 0.86, 0.62, 0.05 }   -- the turn-in's question mark, the game's yellow
+
+---------------------------------------------------------------------------
+-- The right page: the quest selected
+---------------------------------------------------------------------------
+B.texts, B.prizes = {}, {}
+-- (their widths are the page's: their words as large as fit)
+local function ButtonsFit()
+	for _, b in ipairs({ B.routeButton, B.mineButton, B.showButton, B.abandonButton, B.trackButton, B.shareButton, B.yesButton, B.noButton }) do ns.ButtonFit(b) end
+end
+
+-- fn read with the quest selected in the game's own quest log; what was selected is selected again.
+local function Selected(id, fn)
+	local was = Ask(log.GetSelectedQuest)
+	if was ~= id then Ask(log.SetSelectedQuest, id) end
+	local ok, out = pcall(fn, Ask(log.GetLogIndexForQuestID, id))
+	if was ~= id and type(was) == 'number' then Ask(log.SetSelectedQuest, was) end
+	return ok and out or nil
+end
+
+local function Money(copper)
+	local coins = Ask(rawget(_G, 'GetCoinTextureString'), copper)
+	if type(coins) == 'string' and coins ~= '' then return coins end
+	local g, s, c = floor(copper / 10000), floor(copper / 100) % 100, copper % 100
+	local out = {}
+	if g > 0 then out[#out + 1] = g .. 'g' end
+	if s > 0 then out[#out + 1] = s .. 's' end
+	if c > 0 or #out == 0 then out[#out + 1] = c .. 'c' end
+	return table.concat(out, ' ')
+end
+ns.Coins = Money
+
+-- A creature's name, as QuestieDB has it (from where it stands).
+local function NpcName(npc)
+	local spots = npc and Ask(db and db.NpcSpots, npc)
+	return type(spots) == 'table' and spots[1] and spots[1].name or nil
+end
+
+-- What the quest asks you to slay, or what drops what it asks for, as QuestieDB knows it: { npc =, name =,
+-- low =, high = (its levels), item =, itemName =, rate = (the drop's percent), object = }; nil without it.
+local function Target(id, lines)
+	if not (type(db) == 'table' and db.Objectives and Ask(db.Ready, db)) then return nil end
+	for _, o in ipairs(Ask(db.Objectives, id) or {}) do
+		local done = false
+		for _, line in ipairs(lines) do
+			if type(o.name) == 'string' and o.name ~= '' and line.text:find(o.name, 1, true) then done = line.done end
+		end
+		if not done then
+			local t
+			if (o.slot == 1 or o.slot == 4) and type(o.id) == 'number' then
+				t = { npc = o.id, name = o.name or NpcName(o.id) }
+			elseif o.slot == 3 and type(o.id) == 'number' then
+				local top = (Ask(db.ItemDrops, o.id) or {})[1]
+				t = { item = o.id, itemName = o.name, npc = top and top.npc, rate = top and top.rate }
+				t.name = t.npc and NpcName(t.npc) or o.name
+			elseif o.slot == 2 then
+				t = { object = o.id, name = o.name }
+			end
+			if t then
+				if t.npc then t.low, t.high = Ask(db.NpcLevels, t.npc) end
+				return t
+			end
+		end
+	end
+	return nil
+end
+
+-- Everything the right page shows of a quest, or nil when it is not in your log.
+local function Gather(id)
+	local index = Ask(log.GetLogIndexForQuestID, id)
+	if not index then return nil end
+	local info = Ask(log.GetInfo, index)
+	if not (type(info) == 'table' and info.questID == id) then         -- (else found in the log by its id)
+		info = {}
+		for i = 1, Ask(log.GetNumQuestLogEntries) or 0 do
+			local at = Ask(log.GetInfo, i)
+			if type(at) == 'table' and at.questID == id then info = at break end
+		end
+	end
+	local d = { id = id, title = type(info.title) == 'string' and info.title or Ask(log.GetTitleForQuestID, id) or ('Quest ' .. id),
+		level = B.Level(info), done = B.Done(id), failed = Ask(log.IsFailed, id) and true or false, lines = B.Objectives(id),
+		choices = {}, items = {} }
+	local words = {}
+	if d.level then words[#words + 1] = Coloured(LevelInk(d.level), Word('LEVEL', 'Level') .. ' ' .. d.level .. ', ' .. (ns.HowHard(d.level) or 'right for you')) end
+	local tag = Ask(log.GetQuestTagInfo, id)
+	if type(tag) == 'table' and type(tag.tagName) == 'string' and tag.tagName ~= '' then words[#words + 1] = tag.tagName end
+	if info.frequency == 1 then words[#words + 1] = Word('DAILY', 'Daily') elseif info.frequency == 2 then words[#words + 1] = Word('WEEKLY', 'Weekly') end
+	local group = tonumber(info.suggestedGroup) or tonumber(Ask(log.GetSuggestedGroupSize, id))
+	if group and group > 1 then words[#words + 1] = Word('QUEST_SUGGESTED_GROUP_NUM', 'Suggested Players: [%d]'):format(group) end
+	d.kinds = table.concat(words, '  -  ')
+	Selected(id, function(at)
+		local text, aim = Ask(rawget(_G, 'GetQuestLogQuestText'), at)
+		d.text, d.aim = type(text) == 'string' and text or nil, type(aim) == 'string' and aim or nil
+		d.left = tonumber(Ask(rawget(_G, 'GetQuestLogTimeLeft')))
+		d.cost = tonumber(Ask(log.GetRequiredMoney, id)) or 0
+		if Ask(log.ShouldShowQuestRewards, id) == false then return end
+		local function Items(count, read, into)
+			for i = 1, tonumber(count) or 0 do
+				if type(read) ~= 'function' then return end
+				local got = { pcall(read, i, id) }                -- (all it says: Ask keeps three)
+				if not got[1] then return end
+				local _, name, texture, number, quality, usable, item = (unpack or table.unpack)(got, 1, 7)
+				if name or item then
+					into[#into + 1] = { name = name or '', texture = texture, count = tonumber(number) or 1, quality = quality,
+						usable = usable ~= false, item = item, index = i }
+				end
+			end
+		end
+		Items(Ask(rawget(_G, 'GetNumQuestLogChoices'), id, true), rawget(_G, 'GetQuestLogChoiceInfo'), d.choices)
+		Items(Ask(rawget(_G, 'GetNumQuestLogRewards'), id), rawget(_G, 'GetQuestLogRewardInfo'), d.items)
+		local system = rawget(_G, 'C_QuestInfoSystem')
+		if type(system) == 'table' then
+			for _, spell in ipairs(Ask(system.GetQuestRewardSpells, id) or {}) do
+				local s = Ask(system.GetQuestRewardSpellInfo, id, spell)
+				if type(s) == 'table' and s.name then d.items[#d.items + 1] = { name = s.name, texture = s.texture, count = 1, usable = true, spell = spell } end
+			end
+			for _, c in ipairs(Ask(system.GetQuestRewardCurrencies, id) or {}) do
+				if type(c) == 'table' and c.name then
+					d.items[#d.items + 1] = { name = c.name, texture = c.texture, count = tonumber(c.totalRewardAmount) or tonumber(c.baseRewardAmount) or 1,
+						usable = true, currency = c.currencyID }
+				end
+			end
+		end
+		d.money = tonumber(Ask(rawget(_G, 'GetQuestLogRewardMoney'), id)) or 0
+		d.xp = tonumber(Ask(rawget(_G, 'GetQuestLogRewardXP'), id)) or 0
+		local named = Ask(rawget(_G, 'GetQuestLogRewardTitle'))
+		d.named = type(named) == 'string' and named ~= '' and named or nil
+	end)
+	-- what QuestieDB adds: what to slay, and where the quest is turned in
+	d.target = Target(id, d.lines)
+	local ends = type(db) == 'table' and Ask(db.Ready, db) and Ask(db.Spots, id, 'turnin')
+	if type(ends) == 'table' and ends[1] then d.turnin = ends[1] end
+	return d
+end
+
+---------------------------------------------------------------------------
+-- The rest of the right page
+---------------------------------------------------------------------------
+local function Text(i)
+	local fs = B.texts[i]
+	if not fs then
+		fs = B.dchild:CreateFontString(nil, 'OVERLAY', 'GameFontHighlight')
+		fs:SetJustifyH('LEFT')
+		B.texts[i] = fs
+	end
+	return fs
+end
+
+-- (what an item is, only the game's own tooltip can say)
+local function PrizeEnter(self)
+	local tip, it = rawget(_G, 'GameTooltip'), self.prize
+	if not (tip and it) then return end
+	tip:SetOwner(self, 'ANCHOR_RIGHT')
+	local done
+	if it.item and tip.SetItemByID then done = pcall(tip.SetItemByID, tip, it.item)
+	elseif it.spell and tip.SetSpellByID then done = pcall(tip.SetSpellByID, tip, it.spell)
+	elseif it.currency and tip.SetCurrencyByID then done = pcall(tip.SetCurrencyByID, tip, it.currency) end
+	if not done then tip:SetText(it.name) end
+	tip:Show()
+end
+local function PrizeLeave()
+	local tip = rawget(_G, 'GameTooltip')
+	if tip then tip:Hide() end
+end
+
+-- (Shift-click: the item or spell linked in chat, as the game's own rewards do)
+local function PrizeClick(self)
+	local it = self.prize
+	if not it or not Ask(rawget(_G, 'IsModifiedClick'), 'CHATLINK') then return end
+	local link
+	if it.item then
+		local _, l = Ask(rawget(_G, 'GetItemInfo'), it.item)
+		link = l
+	elseif it.spell then
+		local spells = rawget(_G, 'C_Spell')
+		link = type(spells) == 'table' and Ask(spells.GetSpellLink, it.spell) or Ask(rawget(_G, 'GetSpellLink'), it.spell)
+	end
+	if type(link) == 'string' then Ask(rawget(_G, 'HandleModifiedItemClick'), link) end
+end
+
+local function Prize(i, width)
+	local b = B.prizes[i]
+	if not b then
+		b = CreateFrame('Button', nil, B.dchild)
+		b.icon = b:CreateTexture(nil, 'ARTWORK')
+		b.icon:SetSize(ICON, ICON)
+		b.icon:SetPoint('LEFT', b, 'LEFT', 1, 0)
+		b.edge = b:CreateTexture(nil, 'BORDER')
+		b.edge:SetPoint('TOPLEFT', b.icon, 'TOPLEFT', -1, 1)
+		b.edge:SetPoint('BOTTOMRIGHT', b.icon, 'BOTTOMRIGHT', 1, -1)
+		b.edge:SetColorTexture(INK[1], INK[2], INK[3], 0.8)
+		b.count = b:CreateFontString(nil, 'OVERLAY', 'NumberFontNormal')
+		b.count:SetPoint('BOTTOMRIGHT', b.icon, 'BOTTOMRIGHT', -1, 1)
+		b.count:SetJustifyH('RIGHT')
+		b.name = b:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
+		b.name:SetPoint('LEFT', b.icon, 'RIGHT', 5, 0)
+		b.name:SetPoint('RIGHT', b, 'RIGHT', -2, 0)
+		b.name:SetJustifyH('LEFT')
+		b.lit = b:CreateTexture(nil, 'HIGHLIGHT')
+		b.lit:SetAllPoints(b)
+		b.lit:SetColorTexture(INK[1], INK[2], INK[3], 0.08)
+		b:SetScript('OnEnter', PrizeEnter)
+		b:SetScript('OnLeave', PrizeLeave)
+		b:SetScript('OnClick', PrizeClick)
+		B.prizes[i] = b
+	end
+	Font(b.name, 'GameFontHighlight', 'GameFontHighlight', 1.04)
+	b:SetSize(width, Room(ICON) + 2)
+	return b
+end
+
+-- What Abandon asks: the game's own question, naming the items the quest takes back.
+local function Question(d)
+	local names = {}
+	Selected(d.id, function()
+		Ask(log.SetAbandonQuest)
+		for _, item in ipairs(Ask(log.GetAbandonQuestItems) or {}) do
+			local name = Ask(rawget(_G, 'GetItemInfo'), item)
+			if type(name) == 'string' then names[#names + 1] = name end
+		end
+	end)
+	if #names > 0 then
+		return Word('ABANDON_QUEST_CONFIRM_WITH_ITEMS', 'Abandon "%s"? The following items will be destroyed: %s'):format(d.title, table.concat(names, ', '))
+	end
+	return Word('ABANDON_QUEST_CONFIRM', 'Abandon "%s"?'):format(d.title)
+end
+
+local function Abandon(id)
+	Selected(id, function()
+		Ask(log.SetAbandonQuest)
+		Ask(log.AbandonQuest)
+	end)
+	B.asking, B.picked = false, nil
+	Marks.Changed('quests')
+	B.Refresh()
+end
+
+-- The quest among those last read, and the others not done yet that are close by where it is done.
+local function About(d)
+	local mine, others
+	for _, one in ipairs(B.quests) do if one.id == d.id then mine = one end end
+	for _, one in ipairs(mine and mine.map and not mine.done and B.quests or {}) do
+		if one ~= mine and one.map == mine.map and not one.done and not one.failed
+			and (one.x - mine.x) ^ 2 + (one.y - mine.y) ^ 2 <= TOGETHER ^ 2 then
+			others = others and others .. ', ' .. one.text or one.text
+		end
+	end
+	return mine, others
+end
+
+-- What to do now, and how far that is, in one line.
+local function Now(d, mine)
+	if d.failed then return 'Failed: abandon it and take it again.' end
+	local to = 'Hand it in'
+	if d.done then
+		if d.turnin and d.turnin.name then to = to .. ' to ' .. d.turnin.name end
+	else
+		to = nil
+		for _, line in ipairs(d.lines) do if not line.done then to = to or line.text end end
+	end
+	local yards = mine and mine.yards
+	local away = yards and mine.away or mine and mine.map and 'on another continent' or nil
+	if to and away then return to .. ', ' .. away end
+	return to or away or ''
+end
+
+local function DrawDetails()
+	local d = type(B.picked) == 'number' and Gather(B.picked) or nil
+	B.shown = d
+	for _, part in ipairs(B.DETAIL_PARTS) do Showing(part, d ~= nil) end
+	Showing(B.right.read, d ~= nil and ns.CanRead())
+	local say = {}
+	B.right.say = say
+	Showing(B.emptyText, d == nil)
+	if not d then
+		B.asking = false
+		B.askText:Hide()
+		B.yesButton:Hide()
+		B.noButton:Hide()
+		return
+	end
+	B.head:SetText(d.title)
+	Ink(B.head, INK)
+	local status = d.failed and ('  |cff8c140f' .. Word('FAILED', 'Failed') .. '|r') or d.done and ('  |cff1f6114' .. Word('COMPLETE', 'Complete') .. '|r') or ''
+	B.kinds:SetText(d.kinds .. status)
+	local mine, others = About(d)
+	B.right.now:SetText(Now(d, mine))
+	DrawOverview(d)
+	DrawPortrait(d)
+	-- the rest, in the part that scrolls
+	local width = B.dchild:GetWidth()
+	local y, t, p = 2, 0, 0
+	local function Put(text, font, fallback, colour, gap, line)
+		say[#say + 1] = line and ns.LineSays(line) or text
+		t = t + 1
+		local fs = Text(t)
+		-- (headings in the game's quest title font as it is; what is read at length a little larger)
+		Font(fs, font, fallback, font == 'QuestTitleFont' and 1 or BODY)
+		local tick = line and line.done and ns.TickRoom() or 0
+		fs:SetWidth(width - 8 - tick - (line and ns.LineRoom() or 0))
+		fs:SetWordWrap(true)
+		fs:SetText(text)
+		Ink(fs, colour)
+		fs:ClearAllPoints()
+		fs:SetPoint('TOPLEFT', B.dchild, 'TOPLEFT', 4 + tick, -y)
+		fs:Show()
+		ns.LineMarks(fs, B.dchild, line, 4)
+		y = y + (tonumber(fs.GetStringHeight and fs:GetStringHeight()) or 14) + (gap or 4)
+	end
+	local function Prizes(items)
+		local half = (width - 12) / 2
+		for n, it in ipairs(items) do
+			p = p + 1
+			local b = Prize(p, half)
+			b.prize = it
+			b.icon:SetTexture(it.texture or 'Interface\\Icons\\INV_Misc_QuestionMark')
+			if b.icon.SetDesaturated then b.icon:SetDesaturated(not it.usable) end
+			b.count:SetText(it.count > 1 and tostring(it.count) or '')
+			b.name:SetText(it.name)
+			say[#say + 1] = it.count > 1 and it.count .. ' ' .. it.name or it.name
+			local r, g, bl
+			if it.quality and it.quality >= 2 then r, g, bl = Ask(rawget(_G, 'GetItemQualityColor'), it.quality) end
+			Ink(b.name, not it.usable and INK_RED or type(r) == 'number' and OnPaper(r, g, bl) or INK)
+			b:ClearAllPoints()
+			b:SetPoint('TOPLEFT', B.dchild, 'TOPLEFT', 4 + ((n - 1) % 2) * (half + 4), -y)
+			b:Show()
+			if n % 2 == 0 or n == #items then y = y + Room(ICON) + 6 end
+		end
+		y = y + 2
+	end
+	if d.left and d.left > 0 then
+		Put(Word('TIME_REMAINING', 'Time Remaining:') .. ' ' .. (Ask(rawget(_G, 'SecondsToTime'), d.left) or (floor(d.left / 60) .. ' min')),
+			'QuestFontNormalSmall', 'GameFontHighlightSmall', INK_RED, 4)
+	end
+	Put(Word('QUEST_OBJECTIVES', 'Quest Objectives'), 'QuestTitleFont', 'GameFontNormal', RUBRIC)
+	if d.aim and d.aim ~= '' then Put(d.aim, 'QuestFont', 'GameFontHighlight', INK, 6) end
+	for _, line in ipairs(d.lines) do
+		local done = line.done or d.done
+		Put(done and line.text or '- ' .. line.text, 'QuestFontNormalSmall', 'GameFontHighlightSmall', INK_SOFT, 2, { text = line.text, done = done, middle = y + Room(7) })
+	end
+	if others then Put('Close by, worth doing with it: ' .. others, 'QuestFontNormalSmall', 'GameFontHighlightSmall', INK_GREEN, 2) end
+	if d.cost > 0 then
+		Put(Word('REQUIRED_MONEY', 'Required Money:') .. ' ' .. Money(d.cost), 'QuestFontNormalSmall', 'GameFontHighlightSmall',
+			d.cost > (tonumber(Ask(rawget(_G, 'GetMoney'))) or 0) and INK_RED or INK_SOFT, 2)
+	end
+	if d.text and d.text ~= '' then
+		y = y + 8
+		Put(Word('QUEST_DESCRIPTION', 'Description'), 'QuestTitleFont', 'GameFontNormal', RUBRIC)
+		Put(d.text, 'QuestFont', 'GameFontHighlight', INK, 4)
+	end
+	if #d.choices + #d.items > 0 or (d.money or 0) > 0 or (d.xp or 0) > 0 or d.named then
+		y = y + 8
+		Put(Word('QUEST_REWARDS', 'Rewards'), 'QuestTitleFont', 'GameFontNormal', RUBRIC)
+		if #d.choices > 0 then
+			Put(Word('REWARD_CHOICES', 'You will be able to choose one of these rewards:'), 'QuestFontNormalSmall', 'GameFontHighlightSmall', INK_SOFT)
+			Prizes(d.choices)
+		end
+		if #d.items > 0 or (d.money or 0) > 0 or d.named then
+			Put(#d.choices > 0 and Word('REWARD_ITEMS', 'You will also receive:') or Word('REWARD_ITEMS_ONLY', 'You will receive:'),
+				'QuestFontNormalSmall', 'GameFontHighlightSmall', INK_SOFT)
+			Prizes(d.items)
+			if (d.money or 0) > 0 then Put(Money(d.money), 'QuestFont', 'GameFontHighlight', INK) end
+			if d.named then Put(Word('REWARD_TITLE', 'Title:') .. ' ' .. d.named, 'QuestFont', 'GameFontHighlight', INK) end
+		end
+		if (d.xp or 0) > 0 then Put(Word('EXPERIENCE_COLON', 'Experience:') .. ' ' .. tostring(d.xp), 'QuestFont', 'GameFontHighlight', INK) end
+	end
+	local leads = ns.QuestLeads and ns.QuestLeads(d.id)            -- (QuestPage.lua)
+	if leads then
+		y = y + 8
+		Put('What It Leads To', 'QuestTitleFont', 'GameFontNormal', RUBRIC)
+		Put(leads, 'QuestFont', 'GameFontHighlight', INK, 4)
+	end
+	for i = t + 1, #B.texts do
+		B.texts[i]:Hide()
+		ns.LineMarks(B.texts[i], B.dchild, nil, 4)
+	end
+	for i = p + 1, #B.prizes do
+		B.prizes[i].prize = nil
+		B.prizes[i]:Hide()
+	end
+	B.dchild:SetHeight(max(1, y))
+	if B.dscroll.GetVerticalScrollRange and B.dscroll:GetVerticalScroll() > B.dscroll:GetVerticalScrollRange() then
+		B.dscroll:SetVerticalScroll(B.dscroll:GetVerticalScrollRange())
+	end
+	-- the buttons: as the game's own quest log enables them
+	local routed = ns.QuestChosen and ns.QuestChosen(d.id)
+	B.routeButton:SetText(routed and 'Stop Routing' or 'Route To Quest')
+	B.routeButton:SetEnabled(ns.QuestRoute ~= nil)
+	B.mineButton:SetEnabled(type(MyRoute) == 'table' and MyRoute.Add ~= nil and not Ask(MyRoute.Has, MyRoute, 'quest', d.id))
+	B.abandonButton:SetEnabled(Ask(log.CanAbandonQuest, d.id) ~= false)
+	B.abandonButton:SetText(Coloured(ns.Get('globeBrass') ~= false and INK_RED or { 1, 0.45, 0.38 }, Word('ABANDON_QUEST_ABBREV', 'Abandon')))
+	local watched = B.Watched(d.id)
+	B.trackButton:SetText(watched and Word('UNTRACK_QUEST_ABBREV', 'Untrack') or Word('TRACK_QUEST_ABBREV', 'Track'))
+	ButtonsFit()
+	B.trackButton:SetEnabled(watched ~= nil)
+	B.shareButton:SetEnabled((Ask(rawget(_G, 'IsInGroup')) and Ask(log.IsPushableQuest, d.id)) and true or false)
+	if B.asking then B.askText:SetText(Question(d)) end
+	for _, b in ipairs({ B.routeButton, B.mineButton, B.showButton, B.abandonButton, B.trackButton, B.shareButton }) do b:SetShown(not B.asking) end
+	Showing(B.askText, B.asking)
+	B.yesButton:SetShown(B.asking and true or false)
+	B.noButton:SetShown(B.asking and true or false)
+end
+
+-- The right page's buttons, and Abandon's question (apart from Build: Lua keeps a function to 60 upvalues).
+local function BuildButtons()
+	-- its buttons: the globe's above, the game's own below (Abandon at the far end, in red), under a rule; each
+	-- says what it does when pointed at, and why it cannot be pressed when it cannot
+	local function ButtonTip(self)
+		if not self.tip then return end
+		local name, line = self.tip(self)
+		ns.Tip(self, 'ANCHOR_TOP', { name = name, lines = { line } })
+	end
+	local function Button(text, click, tip)
+		local b = CreateFrame('Button', nil, B.right, 'UIPanelButtonTemplate')
+		b:SetSize(100, BUTTON_H)
+		b:SetText(text)
+		b:SetScript('OnClick', click)
+		b.tip = tip
+		if b.SetMotionScriptsWhileDisabled then b:SetMotionScriptsWhileDisabled(true) end
+		b:SetScript('OnEnter', ButtonTip)
+		b:SetScript('OnLeave', B.Leave)
+		ns.GlobeFit(b, 'tab')
+		return b
+	end
+	local function Quest() return B.shown and B.shown.id end
+	local function Grey(self, why) if self.IsEnabled and not self:IsEnabled() then return why end end
+	B.trackButton = Button('Track', function()
+		local id = Quest()
+		if not id then return end
+		if B.Watched(id) then Ask(log.RemoveQuestWatch, id) else Ask(log.AddQuestWatch, id) end
+		B.Refresh()
+	end, function(self)
+		if B.Watched(Quest()) then return 'Untrack Quest', 'Takes it out of the quest tracker.' end
+		return 'Track Quest', Grey(self, 'This client cannot say what the quest tracker shows.') or 'Shows it in the quest tracker.'
+	end)
+	B.trackButton:SetPoint('BOTTOMLEFT', B.right, 'BOTTOMLEFT', 0, 0)
+	B.shareButton = Button(Word('SHARE_QUEST_ABBREV', 'Share'), function() if Quest() then B.Share(Quest()) end end, function(self)
+		local why = not Ask(rawget(_G, 'IsInGroup')) and 'You are not in a group.' or 'This quest cannot be shared.'
+		return 'Share Quest', Grey(self, why) or 'Offers it to the others in your group.'
+	end)
+	B.shareButton:SetPoint('LEFT', B.trackButton, 'RIGHT', 4, 0)
+	B.abandonButton = Button(Word('ABANDON_QUEST_ABBREV', 'Abandon'), function()
+		B.asking = true
+		B.Refresh()
+	end, function(self) return 'Abandon Quest', Grey(self, 'This quest cannot be abandoned.') or 'Takes it out of your quest log. You are asked first.' end)
+	B.abandonButton:SetPoint('BOTTOMRIGHT', B.right, 'BOTTOMRIGHT', 0, 0)
+	B.routeButton = Button('Route To Quest', function()
+		if Quest() and ns.QuestRoute then ns.QuestRoute(Quest()) end
+		B.Refresh()
+	end, function(self)
+		if ns.QuestChosen and ns.QuestChosen(Quest()) then return 'Stop Routing', 'Your route goes back to what it followed before.' end
+		return 'Route To Quest', Grey(self, 'Needs Routes (Thread).') or 'Your route leads to this quest: where its objectives are, or where it is turned in.'
+	end)
+	B.routeButton:SetPoint('BOTTOMLEFT', B.trackButton, 'TOPLEFT', 0, 6)
+	B.showButton = Button('Show On Globe', function() if Quest() then B.ShowQuest(Quest()) end end,
+		function() return 'Show On Globe', 'Closes the quest log and turns the globe to where this quest is done.' end)
+	B.showButton:SetPoint('LEFT', B.routeButton, 'RIGHT', 4, 0)
+	B.mineButton = Button('Add To My Route', function()
+		local d = B.shown
+		if d then B.AddStop('quest', d.id, d.title) end
+		B.Refresh()
+	end, function(self)
+		local why = type(MyRoute) == 'table' and MyRoute.Add and 'This quest is already in My Route.' or 'Needs Routes (Thread).'
+		return 'Add To My Route', Grey(self, why) or 'Adds it to My Route, the stops you set out yourself.'
+	end)
+	B.mineButton:SetPoint('LEFT', B.showButton, 'RIGHT', 4, 0)
+	B.buttonRule = B.right:CreateTexture(nil, 'ARTWORK')
+	B.buttonRule:SetTexture(PLAIN)
+	B.buttonRule:SetVertexColor(RUBRIC[1], RUBRIC[2], RUBRIC[3], 0.5)
+	B.buttonRule:SetHeight(1.2)
+	B.buttonRule:SetPoint('BOTTOMLEFT', B.right, 'BOTTOMLEFT', 0, 2 * BUTTON_H + 14)
+	B.buttonRule:SetPoint('BOTTOMRIGHT', B.right, 'BOTTOMRIGHT', 0, 2 * BUTTON_H + 14)
+	-- Abandon asks first, on the page, where the buttons were
+	B.askText = B.right:CreateFontString(nil, 'OVERLAY', 'GameFontHighlight')
+	B.askText:SetPoint('BOTTOMLEFT', B.right, 'BOTTOMLEFT', 0, BUTTON_H + 8)
+	B.askText:SetPoint('RIGHT', B.right, 'RIGHT', 0, 0)
+	B.askText:SetJustifyH('LEFT')
+	B.askText:SetWordWrap(true)
+	B.askText:Hide()
+	B.yesButton = Button(Word('YES', 'Yes'), function() if Quest() then Abandon(Quest()) end end)
+	B.yesButton:SetPoint('BOTTOMLEFT', B.right, 'BOTTOMLEFT', 0, 0)
+	B.noButton = Button(Word('NO', 'No'), function()
+		B.asking = false
+		B.Refresh()
+	end)
+	B.noButton:SetPoint('LEFT', B.yesButton, 'RIGHT', 4, 0)
+	B.yesButton:Hide()
+	B.noButton:Hide()
+end
+
+-- The right page: its head, the overview and the portrait, the words that scroll, the buttons.
+function B.BuildRight()
+	-- the right page
+	B.right = CreateFrame('Frame', nil, B.book)
+	B.head = B.right:CreateFontString(nil, 'OVERLAY', 'GameFontNormalLarge')
+	B.head:SetPoint('TOPLEFT', B.right, 'TOPLEFT', 0, 0)
+	B.head:SetJustifyH('LEFT')
+	B.head:SetWordWrap(false)
+	B.kinds = B.right:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
+	B.kinds:SetJustifyH('LEFT')
+	B.kinds:SetWordWrap(false)
+	B.emptyText = B.right:CreateFontString(nil, 'OVERLAY', 'GameFontHighlight')
+	B.emptyText:SetPoint('CENTER', B.right, 'CENTER', 0, 0)
+	B.emptyText:SetText('Select a quest.')
+	B.BuildMap()
+	-- its words, that scroll
+	B.dscroll = CreateFrame('ScrollFrame', nil, B.right, 'UIPanelScrollFrameTemplate')
+	B.dchild = CreateFrame('Frame', nil, B.dscroll)
+	B.dchild:SetSize(200, 1)
+	B.dscroll:SetScrollChild(B.dchild)
+	ns.GlobeFit(B.dscroll, 'scroll')
+	B.right.foot = ns.PageFoot(B.dscroll, function() end)
+	BuildButtons()
+	B.BuildLines()
+	B.DETAIL_PARTS = { B.head, B.kinds, B.right.now, B.overview, B.overview.caption, B.portrait, B.portrait.turnin, B.dscroll, B.routeButton, B.mineButton, B.showButton,
+		B.abandonButton, B.trackButton, B.shareButton, B.buttonRule }
+end
+
+-- Laid out for the page's width and height; gives the portrait's width.
+function B.LayoutRight(lw, lh)
+	B.kinds:SetPoint('TOPLEFT', B.right, 'TOPLEFT', 0, -Room(26))
+	-- the right page: title, the line under it, the overview and the portrait side by side, then the rest
+	B.head:SetWidth(lw)
+	B.right.read:SetPoint('TOPRIGHT', B.right, 'TOPRIGHT', -2, -Room(24))
+	B.right.read.text:SetText('Stop Reading')                    -- (the longer of the two)
+	B.right.read:SetSize(ns.TextWide(B.right.read.text) + 4, Room(18))
+	ns.QuestReadSays()
+	B.kinds:SetWidth(lw - B.right.read:GetWidth() - 8)
+	local ovW = floor(lw * 0.6)
+	local ovH = floor(min(lh * 0.34, ovW * 0.72))
+	B.overview:SetSize(ovW, ovH)
+	B.right.now:SetPoint('TOPLEFT', B.right, 'TOPLEFT', 0, -Room(43))
+	B.right.now:SetWidth(lw)
+	B.overview:SetPoint('TOPLEFT', B.right, 'TOPLEFT', 0, -Room(66))
+	local side = lw - ovW - 10
+	B.portrait:SetSize(side, ovH)
+	B.portrait:SetPoint('TOPLEFT', B.overview, 'TOPRIGHT', 10, 0)
+	local ring = min(side, ovH * 0.72)
+	B.portrait.ring:SetSize(ring, ring)
+	-- (the ring's hole is three quarters of it across: the disc goes under its gold, the model's square stays inside it)
+	B.portrait.disc:SetSize(ring * 0.8, ring * 0.8)
+	B.portrait.icon:SetSize(ring * 0.55, ring * 0.55)
+	B.portrait.model:SetSize(ring * 0.6, ring * 0.6)
+	B.portrait.name:SetWidth(side)
+	B.portrait.under:SetWidth(side)
+	B.dscroll:ClearAllPoints()
+	B.dscroll:SetPoint('TOPLEFT', B.overview, 'BOTTOMLEFT', 0, -Room(24))
+	B.dscroll:SetPoint('BOTTOMRIGHT', B.right, 'BOTTOMRIGHT', -20, 2 * BUTTON_H + 22 + ns.PageFootHigh())
+	B.dchild:SetWidth(max(1, lw - 22))
+	local third = (lw - 8) / 3
+	for _, b in ipairs({ B.routeButton, B.mineButton, B.showButton, B.abandonButton, B.trackButton, B.shareButton }) do b:SetSize(third, BUTTON_H) end
+	B.yesButton:SetSize((lw - 4) / 2, BUTTON_H)
+	B.noButton:SetSize((lw - 4) / 2, BUTTON_H)
+	ButtonsFit()
+	return ring
+end
+
+-- The words' sizes and ink, again where Text Size or Bolder Text has changed (what is written anew at each
+-- drawing is set there).
+local function Inks()
+	Font(B.title, 'QuestTitleFont', 'GameFontNormalLarge')
+	Font(B.head, 'QuestTitleFont', 'GameFontNormalLarge', 1.15)
+	Font(B.kinds, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1)
+	Font(B.overview.turnin, 'GameFontNormalHuge', 'GameFontNormalLarge')
+	Font(B.overview.caption, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1)
+	Font(B.portrait.name, 'GameFontNormal', 'GameFontNormal', 1.05)
+	Font(B.portrait.under, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.08)
+	Font(B.portrait.turnin, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1)
+	Font(B.countText, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1)
+	Font(B.left.order.text, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1)
+	Font(B.right.now, 'GameFontNormal', 'GameFontNormal', 1.0)
+	Ink(B.left.order.text, RUBRIC)
+	Font(B.right.read.text, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1)
+	Ink(B.right.read.text, RUBRIC)
+	Ink(B.right.now, INK)
+	Font(B.emptyText, 'GameFontHighlight', 'GameFontHighlight', 1.04)
+	Font(B.overview.none, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1)
+	Font(B.askText, 'GameFontHighlight', 'GameFontHighlight', 1.04)
+	Ink(B.title, RUBRIC)
+	Ink(B.countText, INK_SOFT)
+	Ink(B.kinds, INK_SOFT)
+	Ink(B.emptyText, INK_FADED)
+	Ink(B.overview.none, INK_FADED)
+	Ink(B.overview.caption, INK_SOFT)
+	Ink(B.portrait.name, INK)
+	Ink(B.portrait.under, INK_SOFT)
+	Ink(B.portrait.turnin, INK_SOFT)
+	Ink(B.askText, INK_RED)
+	B.overview.turnin:SetTextColor(TURNIN[1], TURNIN[2], TURNIN[3])
+	-- (yellow on paper: read by the dark line round it)
+	local file, size = B.overview.turnin:GetFont()
+	if file then B.overview.turnin:SetFont(file, size, 'OUTLINE') end
+end
+
+-- For the voice (Aloud.lua): the quest whose page is open; its number and its words, in short or the whole page;
+-- and what the button beside them does now.
+function ns.QuestPageId() return Open() and B.shown and B.shown.id or nil end
+function ns.QuestWords(all)
+	if not (Open() and B.shown) then return nil end
+	local out = { B.head:GetText() or '', B.kinds:GetText() or '', B.right.now:GetText() or '' }
+	for _, words in ipairs(all and B.right.say or {}) do out[#out + 1] = words end
+	return B.shown.id, ns.Sentences(out)
+end
+function ns.QuestReadSays()
+	if B.right and B.right.read then B.right.read.text:SetText(ns.Reading() and 'Stop Reading' or 'Read Aloud') end
+end
+
+-- For the other parts of the book.
+B.DrawDetails, B.Inks = DrawDetails, Inks
