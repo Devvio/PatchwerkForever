@@ -592,3 +592,12 @@ If one of these fails, write it down and go on; the rest does not hang on it.
 | 249 | Drag the scroll bar of a long page | It follows, and the page with it |
 | 249 | Open Today on the day you update | What you did before the update under Before That |
 | 250 | Open the globe for the first time after the update, then Tools, What Is New | To Pick Up, Done and Your Days are in it, and each opens the book there |
+
+# Globe (Thread) 1.18.1: what to look at in the game
+
+Built and checked outside the game and **not seen in it yet**.
+
+| Do this | It should |
+|---|---|
+| Point at quests in the quest log, one with a long name and one with a note among them; then the same with Text Size at 150 | Every word lies inside the tooltip, with the same room under the last line as over the first |
+| Point at a quest's mark and a quest's area on the globe, near each edge of the screen | The whole tooltip is on the screen |

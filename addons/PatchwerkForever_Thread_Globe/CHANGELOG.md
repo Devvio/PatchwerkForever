@@ -1,5 +1,11 @@
 # Patchwerk Forever: Globe (Thread)
 
+## 1.18.1
+
+- The words of a tooltip stay inside it, for quests with long names, notes and many objectives too, at every Text Size.
+- A tooltip stays on the screen, also where no side of what it tells of has room for it.
+- Where many quests' areas lie over each other, the tooltip names five of them and says how many more there are.
+
 ## 1.18.0
 
 The quest log, and your journal in it.

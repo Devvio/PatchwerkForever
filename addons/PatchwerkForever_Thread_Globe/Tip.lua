@@ -98,12 +98,13 @@ tip:Hide()
 tip.lines, tip.n = {}, 0
 do
 	local edge = tip:CreateTexture(nil, 'BACKGROUND', nil, 1)
-	edge:SetAllPoints(tip)
+	edge:SetPoint('TOPLEFT', tip, 'TOPLEFT', 0, 0)
 	edge:SetColorTexture(0.62, 0.47, 0.20, 1)
 	local back = tip:CreateTexture(nil, 'BACKGROUND', nil, 2)
-	back:SetPoint('TOPLEFT', tip, 'TOPLEFT', 1, -1)
-	back:SetPoint('BOTTOMRIGHT', tip, 'BOTTOMRIGHT', -1, 1)
+	back:SetPoint('TOPLEFT', edge, 'TOPLEFT', 1, -1)
+	back:SetPoint('BOTTOMRIGHT', edge, 'BOTTOMRIGHT', -1, 1)
 	back:SetColorTexture(0.07, 0.05, 0.04, 1)
+	tip.edge = edge
 end
 local function Line(kind)
 	tip.n = tip.n + 1
@@ -129,29 +130,58 @@ function tip:AddLine(text, r, g, b)
 	fs:SetText(text)
 	fs:SetTextColor(r or 1, g or 1, b or 1)
 end
--- Its lines under each other, as wide as they need up to MOST.
-local function Fold()
-	local most, wide = MOST * ns.TextScale(), 0
+-- Its lines under each other, each hanging on the one before it and the ground on the last: however high the game draws
+-- them, none runs into the next or out of the tooltip.
+local function Hang(most)
+	local wide, before, last = 0, nil, nil
 	for i = 1, tip.n do
 		local fs = tip.lines[i]
 		fs:SetWidth(0)
-		wide = max(wide, min(most, math.ceil(ns.TextWide(fs)) + 1))
+		wide = max(wide, min(most, math.ceil(ns.TextWide(fs)) + 2))
 	end
-	local y, before = PAD, nil
 	for i, fs in ipairs(tip.lines) do
+		fs:ClearAllPoints()
 		if i > tip.n then
 			fs:Hide()
 		else
-			if fs.kind and not before then y = y + AFTER end
-			before = fs.kind
 			fs:SetWidth(wide)
-			fs:ClearAllPoints()
-			fs:SetPoint('TOPLEFT', tip, 'TOPLEFT', PAD, -y)
+			fs.over = last and 3 + (fs.kind and not before and AFTER or 0) or PAD
+			if last then fs:SetPoint('TOPLEFT', last, 'BOTTOMLEFT', 0, -fs.over) else fs:SetPoint('TOPLEFT', tip, 'TOPLEFT', PAD, -PAD) end
 			fs:Show()
-			y = y + ns.TextHigh(fs, nil, wide) + 3
+			before, last = fs.kind, fs
 		end
 	end
-	tip:SetSize(wide + 2 * PAD, y - 3 + PAD)
+	tip.edge:SetPoint('BOTTOMRIGHT', last, 'BOTTOMRIGHT', PAD, -PAD)
+	tip.wide = wide
+end
+-- How high that is, as the game says now; the tooltip's size with it. Whether it is another than before.
+local function High()
+	local y, was = PAD, tip.high
+	for i = 1, tip.n do
+		local fs = tip.lines[i]
+		y = y + fs.over + ns.TextHigh(fs, nil, tip.wide)
+	end
+	tip.high = y
+	tip:SetSize(tip.wide + 2 * PAD, y)
+	-- (higher than the screen: smaller)
+	tip.seen = tip.scale * min(1, UIParent:GetHeight() / tip.scale / y)
+	tip:SetScale(tip.seen)
+	return y ~= was
+end
+-- As wide as its lines need, up to MOST; wider where it would be higher than the screen, and where that is not enough smaller.
+-- (At the scale it is seen at: the game measures words a little otherwise at each.)
+local function Fold(scale)
+	tip.scale = scale
+	local W, H = UIParent:GetWidth() / scale, UIParent:GetHeight() / scale
+	local most, widest = MOST * ns.TextScale(), W - 2 * PAD
+	repeat
+		tip:SetScale(scale)
+		most = min(most, widest)
+		Hang(most)
+		High()
+		local done = tip.high <= H or most >= widest
+		most = most * 1.5
+	until done
 end
 
 -- Where a frame is on the screen: its left, right, bottom and top, in the screen's points; nil where not known.
@@ -181,9 +211,13 @@ local laid = {}
 local function Lay()
 	local l, r, b, t, s = Told()
 	if not l then return end
+	if s ~= tip.scale then
+		Fold(s)
+		laid[1] = nil
+	end
 	if l == laid[1] and r == laid[2] and b == laid[3] and t == laid[4] then return end
 	laid[1], laid[2], laid[3], laid[4] = l, r, b, t
-	tip:SetScale(s)
+	s = tip.seen
 	local w, h = tip:GetWidth() * s, tip:GetHeight() * s
 	local W, H = UIParent:GetWidth(), UIParent:GetHeight()
 	local room = { right = W - r - APART - w, left = l - APART - w, above = H - t - APART - h, below = b - APART - h }
@@ -194,22 +228,24 @@ local function Lay()
 	end
 	local x, y
 	if side == 'right' or side == 'left' then
-		x = side == 'right' and r + APART or l - APART - w
-		y = max(0, min(H - h, t - h))
+		x, y = side == 'right' and r + APART or l - APART - w, t - h
 	else
-		x = max(0, min(W - w, (l + r - w) / 2))
-		y = side == 'above' and t + APART or b - APART - h
+		x, y = (l + r - w) / 2, side == 'above' and t + APART or b - APART - h
 	end
+	-- (all of it on the screen, where no side has the room too)
+	x, y = max(0, min(W - w, x)), max(0, min(H - h, y))
 	tip:ClearAllPoints()
 	tip:SetPoint('BOTTOMLEFT', UIParent, 'BOTTOMLEFT', x / s, y / s)
 end
 local function Up(t, using, where)
 	at = where
 	ns.TipSay(tip, t, using)
-	Fold()
+	local _, _, _, _, s = Told()
+	Fold(s or tip.scale or 1)
 	laid[1] = nil
 	Lay()
 	tip:Show()
+	tip.new = 3
 end
 
 -- At a thing of the window's (a button, a row, a plate): the mouse is what points at those.
@@ -246,6 +282,11 @@ ns.GlobeOn('frame', function()
 	end
 	if not tip:IsShown() then return end
 	if at.owner.IsVisible and not at.owner:IsVisible() then return ns.TipOff() end
+	-- (words not drawn before may be told higher once they have been)
+	if tip.new > 0 then
+		tip.new = tip.new - 1
+		if High() then laid[1] = nil end
+	end
 	Lay()
 end)
 
