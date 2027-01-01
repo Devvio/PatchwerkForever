@@ -387,3 +387,4 @@ Cycles 101 to 200 (`GLOBE-CYCLES-4.md`), built and checked outside the game and 
 | 121 | With Mining or Herbalism, zoom right in | The ore and herbs you would pick are marked with their own pictures; those that teach you nothing more are not |
 | 122 | Find A Place: a herb you can pick, and one you can not yet | In words and color whether you can, and what it asks for |
 | 123 | What Is Here, What Grows Here, in a zone you gather in | What you know to be there, with the right skills, and your own skill over it |
+| 124 | What Grows Here, Your Trades, then Mining or Herbalism | The zones you would go to yourself; a click goes there and lists what grows |

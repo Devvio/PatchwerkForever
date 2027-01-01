@@ -164,6 +164,7 @@ end
 -- The zones that are one side's own ground, by the game's own map: no place to quest for the other.
 local THEIRS = { Horde = { [1426] = true, [1429] = true, [1432] = true, [1436] = true, [1438] = true, [1439] = true },
 	Alliance = { [1411] = true, [1412] = true, [1413] = true, [1420] = true, [1421] = true } }
+function ns.ZoneTheirs(ui) return (THEIRS[UnitFactionGroup and UnitFactionGroup('player') or ''] or {})[ui] or false end
 
 -- The zones for your level, the best first: { { c, zone, name, least, most, now (quests to pick up, or nil), own }, ... }.
 function ns.ZonesForMe()
@@ -175,12 +176,11 @@ function ns.ZonesForMe()
 		local zone = ZoneOf(one)
 		if zone then mine[zone] = (mine[zone] or 0) + 1 end
 	end
-	local theirs = THEIRS[UnitFactionGroup and UnitFactionGroup('player') or ''] or {}
 	for map, data in pairs(ns.ZONES or {}) do
 		local c = G.continents[map]
 		for _, zone in ipairs(c and data.zones or {}) do
 			local ui = ns.MapOfZone(zone)
-			local range = ui and not theirs[ui] and ns.MapLevels(ui)
+			local range = ui and not ns.ZoneTheirs(ui) and ns.MapLevels(ui)
 			if range and me >= range[1] - 1 and me <= range[2] + 1 then
 				local least, most = range[1], range[2]
 				local left, own = ns.QuestsLeft and ns.QuestsLeft(zone), mine[zone] or 0

@@ -32,7 +32,7 @@ local KINDS = {
 		{ 'Large Darkwood Chest' }, { 'Giant Clam' }, { 'Giant Softshell Clam' } },
 	lock = { { 'Battered Footlocker' }, { 'Waterlogged Footlocker' }, { 'Dented Footlocker' }, { 'Mossy Footlocker' }, { 'Scarlet Footlocker' }, { 'Small Lockbox' }, { 'Rusty Lockbox' } },
 }
-local PARTS = { { 'ore', 'Ore', 'Mining' }, { 'herb', 'Herbs', 'Herbalism' }, { 'fish', 'Schools Of Fish' }, { 'chest', 'Chests' }, { 'lock', 'Locked Boxes' } }
+local PARTS = { { 'ore', 'Ore', 'Mining' }, { 'herb', 'Herbs', 'Herbalism' }, { 'fish', 'Schools Of Fish', 'Fishing' }, { 'chest', 'Chests' }, { 'lock', 'Locked Boxes' } }
 local LINES = { ore = 186, herb = 182, fish = 356, skin = 393 }
 
 ---------------------------------------------------------------------------
@@ -70,7 +70,7 @@ local CANNOT, SURE, OFTEN, SELDOM, NEVER = '|cffff6a5c%s|r', '|cffff9a4d%s|r', '
 function ns.GrowSays(one)
 	if not one.skill then return '%s', nil end
 	local mine = ns.MySkill(one.what)
-	if not mine then return '%s', ('Asks for %d.'):format(one.skill) end
+	if not mine then return '%s', ('Asks for %s %d.'):format(one.what == 'ore' and 'Mining' or one.what == 'skin' and 'Skinning' or 'Herbalism', one.skill) end
 	if mine < one.skill then return CANNOT, ('Asks for %d: you have %d.'):format(one.skill, mine) end
 	local over = mine - one.skill
 	if over < 25 then return SURE, 'You can, and learn by it each time.' end
@@ -85,16 +85,13 @@ end
 local kinds, byId                     -- { { name, what, skill, item, ids, at = { [area] = how many } }, ... }; the same by number
 local function Kinds()
 	if kinds or not ns.LoreKnown() then return kinds end
-	local byName, entity = {}, ns.QuestieLib().Object
+	local byName = {}
 	kinds, byId = {}, {}
 	for what, list in pairs(KINDS) do
 		for _, k in ipairs(list) do byName[k[1]] = { name = k[1], what = what, skill = k[2], item = k[3], ids = {}, at = {} } end
 	end
-	-- (by the names the data has, whatever language the game speaks)
-	local raw = type(entity) == 'table' and entity.GetRaw
-	local other = raw and type(GetLocale) == 'function' and Ask(GetLocale) ~= 'enUS' and Ask(GetLocale) ~= 'enGB'
 	for _, id in ipairs(db.Ids('Object')) do
-		local name = other and Ask(raw, id, 'name') or not other and Get('Object', id, 'name')
+		local name = ns.LoreRaw('Object', id, 'name')
 		local one = name and byName[name]
 		if one then
 			one.ids[#one.ids + 1], byId[id] = id, one
@@ -138,13 +135,67 @@ ns.GrowIcon = Icon
 -- What Grows Here
 ---------------------------------------------------------------------------
 local page
+ns.WildNew(function() if page and ns.HereShowing() == page then ns.HereStale() end end)
 local function Line(one)
 	local colour, words = ns.GrowSays(one)
-	return { icon = 'place', file = Icon(one), text = colour:format(one.name), far = one.skill and tostring(one.skill) or ns.Grouped(one.n), key = one.name, tip = { words or ns.PlacesSaid(one.n), words and ns.PlacesSaid(one.n) or nil },
+	return { icon = 'place', file = Icon(one), text = colour:format(one.name), far = one.skill and tostring(one.skill) or ns.Grouped(one.n), key = one.name, tip = { words or ns.PlacesSaid(one.n), words and ns.PlacesSaid(one.n) or one.what == 'lock' and 'Locked: a rogue opens it, or a key.' or nil },
 		does = 'open its page', click = function() ns.LoreOpen('Object', one.ids, one.name) end }
 end
 -- Whether this character has learned that: what belongs to a trade that is not yours is behind a line.
 local function Yours(what) return what ~= 'ore' and what ~= 'herb' or ns.MySkill(what) ~= nil end
+
+-- Every place of a few of them marked on the land, each by its name; or put away again.
+local function ShowAll(zone, p, some)
+	local words = p[2] .. ' In ' .. G.ZoneName(zone)
+	local on = ns.LoreShows() == words
+	return { icon = 'ring', tint = { 1.00, 0.62, 0.16 }, text = on and 'Show Them No Longer' or 'Show All ' .. p[2], does = on and 'take their places off the globe' or 'mark every place of theirs, each by its name', click = function()
+		local groups = {}
+		for i, one in ipairs(some) do groups[i] = { kind = 'Object', ids = one.ids, name = one.name, says = p[1] == 'lock' and 'Locked Box' or 'Chest' } end
+		if on then ns.LoreShow(nil) else ns.LoreShow(words, groups, function() ns.GrowHere(zone) end) end
+		ns.HereFresh()
+	end }
+end
+
+-- The beasts of a zone you can have the leather of, by what they are called: nobody lists which they are, so a beast of an odd
+-- name is missed. { { one (Wild.lua), skill, what = 'skin' }, ... } by level; nil while the zone is read, or for one who does not skin.
+local BEASTS, NOT = {}, {}
+for word in ('plainstrider strider tallstrider raptor lashtail scytheclaw screecher lion lioness cougar panther tiger jaguar cheetah bobcat lynx wolf worg coyote hyena hecklefang boar bear zhevra kodo giraffe gazelle crocolisk snapjaw turtle '
+	.. 'tortoise stormsnout thunderhead thunderhawk basilisk stag doe deer elk ram goat threshadon yeti gorilla mastiff hound darkhound bloodhound whelp dragonhawk wyvern hippogryph chimaera bat savannah prowler nightsaber frostsaber moonstalker '
+	.. 'saber diemetradon pterrordax devilsaur ravasaur stegodon lizard salamander mammoth rhino fox jackal howler stalker huntress mauler shredder ravager snarler matriarch patriarch highmane'):gmatch('%a+') do BEASTS[word] = true end
+for word in ('handler trainer rider shaman spirit ghost spectral skeletal spectre master caller tamer keeper shadow shade hunter peon orc troll human dwarf elf goblin priest witch mystic grunt'):gmatch('%a+') do NOT[word] = true end
+function ns.SkinIn(zone)
+	local list = ns.MySkill('skin') and ns.WildIn(zone)
+	if not list then return nil end
+	local out = {}
+	for _, one in ipairs(list) do
+		local beast, no = false, one.trade ~= nil or not ns.WildGame(one) or one.how == 'theirs' or one.n < 3
+		for word in (not no and ns.LoreRaw('Npc', one.id, 'name') or ''):lower():gmatch('%a+') do
+			beast, no = beast or BEASTS[word] or false, no or NOT[word] or false
+		end
+		-- (what a creature asks for, by its level: the game's own rule)
+		local level = one.low
+		if beast and not no then out[#out + 1] = { one = one, what = 'skin', skill = level <= 10 and 1 or level <= 20 and (level - 10) * 10 or level * 5 } end
+	end
+	table.sort(out, function(a, b)
+		if a.skill ~= b.skill then return a.skill < b.skill end
+		return a.one.name < b.one.name
+	end)
+	return out
+end
+function ns.LeatherHere(zone)
+	page = { title = 'Leather In ' .. G.ZoneName(zone), Lines = function()
+		local all, out = ns.SkinIn(zone), { { icon = 'point', turn = math.pi / 2, text = 'Back To All Of It', does = 'go back', click = function() ns.GrowHere(zone) end } }
+		if not all then out[2] = { text = GREY:format('Looking who lives there ...') } end
+		for _, b in ipairs(all or {}) do
+			local colour, words = ns.GrowSays(b)
+			out[#out + 1] = { text = colour:format(b.one.name), far = tostring(b.skill), key = b.one.name, tip = { words, ns.LevelsText(b.one.low, b.one.high, 'Level '), ns.PlacesSaid(b.one.n) }, does = 'open its page',
+				click = function() ns.LoreOpen('Npc', b.one.ids, b.one.name) end }
+		end
+		if all and #all == 0 then out[2] = { text = GREY:format('No beasts that anybody has told of.') } end
+		return out
+	end }
+	ns.HereShow(page, ns.Using() ~= 'mouse' or nil)
+end
 
 function ns.GrowHere(zone, part)
 	page = { title = 'What Grows In ' .. G.ZoneName(zone), Lines = function()
@@ -157,13 +208,23 @@ function ns.GrowHere(zone, part)
 				if part or Yours(p[1]) then
 					local mine = p[3] and ns.MySkill(p[1])
 					out[#out + 1] = { head = true, text = mine and ('%s, Your Skill %d'):format(p[2], mine) or p[2] }
+					if p[1] == 'fish' then out[#out + 1] = ns.WaterLine(zone) end
 					for _, one in ipairs(some) do out[#out + 1] = Line(one) end
+					if p[1] == 'chest' or p[1] == 'lock' then out[#out + 1] = ShowAll(zone, p, some) end
 				else
 					out[#out + 1] = { icon = 'next', text = p[2], far = p[3], does = 'list them', click = function() ns.GrowHere(zone, p[1]) end }
 				end
 			end
 		end
 		if #out == 0 then out[1] = { text = GREY:format('Nothing that anybody has told of.') } end
+		-- (where to go and who teaches, and a round of them: Trades.lua)
+		if not part then
+			local round, trades = ns.RoundLine(zone), ns.TradesLine()
+			local beasts = ns.SkinIn(zone)
+			if beasts and #beasts > 0 then table.insert(out, 1, { icon = 'next', text = 'Leather', far = ns.Count(#beasts, '1 beast', '%d beasts'), does = 'list the beasts you can skin, with the skill they ask for', click = function() ns.LeatherHere(zone) end }) end
+			if trades then table.insert(out, 1, trades) end
+			if round then table.insert(out, 1, round) end
+		end
 		return out
 	end }
 	ns.HereShow(page, ns.Using() ~= 'mouse' or nil)

@@ -869,6 +869,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **123.** `ns.GrowIn(zone)`, counted by QuestieDB's area; the list costs under 60 ms the first time, next to nothing after.
 
+**124.** Trades.lua: how good a zone is, is how many veins or herbs there still teach you, halved with 4,000 yards of way, next to nothing where its levels are above yours. The code of 124 to 129 is in this one file and comes in with this commit; each of the next has its own check.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

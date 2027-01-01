@@ -33,6 +33,15 @@ function ns.LoreKnown() return db:Ready() and true or false end
 local RANKS = { [1] = 'elite', [2] = 'rare elite', [3] = 'boss', [4] = 'rare' }
 function ns.CreatureRank(id) return RANKS[Get('Npc', id, 'rank') or 0] end
 
+-- A name as the data has it, in English whatever language the game speaks: for what is told by its name here.
+local other = type(GetLocale) == 'function' and not ({ enUS = true, enGB = true })[GetLocale() or 'enUS']
+function ns.LoreRaw(kind, id, field)
+	local lib = other and ns.QuestieLib()
+	local raw = lib and lib[kind] and lib[kind].GetRaw
+	if raw then return ns.Ask(raw, id, field) end
+	return Get(kind, id, field)
+end
+
 local function Any(t) return type(t) == 'table' and next(t) ~= nil end
 
 -- What a creature is, in a few words: its trade if you can go to it for that, or its levels and whether it is more than one can take on.

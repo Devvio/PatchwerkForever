@@ -255,7 +255,7 @@ def c104():
         one = next(l for l in g.find(what, 60) if l.lower().startswith(what + "  "))
         assert re.search(r"stands there, [\d,]+ yards", one), one
     title, lines = g.take("copper vein", "Thing")
-    assert title == "Copper Vein" and lines[0].startswith("The Nearest  450 yards") and "The Barrens  58 places" in lines and "Durotar  172 places" in lines, lines
+    assert title == "Copper Vein" and lines[0] == "Asks for Mining 1." and lines[1].startswith("The Nearest  450 yards") and "The Barrens  58 places" in lines and "Durotar  172 places" in lines, lines
     # its card beside it, and a zone pressed shows all of them there
     assert g.ns.CardState().name == "Copper Vein"
     g.press("Durotar")
@@ -764,13 +764,36 @@ def c123():
     trades(g, 74, 130)
     g.frames(40)
     lines = g.whole()
-    assert lines[0] == "Ore, Your Skill 74" and "Herbs, Your Skill 130" in lines and "Kingsblood  125" in lines and "Chests" in lines, lines
+    assert lines[2] == "Ore, Your Skill 74" and "Herbs, Your Skill 130" in lines and "Kingsblood  125" in lines and "Chests" in lines, lines
     assert any(l.startswith("Battered Chest  ") for l in lines)
     g.press("Mageroyal")
     assert g.here()[0] == "Mageroyal" and g.here()[1][0] == "Back To What Grows In The Barrens"
     g.ns.HereShow(None)
     g.frames(3)
     assert any(re.match(r"What Grows Here  \d+ for your skill", l) for l in g.here()[1]), g.here()
+    g.said()
+
+
+def c124():
+    """where for my skill: the zones with most of what you can gather and learn by, those near you and of your own side first"""
+    g = World(level=16)
+    trades(g, 74, 130)
+    here(g)
+    g.press("What Grows Here")
+    title, lines = g.press("Your Trades")
+    assert title == "Your Trades" and "Mining, learn more now  74 of 75" in lines and "Fishing  1 of 75" in lines, lines
+    title, lines = g.press("Mining")
+    lines = g.whole()
+    i = lines.index("Where For Your Skill")
+    assert title == "Mining" and lines[1] == "Your skill is 74, of 75." and lines[i + 1].startswith("The Barrens") and lines[i + 2] == "33 Tin Vein", lines
+    assert not any(l.startswith(z) for l in lines for z in ("Westfall", "Loch Modan", "Darkshore")), lines
+    # at the end of the trade: thorium, and no teacher
+    trades(g, 300, 300)
+    names = [w.name for w in g.ns.TradeWhere("ore", 300).values()]
+    assert {"Winterspring", "Eastern Plaguelands", "Un'Goro Crater", "Silithus"} & set(names[:6]), names
+    g.press("Back To Your Trades")
+    g.press("Mining")
+    assert not any("Learn" in l for l in g.whole()), g.whole()
     g.said()
 
 

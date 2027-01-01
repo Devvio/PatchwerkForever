@@ -89,6 +89,7 @@ Wild.lua
 Land.lua
 Fight.lua
 Grow.lua
+Trades.lua
 Gates.lua
 City.lua
 House.lua
