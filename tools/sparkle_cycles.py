@@ -890,6 +890,23 @@ def c41():
     assert tally(g) == {}
 
 
+def c42():
+    """/sparkle today: by kind, the most first; kept over a reload, begun anew at login"""
+    g = Game()
+    assert "Nothing gathered since you logged in" in g.slash("today")
+    for i, (name, entry) in enumerate([("Peacebloom", 1618), ("Silverleaf", 1617), ("Silverleaf", 1617)]):
+        g.point(name, entry, serial=str(i))
+        g.gather(name)
+    g.corpse(loot=True)
+    g.stub.Fire("LOOT_OPENED")
+    said = g.slash("today")
+    assert "3 herbs: Silverleaf 2, Peacebloom 1" in said and said.endswith("1 corpse"), said
+    g.stub.Fire("PLAYER_ENTERING_WORLD", False, True)
+    assert "3 herbs" in g.slash("today")
+    g.stub.Fire("PLAYER_ENTERING_WORLD", True, False)
+    assert "Nothing gathered" in g.slash("today") and tally(g)["Silverleaf"] == 2
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

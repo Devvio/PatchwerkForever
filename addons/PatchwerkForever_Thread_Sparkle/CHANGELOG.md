@@ -56,6 +56,7 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 ### What you gathered
 
 - **What you gather is counted**, for each character: herbs, ore, chests, quest objects, skins and corpses. **Sparkle: Gathered** has the switch.
+- `/sparkle today` says what you gathered since you logged in.
 
 ## 1.6.1
 

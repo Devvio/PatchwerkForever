@@ -48,3 +48,58 @@ function ns.Tally(was)
 	for _, fn in ipairs(listeners) do ns.Try('the tally', fn, was, entry, name) end
 end
 function ns.OnTally(fn) listeners[#listeners + 1] = fn end
+
+---------------------------------------------------------------------------
+-- Today: since you logged in
+---------------------------------------------------------------------------
+-- { [name] = { kind =, n = }, ... } in PatchwerkForever_Thread_SparkleDB.today, so a /reload does not lose it; a login begins it anew.
+local GROUPS = { { 'herb', 'herb', 'herbs' }, { 'ore', 'vein', 'veins' }, { 'loot', 'chest', 'chests' }, { 'quest', 'quest object', 'quest objects' },
+	{ 'skin', 'skin', 'skins' }, { 'corpse', 'corpse', 'corpses' } }
+
+local function Today()
+	local db = PatchwerkForever_Thread_SparkleDB
+	db.today = type(db.today) == 'table' and type(db.today.things) == 'table' and db.today or { things = {} }
+	return db.today
+end
+ns.TallyToday = Today
+
+ns.OnTally(function(_, entry, name)
+	local things = Today().things
+	local one = things[name] or { kind = entry.kind, n = 0 }
+	one.n, things[name] = one.n + 1, one
+end)
+ns.On('PLAYER_ENTERING_WORLD', function(login)
+	if login then PatchwerkForever_Thread_SparkleDB.today = nil end
+end)
+
+-- A table's entries, the most first: { { name =, kind =, n = }, ... }, and how many they are together.
+local function Most(things, kind)
+	local out, all = {}, 0
+	for name, one in pairs(things) do
+		if type(one) == 'table' and type(one.n) == 'number' and (not kind or one.kind == kind) then
+			out[#out + 1] = { name = name, kind = one.kind, n = one.n, entry = one }
+			all = all + one.n
+		end
+	end
+	table.sort(out, function(a, b) return a.n > b.n or a.n == b.n and a.name < b.name end)
+	return out, all
+end
+
+-- /sparkle today
+function ns.TallySay()
+	local things, any = Today().things, false
+	for _, group in ipairs(GROUPS) do
+		local list, all = Most(things, group[1])
+		if all > 0 then
+			if not any then ns.Print('Gathered since you logged in:') end
+			any = true
+			local names = {}
+			for i = 1, math.min(5, #list) do names[i] = ('%s %d'):format(list[i].name, list[i].n) end
+			if #list > 5 then names[6] = ('%d more'):format(#list - 5) end
+			ns.Print(('  %d %s%s'):format(all, all == 1 and group[2] or group[3],
+				(group[1] == 'skin' or group[1] == 'corpse') and '' or ': ' .. table.concat(names, ', ')))
+		end
+	end
+	if not any then ns.Print(ns.Get('tally') and 'Nothing gathered since you logged in.' or 'Count What I Gather is disabled (Sparkle: Gathered).') end
+	return any
+end

@@ -346,6 +346,7 @@ local function Help()
 	ns.Print('  /sparkle passed: list the chests, herbs and ore you passed, nearest first')
 	ns.Print('  /sparkle passed route: add the nearest chest you passed to My Route')
 	ns.Print('  /sparkle look 1: use saved look 1, 2 or 3 (/sparkle look save 1 keeps the looks you have now)')
+	ns.Print('  /sparkle today: what you gathered since you logged in')
 	ns.Print('  /sparkle debug: show the game settings, professions and tooltip Sparkle reads, for a bug report')
 	ns.Print('  /sparkle config: open the options')
 end
@@ -380,6 +381,8 @@ SlashCmdList.PATCHWERKFOREVER_SPARKLE = function(text)
 		else
 			ns.Try('the saved looks', save and ns.LookSave or ns.LookUse, slot)
 		end
+	elseif word == 'today' or word == 'tally' then
+		ns.Try('the tally', ns.TallySay)
 	elseif word == 'passed' then
 		if rest == 'route' then
 			ns.Try('what you passed', ns.PassedRoute)
