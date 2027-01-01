@@ -277,3 +277,24 @@ ns.Detail(1, function(was)
 	local ok, text, have, want = pcall(Wants, was)
 	if ok and text then return text, have >= want and 'ff6fd06f' or 'ffffe14d' end
 end)
+
+---------------------------------------------------------------------------
+-- Room in your bags
+---------------------------------------------------------------------------
+-- The free places in the bags that take anything; nil where the game does not say.
+function ns.FreeSlots()
+	local bags = rawget(_G, 'C_Container')
+	local ask = type(bags) == 'table' and bags.GetContainerNumFreeSlots
+	if type(ask) ~= 'function' then return nil end
+	local all = 0
+	for bag = 0, 4 do
+		local ok, free, family = pcall(ask, bag)
+		if not ok or not ns.Plain(free) then return nil end
+		if type(free) == 'number' and (family or 0) == 0 then all = all + free end
+	end
+	return all
+end
+local FILLS = { herb = true, ore = true, loot = true, skin = true, corpse = true, questcorpse = true }
+ns.Detail(3, function(was)
+	if FILLS[was.kind] and not was.preview and ns.FreeSlots() == 0 then return 'Bags full', ns.BAD end
+end)

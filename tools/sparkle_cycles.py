@@ -986,6 +986,23 @@ def c48():
     assert g.ns.TallyRows()[1].text == "Peacebloom (Herb): 3, most in The Barrens (2)", g.ns.TallyRows()[1].text
 
 
+def c49():
+    """Bags full is said before you gather, and goes as soon as there is room; not on a mailbox, and not where the game does not say"""
+    g = Game({"sparkleAll": True})
+    g.stub.free = 0
+    g.point("Peacebloom", 1618)
+    assert "|cffff6a5cBags full|r" in g.words()[1]
+    g.stub.free = 1
+    g.stub.Fire("BAG_UPDATE_DELAYED")
+    assert "Bags full" not in (g.words()[1] or "")
+    g.stub.free = 0
+    g.point("Mailbox", 32349, "Cursor_Interact_64")
+    assert g.words()[1] is None
+    g.G.C_Container = None
+    g.point("Peacebloom", 1618)
+    assert "Bags full" not in (g.words()[1] or "")
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

@@ -63,6 +63,7 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 - **Herbs And Ore That Teach Nothing** can be dimmed.
 - **Celebrate Firsts**: the first of each new herb, vein or chest gets a larger burst and a line in chat.
 - Each line says where you found the most of it.
+- **Bags full** is said on the thing, before you gather it.
 
 ## 1.6.1
 

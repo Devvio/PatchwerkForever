@@ -1904,6 +1904,10 @@ pcall(ns.On, 'LOOT_CLOSED', function()
 	Refresh()
 	if last and last.corpse and not last.lost then C_Timer.After(LOOTED, Refresh) end
 end)
+-- the bags have filled or have room again
+pcall(ns.On, 'BAG_UPDATE_DELAYED', function()
+	if live and live:IsShown() then Refresh() end
+end)
 -- the character's skills changed: a profession learned or dropped
 pcall(ns.On, 'SKILL_LINES_CHANGED', function() have = nil; Refresh() end)
 -- Fade While Gathering: a cast aimed at the thing pointed at (the game names its target as it is sent),
