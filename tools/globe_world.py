@@ -814,6 +814,23 @@ def c125():
     g.said()
 
 
+def c126():
+    """chests: those that stand in the open and the locked boxes, all marked at once by name"""
+    g = World(level=16)
+    here(g)
+    g.press("What Grows Here")
+    row = next(l for l in g.ns.HereState().all.values() if l.text == "Show All Chests")
+    row.click()
+    g.frames(10)
+    marks = [m.mark for m in g.ns.Marks.State().marks.values() if m.mark.what == "Chest"]
+    assert {"Battered Chest", "Giant Clam"} <= {m.name for m in marks}, {m.name for m in marks}
+    assert g.ns.LoreShows()[0] == "Chests In The Barrens"
+    next(l for l in g.ns.HereState().all.values() if l.text == "Show Them No Longer").click()
+    g.frames(5)
+    assert not [1 for m in g.ns.Marks.State().marks.values() if m.mark.what == "Chest"]
+    g.said()
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

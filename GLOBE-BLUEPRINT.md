@@ -873,6 +873,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **125.** `WATER` in Trades.lua, by zone, as the game has had it from the first; poles and lures count toward it. What is caught where nobody lists: QuestieDB has it not.
 
+**126.** Battered, Solid and the other chests, clams, footlockers and lockboxes, by name.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

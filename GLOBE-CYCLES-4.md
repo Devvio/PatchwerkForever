@@ -227,8 +227,9 @@ Less, lighter, clear.
 | 122 | done | The page of a vein or a herb says whether you can gather it, in words and in the color your skill gives it: Asks for 125: you have 74 | `917069e` |
 | 123 | done | What Grows Here, in What Is Here, lists a zone's ore, herbs, schools of fish, chests and locked boxes, each with its skill in the color yours gives it; a trade that is not yours is behind a line | `47f1d6b` |
 | 124 | done | Your Trades, in What Grows Here: each trade with its skill; a page for each lists the zones that suit it best, with how much of what is there, those near you and for your side first | `3449258` |
-| 125 | done | For one who fishes, What Grows Here tells what the water asks for so that nothing gets away, lists the schools, and the page of Fishing has the waters for your skill | (cycle 125) |
-| 126 to 200 | to do | | |
+| 125 | done | For one who fishes, What Grows Here tells what the water asks for so that nothing gets away, lists the schools, and the page of Fishing has the waters for your skill | `00888b2` |
+| 126 | done | A zone's chests and locked boxes are listed, and Show All marks them on the land at once, each by its name | (cycle 126) |
+| 127 to 200 | to do | | |
 
 ## Choices taken
 
