@@ -384,6 +384,26 @@ def c211():
     g.said()
 
 
+def c212():
+    """headings: how many are under each, always; an arrow of the book's own, down where it is open and to the right where it is folded, as large as the words"""
+    import math
+    for text in (100, 150):
+        g = Book(text=text)
+        rows = g.rows()
+        heads = [i for i, r in enumerate(rows) if r[0] == "heading"]
+        for i, at in enumerate(heads):
+            to = heads[i + 1] if i + 1 < len(heads) else len(rows)
+            assert int(rows[at][2]) == sum(1 for r in rows[at:to] if r[0] == "quest"), rows[at]
+        r = g.row("Near You")
+        assert r.fold[1].shown and r.fold[2].shown and abs(r.fold[1].rec.w - 2.2 * text / 100) < 0.01, r.fold[1].rec.w
+        was = r.fold[1].rec.turn
+        g.click("Near You")
+        r = g.row("Near You")
+        assert r.fold[1].rec.turn != was and g.rows()[[x[1] for x in g.rows()].index("Near You") + 1][0] == "heading"
+        assert not any(t.shown for x in g.s.rows.values() if x.kind != "heading" for t in x.frame.fold.values())
+        g.said()
+
+
 def main(only=()):
     if not globe_world.REAL:
         print("Globe (Thread), the book: passed over, no checkout of QuestieDB (see globe_world.py).")

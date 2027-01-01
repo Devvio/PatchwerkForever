@@ -517,3 +517,4 @@ Cycles 201 to 250 (`GLOBE-CYCLES-5.md`), built and checked outside the game and 
 | 209 | Go down the list quest by quest and look at the book's outer edges | Thin edges of paper beside each page; they move from the right side to the left |
 | 210 | Scroll the list slowly | Lines come and go whole at the top and the foot |
 | 211 | Look under Ready To Hand In | One line under each quest: Hand in to, and a name; the ticked-off list of what it asked is gone, and back as you point at it |
+| 212 | Click a heading, and again | The arrow turns from down to right and back; the number stays |

@@ -1049,6 +1049,8 @@ The queue and the choices are in `GLOBE-CYCLES-5.md`; here is how each was built
 
 **211.** `Taker(id)` is the nearest of QuestieDB's spots for handing in, `Elsewhere(spot)` the name of its zone unless you are in it. Without QuestieDB, or where it knows nobody, the objectives are listed as before.
 
+**212.** `Fold(r, shown, folded, y)`: two strokes, as the arrows at a page's foot, in place of the game's plus and minus buttons, which were blue-grey squares on the paper.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

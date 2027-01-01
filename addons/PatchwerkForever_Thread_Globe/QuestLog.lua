@@ -383,10 +383,14 @@ local function Row(i)
 	r.text:SetJustifyH('LEFT')
 	r.text:SetWordWrap(true)
 	if r.text.SetMaxLines then r.text:SetMaxLines(3) end
-	-- a zone's heading: the game's collapse button, the name, a double rule under it with a diamond at each end
-	r.fold = r:CreateTexture(nil, 'ARTWORK')
-	r.fold:SetSize(14, 14)
-	r.fold:SetPoint('LEFT', r, 'LEFT', 0, 3)
+	-- a zone's heading: a sign for open or folded, the name, how many are under it, a double rule under it with a diamond at each end
+	-- (an arrow of two strokes: down where it is open, to the right where it is folded)
+	r.fold = {}
+	for n = 1, 2 do
+		r.fold[n] = r:CreateTexture(nil, 'ARTWORK')
+		r.fold[n]:SetTexture(PLAIN)
+		r.fold[n]:SetVertexColor(RUBRIC[1], RUBRIC[2], RUBRIC[3], 1)
+	end
 	r.rules = {}
 	for n, at in ipairs({ { 4, 0.55 }, { 1.5, 0.22 } }) do
 		local t = r:CreateTexture(nil, 'ARTWORK')
@@ -438,6 +442,25 @@ local function Down(fs, h)
 	return max(0, floor((h - (size or 12) * 1.15) / 2 + 0.5))
 end
 
+-- A heading's sign, its middle so far under the line's top.
+local function Fold(r, shown, folded, y)
+	local s = ns.TextScale()
+	for n, t in ipairs(r.fold) do
+		t:SetShown(shown)
+		if shown then
+			local side = n == 1 and -1 or 1
+			t:SetSize(2.2 * s, 8.5 * s)
+			t:SetRotation((folded and 1 or -1) * side * pi / 4)
+			t:ClearAllPoints()
+			if folded then
+				t:SetPoint('CENTER', r, 'TOPLEFT', 7 * s, -y - side * 2.6 * s)
+			else
+				t:SetPoint('CENTER', r, 'TOPLEFT', 7 * s + side * 2.6 * s, -y)
+			end
+		end
+	end
+end
+
 local function DrawList()
 	local out = Read()
 	local count = #B.quests
@@ -474,8 +497,7 @@ local function DrawList()
 			h, font, fallback, scale = Room(HEAD), 'QuestTitleFont', 'GameFontNormalLarge', 0.8
 			if y > 0 then y = y + GAP end
 			colour, from = B.folded[row.key] and INK_SOFT or RUBRIC, 18
-			-- (folded, how many are under it)
-			if B.folded[row.key] then word = tostring(row.count or 0) end
+			word = tostring(row.count or 0)
 		elseif row.kind == 'quest' then
 			indent = INDENT
 			if row.level then
@@ -525,8 +547,7 @@ local function DrawList()
 		h = max(h, floor(ns.TextHigh(r.text, nil, room) + 2 * Down(r.text, h) + 0.5))
 		r.tab:SetSize(7, h)
 		Ink(r.right, rightColour)
-		r.fold:SetTexture(B.folded[row.key] and 'Interface\\Buttons\\UI-PlusButton-Up' or 'Interface\\Buttons\\UI-MinusButton-Up')
-		Showing(r.fold, heading)
+		Fold(r, heading, B.folded[row.key], h / 2 - 3)
 		for _, t in ipairs(r.rules) do Showing(t, heading) end
 		local on = row.kind ~= 'heading' and row.kind ~= 'line' and row.key == B.picked
 		r.back:SetShown(on)
@@ -554,7 +575,7 @@ local function DrawList()
 		Font(r.text, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1)
 		r.level:SetText('')
 		ns.LineMarks(r.text, r, nil, 2)
-		r.fold:Hide()
+		Fold(r, false)
 		for _, t in ipairs(r.rules) do t:Hide() end
 		r.text:SetText('No quests.')
 		Ink(r.text, INK_FADED)

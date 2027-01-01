@@ -18,6 +18,7 @@ The quest log, and your journal in it.
 
 - Long quest names and objectives are written out on a second line, not cut short.
 - A quest that is ready says who takes it, and in which zone if it is another one, in place of what it asked for.
+- Each heading says how many quests are under it, and has an arrow for open and folded in the book's own ink.
 
 ### A quest's page
 

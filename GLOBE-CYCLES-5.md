@@ -117,8 +117,9 @@ Looked at in the large picture, in the window as it comes, and with Text Size at
 | 208 | done | The book opens where you left it: at the quest you read last, as far down its page as you were, its line in view in the list, the headings folded that you folded. The quest and the folds are kept over a reload, for each character | `5fcb071` |
 | 209 | done | The edges of the leaves under the open pages are seen at both sides of the book, six together: the further down the list the open quest is, the more of them lie at the left | `cf7e122` |
 | 210 | done | Looked over at ten sizes of window, screen and text. No line is cut in two any more at the foot or head of a page: a line comes once all of it is in view | `0bdaccd` |
-| 211 | done | Under a quest that is ready stands who takes it, with the zone where it is not the one you are in, and no longer what was asked; pointed at, it still tells all. Of several who take it, the nearest is named, on its page too | (cycle 211) |
-| 212 to 250 | to do | | |
+| 211 | done | Under a quest that is ready stands who takes it, with the zone where it is not the one you are in, and no longer what was asked; pointed at, it still tells all. Of several who take it, the nearest is named, on its page too | `56048a5` |
+| 212 | done | Every heading says how many quests are under it, folded or not; its sign is an arrow in the headings' own ink, down where it is open and to the right where it is folded, and grows with the words | (cycle 212) |
+| 213 to 250 | to do | | |
 
 ## Reserve
 

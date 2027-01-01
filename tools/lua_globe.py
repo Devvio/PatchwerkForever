@@ -2118,7 +2118,7 @@ def main():
     ql = ns.QuestLogState()
     assert ql.phase == 1 and not ql.cover.shown and ql.buttons.close.shown and ql.left.alpha == 1 and ql.right.alpha == 1, "the book did not open"
     rows = [(r.kind, r.text, r.right) for r in ql.rows.values()]
-    assert rows == [("heading", "The Barrens", ""), ("quest", "The Forgotten Pools", ""), ("line", "- Explore the pools", ""),
+    assert rows == [("heading", "The Barrens", "4"), ("quest", "The Forgotten Pools", ""), ("line", "- Explore the pools", ""),
                     ("line", "Find the fissure", ""), ("quest", "A Quest With No Place", ""), ("quest", "Disrupt the Attacks", ""),
                     ("quest", "Plainstrider Menace", "Complete")], rows
     assert ql.count == "4/25", ql.count
@@ -2132,13 +2132,13 @@ def main():
     frames(500)
     assert ns.QuestLogState().rows[2].frame.text.size == size_before, "the list's words grow at each redrawing"
     head_row = ql.rows[1].frame
-    assert head_row.fold.shown and head_row.fold.icon.endswith("UI-MinusButton-Up") and all(t.shown for t in head_row.rules.values()), \
-        "a zone's heading has no collapse button or rule"
-    assert not ql.rows[2].frame.fold.shown and not any(t.shown for t in ql.rows[2].frame.rules.values()), "a quest has a heading's rule"
+    assert head_row.fold[1].shown and head_row.fold[2].shown and all(t.shown for t in head_row.rules.values()), \
+        "a zone's heading has no sign or rule"
+    assert not ql.rows[2].frame.fold[1].shown and not any(t.shown for t in ql.rows[2].frame.rules.values()), "a quest has a heading's rule"
     # (opened, the first quest is selected: its details on the right page)
     assert ql.picked == 870 and ql.detail == 870 and ql.title == "The Forgotten Pools", "the book opened with no quest selected"
     # (room at a line's right is kept only where the line has a word there)
-    assert [r.frame.roomy for r in ql.rows.values()] == [True] * 6 + [False], "a line with no word at its right keeps room for one"
+    assert [r.frame.roomy for r in ql.rows.values()] == [False] + [True] * 5 + [False], "a line with no word at its right keeps room for one"
     # (ink: the words are dark, with no shadow under them)
     assert all(max(r.frame.text.colour.values()) < 0.6 and r.frame.text.shadow in (0, 0.75) for r in ql.rows.values()), (
         "the list is not in ink", [(tuple(r.frame.text.colour.values()), r.frame.text.shadow) for r in ql.rows.values()])
@@ -2230,7 +2230,7 @@ def main():
     rows = [(r.kind, r.text) for r in ns.QuestLogState().rows.values()]
     assert rows == [("heading", "The Barrens")] and ns.QuestLogState().count == "4/25", rows
     folded_row = ns.QuestLogState().rows[1]
-    assert folded_row.right == "4" and folded_row.frame.fold.icon.endswith("UI-PlusButton-Up"), "a folded zone does not say how many are in it"
+    assert folded_row.right == "4", "a folded zone does not say how many are in it"
     heading.frame.scripts["OnEnter"](heading.frame)
     assert stub.tip.title == "The Barrens" and list(stub.tip.lines.values()) == ["4 quests", "Click: unfold it"], list(stub.tip.lines.values())
     heading.frame.scripts["OnLeave"](heading.frame)
@@ -2251,7 +2251,7 @@ def main():
     stub.journalOn = True
     frames(200)                                  # (the journal's list is read again every few seconds)
     rows = [(r.kind, r.text, r.right) for r in ns.QuestLogState().rows.values()][7:]
-    assert rows == [("heading", "Dungeon Journal: Wailing Caverns", ""), ("stop", "Accept: Leaders of the Fang", "Next"),
+    assert rows == [("heading", "Dungeon Journal: Wailing Caverns", "2"), ("stop", "Accept: Leaders of the Fang", "Next"),
                     ("stop", "Turn in: Trouble at the Docks", "")], rows
     docks = row("Trouble at the Docks")
     docks.frame.scripts["OnClick"](docks.frame, "LeftButton")

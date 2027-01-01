@@ -908,7 +908,7 @@ def c36():
         g.frames(10)
         n = 0
         for words, w, h in pressable(g):
-            if words.startswith("- ") or re.search(r": \d+/\d+$", words):       # (an objective, under its quest: the same press as the quest's line)
+            if words.startswith(("- ", "Hand in to ")) or re.search(r": \d+/\d+$", words):       # (an objective, or who takes it, under its quest: the same press as the quest's line)
                 continue
             n += 1
             assert w >= 21.9 and h >= 21.9, (scene, words, round(w, 1), round(h, 1))
@@ -1493,7 +1493,12 @@ def c44():
             assert abs(r.marks.part - have / need) < 1e-6 and lit(r.marks.full) == (have > 0), r.text
         seen["tick"] += done
         seen["bar"] += lit(r.marks.rim)
-    assert seen["tick"] >= 2 and seen["bar"] >= 4, seen
+    assert seen["bar"] >= 4, seen
+    # (what is ready says who takes it in the list; its page ticks off what it asked)
+    ns.QuestDetails(by["Plainstrider Menace"].id)
+    g.frames(40)
+    ticked = [t.text for t in ns.Book.texts.values() if lit(t) and t.marks and lit(t.marks.short) and lit(t.marks.long)]
+    assert ticked == ["Plainstrider Beak: 7/7"], ticked
     # its page: the level in a word, the objective's bar
     ns.QuestDetails(by["Tribes at War"].id)
     g.frames(40)
