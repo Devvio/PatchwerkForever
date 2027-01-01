@@ -37,7 +37,7 @@ Sparkle hung a light on a thing and knew little about it.
 | Cycle | Name | What it is for | State |
 |---|---|---|---|
 | 1 | **By its number** | The game's number for a thing says what it is, in any language, with or without Routes | done |
-| 2 | **A second line** | Under the name: the skill it asks for, in the color your skill gives it | |
+| 2 | **A second line** | Under the name: the skill it asks for, in the color your skill gives it | done |
 | 3 | **Too hard for you** | Herbs And Ore I Cannot Gather looks at your skill level too, not only at the profession | |
 | 4 | **In the game's own words** | Where the tooltip says in red what is missing, that is believed before any table | |
 | 5 | **Skinning has levels** | A corpse says the Skinning it asks for, and one too hard for you says so | |
@@ -203,6 +203,7 @@ Everything above, and someone who has just installed it.
 ## Choices
 
 - **1.** The numbers are Classic's. Where Forever gave a plant or vein another, it is learned from the cursor; the skill it asks for is then not known, and not said.
+- **2.** On to begin with, for everybody: it is the point of this version. One click under Sparkle: Names turns it off.
 <!-- choices -->
 
 ## To look at in the game
@@ -210,4 +211,5 @@ Everything above, and someone who has just installed it.
 None of it has been seen in the game. What to look at, by cycle:
 
 - **1.** A new herb or vein of Forever's own (Starsilver Vein, Demonsage): does `/sparkle status` call it Ore or Herb?
+- **2.** The second line under a vein: readable, and not in the way?
 <!-- look -->

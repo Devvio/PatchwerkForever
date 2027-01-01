@@ -32,6 +32,9 @@ local THINGS = {
 	{ 'ore', 175, 'Ooze Covered Mithril Deposit', 123310 }, { 'ore', 230, 'Ooze Covered Truesilver Deposit', 123309 },
 	{ 'ore', 245, 'Ooze Covered Thorium Vein', 123848 }, { 'ore', 275, 'Ooze Covered Rich Thorium Vein', 177388 },
 }
+-- The professions: their skill line, and their English name where the game gives none.
+ns.CRAFTS = { herb = { 'Herbalism', 182 }, ore = { 'Mining', 186 }, skin = { 'Skinning', 393 } }
+
 local byId, byName = {}, {}
 for _, thing in ipairs(THINGS) do
 	byName[thing[3]] = thing
@@ -62,3 +65,54 @@ end
 function ns.LearnAs(number, kind)
 	if number and not byId[number] and (kind == 'herb' or kind == 'ore') then Learned()[number] = kind end
 end
+
+---------------------------------------------------------------------------
+-- The line under the name
+---------------------------------------------------------------------------
+-- What a skill would teach you, in the colors the game gives it: red, you cannot yet; then orange,
+-- yellow, green and gray, as your skill leaves it behind.
+ns.BAD = 'ffff6a5c'
+local STEPS = { { 25, 'ffff9a4d' }, { 50, 'ffffe14d' }, { 100, 'ff6fd06f' } }
+function ns.SkillColour(rank, need)
+	if not rank or rank < need then return ns.BAD end
+	for _, step in ipairs(STEPS) do
+		if rank < need + step[1] then return step[2] end
+	end
+	return 'ffb4aea4'
+end
+
+-- What the line can say, in order: { order, fn(was) -> words, color; bad = it stops you }.
+local says = {}
+function ns.Detail(order, fn)
+	says[#says + 1] = { order, fn }
+	table.sort(says, function(a, b) return a[1] < b[1] end)
+end
+
+-- What is to be said of a record: { { text =, colour =, bad = }, ... }, by Second Line.
+function ns.DetailsOf(was)
+	local out, how = {}, ns.Get('nameDetail')
+	if how == 'off' or not was then return out end
+	for _, say in ipairs(says) do
+		local text, colour = say[2](was)
+		if text and (how == 'all' or colour == ns.BAD) then out[#out + 1] = { text = text, colour = colour or 'ffe8e0d0', bad = colour == ns.BAD } end
+	end
+	return out
+end
+
+-- The record of the thing pointed at, with what is known of it written in.
+function ns.Facts(was)
+	local craft = ns.CRAFTS[was.kind]
+	if craft then
+		local _, need = ns.KnownAs(was.number, was.name)
+		was.rank, was.craft = ns.SkillOf(was.kind)
+		was.need, was.craft = was.need or need, was.craft or craft[1]
+	end
+	return was
+end
+
+ns.Detail(10, function(was)
+	if not was.need then return nil end
+	local text = ('%s %d'):format(was.craft, was.need)
+	if was.rank and was.rank < was.need then text = ('%s (you have %d)'):format(text, was.rank) end
+	return text, ns.SkillColour(was.rank, was.need)
+end)

@@ -157,8 +157,8 @@ class Game:
         """Professions by rank: herb=75, ore=20, skin=5."""
         line = {"herb": 182, "ore": 186, "skin": 393, "fish": 356}
         self.stub.profs = self.lua.table_from([line[k] for k in ranks])
-        self.G.GetProfessionInfo = self.lua.eval("function(r) return function(i) local one = r[i] return 'Profession', 136246, one[1], 300, 2, 0, one[2], 0 end end")(
-            self.lua.table_from([self.lua.table_from([v, line[k]]) for k, v in ranks.items()]))
+        self.G.GetProfessionInfo = self.lua.eval("function(r) return function(i) local one = r[i] return one[3], 136246, one[1], 300, 2, 0, one[2], 0 end end")(
+            self.lua.table_from([self.lua.table_from([v, line[k], k.capitalize() + " craft"]) for k, v in ranks.items()]))
         self.lua.execute("function GetProfessions() local p = STUB.profs return p[1] and 1 or nil, p[2] and 2 or nil, nil, p[3] and 3 or nil, nil end")
         self.stub.Fire("SKILL_LINES_CHANGED")
 
@@ -193,6 +193,25 @@ def c1():
     assert g.mark().kind == "ore" and g.G.PatchwerkForever_Thread_SparkleDB.things[999001] == "ore"
     g.point("Silberblatt", 1617, "Cursor_Quest_64")
     assert g.mark().kind == "quest"
+
+
+def c2():
+    """the skill a thing asks for under its name, in the color your skill gives it; nothing for a thing without one; switched off, no line"""
+    g = Game()
+    g.point("Tin Vein", 1732, MINE)
+    assert g.words() == ("Tin Vein", "|cffff6a5cMining 65|r"), g.words()
+    for rank, want in ((40, "|cffff6a5cOre craft 65 (you have 40)|r"), (65, "|cffff9a4dOre craft 65|r"), (100, "|cffffe14dOre craft 65|r"), (130, "|cff6fd06fOre craft 65|r"), (200, "|cffb4aea4Ore craft 65|r")):
+        g.skills(ore=rank)
+        assert g.words()[1] == want, (rank, g.words())
+    g.ns.Set("nameDetail", "need")
+    assert g.words() == ("Tin Vein", None)
+    g.skills(ore=40)
+    assert "you have 40" in g.words()[1]
+    g.ns.Set("nameDetail", "off")
+    assert g.words()[1] is None
+    g.ns.Set("nameDetail", "all")
+    g.point("Battered Chest", 2843, "Cursor_LootAll")
+    assert g.words() == ("Battered Chest", None)
 
 
 def main(only):

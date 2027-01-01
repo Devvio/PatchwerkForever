@@ -77,7 +77,7 @@ local HEADINGS = {}
 for _, kind in ipairs(ns.KINDS) do HEADINGS[kind[1]] = kind[2] end
 -- The professions that matter here: the game's name for each (in Enum.Profession, and as it is said),
 -- and its skill line where the game cannot be asked for it.
-local CRAFTS = { herb = { 'Herbalism', 182 }, ore = { 'Mining', 186 }, skin = { 'Skinning', 393 } }
+local CRAFTS = ns.CRAFTS
 -- Words in a cursor's name, and what they mean. The first found wins, so "questinteract" is a quest
 -- before it is a plain interaction. ("Unable..." forms, for a thing out of reach or not yet yours to
 -- use, hold the same words.)
@@ -390,6 +390,7 @@ end
 local function Arrive(m)
 	m.age, m.arriving = 0, true
 	m.name:SetAlpha(0)
+	m.detail:SetAlpha(0)
 end
 
 ---------------------------------------------------------------------------
@@ -547,6 +548,8 @@ local function NewMark()
 	m:Hide()
 	m.pieces, m.time, m.effect, m.age, m.near, m.nearAt = {}, 0, nil, ARRIVE, 1, 0
 	m.name = m:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
+	m.detail = m:CreateFontString(nil, 'OVERLAY', 'GameFontNormalSmall')       -- (the line under the name)
+	m.detail:Hide()
 	m:SetScript('OnUpdate', function(self, elapsed)
 		local look = self.look
 		if not look then return end
@@ -570,6 +573,7 @@ local function NewMark()
 		look.def.tick(self, self.parts, self.time, look.size * (0.7 + 0.3 * near), look.bright * arrived * near)
 		if self.arriving then
 			self.name:SetAlpha(arrived)
+			self.detail:SetAlpha(arrived)
 			self.arriving = arrived < 1
 		end
 		if self.behind then Tuck(self) end
@@ -641,10 +645,11 @@ end
 -- Writes the name on a mark, by the settings, standing by `anchor` (the nameplate, or the preview's
 -- stand-in for one). Below Icon: under the nameplate's middle. Above Icon: over the game's icon, or
 -- over the nameplate's middle when no icon shows.
-local function Write(m, anchor, text, look)
-	local fs = m.name
+local function Write(m, anchor, text, look, details)
+	local fs, under = m.name, m.detail
 	if not (ns.Get('sparkleName') and type(text) == 'string') then
 		fs:Hide()
+		under:Hide()
 		return
 	end
 	local game = GameFontNormal and GameFontNormal.GetFont and GameFontNormal:GetFont()
@@ -673,6 +678,19 @@ local function Write(m, anchor, text, look)
 	end
 	fs:SetText(text)
 	fs:Show()
+	-- the second line, smaller, each part in its own color
+	local parts = {}
+	for i, one in ipairs(details or {}) do parts[i] = ('|c%s%s|r'):format(one.colour, one.text) end
+	if #parts == 0 then
+		under:Hide()
+		return
+	end
+	local small = math.max(8, floor(size * 0.8 + 0.5))
+	if not (path and under:SetFont(path, small, flags)) and game then under:SetFont(game, small, flags) end
+	under:ClearAllPoints()
+	under:SetPoint('TOP', fs, 'BOTTOM', 0, -2)
+	under:SetText(table.concat(parts, '  '))
+	under:Show()
 end
 -- (for the waypoint's sparkle, Waypoint.lua, which is made and dressed as an object's is)
 ns.NewMark, ns.Dress, ns.WriteName, ns.Arrive, ns.Tuck = NewMark, Dress, Write, Arrive, Tuck
@@ -707,6 +725,8 @@ end
 ---------------------------------------------------------------------------
 -- What the character can gather
 ---------------------------------------------------------------------------
+local have, haveAt, ranks = nil, 0, {}    -- (Professions, below; ranks: { herb = { rank =, name = }, ... })
+
 -- A profession's skill line: asked of the game, else the number it has had since the first game.
 local function SkillLine(craft)
 	local trade, enum = rawget(_G, 'C_TradeSkillUI'), rawget(_G, 'Enum')
@@ -721,7 +741,7 @@ end
 
 -- The skill lines of the professions in the game's profession book, as the book itself asks for them
 -- (GetProfessions gives a number for each profession the character has, GetProfessionInfo its skill
--- line): [skill line] = true. Nothing when the book lists none, or one of them cannot be read.
+-- line): [skill line] = { rank =, name = }. Nothing when the book lists none, or one of them cannot be read.
 local function Book(ok, ...)
 	if not ok then return nil end
 	local info = rawget(_G, 'GetProfessionInfo')
@@ -730,9 +750,11 @@ local function Book(ok, ...)
 		local index = select(i, ...)
 		if index ~= nil then
 			if not Plain(index) then return nil end
-			local line = select(8, pcall(info, index))        -- (pcall's true first, then the skill line seventh)
+			local _, name, _, rank, _, _, _, line, more = pcall(info, index)
 			if not (Plain(line) and type(line) == 'number') then return nil end
-			lines[line], any = true, true
+			-- (its rank with what your race or your gloves add, and its name in your language)
+			if Plain(rank) and type(rank) == 'number' then rank = rank + (Plain(more) and tonumber(more) or 0) else rank = nil end
+			lines[line], any = { rank = rank, name = Plain(name) and type(name) == 'string' and name or nil }, true
 		end
 	end
 	return any and lines or nil
@@ -753,6 +775,7 @@ local function Skills()
 		local got, info = pcall(byLine, SkillLine(craft))
 		local rank = got and type(info) == 'table' and info.rank
 		out[kind] = Plain(rank) and type(rank) == 'number' and rank > 0
+		if out[kind] then ranks[kind] = { rank = rank } end
 	end
 	return out
 end
@@ -760,19 +783,28 @@ end
 -- Which of the three professions the character has: { herb =, ore =, skin = }, each true or false.
 -- Nil while the game does not say (just after login, or on a client with neither way of asking); then
 -- nothing is dimmed or hidden. Kept a few seconds, and forgotten when the character's skills change.
-local have, haveAt = nil, 0
 local function Professions()
 	if have and GetTime() - haveAt <= KEEP then return have end
-	have, haveAt = nil, GetTime()
+	have, haveAt, ranks = nil, GetTime(), {}
 	local list = rawget(_G, 'GetProfessions')
 	local lines = type(list) == 'function' and type(rawget(_G, 'GetProfessionInfo')) == 'function' and Book(pcall(list))
 	if lines then
 		have = {}
-		for kind, craft in pairs(CRAFTS) do have[kind] = lines[SkillLine(craft)] == true end
+		for kind, craft in pairs(CRAFTS) do
+			ranks[kind] = lines[SkillLine(craft)]
+			have[kind] = ranks[kind] ~= nil
+		end
 	else
 		have = Skills()
 	end
 	return have
+end
+
+-- The character's skill in a kind's profession, and what the profession is called; nil without it.
+function ns.SkillOf(kind)
+	Professions()
+	local one = ranks[kind]
+	if one then return one.rank, one.name end
 end
 
 -- An herb or a vein the character has no profession for, by Herbs And Ore I Cannot Gather: 'dim' or
@@ -1017,6 +1049,7 @@ local function Update()
 	last = { name = name, kind = kind, known = known, cursor = cursor, plate = plate ~= nil, barred = barred,
 		shown = not barred and wanted and plate ~= nil, ignored = ignored, cannot = cannot, corpse = corpse, why = why,
 		hidden = hidden, number = number, time = GetTime() }
+	ns.Facts(last)
 	if ns.PassedSee then ns.PassedSee(last) end
 	if barred or not wanted then return Hide() end
 	if not plate then
@@ -1037,7 +1070,7 @@ local function Update()
 	live:SetParent(plate)
 	live:ClearAllPoints()
 	live:SetPoint('CENTER', plate, 'CENTER', 0, look.height)
-	Write(live, plate, name, look)
+	Write(live, plate, name, look, ns.DetailsOf(last))
 	-- (the mark's own opacity dims the effect and the name alike: a herb you cannot gather, and while you
 	-- gather from it)
 	live.dim = (cannot == 'dim' and DIM or 1) * (Gathering(name) and ns.Get('sparkleGathering') and GATHER_FADE or 1)
