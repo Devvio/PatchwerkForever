@@ -159,6 +159,10 @@ local function NewWisp()
 	w.icon = sky:CreateTexture(nil, 'OVERLAY')
 	w.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
 	w.icon:Hide()
+	w.count = sky:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')     -- (how many, on the icon)
+	w.count:SetTextColor(1, 1, 1)
+	w.count:SetPoint('BOTTOMRIGHT', w.icon, 'BOTTOMRIGHT', 3, -3)
+	w.count:Hide()
 	return w
 end
 
@@ -174,7 +178,7 @@ local function Curve(w, u)
 end
 
 local function Hide(w)
-	w.glow:Hide(); w.core:Hide(); w.land:Hide(); w.icon:Hide()
+	w.glow:Hide(); w.core:Hide(); w.land:Hide(); w.icon:Hide(); w.count:Hide()
 	for _, t in ipairs(w.tail) do t:Hide() end
 	w.flying = false
 end
@@ -207,12 +211,16 @@ local function Fly(w, now)
 		if w.showIcon then
 			w.icon:Show()
 			Put(w.icon, x, y, size * 0.42 * shrink, Fade((0.85 - u) / 0.25) * arrive)
+			if w.n > 1 then
+				w.count:SetAlpha(Fade((0.85 - u) / 0.25) * arrive)
+				w.count:Show()
+			end
 		end
 		w.land:Hide()
 		return true
 	end
 	-- landed: the bag glows a moment (a celebrated one flares wider, for longer)
-	w.glow:Hide(); w.core:Hide(); w.icon:Hide()
+	w.glow:Hide(); w.core:Hide(); w.icon:Hide(); w.count:Hide()
 	for _, speck in ipairs(w.tail) do speck:Hide() end
 	local g = (t - w.long) / (GLOW * (w.grand and GRAND or 1))
 	if g >= 1 then Hide(w) return false end
@@ -320,6 +328,8 @@ local function Launch(ax, ay, bx, by, kind, icon, item, colour)
 		w.start, w.long, w.size, w.grand = leave > GetTime() and leave or GetTime(), long, size, grand
 		w.showIcon = ns.Get('wispIcon') and icon ~= nil
 		if w.showIcon then w.icon:SetTexture(icon) end
+		w.n, w.what = item and item.n or 1, icon
+		w.count:SetText('x' .. w.n)
 		Tint(w, r, g, b)
 		w.flying = true
 	end
@@ -347,11 +357,12 @@ local function Read()
 	local ok, n = pcall(count)
 	if not (ok and Plain(n) and type(n) == 'number') then return end
 	for slot = 1, n do
-		local got, texture, _, _, _, quality, _, quest, questID = pcall(info, slot)
+		local got, texture, name, many, _, quality, _, quest, questID = pcall(info, slot)
 		if got and Plain(texture) and texture ~= nil then
 			local list = slots[texture] or {}
 			list[#list + 1] = { quality = Plain(quality) and quality or nil, quest = Plain(quest) and quest == true or false,
-				questID = Plain(questID) and questID or nil }
+				questID = Plain(questID) and questID or nil, n = Plain(many) and type(many) == 'number' and many > 0 and many or 1,
+				name = Plain(name) and type(name) == 'string' and name or nil }
 			slots[texture] = list
 		end
 	end
@@ -394,6 +405,7 @@ local function Money()
 	Launch(ax, ay, bx, by, nil, COIN, nil, GOLD)
 end
 
+function ns.WispsAll() return wisps end                -- (for the checks)
 -- How many wisps are in the air, and how many wait for a free one (for the checks in tools/lua_wisp.py).
 function ns.WispsInAir()
 	local flying = 0

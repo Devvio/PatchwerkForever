@@ -138,7 +138,7 @@ Pretty, and it could tell you something.
 
 | Cycle | Name | What it is for | State |
 |---|---|---|---|
-| 61 | **How many** | x3 on the icon that flies | |
+| 61 | **How many** | x3 on the icon that flies | done |
 | 62 | **One wisp for a heap** | Ten pieces of one thing are one wisp | |
 | 63 | **Leave the junk** | No wisp for gray items, if you like | |
 | 64 | **Its name as it lands** | The item's name over the bag, in its quality's color | |

@@ -1155,6 +1155,40 @@ def c60():
     assert len(rows) == 80 and max(map(len, rows)) < 70
 
 
+LOOT = """
+    STUB.loot = {}
+    function GetNumLootItems() return #STUB.loot end
+    function GetLootSlotInfo(i) local l = STUB.loot[i] return l.icon, l.name, l.n or 1, nil, l.quality or 1, false, l.quest or false, l.questID, true end
+    C_Item.GetItemQualityColor = nil
+    LootFrame = CreateFrame('Frame') LootFrame.cx, LootFrame.cy = 300, 400
+    MainMenuBarBackpackButton = CreateFrame('Frame') MainMenuBarBackpackButton.cx, MainMenuBarBackpackButton.cy = 960, 40
+"""
+
+
+def loot(g, *items):
+    """The loot window opens on these ({ icon, name, n, quality, quest }), and each goes into the backpack."""
+    g.stub.loot = g.lua.table_from([g.lua.table_from(i) for i in items])
+    g.stub.Fire("LOOT_OPENED")
+    for i in items:
+        g.stub.Fire("ITEM_PUSH", 0, i["icon"])
+    g.stub.Fire("LOOT_CLOSED")
+    return [w for w in (g.ns.WispsAll() or {}).values() if w.flying]
+
+
+def c61():
+    """the number on the icon that flies, for more than one; none for one, and none without the icon"""
+    g = Game(before=LOOT)
+    a, b = loot(g, {"icon": 1, "name": "Linen Cloth", "n": 3}, {"icon": 2, "name": "Kobold Candle"})
+    g.run(0.3)
+    assert a.count.shown and a.count.text == "x3" and not b.count.shown
+    g.run(2)
+    assert not a.count.shown
+    g.ns.Set("wispIcon", False)
+    a, = loot(g, {"icon": 1, "name": "Linen Cloth", "n": 3})
+    g.run(0.3)
+    assert not a.count.shown
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:
