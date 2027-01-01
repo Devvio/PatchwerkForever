@@ -156,7 +156,7 @@ One beep for everything.
 | Cycle | Name | What it is for | State |
 |---|---|---|---|
 | 71 | **More sounds** | Five more of the game's own | done |
-| 72 | **As loud as you like** | Alert Volume | |
+| 72 | **As loud as you like** | Alert Volume | done |
 | 73 | **Say its name** | The name spoken aloud, by the game's own text to speech | |
 | 74 | **A rumble for each kind** | Herbs, ore, chests and quests feel different in the hand | |
 | 75 | **How soon again** | How long the same thing keeps quiet | |

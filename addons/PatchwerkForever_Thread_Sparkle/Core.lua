@@ -219,6 +219,8 @@ do
 		desc = 'How strong the rumble is.' })
 	add({ button = 'Test', name = 'Preview Rumble', click = function() ns.CueTest() end,
 		desc = 'Rumble the gamepad once, as a sparkle would.' })
+	add({ key = 'cueVolume', default = 100, min = 10, max = 100, step = 10, name = 'Alert Volume', percent = true,
+		desc = 'How loud the alert sounds are, as a share of the game\'s sound effects.' })
 	add({ header = true, name = 'Threat' })
 	add({ key = 'threatRumble', default = false, name = 'Rumble When I Pull Threat',
 		desc = 'Rumble the gamepad twice, short, when an enemy turns to attack you: you took it from your tank, or it came for you first. Several at once rumble once. Only while a gamepad is in use.' })

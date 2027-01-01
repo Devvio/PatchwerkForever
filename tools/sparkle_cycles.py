@@ -1321,6 +1321,17 @@ def c71():
     assert list(g.stub.sounds.values())[-1] == 5 and not g.ns.CuePlay("none") and not g.ns.CuePlay("bagpipes")
 
 
+def c72():
+    """Alert Volume goes to the game as the sound's own volume; at 100% nothing is asked for"""
+    g = Game()
+    g.lua.execute("HEARD = {} function PlaySound(...) HEARD = { n = select('#', ...), ... } return true end")
+    g.ns.CuePlay("ping")
+    assert g.G.HEARD.n == 1
+    g.ns.Set("cueVolume", 40)
+    g.ns.CuePlay("ping")
+    assert g.G.HEARD[1] == 3175 and abs(g.G.HEARD[6] - 0.4) < 1e-9 and g.G.HEARD[2] is None
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

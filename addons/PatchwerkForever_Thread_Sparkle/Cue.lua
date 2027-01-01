@@ -28,7 +28,9 @@ function ns.CuePlay(sound)
 	if not (kit and PlaySound) then return false end
 	local kits = rawget(_G, 'SOUNDKIT')
 	local id = type(kits) == 'table' and tonumber(kits[kit[1]]) or kit[2]
-	return (pcall(PlaySound, id))
+	local loud = (tonumber(ns.Get('cueVolume')) or 100) / 100
+	if loud >= 1 then return (pcall(PlaySound, id)) end
+	return (pcall(PlaySound, id, nil, nil, nil, nil, loud))      -- (its sixth argument: a volume of its own)
 end
 
 -- Is a gamepad in use? Asked of the game; where it cannot be asked, no.

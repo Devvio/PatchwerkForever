@@ -92,6 +92,7 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 ### Alerts
 
 - Five more alert sounds: Ready Check, Raid Warning, Quest Complete, Alarm Clock and Notification.
+- **Alert Volume**.
 
 ## 1.6.1
 

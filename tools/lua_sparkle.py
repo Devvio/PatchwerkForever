@@ -260,7 +260,7 @@ def main():
     for key in behind:
         assert by_key[key].parent == "sparkleBehind", key
     percent = [k for k, d in by_key.items() if d.percent]
-    assert len(percent) >= 29 and all(k.endswith((".bright", ".speed")) or k in behind or k in ("wispSpeed", "cueRumbleStrength", "sparkleBehindMount", "fishEffects", "fishBackground", "threatStrength")
+    assert len(percent) >= 29 and all(k.endswith((".bright", ".speed")) or k in behind or k in ("cueVolume", "wispSpeed", "cueRumbleStrength", "sparkleBehindMount", "fishEffects", "fishBackground", "threatStrength")
                                       for k in percent), percent
     for d in defs:
         for choice in (d.choices.values() if d.choices else []):
@@ -290,7 +290,7 @@ def main():
         if made.variable.startswith(SPARKLE + "_"):
             on_page[made.page] = on_page.get(made.page, 0) + 1
     assert on_page == {"Sparkle (Thread)": 18, "Sparkle (Thread) > Names": 11, "Sparkle (Thread) > Behind My Character": 7,
-                       "Sparkle (Thread) > Appearance": 78, "Sparkle (Thread) > Loot Wisps": 18, "Sparkle (Thread) > Alerts": 11, "Sparkle (Thread) > Passed": 4, "Sparkle (Thread) > Gathered": 2}, on_page
+                       "Sparkle (Thread) > Appearance": 78, "Sparkle (Thread) > Loot Wisps": 18, "Sparkle (Thread) > Alerts": 12, "Sparkle (Thread) > Passed": 4, "Sparkle (Thread) > Gathered": 2}, on_page
     headers = list(stub.headers.values())
     assert headers == ["Motion", "Herbs", "Ore", "Chests", "Quest Objects", "Quest Corpses", "Corpses With Loot", "Skinnable Corpses",
                        "Fishing Bobber", "Other Objects", "Waypoint", "Threat", "Fishing", "Defaults"], headers
