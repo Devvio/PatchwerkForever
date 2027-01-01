@@ -126,7 +126,7 @@ A list with names and yards, and no reasons.
 | 53 | **Why you left it** | What you could not take then says what it asked for | done |
 | 54 | **Now you can** | Your skill has reached what you passed: told once | done |
 | 55 | **Only what you want** | Remember chests only, or everything | done |
-| 56 | **All of it on the route** | One button puts all that is near on My Route | |
+| 56 | **All of it on the route** | One button puts all that is near on My Route | done |
 | 57 | **As long as you like** | Kept for 1 day, 3, 7 or 30 | |
 | 58 | **It is gone** | A chest you go back to that is no longer there comes off the list | |
 | 59 | **Passed again** | How often you have walked past the same thing | |

@@ -72,6 +72,7 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 - What you could not take says what it asks for: "needs Mining 125", "locked".
 - When your skill has grown enough for something you passed, you are told.
 - **What To Remember**: everything, chests only, or only what you can take.
+- **Add All Nearby To My Route**, and `/sparkle passed all`.
 
 ## 1.6.1
 

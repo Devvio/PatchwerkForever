@@ -247,6 +247,36 @@ function ns.PassedRoute()
 	Route(pick.entry)
 end
 
+-- Add All Nearby To My Route, and /sparkle passed all: everything near and not beyond you, each time the one nearest
+-- to the last, ROUND at most.
+local ROUND = 15
+function ns.PassedAll()
+	local route = ns.Base and ns.Base.MyRoute
+	if not (route and type(route.Add) == 'function') then return ns.Print('My Route needs Patchwerk Forever 2.6.0 or later.') end
+	local x, y = ns.Here()
+	local left, added, there = {}, 0, 0
+	for _, item in ipairs(Sorted()) do
+		if item.yards and item.yards <= NEARBY and not item.entry.lacks then left[#left + 1] = item.entry end
+	end
+	while #left > 0 and added < ROUND do
+		local best, far
+		for i, entry in ipairs(left) do
+			local d = (entry.x - x) ^ 2 + (entry.y - y) ^ 2
+			if not best or d < far then best, far = i, d end
+		end
+		local entry = table.remove(left, best)
+		x, y = entry.x, entry.y
+		local ok, took = pcall(route.Add, route, { kind = 'spot', map = entry.map, x = entry.x, y = entry.y,
+			label = ('%s: %s'):format(KINDS[entry.kind] or 'Passed', entry.name) })
+		if ok and took then added = added + 1 else there = there + 1 end
+	end
+	if added + there == 0 then
+		ns.Print(('Nothing you passed is within %d yards.'):format(NEARBY))
+	else
+		ns.Print(('%d %s added to My Route%s.'):format(added, added == 1 and 'place' or 'places', there > 0 and (' (%d already on it)'):format(there) or ''))
+	end
+end
+
 -- Forget Everything Passed, and /sparkle passed clear.
 function ns.PassedClear()
 	local count = #List()

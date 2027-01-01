@@ -271,6 +271,8 @@ do
 			empty = 'Nothing passed yet. Chests, herbs and ore that sparkle and that you walk away from are listed here, nearest first.',
 			desc = 'What you passed, nearest first. Add To Route puts it on My Route, which Routes (Thread) leads you along and Tracker (Thread) lists.' })
 	end
+	add({ button = 'Add', name = 'Add All Nearby To My Route', click = function() ns.PassedAll() end,
+		desc = 'Put what you passed within 1000 yards on My Route, each time the nearest next, 15 places at most. What you could not take is left out.' })
 	add({ button = 'Forget', name = 'Forget Everything Passed', click = function() ns.PassedClear() end,
 		desc = 'Empty the list of what you passed.' })
 end
@@ -360,6 +362,7 @@ local function Help()
 	ns.Print('  /sparkle wisp: preview a loot wisp, and say whether they are shown')
 	ns.Print('  /sparkle passed: list the chests, herbs and ore you passed, nearest first')
 	ns.Print('  /sparkle passed route: add the nearest chest you passed to My Route')
+	ns.Print('  /sparkle passed all: add everything you passed nearby to My Route')
 	ns.Print('  /sparkle look 1: use saved look 1, 2 or 3 (/sparkle look save 1 keeps the looks you have now)')
 	ns.Print('  /sparkle today: what you gathered since you logged in')
 	ns.Print('  /sparkle debug: show the game settings, professions and tooltip Sparkle reads, for a bug report')
@@ -399,7 +402,9 @@ SlashCmdList.PATCHWERKFOREVER_SPARKLE = function(text)
 	elseif word == 'today' or word == 'tally' then
 		ns.Try('the tally', ns.TallySay)
 	elseif word == 'passed' then
-		if rest == 'route' then
+		if rest == 'all' then
+			ns.Try('what you passed', ns.PassedAll)
+		elseif rest == 'route' then
 			ns.Try('what you passed', ns.PassedRoute)
 		elseif rest == 'clear' or rest == 'forget' then
 			ns.Try('what you passed', ns.PassedClear)

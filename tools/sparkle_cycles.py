@@ -61,6 +61,8 @@ end
 function GetWeaponEnchantInfo() local l = STUB.lure if not l then return false end return true, l, 0, 263 end
 function GetFramerate() return STUB.fps or 60 end
 function GetLocale() return STUB.locale or 'enUS' end
+local Guid = UnitGUID
+function UnitGUID(unit) if unit == 'player' then return 'Player-1-1' end return Guid(unit) end
 STUB.spoken = {}
 C_VoiceChat = { GetTtsVoices = function() return { { voiceID = 0, name = 'Voice' } } end,
     SpeakText = function(voice, text, rate, volume, overlap) assert(type(voice) == 'number' and type(text) == 'string' and type(rate) == 'number' and type(volume) == 'number') STUB.spoken[#STUB.spoken + 1] = text end }
@@ -1082,6 +1084,25 @@ def c55():
         passing(g, "Battered Chest", 2843, 100.0, "Cursor_LootAll")
         got = {e.name for e in (g.G.PatchwerkForever_Thread_SparkleDB.passed or {}).values()}
         assert got == want, (which, got)
+
+
+def c56():
+    """everything near onto My Route, nearest next, 15 at most; not what is far, nor what you could not take; twice adds nothing"""
+    g = Game()
+    g.skills(herb=50, ore=40)
+    for x in (400.0, 100.0, 250.0, 5000.0):
+        passing(g, "Silverleaf", 1617, x)
+    passing(g, "Iron Deposit", 1735, 150.0, MINE)
+    g.stub.player.x = 0.0
+    route = g.G.PatchwerkForever.MyRoute
+    assert "3 places added to My Route" in g.slash("passed all")
+    assert [s.x for s in route.Entries(route).values()] == [100, 250, 400]
+    assert "0 places added to My Route (3 already on it)" in g.press("Add All Nearby To My Route")
+    for i in range(20):
+        passing(g, "Peacebloom", 1618, 500.0 + 20.5 * i)
+    g.stub.player.x = 0.0
+    said = g.slash("passed all")
+    assert "15 places added" in said, said
 
 
 def main(only):
