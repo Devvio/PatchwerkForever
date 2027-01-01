@@ -682,7 +682,7 @@ end
 -- Writes the name on a mark, by the settings, standing by `anchor` (the nameplate, or the preview's
 -- stand-in for one). Below Icon: under the nameplate's middle. Above Icon: over the game's icon, or
 -- over the nameplate's middle when no icon shows.
-local function Write(m, anchor, text, look, details)
+local function Write(m, anchor, text, look, details, was)
 	local fs, under = m.name, m.detail
 	if not (ns.Get('sparkleName') and type(text) == 'string') then
 		fs:Hide()
@@ -698,6 +698,8 @@ local function Write(m, anchor, text, look, details)
 	end
 	if ns.Get('nameColour') == 'fixed' then
 		fs:SetTextColor(ns.RGB(ns.Get('nameFixed')))
+	elseif ns.Get('nameColour') == 'skill' and was and was.need then
+		fs:SetTextColor(ns.RGB(ns.SkillColour(was.rank, was.need)))
 	else
 		fs:SetTextColor(look.r, look.g, look.b)
 	end
@@ -1111,7 +1113,7 @@ local function Update()
 	live:SetParent(plate)
 	live:ClearAllPoints()
 	live:SetPoint('CENTER', plate, 'CENTER', 0, look.height)
-	Write(live, plate, name, look, ns.DetailsOf(last))
+	Write(live, plate, name, look, ns.DetailsOf(last), last)
 	-- (the mark's own opacity dims the effect and the name alike: a herb you cannot gather, and while you
 	-- gather from it)
 	live.dim = (cannot == 'dim' and DIM or 1) * (Gathering(name) and ns.Get('sparkleGathering') and GATHER_FADE or 1)

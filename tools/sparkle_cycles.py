@@ -385,6 +385,20 @@ def c13():
         assert ("MORPHEUS" in m.name.font) == bool(want) and m.name.font == m.detail.font, (locale, m.name.font)
 
 
+def c14():
+    """Color Mode By Skill: a vein's name red, then orange, then gray as the skill grows; a chest keeps its kind's color"""
+    g = Game({"nameColour": "skill"})
+    m = g.point("Tin Vein", 1732, MINE)
+    hexed = lambda: "".join("%02x" % round(v * 255) for v in m.name.colour.values())
+    assert hexed() == "ff6a5c"
+    g.skills(ore=70)
+    assert hexed() == "ff9a4d"
+    g.skills(ore=200)
+    assert hexed() == "b4aea4"
+    g.point("Battered Chest", 2843, "Cursor_LootAll")
+    assert hexed() == "80ccff"
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:
