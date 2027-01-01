@@ -2295,7 +2295,9 @@ def c83():
     # discovered, it is a place like the others
     explored(g, 1413, lambda k: True)
     g.frames(120)
-    assert not any(t.missed for t in towns().values()) and not names(g, "discover") and not len(g.ns.PartsMissed(1413))
+    # (names of the zone beside it, where nothing is discovered, may be in the picture too)
+    own = missed | {p.name for p in parts}
+    assert first in towns() and not any(t.missed for k, t in towns().items() if k in own) and not names(g, "discover") and not len(g.ns.PartsMissed(1413))
     assert any("All of it is discovered." in w for w, _, _ in here(g)), here(g)
 
 
