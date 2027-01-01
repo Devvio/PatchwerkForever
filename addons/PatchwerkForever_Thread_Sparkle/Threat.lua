@@ -53,13 +53,17 @@ end
 
 -- Is an alert wanted just now? (Alert For)
 local function Wanted()
-	if not ns.Get('threatRumble') and (ns.Get('threatSound') or 'none') == 'none' then return false end
+	if not (ns.Get('threatRumble') or (ns.Get('threatSound') or 'none') ~= 'none' or ns.Get('threatName')) then return false end
 	if ns.Get('threatWhen') == 'always' then return true end
 	return Grouped() and not Tank()
 end
 
 -- The alert: the sound, and two short rumbles. `test`: whatever the settings say.
-local function Alert(test)
+local function Alert(test, unit)
+	if ns.Get('threatName') then
+		local name = unit and Ask(rawget(_G, 'UnitName'), unit)
+		ns.Shout((Plain(name) and type(name) == 'string' and name or 'An enemy') .. ' attacks you', 1, 0.42, 0.36)
+	end
 	local sound = ns.Get('threatSound') or 'none'
 	if sound ~= 'none' then ns.CuePlay(sound) end
 	if not (test or ns.Get('threatRumble')) then return sound ~= 'none' end
@@ -93,7 +97,7 @@ local function Check(unit)
 		local now = GetTime()
 		if now - last >= GAP and Wanted() then
 			last = now
-			Alert()
+			Alert(false, unit)
 		end
 	end
 end

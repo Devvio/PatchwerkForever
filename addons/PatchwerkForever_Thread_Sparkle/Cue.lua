@@ -113,6 +113,32 @@ function ns.Flash(r, g, b)
 	flash:Show()
 end
 
+-- A line of words over the middle of the screen, for a moment.
+local SHOUT = 1.8             -- seconds
+local shout
+function ns.Shout(words, r, g, b)
+	if not shout then
+		shout = CreateFrame('Frame', nil, UIParent)
+		shout:SetSize(400, 30)
+		shout:SetPoint('CENTER', UIParent, 'CENTER', 0, 190)
+		shout:SetFrameStrata('HIGH')
+		shout:EnableMouse(false)
+		shout.words = shout:CreateFontString(nil, 'OVERLAY', 'GameFontNormalLarge')
+		shout.words:SetPoint('CENTER', shout, 'CENTER', 0, 0)
+		shout:SetScript('OnUpdate', function(self, elapsed)
+			self.age = self.age + elapsed
+			if self.age >= SHOUT then return self:Hide() end
+			self:SetAlpha(ns.Fade(math.min(self.age * 8, (SHOUT - self.age) * 2)))
+		end)
+		ns.ScreenShout = shout                            -- (for the checks)
+	end
+	shout.words:SetText(words)
+	shout.words:SetTextColor(r, g, b)
+	shout.age = 0
+	shout:SetAlpha(0)
+	shout:Show()
+end
+
 -- Says a few words with the game's text to speech: in the voice chosen in the game's options, else the first there is.
 function ns.Speak(words)
 	local chat, tts, enum = rawget(_G, 'C_VoiceChat'), rawget(_G, 'C_TTSSettings'), rawget(_G, 'Enum')

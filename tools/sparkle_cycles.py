@@ -1558,6 +1558,20 @@ def c84():
         assert felt(g)[0] == 1, role
 
 
+def c85():
+    """the enemy's name on the screen for a moment; one whose name the game keeps is an enemy"""
+    g = Game({"threatName": True}, before=THREAT)
+    threat(g, 1, 3)
+    s = g.ns.ScreenShout
+    assert s.shown and s.words.text == "Kobold Vermin attacks you"
+    g.run(0.5)
+    assert s.alpha == 1
+    g.run(1.5)
+    assert not s.shown
+    threat(g, 2, 3, g.stub.SECRET)
+    assert s.words.text == "An enemy attacks you" and felt(g) == (0, 0)
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

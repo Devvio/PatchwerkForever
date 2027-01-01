@@ -176,7 +176,7 @@ Two alerts that knew one thing each.
 | 82 | **What you caught** | Fish counted with the rest | done |
 | 83 | **Got away** | Casts, and how many gave something | done |
 | 84 | **Before it turns** | A light rumble as you come near to pulling threat | done |
-| 85 | **Who it is** | The enemy's name on the screen | |
+| 85 | **Who it is** | The enemy's name on the screen | done |
 | 86 | **The tank's side** | A tank is told of an enemy lost | |
 | 87 | **A red edge** | Threat seen at the screen's edge | |
 | 88 | **Not for the weak** | No threat alert for enemies far below your level | |

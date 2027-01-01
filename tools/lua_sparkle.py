@@ -290,7 +290,7 @@ def main():
         if made.variable.startswith(SPARKLE + "_"):
             on_page[made.page] = on_page.get(made.page, 0) + 1
     assert on_page == {"Sparkle (Thread)": 18, "Sparkle (Thread) > Names": 11, "Sparkle (Thread) > Behind My Character": 7,
-                       "Sparkle (Thread) > Appearance": 78, "Sparkle (Thread) > Loot Wisps": 18, "Sparkle (Thread) > Alerts": 21, "Sparkle (Thread) > Passed": 4, "Sparkle (Thread) > Gathered": 2}, on_page
+                       "Sparkle (Thread) > Appearance": 78, "Sparkle (Thread) > Loot Wisps": 18, "Sparkle (Thread) > Alerts": 22, "Sparkle (Thread) > Passed": 4, "Sparkle (Thread) > Gathered": 2}, on_page
     headers = list(stub.headers.values())
     assert headers == ["Motion", "Herbs", "Ore", "Chests", "Quest Objects", "Quest Corpses", "Corpses With Loot", "Skinnable Corpses",
                        "Fishing Bobber", "Other Objects", "Waypoint", "Threat", "Fishing", "Defaults"], headers

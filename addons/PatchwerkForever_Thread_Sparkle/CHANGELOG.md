@@ -111,6 +111,7 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 ### Threat
 
 - **Rumble Before I Pull Threat** (off): one light rumble while there is still time.
+- **Show The Enemy's Name** (off): "Defias Pillager attacks you", over the middle of the screen.
 
 ## 1.6.1
 
