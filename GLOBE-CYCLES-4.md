@@ -269,8 +269,9 @@ Less, lighter, clear.
 | 164 | done | Flight points worth finding: a list of those of the continent that are not yours yet, those in lands of your level first and the nearest first, the stronger lands under a heading, each with its levels; all of the first into My Route in walking order | `0be25c5` |
 | 165 | done | Through danger: the steps on foot say, in red, the lands above your level, the other side's own lands and its towns they pass close by; the card says the first of them where straight there is the quickest way | `2bb51df` |
 | 166 | done | By its steps: Add Its Steps To My Route puts each place where the way changes into My Route, named by what is done there (Fly to Thunder Bluff), and the place itself after them; Undo takes them out together | `f4fd257` |
-| 167 | done | How long now: under the ring of where you go next, and at the arrow when it is out of the picture, how long it takes by the quickest way stands beside how far it is, over the sea too; it is asked again every three seconds and gets less as you go | (cycle 167) |
-| 168 to 200 | to do | | |
+| 167 | done | How long now: under the ring of where you go next, and at the arrow when it is out of the picture, how long it takes by the quickest way stands beside how far it is, over the sea too; it is asked again every three seconds and gets less as you go | `0acff09` |
+| 168 | done | When you are there: a pin set for a place by name carries that name on the globe and as what is next, and once it has led you there (25 yards) it goes by itself, which is said and can be taken back; pins of the bare map and those set where you stand stay | (cycle 168) |
+| 169 to 200 | to do | | |
 
 ## Choices taken
 
@@ -299,5 +300,6 @@ Less, lighter, clear.
 - **161.** One new button on the card, The Way There, and only where the quickest way is more than going straight.
 - **161.** The times are for comparing ways; the line Routes (Thread) draws over real roads stays the one to follow.
 - **165.** It warns and leaves the way as it is: a road often goes round what the straight line crosses.
+- **168.** Only pins the globe itself set for a named place are put away on arriving.
 
 ## End

@@ -957,6 +957,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **167.** `Long()` in Next.lua on top of `ns.Way`; nothing under 20 seconds.
 
+**168.** `Mine().pin = { map, x, y, name, off }`, `ns.PinName`; looked at once a second while the globe is open, not in flight.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.
