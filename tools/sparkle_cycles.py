@@ -935,6 +935,16 @@ def c44():
     assert "About 66 herbs, veins and skins an hour, over 19 minutes" in said, said
 
 
+def c45():
+    """skill gained since login, by profession; a glove's five points are not learning, nor is what you had at login"""
+    g = Game()
+    g.skills(herb=75, ore=20)
+    g.skills(herb=76, ore=20)
+    g.skills(herb=77, ore=25)
+    said = g.slash("today")
+    assert "Herb craft +2, now 77" in said and "Ore craft" not in said, said
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

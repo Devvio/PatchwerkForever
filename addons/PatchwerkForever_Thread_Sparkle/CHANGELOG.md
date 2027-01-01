@@ -59,6 +59,7 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 - `/sparkle today` says what you gathered since you logged in.
 - The page **Sparkle: Gathered** lists all of it, the most first.
 - After ten minutes of gathering it says how many an hour, leaving out the time you did something else.
+- Skill gained is said with it: Herbalism +12, now 87.
 
 ## 1.6.1
 

@@ -163,3 +163,36 @@ function ns.TallySay()
 	end
 	return true
 end
+
+---------------------------------------------------------------------------
+-- Skill gained
+---------------------------------------------------------------------------
+-- A profession's rank is looked at whenever the game says the skills have changed. (A jump of more than a few
+-- is a glove or a potion, not learning.)
+local LEAP = 3
+local ranks = {}
+local function Learned()
+	for _, kind in ipairs({ 'herb', 'ore', 'skin' }) do
+		local rank, name = ns.SkillOf(kind)
+		local was = ranks[kind]
+		if rank and was and rank > was and rank - was <= LEAP then
+			local today = Today()
+			today.skill = today.skill or {}
+			local one = today.skill[kind] or { n = 0 }
+			one.n, one.rank, one.name = one.n + rank - was, rank, name or ns.CRAFTS[kind][1]
+			today.skill[kind] = one
+		end
+		ranks[kind] = rank or was
+	end
+end
+pcall(ns.On, 'SKILL_LINES_CHANGED', function() ns.Try('the skill gained', Learned) end)
+ns.On('PLAYER_ENTERING_WORLD', function() ns.Try('the skill gained', Learned) end)
+local SayRate = ns.TallySay
+function ns.TallySay()
+	local any = SayRate()
+	for _, kind in ipairs({ 'herb', 'ore', 'skin' }) do
+		local one = type(Today().skill) == 'table' and Today().skill[kind]
+		if one then ns.Print(('  %s +%d, now %d.'):format(one.name, one.n, one.rank)) end
+	end
+	return any
+end
