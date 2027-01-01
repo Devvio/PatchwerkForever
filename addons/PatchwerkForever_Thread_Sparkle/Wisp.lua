@@ -394,6 +394,7 @@ local function Pushed(bag, icon)
 	if not Wanted() then return end
 	if not Plain(icon) then icon = nil end
 	local item = Took(icon)
+	if item and item.quality == 0 and ns.Get('wispJunk') then return end
 	if Joined(icon, item) then return end
 	local ax, ay, kind = Start()
 	-- (a few items from one loot window leave from about the same place, not one on top of another)

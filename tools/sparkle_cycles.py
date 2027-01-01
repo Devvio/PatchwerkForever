@@ -1201,6 +1201,17 @@ def c62():
     assert len(loot(g, *[{"icon": 3, "name": "Large Candle", "quest": True}] * 2)) == 2
 
 
+def c63():
+    """Skip Poor Items: gray ones stay on the ground, white ones fly"""
+    g = Game(before=LOOT)
+    both = ({"icon": 1, "name": "Ruined Pelt", "quality": 0}, {"icon": 2, "name": "Linen Cloth"})
+    assert len(loot(g, *both)) == 2
+    g.run(3)
+    g.ns.Set("wispJunk", True)
+    flying = loot(g, *both)
+    assert [w.what for w in flying] == [2]
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

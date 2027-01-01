@@ -81,6 +81,7 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 
 - The icon that flies says how many: x3.
 - Ten pieces of one thing are one wisp, x10.
+- **Skip Poor Items** (off): no wisp for gray items.
 
 ## 1.6.1
 

@@ -344,6 +344,8 @@ do
 		desc = 'Color of the wisp when Color Mode is Single Color, or when the item\'s origin or quality is not known.' })
 	add({ key = 'wispRare', default = true, name = 'Celebrate Rare Loot', parent = 'wisp',
 		desc = 'A Rare item or better flies with a bigger wisp, and the bag flares as it lands.' })
+	add({ key = 'wispJunk', default = false, name = 'Skip Poor Items', parent = 'wisp',
+		desc = 'No wisp for gray items.' })
 	add({ key = 'wispMoney', default = true, name = 'Coins Fly To Your Bag', parent = 'wisp',
 		desc = 'Money you loot flies to your backpack as a small gold wisp.' })
 	add({ key = 'wispQuest', default = true, name = 'Quest Items Fly To The Tracker', parent = 'wisp',
