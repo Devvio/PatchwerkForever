@@ -25,6 +25,7 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 - **Color Mode: By Skill** (Sparkle: Names) writes an herb's or a vein's name in the color of what it would teach you.
 - **Color Blind Friendly Colors** (Sparkle: Appearance): one button gives every object type a color that stays apart from the others; pressed again, yours are back.
 - **Show Object Type** (Sparkle: Names, off) says Herb, Ore or Chest in words.
+- **How far**: yards to an herb or a vein that Routes (Thread) remembers, counting down as you walk.
 
 ## 1.6.1
 

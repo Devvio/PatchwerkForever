@@ -569,12 +569,13 @@ local function NewMark()
 		self.age = self.age + elapsed
 		local arrived = Arrived(self)
 		-- (nearer is brighter and a little larger: Brighter When Near, where the distance is known)
-		if self.spots and ns.Get('sparkleNear') then
+		if self.spots then
 			self.nearAt = self.nearAt - elapsed
 			if self.nearAt <= 0 then
 				self.nearAt = NEAR_EVERY
 				self.yards = Yards(self.spots)
-				self.near = Nearness(self.yards)
+				self.near = ns.Get('sparkleNear') and Nearness(self.yards) or 1
+				if self.Count then self:Count() end
 			end
 		elseif self.Distance and ns.Get('sparkleNear') then
 			self.near = self:Distance()
@@ -667,8 +668,22 @@ local function Short(text, most)
 	return text
 end
 
+-- The line under the name: smaller, each part in its own color. (Of itself when how far it is changes.)
+local Shade
+local function Under(m, details)
+	local parts, under = {}, m.detail
+	for i, one in ipairs(details or {}) do parts[i] = ('|c%s%s|r'):format(one.colour, Short(one.text, LONG + 8)) end
+	if #parts == 0 then
+		under:Hide()
+	else
+		under:SetText(table.concat(parts, '  '))
+		under:Show()
+	end
+	Shade(m)
+end
+
 -- The patch behind the words: as wide as the wider line and a little over, and as high as both.
-local function Shade(m)
+function Shade(m)
 	local fs, under = m.name, m.detail
 	if not (ns.Get('nameShade') and fs:IsShown() and fs.GetStringWidth) then return m.shade:Hide() end
 	local size = ns.Get('nameSize') or 13
@@ -719,20 +734,11 @@ local function Write(m, anchor, text, look, details, was)
 	end
 	fs:SetText(Short(text, LONG))
 	fs:Show()
-	-- the second line, smaller, each part in its own color
-	local parts = {}
-	for i, one in ipairs(details or {}) do parts[i] = ('|c%s%s|r'):format(one.colour, Short(one.text, LONG + 8)) end
-	if #parts == 0 then
-		under:Hide()
-		return Shade(m)
-	end
 	local small = math.max(8, floor(size * 0.8 + 0.5))
 	if not (path and under:SetFont(path, small, flags)) and game then under:SetFont(game, small, flags) end
 	under:ClearAllPoints()
 	under:SetPoint('TOP', fs, 'BOTTOM', 0, -2)
-	under:SetText(table.concat(parts, '  '))
-	under:Show()
-	Shade(m)
+	Under(m, details)
 end
 -- (for the waypoint's sparkle, Waypoint.lua, which is made and dressed as an object's is)
 ns.NewMark, ns.Dress, ns.WriteName, ns.Arrive, ns.Tuck = NewMark, Dress, Write, Arrive, Tuck
@@ -1101,7 +1107,17 @@ local function Update()
 		Recheck()
 		return Hide()
 	end
-	if not live then live = NewMark() end
+	if not live then
+		live = NewMark()
+		-- (the yards on the second line, as you walk)
+		function live:Count()
+			local yards = self.yards and floor(self.yards + 0.5)
+			if last and yards ~= last.yards then
+				last.yards = yards
+				if self.name:IsShown() then Under(self, ns.DetailsOf(last)) end
+			end
+		end
+	end
 	local fresh = not live:IsShown() or live.thing ~= name
 	if fresh then
 		Arrive(live)
@@ -1109,6 +1125,7 @@ local function Update()
 		live.spots = (kind == 'herb' or kind == 'ore') and Spots(name) or nil
 		live.near, live.nearAt, live.yards = 1, 0, nil
 	end
+	last.yards = live.yards and floor(live.yards + 0.5)
 	live.thing, live.kind, live.spotted = name, kind, true
 	local look = Look(kind)
 	Dress(live, look)

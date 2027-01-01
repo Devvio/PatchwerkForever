@@ -426,6 +426,26 @@ def c16():
     assert "Corpse With Loot" in g.words()[1]
 
 
+def c17():
+    """yards to a node Routes remembers, counting down as you walk, also with Brighter When Near off; not within five, and not for a node it does not know"""
+    g = Game({"sparkleNear": False}, before="PatchwerkForever_Thread_RoutesDB = { nodes = { [1] = { { 130, 100, 'Peacebloom' } } }, nodeKinds = {} }")
+    g.stub.player.x, g.stub.player.y, g.stub.player.map = 100.0, 100.0, 1
+    g.point("Peacebloom", 1618)
+    g.run(0.5)
+    assert g.words()[1].endswith("|cffc8d4e030 yd|r"), g.words()
+    g.stub.player.x = 118.0
+    g.run(0.5)
+    assert "12 yd" in g.words()[1] and g.mark().near == 1
+    g.stub.Fire("PLAYER_SOFT_INTERACT_CHANGED")
+    assert "12 yd" in g.words()[1]
+    g.stub.player.x = 128.0
+    g.run(0.5)
+    assert "yd" not in g.words()[1]
+    g.point("Silverleaf", 1617)
+    g.run(0.5)
+    assert "yd" not in g.words()[1]
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

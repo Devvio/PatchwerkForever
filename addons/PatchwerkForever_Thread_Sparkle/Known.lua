@@ -121,6 +121,7 @@ function ns.Facts(was)
 	return was
 end
 
+ns.Detail(90, function(was) return was.yards and was.yards > 5 and ('%d yd'):format(was.yards) or nil, 'ffc8d4e0' end)
 ns.Detail(10, function(was)
 	if not was.need or was.red then return nil end
 	local text = ('%s %d'):format(was.craft, was.need)
