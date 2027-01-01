@@ -443,3 +443,4 @@ Cycles 101 to 200 (`GLOBE-CYCLES-4.md`), built and checked outside the game and 
 | 171 | During a holiday open What Is Here where you stand | Its name and how many days it goes on; pressed, its quests by distance |
 | 172 | Today In The World, Coming Up | The same as the game's calendar shows for the next weeks |
 | 173 | With a raid saved, Today In The World | It stands under Starts Over with the days left, as in the game's own list |
+| 174 | While the fair is on, press Held in Mulgore, then The Way There | The steps to the camp; if it stands in the other one this month, tell me which month it was |

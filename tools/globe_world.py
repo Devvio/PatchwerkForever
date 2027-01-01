@@ -2556,7 +2556,7 @@ def c173():
     g.frames(40)
     lines = g.here()[1]
     i = lines.index("Starts Over")
-    assert lines[i + 1:] == ["Zul'Gurub, 2 of 10 fallen  in 25 hours", "Molten Core, 4 of 10 fallen  in 5 days", "Daily Quests  in 2 hours", "The Week Of The Raids  in 3 days"], lines
+    assert lines[i + 1:i + 5] == ["Zul'Gurub, 2 of 10 fallen  in 25 hours", "Molten Core, 4 of 10 fallen  in 5 days", "Daily Quests  in 2 hours", "The Week Of The Raids  in 3 days"], lines
     g.press("Molten Core")
     g.frames(60)
     assert g.ns.FlatOn()
@@ -2567,6 +2567,80 @@ def c173():
     g.ns.DaysOpen()
     g.frames(5)
     assert "Starts Over" not in g.here()[1], g.here()
+    assert not g.problems(), g.problems()
+
+
+def c174():
+    """the fair: its page says which camps it may stand in and how far each is, and a press on one goes there, by the quickest way"""
+    g = World(level=30, at=(1, -450, -2650))
+    here(g)
+    fly(g)
+    calendar(g, (2026, 11, 30, 15), span("Darkmoon Faire", (2026, 11, 29), 7))
+    g.ns.DaysOpen()
+    g.frames(5)
+    g.press("Darkmoon Faire")
+    g.frames(40)
+    title, lines = g.here()
+    held = [l for l in lines if l.startswith(("Held in", "or in"))]
+    assert len(held) == 2 and {"Mulgore", "Elwynn Forest"} == {re.sub(r"^(Held in|or in) ", "", l).split("  ")[0] for l in held} and "on another continent" in " ".join(held), held
+    assert held[0].startswith("Held in Mulgore"), held
+    title, lines = g.press("Held in Mulgore")
+    g.frames(60)
+    far = plain(g.ns.CardState().far)
+    assert g.ns.CardState().name == "Darkmoon Faire" and "Quickest: fly from The Crossroads" in far, far
+    assert not g.problems(), g.problems()
+
+
+def c175():
+    """world bosses: the six of the open lands with level, land and the nearest place of each; one slain is ticked; on the page of the days from level 50 on"""
+    g = World(level=60, at=(1, -450, -2650))
+    here(g)
+    calendar(g, (2026, 11, 10, 15), {})
+    g.ns.DaysOpen()
+    g.frames(5)
+    title, lines = g.press("World Bosses")
+    assert title == "World Bosses" and len(lines) == 7, lines
+    assert any(l.startswith("Azuregos, level 63, Azshara") for l in lines) and any(l.startswith("Lord Kazzak, level 63, Blasted Lands  on another continent") for l in lines), lines
+    assert sum("Ashenvale" in l for l in lines) == 4, lines
+    row = next(l for l in g.ns.HereState().all.values() if "Ysondre" in l.text)
+    assert "4 places" in list(row.tip.values())[0]
+    g.press("Azuregos")
+    g.frames(60)
+    assert g.here()[0] == "Azuregos" and g.ns.CardState().name == "Azuregos"
+    g.lua.execute("""
+        UnitClassification = function() return 'worldboss' end
+        UnitGUID = function(u) return u == 'target' and 'Creature-0-1-1-1-6109-0001' or nil end
+        UnitIsTapDenied = function() return false end
+    """)
+    g.event("PLAYER_TARGET_CHANGED")
+    g.event("PLAYER_TARGET_DIED")
+    assert g.ns.RareMet(g.lua.table(6109))[0] == "slain"
+    pictures(g)
+    g = World(level=30, at=(1, -450, -2650))
+    here(g)
+    g.ns.DaysOpen()
+    g.frames(5)
+    assert not any("World Bosses" in l for l in g.here()[1])
+    assert not g.problems(), g.problems()
+
+
+def c176():
+    """the sun: day or night and how long still, once a dawn and a dusk were seen; before that only which it is"""
+    g = World(level=30, at=(1, -450, -2650))
+    here(g)
+    g.lua.execute("STUB.day = true GetGameTime = function() return 15, 30 end")
+    g.ns.Kept().sun = None
+    g.ns.DaysOpen()
+    g.frames(5)
+    assert g.here()[1][-1] == "It is day", g.here()
+    g.ns.Kept().sun = g.lua.table(dawn=5.5, dusk=21.0)
+    g.ns.DaysOpen()
+    g.frames(5)
+    assert g.here()[1][-1] == "It is day  night falls in 5.5 hours", g.here()
+    g.lua.execute("STUB.day = false GetGameTime = function() return 4, 40 end")
+    g.ns.DaysOpen()
+    g.frames(5)
+    assert g.here()[1][-1] == "It is night  the sun rises in 50 min", g.here()
     assert not g.problems(), g.problems()
 
 

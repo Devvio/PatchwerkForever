@@ -6637,7 +6637,7 @@ def newer():
     assert said[4:9] == ["Meet In The Middle", "Ping A Place", "Ping Where I Am", "Share My Route", "Share This View"], said
     # (Ping A Place: the next click pings, and only that one)
     n = len(b.stub.sent)
-    menu.kids[5].click()
+    menu.kids[6].click()
     b.stub.over = True
     b.point(-900, -2300)
     for _ in range(2):
@@ -6652,7 +6652,7 @@ def newer():
     b.frames(60)
     mark = [m for m in b.ns.Marks.Shown().values() if m.source == "quests" and not m.under and m.name][0]
     b.stub.sent = b.lua.table()
-    menu.kids[5].click()
+    menu.kids[6].click()
     L, B, R, T = b.lua.globals().SHOT.Rect(b.view)
     b.stub.cursor[1], b.stub.cursor[2] = (L + R) / 2 + mark.sx, (B + T) / 2 + mark.sy + b.ns.GlobeState().lift
     b.stub.time += 2

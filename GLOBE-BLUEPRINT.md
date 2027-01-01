@@ -969,6 +969,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **173.** `ns.SavedAll()` in Fallen.lua, `GetSecondsUntilDailyReset` and `GetSecondsUntilWeeklyReset`. 168's words now say You have arrived (the globe's own check keeps one wording for one thing).
 
+**174.** By the spots of Silas Darkmoon in QuestieDB. Which camp has it this month neither the calendar nor the data says, so both are named.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

@@ -275,8 +275,9 @@ Less, lighter, clear.
 | 170 | done | Review of 161 to 169: the card's times agree (a walk is taken as straight everywhere), a way that saves less than a tenth is not offered; docks are named as docks; Meet In The Middle offers towns with a flight point or an inn of your side and no keeps; a check finds two functions given one name | `ef2df09` |
 | 171 | done | Today In The World (Find A Place): the holidays of today by the game's own calendar, each with how long it goes on and a page of its own: where it is held, and its quests that are yours to do now, the nearest first; What Is Here names the holiday in the zone you are in | `369ad63` |
 | 172 | done | Coming up: under today's holidays those of the next thirty days, each once, with the weekday and in how many days, over the end of a month or a year | `e42e4e4` |
-| 173 | done | Starts Over: the dungeons and raids you are saved to, with how many bosses have fallen and when each is new again, the soonest first, a press opens its map; at level 60 also when the day's quests and the week of the raids begin anew | (cycle 173) |
-| 174 to 200 | to do | | |
+| 173 | done | Starts Over: the dungeons and raids you are saved to, with how many bosses have fallen and when each is new again, the soonest first, a press opens its map; at level 60 also when the day's quests and the week of the raids begin anew | `c2fbfe1` |
+| 174 | done | The fair: the page of the Darkmoon Faire says both camps it may stand in, Mulgore and Elwynn Forest, the one on your continent first, with how far; a press goes there, and its card says the quickest way | (cycle 174) |
+| 175 to 200 | to do | | |
 
 ## Choices taken
 
@@ -309,5 +310,6 @@ Less, lighter, clear.
 - **169.** In a raid it is your own party.
 - **171.** No new button: a line in What Is Here only while there is a holiday.
 - **173.** Below level 60 the day and the week are left out: nothing of theirs is open to you yet.
+- **174.** Both camps are named rather than one guessed.
 
 ## End

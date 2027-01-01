@@ -30,10 +30,10 @@ local function Note(id, slain)
 	ns.HereStale()
 end
 
--- Your target, if it is a rare one: by what the game calls it, so it is noted without QuestieDB too.
+-- Your target, if it is a rare one or one of the great ones: by what the game calls it, so it is noted without QuestieDB too.
 local function Target()
 	local class = ns.TextOf(Ask(UnitClassification, 'target'))
-	if class ~= 'rare' and class ~= 'rareelite' then return nil end
+	if class ~= 'rare' and class ~= 'rareelite' and class ~= 'worldboss' then return nil end
 	return Number(Ask(UnitGUID, 'target'))
 end
 Marks.On('PLAYER_TARGET_CHANGED', function() Note(Target()) end)

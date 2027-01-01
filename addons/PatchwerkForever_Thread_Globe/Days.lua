@@ -206,6 +206,13 @@ end
 ---------------------------------------------------------------------------
 local PARTS = {}                      -- its parts, in this order: functions of add
 local function Day(one) return { icon = 'flag', key = one.title, text = one.title, far = When(one), does = 'list what belongs to it', click = function() Page(one.title) end } end
+-- The sun: day or night now, and how long still.
+PARTS[5] = function(add)
+	if not ns.SunTurns then return end
+	local what, secs = ns.SunTurns()
+	add({ icon = 'you', text = what == 'dusk' and 'It is day' or 'It is night', far = secs and ('%s in %s'):format(what == 'dusk' and 'night falls' or 'the sun rises', ns.Took(math.max(60, secs))) or nil,
+		tip = not secs and { 'How long still is known once the globe has seen a dawn and a dusk.' } or nil })
+end
 PARTS[1] = function(add)
 	local list = ns.Holidays()
 	local n = 0
@@ -248,6 +255,44 @@ PARTS[3] = function(add)
 		if i == 1 then add({ head = true, text = 'Starts Over' }) end
 		add(line)
 	end
+end
+-- World Bosses: the great ones that stand in the open lands, with their level, the nearest of the places each may be at, how
+-- many those are, and when you met or slew them (RaresMet.lua).
+local GREAT = { 6109, 12397, 14887, 14888, 14889, 14890 }
+local FROM = 50                       -- from this level of yours on they stand on the page of the days
+local function Great()
+	local out = {}
+	for _, id in ipairs(GREAT) do
+		local name = ns.TextOf(db.Get('Npc', id, 'name'))
+		local spot, yards = ns.LoreNearest('Npc', { id })
+		local p = name and spot and Marks.Where(spot[1], spot[2], spot[3])
+		if p then
+			local n = #ns.LoreSpots('Npc', { id })
+			local _, zone = G.ZoneAt(p)
+			out[#out + 1] = { id = id, name = name, p = p, yards = yards, n = n, zone = G.ZoneName(zone) }
+		end
+	end
+	table.sort(out, function(a, b) return (a.yards or 1e9) ~= (b.yards or 1e9) and (a.yards or 1e9) < (b.yards or 1e9) or (a.yards or 1e9) == (b.yards or 1e9) and a.name < b.name end)
+	return out
+end
+local BOSSES = { title = 'World Bosses', flat = false }
+function BOSSES.Lines()
+	local out = { Back() }
+	for _, one in ipairs(Great()) do
+		local level = ns.NumberOf(db.Get('Npc', one.id, 'maxLevel'))
+		local met = ns.RareMet and ns.RareMet({ one.id })
+		out[#out + 1] = { icon = met == 'slain' and 'done' or 'boss', key = one.id, text = one.name .. GREY:format((level and ', level ' .. level or '') .. ', ' .. one.zone), far = one.yards and (ns.AwayFrom(one.p)) or 'on another continent',
+			tip = { one.n > 1 and ('It may be at any of %d places; this is the nearest.'):format(one.n) or nil, ns.RareMetSays and ns.RareMetSays({ one.id }) or nil }, does = 'show where, and open its page', click = function()
+				ns.GoToPlace({ name = one.name, kind = 'World Boss', p = one.p }, true)
+				ns.LoreOpen('Npc', { one.id }, one.name)
+			end }
+	end
+	return out
+end
+local function BossesOpen() ns.HereShow(BOSSES, light()) end
+ns.FindPage(BOSSES.title, 'outdoor raid boss dragons', function() return ns.LoreKnown() and '' or nil end, BossesOpen)
+PARTS[4] = function(add)
+	if ns.LoreKnown() and (ns.MyLevel() or 0) >= FROM then add({ icon = 'boss', apart = true, text = 'World Bosses', does = 'list them, and where they stand', click = BossesOpen }) end
 end
 function PAGE.Lines()
 	local out = {}

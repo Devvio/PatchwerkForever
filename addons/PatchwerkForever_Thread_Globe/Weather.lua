@@ -90,6 +90,15 @@ local function Turns()
 	return sun.dawn, day
 end
 
+-- When the day next turns: to night ('dusk') or to day ('dawn'), and in how many seconds; nil seconds until both were seen.
+function ns.SunTurns()
+	local day = ns.DayTime()
+	local dawn, long = Turns()
+	local t = Clock()
+	if not (dawn and t) then return day and 'dusk' or 'dawn', nil end
+	return day and 'dusk' or 'dawn', ((day and dawn + long or dawn) - t) % 24 * 3600
+end
+
 -- The hour by the sun: the game's clock, stretched so that 6 is the game's dawn and 18 its dusk. The
 -- clock itself until those are known.
 function ns.SunHour()
