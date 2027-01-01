@@ -106,7 +106,10 @@ Marks.Source('places', {
 				local x, y = XY(type(info) == 'table' and info.position)
 				if x and type(info.name) == 'string' and info.name ~= '' then
 					local words = type(info.description) == 'string' and info.description ~= '' and { info.description } or nil
-					mark(Picture(At({ size = 18, rank = 24, from = ZONE_FROM, name = info.name, what = 'Place', lines = words,
+					local town = ns.TownNamed and ns.TownNamed(info.name)
+					local theirs = town and ns.TownTheirs and ns.TownTheirs(town)        -- (Fight.lua)
+					if theirs then words = { 'Its people will attack you.', words and words[1] } end
+					mark(Picture(At({ size = 18, rank = 24, from = ZONE_FROM, name = info.name, what = theirs and ns.THEIR_TOWN or 'Place', lines = words,
 						click = ns.TownPress and ns.TownPress(info.name), does = ns.TownPress and ns.TownPress(info.name) and { 'what is there' } or nil }, zone, x, y), info, 'place'))
 					names[info.name] = true
 				end

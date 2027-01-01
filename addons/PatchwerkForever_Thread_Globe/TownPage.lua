@@ -59,6 +59,7 @@ local function Lines(town)
 	local out = {}
 	local function add(line) out[#out + 1] = line end
 	local map, x, y = Marks.Place(town.p)
+	if ns.TownTheirs and ns.TownTheirs(town) then add({ icon = 'dead', text = '|cffff8a6aIts people will attack you|r', tip = { 'A town of the other side.' } }) end
 	if ns.PlaceMissed and ns.PlaceMissed(town.name) then add({ icon = 'ask', tint = { 0.7, 0.66, 0.58 }, text = GREY:format('Not discovered yet') }) end
 	add({ icon = 'pin', text = 'Take Me There', far = ns.Away(map, x, y), does = 'set your map pin there and lead you to it', click = function()
 		if ns.PinIsAt(map, x, y) or ns.PinAt(map, x, y) then
@@ -156,7 +157,10 @@ Marks.Source('towns', {
 		end
 		for _, town in ipairs(ns.TownPlaces()) do
 			if town.town and not marked[town.name] and not flights[town.name] then
-				mark({ p = town.p, icon = Marks.Icon('dot'), tint = { 1, 0.95, 0.82 }, size = 9, rank = 3, quiet = true, from = town.from, upto = ns.TOWN_GONE, name = town.name, what = 'Town',
+				-- (one of the other side's has their sign: its people will attack you. Fight.lua)
+				local theirs = ns.TownTheirs and ns.TownTheirs(town)
+				mark({ p = town.p, icon = Marks.Icon(theirs and (ns.MySide() == 'Horde' and 'ally' or 'horde') or 'dot'), tint = not theirs and { 1, 0.95, 0.82 } or nil, size = theirs and 15 or 9, rank = 3, quiet = true,
+					from = town.from, upto = ns.TOWN_GONE, name = town.name, what = theirs and ns.THEIR_TOWN or 'Town', lines = theirs and { 'Its people will attack you.' } or nil,
 					does = { 'what is there' }, click = Press(town.name) })
 			end
 		end

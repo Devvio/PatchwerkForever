@@ -94,6 +94,12 @@ function ns.WildIn(zone)
 	return z.ready and z.list or nil
 end
 
+-- The same only if it has been read already: nothing is asked for.
+function ns.WildKnown(zone)
+	local z = zone and zone.id and zones[zone.id]
+	return z and z.ready and z.list or nil
+end
+
 function ns.WildFor(one)
 	local me = ns.MyLevel() or 1
 	if one.rank and one.rank ~= 'rare' and one.high > me - 10 then return 'group' end

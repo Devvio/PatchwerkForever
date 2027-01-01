@@ -99,3 +99,39 @@ function ns.FightLine(zone, part)
 		end, 'There is none.')
 	end }
 end
+
+---------------------------------------------------------------------------
+-- Towns of the other side
+---------------------------------------------------------------------------
+local PEOPLE = 3                      -- so many of theirs, and five for each of yours (their prisoner), make a town theirs
+local side = {}                       -- by name, once its zone has been read: true theirs, false not
+-- Whether a town's people are the other side's, and will attack you; nil while nobody knows.
+function ns.TownTheirs(town)
+	if side[town.name] ~= nil then return side[town.name] end
+	local _, zone = G.ZoneAt(town.p)
+	local list = ns.WildKnown(zone)
+	if not list then return nil end
+	local map, x, y = Marks.Place(town.p)
+	local theirs, ours = 0, 0
+	for _, one in ipairs(list) do
+		if one.how == 'theirs' or one.how == 'ours' then
+			for _, spot in ipairs(one.spots) do
+				-- (near its middle; and standing on ground of that name, which is the dearer question)
+				if spot[1] == map and (spot[2] - x) ^ 2 + (spot[3] - y) ^ 2 < 62500 and ns.AreaAt(Marks.Where(spot[1], spot[2], spot[3])) == town.name then
+					if one.how == 'theirs' then theirs = theirs + 1 else ours = ours + 1 end
+				end
+			end
+		end
+	end
+	side[town.name] = theirs >= PEOPLE and theirs >= 5 * ours
+	return side[town.name]
+end
+-- (the zone in the picture is read for it, once it is there at all)
+ns.GlobeOn('paint', function(r)
+	local zone = ns.Get('globeNames') and ns.ZoneInView(r)
+	if zone then ns.WildIn(zone) end
+end)
+ns.WildNew(function()
+	Marks.Changed('towns')
+	Marks.Changed('places')
+end)

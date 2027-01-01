@@ -96,20 +96,20 @@ class World(Maps):
     """A player of globe_maps.py with the real QuestieDB. level: theirs; at: (land, north, west)."""
 
     def __init__(self, level=None, at=None, real=True, before="", race=('Tauren', 6), klass=('Warrior', 'WARRIOR', 1), **k):
-        self.real, self.level, self.stands, self.who = real, level, at, (race, klass)
+        self.real, self.level, self.who = real, level, (race, klass)
         was = os.getcwd()
         os.chdir(REAL)
         try:
             super().__init__(before=before + (LOAD + geography() if real else ""), **k)
         finally:
             os.chdir(was)
+        if at:
+            p = self.stub.player
+            p.map, p.x, p.y = at
 
     def database(self):
         if self.level:
             self.stub.level = self.level
-        if self.stands:
-            p = self.stub.player
-            p.map, p.x, p.y = self.stands
         (race, n), (name, file, c) = self.who
         self.lua.execute("UnitRace = function() return '%s', '%s', %d end UnitClass = function() return '%s', '%s', %d end" % (race, race, n, name, file, c))
         if self.real:
@@ -613,6 +613,25 @@ def c116():
             assert one.n >= 6
         g.said()
     assert got[12][0] != got[23][0], got
+
+
+def c117():
+    """towns of the other side: their sign in place of the dot, said when pointed at and on their page; yours and the goblins' are as they were"""
+    g = World(level=16)
+    here(g)
+    g.frames(20)
+    theirs = {t.name: g.ns.TownTheirs(t) for t in g.ns.TownPlaces().values() if g.ns.TownTheirs(t) is not None}
+    assert theirs["Northwatch Hold"] and theirs["Bael Modan"] and not (theirs["The Crossroads"] or theirs["Ratchet"] or theirs["Honor's Stand"]), theirs
+    towns = [m.mark for m in g.ns.Marks.State().marks.values() if m.mark.what in ("Town", "Town Of The Other Side") and m.mark.quiet]
+    for m in towns:
+        assert (m.what == "Town Of The Other Side") == bool(theirs.get(m.name)) and ("ally" in m.icon or m.what == "Town"), (m.name, m.icon)
+    g.ns.G.GlideTo(g.ns.TownNamed("Northwatch Hold").p, g.ns.TOWN_GONE * 0.5)
+    g.frames(90)
+    assert any(m.mark.name == "Northwatch Hold" and m.mark.what == "Town Of The Other Side" for m in g.ns.Marks.State().marks.values())
+    g.ns.TownPage("Northwatch Hold")
+    g.frames(5)
+    assert g.here()[1][0].startswith("Its people will attack you"), g.here()
+    g.said()
 
 
 def main(only=()):

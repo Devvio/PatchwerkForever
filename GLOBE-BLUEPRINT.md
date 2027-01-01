@@ -855,6 +855,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **116.** `ns.FightWhere(zone)`: squares of 260 yards with six or more of your level and not a quarter as many that are too strong; how good one is falls to half with 1,500 yards of way.
 
+**117.** `ns.TownTheirs(town)`: three or more of the other side near its middle, and five for each of yours (Northwatch Hold keeps one of the Horde prisoner). Known once the zone has been in the picture.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

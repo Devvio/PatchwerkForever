@@ -26,6 +26,7 @@ What you would look up elsewhere.
 - The rare creatures you have met and slain are ticked off in the zone's list, and their page tells when. Kept for each character, from now on.
 - Elite ground by name: where in a zone more than one of you is needed, and who is there.
 - Where To Fight: the ground in a zone with most creatures of your level near together, and few too strong, the best for the way there first.
+- Towns whose people will attack you have the other side's sign on the map and say so, on their page too.
 
 ### Your own places
 

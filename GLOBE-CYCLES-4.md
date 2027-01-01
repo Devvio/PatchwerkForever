@@ -218,8 +218,9 @@ Less, lighter, clear.
 | 113 | done | The rare creatures of a zone (and its elite ones) can all be marked on the land at once, each place with the name, the level and the kind of who haunts it; a place pressed opens the creature's page | `0fc6b58` |
 | 114 | done | Rare creatures this character has met or slain are noted, with the day and how often: ticked off in the list of a zone's rares and told on their page | `5db88fc` |
 | 115 | done | Where They Are, in For More Than One, lists a zone's elite ground by the names of its places, with who is there | `0ca34df` |
-| 116 | done | Where To Fight, in Who Lives Here, lists the ground with most creatures of your level near together and few too strong, the best for the way there first | (cycle 116) |
-| 117 to 200 | to do | | |
+| 116 | done | Where To Fight, in Who Lives Here, lists the ground with most creatures of your level near together and few too strong, the best for the way there first | `e1c83d0` |
+| 117 | done | Towns of the other side have their sign on the map in place of the dot, and say when pointed at and on their page that their people will attack you | (cycle 117) |
+| 118 to 200 | to do | | |
 
 ## Choices taken
 

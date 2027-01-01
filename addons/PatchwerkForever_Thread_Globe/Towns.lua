@@ -60,6 +60,7 @@ function ns.TownNamed(name)
 	end
 	return byName[name]
 end
+ns.THEIR_TOWN = 'Town Of The Other Side'
 ns.TOWN_GONE = G.VIEW * 24            -- the zoom from which a town's houses stand for it (House.lua)
 
 local texts, used = {}, 0
