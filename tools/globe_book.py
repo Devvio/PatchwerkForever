@@ -745,6 +745,32 @@ def c223():
     g.said()
 
 
+def c224():
+    """who takes it: by name and how far, in the ink of what can be pressed; pressed, the book shuts and the globe shows the place, and the slip there leads back to the page"""
+    g = Book()
+    g.click("The Zhevra")
+    p = g.s.portrait
+    assert re.fullmatch(r"Hand in to Sergra Darkthorn, \d+ yards [a-z-]+", p.turnin), p.turnin
+    b = p.frame.taker
+    b.scripts["OnEnter"](b)
+    assert b.shown
+    b.scripts["OnClick"](b)
+    g.frames(200)
+    assert not g.s.shown
+    slip = g.ns.SlipState()
+    assert slip and slip.back and slip.shown and "The Zhevra" in slip.words, slip and slip.words
+    slip.frame.scripts["OnClick"](slip.frame)
+    g.frames(120)
+    assert g.s.open and g.s.title == "The Zhevra"
+    g.click("Plainstrider Menace")                  # (ready: the line under the name has the way already)
+    assert g.s.portrait.turnin == "Hand in to Sergra Darkthorn", g.s.portrait.turnin
+    far = Book(at=(0, -8900, -100))
+    far.click("The Zhevra")
+    assert far.s.portrait.turnin == "Hand in to Sergra Darkthorn, The Barrens", far.s.portrait.turnin
+    far.tidy()
+    g.said()
+
+
 def main(only=()):
     if not globe_world.REAL:
         print("Globe (Thread), the book: passed over, no checkout of QuestieDB (see globe_world.py).")

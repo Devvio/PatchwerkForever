@@ -10,6 +10,7 @@ local min, max, abs, floor, pi = math.min, math.max, math.abs, math.floor, math.
 local B = ns.Book
 local Ask, Showing, Still, Word, ART, PLAIN, INK, INK_RED = B.Ask, B.Showing, B.Still, B.Word, B.ART, B.PLAIN, B.INK, B.INK_RED
 
+local REACH = 0.004                   -- how near the globe goes to one of a quest's people
 local ROUND_MASK = 'Interface\\CharacterFrame\\TempPortraitAlphaMask'
 local MOST_SPOTS = 150                -- spots drawn on the overview at most
 local AT_LEAST = 500                  -- yards the overview shows across at least
@@ -397,7 +398,13 @@ local function DrawPortrait(d)
 		under = (under ~= '' and under .. '\n' or '') .. (t.rate and ('Drops %s (%d%%)'):format(t.itemName, floor(t.rate + 0.5)) or ('Drops %s'):format(t.itemName))
 	end
 	f.under:SetText(under)
-	f.turnin:SetText(d.turnin and d.turnin.name and ('Hand in to %s'):format(d.turnin.name) or '')
+	-- (who takes it, and how far that is; where it is ready the line above says so already)
+	local to = d.turnin
+	local far, yards = nil, nil
+	if to and not d.done then far, yards = ns.Away(to[1], to[2], to[3]) end
+	local zone = to and not d.done and not yards and B.Elsewhere(to)
+	f.turnin:SetText(to and 'Hand in to ' .. to.name .. (yards and ', ' .. far or zone and ', ' .. zone or '') or '')
+	f.taker:SetShown(to ~= nil)
 	f:SetShown(t ~= nil)
 end
 
@@ -420,6 +427,14 @@ local function PortraitFrame(elapsed)
 			f.wait = nil
 		end
 	end
+end
+
+-- The book shut for something of a quest's that is seen on the globe, which go() shows; the slip there leads back to its page.
+function B.Out(d, p, go)
+	local view = ns.ViewNow()
+	B.CloseBook()
+	go()
+	if ns.QuestSlip then ns.QuestSlip(d.id, d.title, p or view.p, view) end
 end
 
 -- The overview and the portrait, on the right page.
@@ -505,6 +520,20 @@ function B.BuildMap()
 	B.portrait.under:SetJustifyH('CENTER')
 	B.portrait.turnin = B.right:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
 	B.portrait.turnin:SetJustifyH('RIGHT')
+	-- (pressed, the book shuts and the globe turns to who takes it)
+	local b = CreateFrame('Button', nil, B.right)
+	b:SetAllPoints(B.portrait.turnin)
+	b:SetScript('OnClick', function()
+		local d = B.shown
+		local p = d and d.turnin and Marks.Where(d.turnin[1], d.turnin[2], d.turnin[3])
+		if p then B.Out(d, p, function() ns.GoToPlace({ name = d.turnin.name, kind = 'Takes A Quest', p = p, reach = REACH }, true) end) end
+	end)
+	b:SetScript('OnEnter', function(self)
+		if B.shown and B.shown.turnin then ns.Tip(self, 'ANCHOR_TOP', { name = B.shown.turnin.name, what = 'Takes this quest', does = { 'show it on the globe' } }) end
+	end)
+	b:SetScript('OnLeave', ns.TipOff)
+	B.portrait.taker = b
+	ns.Reach(b, 4)
 end
 
 -- The portrait's ring so wide, with what lies in it and under it. (Its hole is three quarters of it across: the disc goes

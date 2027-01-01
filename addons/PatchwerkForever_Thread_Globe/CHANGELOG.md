@@ -34,6 +34,7 @@ The quest log, and your journal in it.
 - The first line says what to do now, with an arrow that points the way and follows you as you walk.
 - Where a quest asks for several things, each has its number on the map; point at one, and its ground stands out.
 - The map goes nearer and further with the wheel, has a scale, and shows which way you face, or which way you are when you are out of it.
+- Who takes the quest is named with how far that is; press it to see the place on the globe.
 
 ## 1.17.0
 

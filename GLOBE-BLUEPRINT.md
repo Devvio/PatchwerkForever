@@ -1073,6 +1073,8 @@ The queue and the choices are in `GLOBE-CYCLES-5.md`; here is how each was built
 
 **223.** `B.ov.view` (`k`, `cx`, `cy`) is the quest's own until another is opened; `Zoom` keeps the point under the pointer. `PutYou` is drawn twice a second with the line above, `PutScale` takes the largest of the round numbers within a third of the width.
 
+**224.** `B.Out(d, p, go)` is how anything on the page leads out onto the globe: the view kept, the book shut, `go()`, and the slip (Slip.lua) put out. What can be pressed on a page is written in the headings' ink.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

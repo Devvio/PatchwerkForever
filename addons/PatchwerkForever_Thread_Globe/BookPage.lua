@@ -665,7 +665,7 @@ function B.BuildRight()
 	end
 	BuildButtons()
 	B.BuildLines()
-	B.DETAIL_PARTS = { B.head, B.kinds, B.right.now, B.right.arrow, B.overview, B.overview.caption, B.portrait, B.portrait.turnin, B.dscroll, B.routeButton, B.mineButton, B.showButton,
+	B.DETAIL_PARTS = { B.head, B.kinds, B.right.now, B.right.arrow, B.overview, B.overview.caption, B.portrait, B.portrait.turnin, B.portrait.taker, B.dscroll, B.routeButton, B.mineButton, B.showButton,
 		B.abandonButton, B.trackButton, B.shareButton, B.buttonRule }
 end
 
@@ -726,14 +726,13 @@ local function Inks()
 	Font(B.overview.none, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1)
 	Font(B.askText, 'GameFontHighlight', 'GameFontHighlight', 1.04)
 	Ink(B.title, RUBRIC)
-	Ink(B.countText, INK_SOFT)
+	Ink(B.portrait.turnin, RUBRIC)                               -- (what can be pressed is in the headings' ink)
 	Ink(B.kinds, INK_SOFT)
 	Ink(B.emptyText, INK_FADED)
 	Ink(B.overview.none, INK_FADED)
 	Ink(B.overview.caption, INK_SOFT)
 	Ink(B.portrait.name, INK)
 	Ink(B.portrait.under, INK_SOFT)
-	Ink(B.portrait.turnin, INK_SOFT)
 	Ink(B.askText, INK_RED)
 	B.overview.turnin:SetTextColor(TURNIN[1], TURNIN[2], TURNIN[3])
 	-- (yellow on paper: read by the dark line round it)
