@@ -234,6 +234,7 @@ local function Prize(id)
 	one.can = one.need ~= nil or ns.Plain(can) and can ~= false
 	return one
 end
+ns.PrizeFor = Prize
 PARTS[1] = function(add, id)
 	wanted = true
 	local xp, out = ns.QuestXP(id), {}

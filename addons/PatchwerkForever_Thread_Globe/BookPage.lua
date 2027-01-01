@@ -17,6 +17,7 @@ local RUBRIC = B.RUBRIC
 
 local TOGETHER = 300                  -- yards: two quests worth doing in one go
 local WORDS = 84                      -- the room the words of a page have under its map at least
+local NARROW_PRIZES = 300             -- a page narrower than this has its rewards under each other
 local PART = 14                       -- between one part of a page and the next, over its heading
 local CLOSE = 20                      -- yards: nearer than this nothing points the way
 local SAY_EVERY = 0.5                 -- how far it is, said anew this often (seconds)
@@ -244,6 +245,8 @@ local function PrizeEnter(self)
 	elseif it.currency and tip.SetCurrencyByID then done = pcall(tip.SetCurrencyByID, tip, it.currency) end
 	if not done then tip:SetText(it.name) end
 	tip:Show()
+	-- (what you wear in its place beside it, as in the game's own windows with Shift held)
+	if done and it.item then Ask(rawget(_G, 'GameTooltip_ShowCompareItem'), tip) end
 end
 local function PrizeLeave()
 	local tip = rawget(_G, 'GameTooltip')
@@ -265,13 +268,42 @@ local function PrizeClick(self)
 	if type(link) == 'string' then Ask(rawget(_G, 'HandleModifiedItemClick'), link) end
 end
 
+-- What a reward would be to you: its item level beside that of what you wear in its place, and what it sells for.
+local function PrizeSays(it)
+	if not it.item then return '' end
+	local out = {}
+	local one = ns.PrizeFor and ns.LoreKnown and ns.LoreKnown() and ns.PrizeFor(it.item) or {}
+	if it.usable == false and not one.need then
+		out[1] = 'Not for you'
+	elseif one.need then
+		out[1] = 'From level ' .. one.need
+	elseif one.yours then
+		out[1] = one.yours > 0 and ('Item level %d, yours %d'):format(one.level, one.yours) or 'You wear nothing there'
+	end
+	if it.sells and it.sells > 0 then out[#out + 1] = (it.best and 'sells best: ' or 'sells for ') .. Money(it.sells * it.count) end
+	local words = table.concat(out, ', ')
+	return (words:gsub('^%l', string.upper))
+end
+-- What the vendors pay for each of the rewards to choose from, and which of them sells best (where all are known).
+local function Priced(items)
+	local of = type(rawget(_G, 'C_Item')) == 'table' and C_Item.GetItemInfo or rawget(_G, 'GetItemInfo')
+	local best, all = nil, #items > 1
+	for _, it in ipairs(items) do
+		local ok, price = pcall(function() return (select(11, of(it.item))) end)
+		it.sells = ok and ns.NumberOf(price) or nil
+		all = all and it.sells ~= nil
+		if it.sells and it.sells > 0 and (not best or it.sells * it.count > best.sells * best.count) then best = it end
+	end
+	if all and best then best.best = true end
+end
+
 local function Prize(i, width)
 	local b = B.prizes[i]
 	if not b then
 		b = CreateFrame('Button', nil, B.dchild)
 		b.icon = b:CreateTexture(nil, 'ARTWORK')
 		b.icon:SetSize(ICON, ICON)
-		b.icon:SetPoint('LEFT', b, 'LEFT', 1, 0)
+		b.icon:SetPoint('TOPLEFT', b, 'TOPLEFT', 1, -1)
 		b.edge = b:CreateTexture(nil, 'BORDER')
 		b.edge:SetPoint('TOPLEFT', b.icon, 'TOPLEFT', -1, 1)
 		b.edge:SetPoint('BOTTOMRIGHT', b.icon, 'BOTTOMRIGHT', 1, -1)
@@ -280,9 +312,14 @@ local function Prize(i, width)
 		b.count:SetPoint('BOTTOMRIGHT', b.icon, 'BOTTOMRIGHT', -1, 1)
 		b.count:SetJustifyH('RIGHT')
 		b.name = b:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
-		b.name:SetPoint('LEFT', b.icon, 'RIGHT', 5, 0)
-		b.name:SetPoint('RIGHT', b, 'RIGHT', -2, 0)
+		b.name:SetPoint('TOPLEFT', b, 'TOPLEFT', ICON + 7, 0)
 		b.name:SetJustifyH('LEFT')
+		b.name:SetWordWrap(true)
+		-- (under it, what it would be to you)
+		b.more = b:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
+		b.more:SetPoint('TOPLEFT', b.name, 'BOTTOMLEFT', 0, -1)
+		b.more:SetJustifyH('LEFT')
+		b.more:SetWordWrap(true)
 		b.lit = b:CreateTexture(nil, 'HIGHLIGHT')
 		b.lit:SetAllPoints(b)
 		b.lit:SetColorTexture(INK[1], INK[2], INK[3], 0.08)
@@ -292,7 +329,9 @@ local function Prize(i, width)
 		B.prizes[i] = b
 	end
 	Font(b.name, 'GameFontHighlight', 'GameFontHighlight', 1.04)
-	b:SetSize(width, Room(ICON) + 2)
+	Font(b.more, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.04)
+	b.name:SetWidth(width - ICON - 9)
+	b.more:SetWidth(width - ICON - 9)
 	return b
 end
 
@@ -472,7 +511,9 @@ local function DrawDetails()
 		y = y + fs.high + (gap or 4)
 	end
 	local function Prizes(items)
-		local half = (width - 8) / 2
+		-- (two beside each other, where there is room for their words)
+		local across = width >= NARROW_PRIZES * ns.TextScale() and 2 or 1
+		local half, high = (width - 8 * (across - 1)) / across, 0
 		for n, it in ipairs(items) do
 			p = p + 1
 			local b = Prize(p, half)
@@ -481,15 +522,20 @@ local function DrawDetails()
 			if b.icon.SetDesaturated then b.icon:SetDesaturated(not it.usable) end
 			b.count:SetText(it.count > 1 and tostring(it.count) or '')
 			b.name:SetText(it.name)
-			say[#say + 1] = it.count > 1 and it.count .. ' ' .. it.name or it.name
+			local more = PrizeSays(it)
+			b.more:SetText(more)
+			Ink(b.more, INK_SOFT)
+			say[#say + 1] = (it.count > 1 and it.count .. ' ' .. it.name or it.name) .. (more ~= '' and ', ' .. more or '')
 			local r, g, bl
 			if it.quality and it.quality >= 2 then r, g, bl = Ask(rawget(_G, 'GetItemQualityColor'), it.quality) end
 			Ink(b.name, not it.usable and INK_RED or type(r) == 'number' and OnPaper(r, g, bl) or INK)
 			b:ClearAllPoints()
-			b:SetPoint('TOPLEFT', B.dchild, 'TOPLEFT', ((n - 1) % 2) * (half + 8), -y)
-			b.top, b.high = y, Room(ICON)
+			b:SetPoint('TOPLEFT', B.dchild, 'TOPLEFT', ((n - 1) % across) * (half + 8), -y)
+			local tall = max(ICON + 2, ns.TextHigh(b.name, nil, half - ICON - 9) + (more ~= '' and ns.TextHigh(b.more, nil, half - ICON - 9) + 1 or 0))
+			b:SetSize(half, tall)
+			b.top, b.high, high = y, tall, max(high, tall)
 			b:Show()
-			if n % 2 == 0 or n == #items then y = y + Room(ICON) + 6 end
+			if n % across == 0 or n == #items then y, high = y + high + 6, 0 end
 		end
 		y = y + 2
 	end
@@ -523,6 +569,7 @@ local function DrawDetails()
 		Put(Word('QUEST_REWARDS', 'Rewards'), 'QuestTitleFont', 'GameFontNormal', RUBRIC)
 		if #d.choices > 0 then
 			Put(Word('REWARD_CHOICES', 'You will be able to choose one of these rewards:'), 'QuestFontNormalSmall', 'GameFontHighlightSmall', INK_SOFT)
+			Priced(d.choices)
 			Prizes(d.choices)
 		end
 		if #d.items > 0 or (d.money or 0) > 0 or d.named then

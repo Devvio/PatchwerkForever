@@ -1079,6 +1079,8 @@ The queue and the choices are in `GLOBE-CYCLES-5.md`; here is how each was built
 
 **226.** `d.things` is everything asked, `d.targets` what the portrait goes through. A line finds its thing by its number (`Thing(line)`).
 
+**227.** `PrizeSays` takes `ns.PrizeFor` (QuestPage.lua) for the item levels, QuestieDB's, and the game's own `GetItemInfo` for the price, which is there a moment later where the game had not read the item: sells best waits until all are known.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

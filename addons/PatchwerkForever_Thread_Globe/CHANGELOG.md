@@ -37,6 +37,7 @@ The quest log, and your journal in it.
 - Who takes the quest is named with how far that is; press it to see the place on the globe.
 - The portrait goes through everything the quest asks for, and opens its page: where it is, what it drops, who sells it.
 - Press a line of what is asked to open the page of the creature, thing or item itself.
+- Rewards say how they compare with what you wear, and what they sell for; the one worth most to a vendor says so.
 
 ## 1.17.0
 

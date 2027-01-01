@@ -842,6 +842,58 @@ def c226():
     g.said()
 
 
+CHOICES = """-- three to choose from, as the game tells of them
+    STUB.worn = {}
+    GetInventoryItemID = function(_, slot) return STUB.worn[slot] end
+    local items = { { 5299, 'Gloves of the Moon', 'INVTYPE_HAND', 210 }, { 2140, 'Carving Knife', 'INVTYPE_WEAPON', 520 }, { 1130, 'Vial of Spider Venom', '', nil } }
+    local by = {}
+    for _, i in ipairs(items) do by[i[1]] = i end
+    C_Item = C_Item or {}
+    C_Item.GetItemInfo = function(id) local i = by[id] if i then return i[2], nil, 2, 10, 5, 'x', 'y', 1, i[3], 1, i[4] end end
+    GetNumQuestLogChoices = function() return 3 end
+    GetQuestLogChoiceInfo = function(i) return items[i][2], 'icon' .. i, 1, 2, i ~= 3, items[i][1] end
+    GetNumQuestLogRewards = function() return 0 end
+    C_QuestLog.ShouldShowQuestRewards = function() return true end"""
+
+
+def c227():
+    """which to choose: under each reward its item level beside that of what is worn there, and what it sells for; the one that sells best says so once all are known; one under the other on a narrow page"""
+    g = Book(before="""C_Item = C_Item or {} C_Item.GetItemInfoInstant = function(id)
+        local place = ({ [5299] = 'INVTYPE_HAND', [2140] = 'INVTYPE_WEAPON', [1130] = '' })[id] return id, 'x', 'y', place, 1 end
+        C_PlayerInfo = C_PlayerInfo or {} C_PlayerInfo.CanUseItem = function() return true end""")
+    g.lua.execute(CHOICES)
+    g.click("The Zhevra")
+    said = lambda: [b.more.text for b in g.ns.Book.prizes.values() if b.shown]
+    one = said()
+    assert one[0].startswith("You wear nothing there, sells for 210c") and "sells for 520c" in one[1] and one[2] == "Not for you", one
+    g.stub.worn[10] = 5299
+    g.lua.execute("local was = C_Item.GetItemInfo C_Item.GetItemInfo = function(id) if id == 1130 then return 'Vial', nil, 1, 1, 1, '', '', 1, '', 1, 30 end return was(id) end")
+    g.frames(260)
+    two = said()
+    assert re.match(r"Item level (\d+), yours \1, sells for 210c", two[0]) and "sells best: 520c" in two[1] and "sells for 30c" in two[2], two
+    d = g.s.dscroll
+    d.SetVerticalScroll(d, 5000)
+    g.frames(3)
+    g.tidy()
+    tops = [b.top for b in g.ns.Book.prizes.values() if b.shown]
+    assert tops[0] == tops[1] < tops[2], tops
+    small = Book(full=False, text=150)
+    small.lua.execute(CHOICES)
+    win = small.ns.GlobeWindow()
+    win = win[0] if isinstance(win, tuple) else win
+    win.SetSize(win, 760, 600)
+    win.scripts["OnSizeChanged"](win, 760, 600)
+    small.frames(60)
+    small.click("The Zhevra")
+    tops = [b.top for b in small.ns.Book.prizes.values() if b.shown]
+    assert tops[0] < tops[1] < tops[2], tops
+    d = small.s.dscroll
+    d.SetVerticalScroll(d, 5000)
+    small.frames(3)
+    small.tidy()
+    g.said()
+
+
 def main(only=()):
     if not globe_world.REAL:
         print("Globe (Thread), the book: passed over, no checkout of QuestieDB (see globe_world.py).")
