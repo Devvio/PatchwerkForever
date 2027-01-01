@@ -195,7 +195,7 @@ local function Page(title)
 		end
 		table.sort(now, function(a, b) return a.yards ~= b.yards and a.yards < b.yards or a.yards == b.yards and a.id < b.id end)
 		if #now > 0 then add({ head = true, text = 'Its Quests' }) end
-		for _, quest in ipairs(now) do add(ns.QuestLine(quest)) end
+		for _, quest in ipairs(now) do add(ns.OfferLine(quest)) end
 		if later > 0 then add({ inset = true, text = GREY:format(ns.Count(later, '1 more when you are higher', '%d more when you are higher')) }) end
 		return out
 	end)

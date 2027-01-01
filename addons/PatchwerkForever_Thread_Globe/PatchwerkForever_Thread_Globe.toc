@@ -91,6 +91,7 @@ Graves.lua
 Rest.lua
 Plan.lua
 Days.lua
+Diary.lua
 RaresMet.lua
 Wild.lua
 Land.lua

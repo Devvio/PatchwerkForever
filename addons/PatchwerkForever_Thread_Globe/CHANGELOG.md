@@ -103,6 +103,7 @@ What you would look up elsewhere.
 - **World Bosses** (Find A Place): where the six of the open lands stand, and which you have slain.
 - When night falls, or the sun rises: on the page of the days.
 - The Weather: where it rains or snows, and, once learned, how long it usually lasts.
+- **Your Last Days** (Find A Place): what you did each day, and the way you went, drawn on the globe.
 
 ### For everybody
 

@@ -279,8 +279,9 @@ Less, lighter, clear.
 | 174 | done | The fair: the page of the Darkmoon Faire says both camps it may stand in, Mulgore and Elwynn Forest, the one on your continent first, with how far; a press goes there, and its card says the quickest way | `14200a9` |
 | 175 | done | World Bosses (Find A Place, and the page of the days from level 50): the six of the open lands with level, zone and the nearest of the places each may be at, the nearest first; those you slew are ticked, with the day | `dd2eab3` |
 | 176 | done | The sun: the page of the days says whether it is day or night and how long until it turns, from the dawn and dusk the globe has seen itself; before that only which it is | `2c066c1` |
-| 177 | done | What the weather does: the page of the days lists the zones with weather as you or your guild saw it in the last half hour, yours first; how long a kind of weather lasts is learned where you see it begin and end, and where you are it then says how long it goes on still | (cycle 177) |
-| 178 to 200 | to do | | |
+| 177 | done | What the weather does: the page of the days lists the zones with weather as you or your guild saw it in the last half hour, yours first; how long a kind of weather lasts is learned where you see it begin and end, and where you are it then says how long it goes on still | `0989095` |
+| 178 | done | Your Last Days (Find A Place): for the last seven days you played, the zones you were in, the quests you handed in, levels, deaths and dungeons, each to its page; and while a day is open the way you went lies on the globe as a dotted red line | (cycle 178) |
+| 179 to 200 | to do | | |
 
 ## Choices taken
 
@@ -315,5 +316,6 @@ Less, lighter, clear.
 - **173.** Below level 60 the day and the week are left out: nothing of theirs is open to you yet.
 - **174.** Both camps are named rather than one guessed.
 - **175.** Nothing says whether one is alive: the game does not tell it.
+- **178.** Noted always, since it is small and only for you; shown only when asked for.
 
 ## End

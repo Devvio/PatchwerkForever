@@ -144,6 +144,7 @@ watch:SetScript('OnUpdate', function(_, elapsed)
 	if InCombatLockdown and InCombatLockdown() then return end
 	if UnitOnTaxi and select(2, pcall(UnitOnTaxi, 'player')) == true then return end
 	local map, x, y = Here()
+	if map and ns.DayStep then ns.DayStep(map, x, y) end      -- (Diary.lua)
 	local key = map and Square(x, y)
 	if not key then return end
 	local steps = Kept('steps')

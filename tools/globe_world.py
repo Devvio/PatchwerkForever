@@ -2410,7 +2410,7 @@ def c170():
     first = {}
     for name in os.listdir(os.path.join(HERE, "..", "addons", "PatchwerkForever_Thread_Globe")):
         if name.endswith(".lua"):
-            for fn in re.findall(r"^function ns\.(\w+)\(", open(os.path.join(HERE, "..", "addons", "PatchwerkForever_Thread_Globe", name), encoding="utf-8").read(), re.M):
+            for fn in re.findall(r"^(?:function )?ns\.(\w+)(?:\(| = (?!ns\.\1 or))", open(os.path.join(HERE, "..", "addons", "PatchwerkForever_Thread_Globe", name), encoding="utf-8").read(), re.M):
                 assert first.setdefault(fn, name) == name or fn in wraps, (fn, name, first[fn])
     assert len(first) > 300, len(first)
     assert not g.problems(), g.problems()
@@ -2682,6 +2682,92 @@ def c177():
     on(900)
     wet(0)
     assert g.ns.Kept().lasts[1][1] == 2
+    assert not g.problems(), g.problems()
+
+
+def c178():
+    """your last days: each day's zones, quests, levels, deaths, dungeons and the way one went, which lies on the globe while its page is open; seven days are kept"""
+    g = World(level=16, at=(1, -450, -2650))
+    here(g)
+    p = g.stub.player
+    now = 1_790_000_000
+    g.lua.execute("time = function() return STUB.now end date = function(how, t) return os.date('!' .. how, t) end")
+    g.stub.now = now
+    g.ns.Mine().days = None
+    for i in range(12):
+        p.x = -450 - 150 * i
+        g.frames(200)
+    g.event("QUEST_TURNED_IN", 844, 1, 1)
+    g.event("PLAYER_LEVEL_UP", 17)
+    g.event("PLAYER_DEAD")
+    days = g.ns.Mine().days
+    assert len(days) == 1 and len(days[1].way) >= 11 and list(days[1].quests.values()) == [844], dict(days[1])
+    # the next day, over the sea of a flight
+    g.stub.now = now + 86400
+    p.x, p.y = 1600, -4400
+    g.frames(200)
+    p.x = 1450
+    g.frames(200)
+    title, lines = g.take("your last days", "List")
+    assert title == "Your Last Days" and lines[:2] == ["Today  1 zone", "Yesterday  1 quest"], lines
+    title, lines = g.press("Yesterday")
+    g.frames(20)
+    assert title == "Yesterday" and any(l.startswith("1,7") or l.startswith("1,6") for l in lines) and "Reached level 17" in lines and "Died once" in lines and "Plainstrider Menace" in lines and "The Barrens" in lines, lines
+    title, lines = g.press("The Barrens")
+    g.frames(60)
+    pictures(g)
+    for i in range(2, 12):
+        g.stub.now = now + 86400 * i
+        p.x = p.x - 200
+        g.frames(200)
+    assert len(g.ns.Mine().days) == 7, len(g.ns.Mine().days)
+    # a long day is thinned, and keeps its ends
+    for i in range(900):
+        g.ns.DayStep(1, -3000 + (i % 2) * 130 + i, -2650)
+    last = g.ns.Mine().days[7]
+    assert len(last.way) <= 401, len(last.way)
+    assert not g.problems(), g.problems()
+
+
+def c179():
+    """milestones: every tenth level, the first ride, flight, dungeon, rare and death of this character with day and place, the last one first; each once"""
+    g = World(level=19, at=(1, -450, -2650))
+    here(g)
+    g.lua.execute("time = function() return STUB.now end date = function(how, t) return os.date('!' .. how, t) end")
+    now = g.stub.now = 1_790_000_000
+    g.ns.Mine().firsts = None
+    g.ns.Mine().levels = None
+    g.ns.Mine().deaths = None
+    g.lua.execute("GetInstanceInfo = function() return 'Kalimdor', 'none' end")
+    g.event("PLAYER_ENTERING_WORLD")
+    g.ns.MilestonesOpen()
+    g.frames(3)
+    assert g.here()[0] == "Milestones" and "None yet." in g.here()[1][0], g.here()
+    g.lua.execute("IsMounted = function() return true end")
+    g.event("PLAYER_MOUNT_DISPLAY_CHANGED")
+    for i, level in enumerate((20, 21)):
+        g.stub.now = now + 86400 * (i + 1)
+        g.stub.level = level
+        g.event("PLAYER_LEVEL_UP", level)
+    g.stub.now = now + 86400 * 5
+    g.event("PLAYER_DEAD")
+    g.stub.now = now + 86400 * 6
+    g.event("PLAYER_DEAD")
+    g.event("PLAYER_MOUNT_DISPLAY_CHANGED")
+    g.lua.execute("GetInstanceInfo = function() return 'Wailing Caverns', 'party' end")
+    g.event("PLAYER_ENTERING_WORLD")
+    g.ns.MilestonesOpen()
+    g.frames(3)
+    lines = g.here()[1]
+    words = [l.split("  ")[0] for l in lines]
+    assert words[:4] == ["First Dungeon: Wailing Caverns", "First Death", "Level 20", "First Ride"] or set(words[:5]) >= {"First Death", "Level 20", "First Ride", "First Dungeon: Wailing Caverns"}, lines
+    assert "Level 21" not in words and words[-1].startswith("Noted since 21 September 2026"), lines
+    g.press("First Death")
+    g.frames(40)
+    assert g.ns.CardState().name == "First Death"
+    pictures(g)
+    title, lines = g.take("milestones", "List")
+    assert title == "Milestones"
     assert not g.problems(), g.problems()
 
 

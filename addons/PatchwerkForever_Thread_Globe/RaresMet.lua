@@ -26,7 +26,10 @@ local function Note(id, slain)
 		rares[id] = one
 	end
 	one.met = one.met or now
-	if slain then one.slain, one.times = now, (one.times or 0) + 1 end
+	if slain then
+		one.slain, one.times = now, (one.times or 0) + 1
+		if ns.First then ns.First('rare', 'First Rare Slain: ' .. (ns.TextOf(Ask(UnitName, 'target')) or '')) end
+	end
 	ns.HereStale()
 end
 
