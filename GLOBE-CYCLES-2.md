@@ -203,4 +203,4 @@ The addon is 0.05 MB larger, zipped.
 
 ## End
 
-All 25 cycles are done: 25 changes, one commit each, nothing swapped or taken back out. Every check passes outside the game. **Nothing of it has been seen in the game yet**: `GLOBE-TEST.md` says what to look at, in what order. What is left for another run is under "In reserve", after The queue.
+All 25 cycles are done: 25 changes, one commit each, nothing swapped or taken back out. Every check passes outside the game. Nothing of it had been seen in the game then; it was tried since and is good (told 2027-01-01): `GLOBE-TEST.md` says what to look at, in what order. What is left for another run is under "In reserve", after The queue.

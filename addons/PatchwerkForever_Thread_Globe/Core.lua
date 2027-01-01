@@ -270,6 +270,12 @@ end
 function ns.Plain(v) return v ~= nil and not (issecretvalue and issecretvalue(v)) end
 -- What a function of the game's gives, nil where there is none, it fails, or it is not for an addon to look at; and
 -- something it gave as words (none: nil) or as a number, nil for anything else.
+-- QuestieDB's own interface, or nil: the base's way to it, and with a base before 2.15.0 the old one.
+function ns.QuestieLib()
+	local db = ns.Base and ns.Base.QuestDB
+	if db and db.Lib then return db.Lib() end
+	return rawget(_G, 'LibQuestieDB')
+end
 function ns.Ask(fn, ...)
 	if type(fn) ~= 'function' then return nil end
 	local ok, a, b, c = pcall(fn, ...)

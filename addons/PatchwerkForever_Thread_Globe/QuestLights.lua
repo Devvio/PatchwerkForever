@@ -86,7 +86,7 @@ end
 
 -- Who you are, as the quests are asked about you.
 local function Me()
-	local lib = rawget(_G, 'LibQuestieDB')
+	local lib = ns.QuestieLib()
 	local raceID, classID
 	if UnitRace then raceID = select(3, UnitRace('player')) end
 	if UnitClass then classID = select(3, UnitClass('player')) end
@@ -142,7 +142,7 @@ local function Dungeons()
 	if dungeons then return dungeons end
 	if triedAt and GetTime() - triedAt < 5 then return NONE end
 	dungeons = {}
-	local lib = rawget(_G, 'LibQuestieDB')
+	local lib = ns.QuestieLib()
 	local zones = type(lib) == 'table' and type(lib.Support) == 'table' and Ask(lib.Support.Get, 'ZoneDB')
 	local list = type(zones) == 'table' and type(zones.private) == 'table' and zones.private.dungeons
 	for area, entry in pairs(type(list) == 'table' and list or {}) do
@@ -328,7 +328,7 @@ local function Finish(cells)
 end
 
 local function Start()
-	local lib = rawget(_G, 'LibQuestieDB')
+	local lib = ns.QuestieLib()
 	local ids = type(lib) == 'table' and type(lib.Quest) == 'table' and Ask(lib.Quest.GetAllIds)
 	stale, asked = false, false          -- (who shows them asks again)
 	if type(ids) ~= 'table' then

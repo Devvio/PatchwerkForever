@@ -819,6 +819,12 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-3.md`; here is how e
 
 **100.** A place of a battleground is known by its name, not its number: the game may have another number for each state it is in. A list's lines may have a `key`, by which the lit one is found again (Here.lua). `ns.Ask`, `ns.TextOf`, `ns.NumberOf` (Core.lua), `ns.XY`, `ns.MapName` (Flat.lua) are for all.
 
+## Cycles 101 to 200 (from 2027-01-01, 1.17.0)
+
+The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built and why.
+
+**101.** The base's `QuestDB` asks `GetLibQuestieDB(5, 'PatchwerkForever')` where there is one (QuestieDB from contract 6 on), else the old global. `QuestDB.Lib()`, `.Ids(kind)` and `.ObjectSpots(id)` are new; the globe goes through `ns.QuestieLib()` (Core.lua), which also works with an older base. `tools/globe_world.py` is the checks of this run: the player of `globe_maps.py` with the real QuestieDB loaded by its own emulator, and the bounds of 49 zone maps from its conversion file. Its old global raises an error there.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

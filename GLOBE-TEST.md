@@ -2,7 +2,9 @@
 
 (Newer first? The ten minutes for 1.15.0 are at the end of this file, under its own title.)
 
-All of this is built and checked outside the game (`tools/lua_globe.py`, `tools/globe_shot.py`), and **none of it has been seen in the game yet**. It is in the order to test in: the first ten minutes find what matters most; each part after it can be done on its own. The number is the cycle in `GLOBE-CYCLES.md` that made it, and each cycle is a commit of its own.
+**1.14.0, 1.15.0 and 1.16.0 were tried in the game and are good** (told 2027-01-01). Their lists stay here to go back to; what is new and not seen yet is 1.17.0, at the end of this file.
+
+All of this was built and checked outside the game (`tools/lua_globe.py`, `tools/globe_shot.py`). It is in the order to test in: the first ten minutes find what matters most; each part after it can be done on its own. The number is the cycle in `GLOBE-CYCLES.md` that made it, and each cycle is a commit of its own.
 
 ## First: ten minutes, the things most likely to be wrong
 
@@ -162,7 +164,7 @@ Last, as they change how everything else looks.
 
 # Globe (Thread) 1.15.0: what to look at in the game
 
-Cycles 26 to 50 (`GLOBE-CYCLES-2.md`), built and checked outside the game and **not seen in it yet**.
+Cycles 26 to 50 (`GLOBE-CYCLES-2.md`), built and checked outside the game; tried in it and good (told 2027-01-01).
 
 ## First: ten minutes, the things most likely to be wrong
 
@@ -252,7 +254,7 @@ What hangs on how the game itself behaves, which cannot be seen outside it. Deta
 
 # Globe (Thread) 1.16.0: what to look at in the game
 
-Cycles 51 to 100 (`GLOBE-CYCLES-3.md`), built and checked outside the game and **not seen in it yet**.
+Cycles 51 to 100 (`GLOBE-CYCLES-3.md`), built and checked outside the game; tried in it and good (told 2027-01-01).
 
 ## First: the things most likely to be wrong
 
@@ -348,3 +350,11 @@ What hangs on how the game itself answers, which had to be made up outside it. A
 | 99 | Drag a city's map, in both looks | It moves smoothly; boats' and flights' ways that cross it are still there |
 | 100 | On a battleground, step to a place in What Is Here with a gamepad or keys, and walk about | The same place stays lit however the list is sorted; the map beside it does not change size |
 | 100 | Look at Orgrimmar or Stormwind from the globe | The scroll says City of the Horde, or of the Alliance |
+
+# Globe (Thread) 1.17.0: what to look at in the game
+
+Cycles 101 to 200 (`GLOBE-CYCLES-4.md`), built and checked outside the game and **not seen in it yet**.
+
+| Cycle | Do this | It should |
+|---|---|---|
+| 101 | Log in with QuestieDB installed and wait half a minute | Nothing in chat from QuestieDB about Patchwerk; quests to pick up and innkeepers are on the globe as before |

@@ -871,6 +871,7 @@ class Game:
         lua.execute(WORLD)
         lua.execute(rig.TRAILS)
         lua.execute(FOLLOWED)
+        self.database()
         p = self.stub.player
         p.map, p.x, p.y, p.facing = STANDS[0], STANDS[1], STANDS[2], 0.6
         self.stub.facing = 0.6
@@ -890,6 +891,9 @@ class Game:
         self.stub.Fire("PLAYER_ENTERING_WORLD")
         self.stub.Fire("QUEST_LOG_UPDATE")
         self.set("globeFxOpen", False)
+
+    def database(self):
+        """(the made-up QuestieDB of WORLD; globe_world.py puts the real one here)"""
 
     def set(self, key, value):
         self.ns.Set(key, value)

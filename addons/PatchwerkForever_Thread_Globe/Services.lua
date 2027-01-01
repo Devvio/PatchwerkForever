@@ -35,7 +35,7 @@ local ready = false
 
 local function Begin()
 	if ids or not db:Ready() then return end
-	local lib = rawget(_G, 'LibQuestieDB')
+	local lib = ns.QuestieLib()
 	local all = type(lib) == 'table' and type(lib.Npc) == 'table' and lib.Npc.GetAllIds
 	local ok, list = pcall(all)
 	ids, at = ok and type(list) == 'table' and list or {}, 0

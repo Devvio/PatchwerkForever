@@ -335,4 +335,4 @@ Each is one that could have gone another way. The cycle's commit can be turned b
 
 ## End
 
-All 50 cycles are done: 50 changes, one commit each, nothing swapped or taken back out. No setting was added, and saved choices are kept. Every check passes outside the game. **Nothing of it has been seen in the game yet**: `GLOBE-TEST.md` says what to look at, in what order, beginning with a battleground. What is left for another run is under Reserve, after The queue.
+All 50 cycles are done: 50 changes, one commit each, nothing swapped or taken back out. No setting was added, and saved choices are kept. Every check passes outside the game. Nothing of it had been seen in the game then; it was tried since and is good (told 2027-01-01): `GLOBE-TEST.md` says what to look at, in what order, beginning with a battleground. What is left for another run is under Reserve, after The queue.

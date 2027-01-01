@@ -1,5 +1,25 @@
 # Patchwerk Forever: Globe (Thread)
 
+## 1.17.0
+
+What you would look up elsewhere.
+
+### Look it up
+
+### What lives and grows there
+
+### Your own places
+
+### Quests
+
+### On the road
+
+### Days and looks
+
+### For everybody
+
+- QuestieDB is asked the way its authors now want it. It was about to tell you to update this addon.
+
 ## 1.16.0
 
 Better maps, indoors and out.

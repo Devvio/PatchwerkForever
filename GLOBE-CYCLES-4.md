@@ -1,0 +1,213 @@
+# Globe (Thread): cycles 101 to 200, what you would look up elsewhere
+
+Written 2027-01-01, at Globe 1.16.0, for the fourth run, of 100. Cycles 1 to 100 were tried in the game by the player who asks for these, and are good. The steps and rules of a cycle are in `GLOBE-CYCLES.md`, `-2` and `-3`; what is different is here.
+
+## What is missing today
+
+The globe draws the world well and knows its towns, houses, dungeons and quests. What sends a player to a web page is what it does not know:
+
+1. **Nothing is found by its name but places.** Not a creature, not an item, not an anvil.
+2. **A zone is empty.** Who lives there, at which levels, which ground is too strong: not said.
+3. **What grows there** is only what Routes saw you pick.
+4. **Nothing of your own can be put on the world**, only on a dungeon's map.
+5. **A quest stands alone.** What it leads to, what opens next, what is worth taking.
+6. **What you need is found out too late**: worn armor, full bags, a new spell.
+7. **The ways to a place are listed, not compared.**
+8. **No days**: no fair, no contest, no reset.
+
+QuestieDB, which many players have with Questie, holds a set of its own for Forever: 15,681 creatures (10,819 with a place, 147 of them rare), 24,320 items with their sellers, droppers and quests, 7,604 things that stand about, among them every vein and herb. The globe asked it for quests and trades only. Nothing of it is copied into the addon; it is asked while it is installed.
+
+## The rules, besides the old ones
+
+- **It goes into what is there.** Find A Place, What Is Here, a card, Go To: a new thing is a line or a page in one of them, not a new button. A setting only where somebody would want it otherwise.
+- **The real database in the checks.** Where a checkout of Questie/QuestieDB is found (`QUESTIEDB`, or `questie/questiedb` beside this folder) the checks of this run ask it, not a stand-in. It is not in this folder.
+- **Without QuestieDB** each thing says what it needs in one line, or is not there; nothing else changes.
+- **Nothing is worked out that nobody looks at.** Names are read the first time something is looked for, a few each frame.
+- **One version**: Globe 1.17.0. Other addons only where the globe needs it.
+
+## The queue
+
+The numbers are the order. A cycle found not to be worth doing is changed for a better one and that is said under Choices.
+
+### A. Look it up
+
+Anything in the world found by its name, without leaving the game for a web page.
+
+| Cycle | Name | What it is for |
+|---|---|---|
+| 101 | **The database by its new door** | QuestieDB says the way our addons reach it is going away, and will tell players to update us. Use the new way, keep the old for older copies; the checks ask the real Forever database |
+| 102 | **Any creature** | Find A Place finds a creature by name: its levels, where it stands and how far |
+| 103 | **Any item** | And an item: who sells it, who drops it, where it is gathered, which quest gives it |
+| 104 | **Anything that stands there** | Anvils, forges, veins, herbs, chests, meeting stones, moonwells |
+| 105 | **A page for a creature** | What it is, for whom it is dangerous, where it lives, what it is wanted for |
+| 106 | **A page for an item** | Every way to get it, the nearest and surest first |
+| 107 | **Where it lives** | What was looked up is drawn on the land, all its places at once, until it is put away |
+| 108 | **From your bags** | An item or a link dropped on the globe, or Shift-clicked into the box, is looked up |
+| 109 | **Found, in order** | More than ten, by kind, the likeliest first; what was looked up last is there again |
+| 110 | **Review** | The ten as one thing: speed, words, memory |
+
+### B. What lives here
+
+A zone is more than its towns.
+
+| Cycle | Name | What it is for |
+|---|---|---|
+| 111 | **Creatures of the zone** | A list of who lives in a zone by level, those for you first |
+| 112 | **Levels of the land** | Within a zone, which ground is for your level and which is not |
+| 113 | **Rares of the zone** | Each rare creature of a zone with its levels and its haunts |
+| 114 | **The rares you have met** | Seen or slain, when, by this character |
+| 115 | **Elite ground** | Where creatures are too strong for one alone |
+| 116 | **Where to fight** | The ground with most creatures of your level, for a while of fighting |
+| 117 | **Not your side** | Towns that will attack you, told apart from your own |
+| 118 | **Who is about** | Who lives within sight of you now, and how dangerous |
+| 119 | **Point at the ground** | Close in, the land says who lives there |
+| 120 | **Review** | The ten as one thing |
+
+### C. What grows here
+
+Herbs, ore, leather, fish.
+
+| Cycle | Name | What it is for |
+|---|---|---|
+| 121 | **Veins and herbs** | Where they stand, for your professions, close in |
+| 122 | **Can I?** | Each in the color your skill gives it, and told in words |
+| 123 | **What grows in this zone** | A list with how many and what skill |
+| 124 | **Where for my skill** | The zones that suit your skill best |
+| 125 | **Fish** | What is caught where, the skill it asks, and the schools |
+| 126 | **Chests** | Chests and lockboxes that stand in the open |
+| 127 | **Who teaches me more** | The trainer for your next rank, and when you can have it |
+| 128 | **A round** | A walk through the nearest of them, as a route |
+| 129 | **Leather** | Where the beasts for your skinning are |
+| 130 | **Review** | The ten as one thing |
+
+### D. Your own places
+
+The globe keeps what you want to remember.
+
+| Cycle | Name | What it is for |
+|---|---|---|
+| 131 | **A mark of your own** | Anywhere in the world, as on a dungeon's map: a note, a chest, a danger, a place to meet |
+| 132 | **By name and sign** | Named, with a sign of your choice |
+| 133 | **All of yours** | A list of them by zone, the nearest first |
+| 134 | **By numbers** | /globe 45.2 61.3 and the /way other addons use: a place by its coordinates |
+| 135 | **To your group** | A place of yours sent to those with the globe, and as words to those without |
+| 136 | **To and from a list** | Places written out and read in as text, to keep or give away |
+| 137 | **Found like the rest** | Your places in Find A Place, What Is Here and Go To |
+| 138 | **Told when near** | A word when you come near a place that you asked to be told of |
+| 139 | **Put in order** | Many marks in one place stay readable; old ones are cleared together |
+| 140 | **Review** | The ten as one thing |
+
+### E. Quests
+
+What to take, in what order, and what it leads to.
+
+| Cycle | Name | What it is for |
+|---|---|---|
+| 141 | **What it leads to** | A quest's chain: what came before, what follows, how far on you are |
+| 142 | **Quests to pick up** | A zone's quests to take now, with who gives them, as a list on the globe |
+| 143 | **Soon** | What opens at your next level or two, and where |
+| 144 | **Worth a detour** | What gives the most for the way: near together, high in reward |
+| 145 | **This zone, how far** | How many of a zone's quests are done, and which are left |
+| 146 | **Your class** | Your class's own quests, done and to come |
+| 147 | **For a group** | Quests that ask for more than one, kept apart |
+| 148 | **What it gives you** | Rewards you can use, seen before you take the quest |
+| 149 | **In one round** | An order for the quests near you, walked as one |
+| 150 | **Review** | The ten as one thing |
+
+### F. On the road
+
+What you need before you know you need it.
+
+| Cycle | Name | What it is for |
+|---|---|---|
+| 151 | **You need** | Worn armor, full bags, no ammunition: said on the globe, with the nearest who can help |
+| 152 | **Something new to learn** | Your trainer has something for your level, and where |
+| 153 | **Dead** | The way to your body, where you can be raised, and what waits there |
+| 154 | **Graveyards** | Where you would come to if you fell here |
+| 155 | **Who sells it** | Food, water, arrows, reagents for your class: the nearest |
+| 156 | **Worth the walk** | A nearer town for all of it at once |
+| 157 | **Your rested state** | Inns near, and how rested you are |
+| 158 | **Your standing** | What a town's people think of you, on its page |
+| 159 | **Before you leave town** | One short list, gone when nothing is on it |
+| 160 | **Review** | The ten as one thing |
+
+### G. Getting there
+
+Every way, compared.
+
+| Cycle | Name | What it is for |
+|---|---|---|
+| 161 | **The quickest way** | On foot, flying, by ship, by hearthstone: one answer, with its steps and its time |
+| 162 | **From there to there** | Between any two places, not only from where you stand |
+| 163 | **What it costs** | Fares, and whether you have them |
+| 164 | **Flight points worth finding** | Which missing one would save you most |
+| 165 | **Through danger** | A way that passes ground above your level says so |
+| 166 | **By its steps** | The way drawn on the globe step by step, the next one lit |
+| 167 | **How long now** | The time left, as you go |
+| 168 | **When you are there** | It is said, and the next thing is offered |
+| 169 | **Meet in the middle** | For a group: where all of you can be soonest |
+| 170 | **Review** | The ten as one thing |
+
+### H. Days
+
+What is going on, and when.
+
+| Cycle | Name | What it is for |
+|---|---|---|
+| 171 | **Today in the world** | Holidays, fairs and contests, with where they are |
+| 172 | **Coming up** | The next days of the same |
+| 173 | **Starts over** | When dungeons, raids and daily things are new again |
+| 174 | **The fair** | Where the Darkmoon Faire is and how to get there |
+| 175 | **World bosses** | Where the great ones stand |
+| 176 | **The sun** | Dawn and dusk, and how long until |
+| 177 | **What the weather does** | Where it rains and how long that usually lasts |
+| 178 | **Yesterday** | A day's journey on the globe: where you went, what you did |
+| 179 | **Milestones** | What you did first, and where |
+| 180 | **Review** | The ten as one thing |
+
+### I. Looks
+
+The globe as a thing one likes to look at.
+
+| Cycle | Name | What it is for |
+|---|---|---|
+| 181 | **A second look at everything** | Pictures of every view; the worst five things found |
+| 182 | **The worst** | Mended |
+| 183 | **The second** | Mended |
+| 184 | **The third** | Mended |
+| 185 | **The fourth** | Mended |
+| 186 | **The fifth** | Mended |
+| 187 | **Hills and woods** | What kind of land it is, seen from a zone's height |
+| 188 | **Signs of one hand** | Every mark drawn in one manner and weight |
+| 189 | **The pages** | Lists and cards set like a book's |
+| 190 | **Review** | The ten as one thing |
+
+### J. Finish
+
+Less, lighter, clear.
+
+| Cycle | Name | What it is for |
+|---|---|---|
+| 191 | **What is used** | Settings and menus folded where they have grown |
+| 192 | **The first minute again** | A new player finds the new things |
+| 193 | **By the gamepad** | Everything new by pad and keys |
+| 194 | **Read aloud** | Everything new spoken |
+| 195 | **Lighter** | Time and memory measured and cut |
+| 196 | **Slow machines** | Nothing stalls: work is spread |
+| 197 | **When it is not there** | Without QuestieDB, without Routes: what is left is whole |
+| 198 | **Reviewed by others** | Readers on the whole of it |
+| 199 | **Mended** | What they find |
+| 200 | **The end** | Documents, costs, what to look at first |
+
+## Status
+
+| Cycle | State | What it does now | Commit |
+|---|---|---|---|
+| 101 | done | QuestieDB is asked through `GetLibQuestieDB`, as its authors now want it, by the base, Routes and the globe; an older copy is still asked the old way. The checks ask the real database, with every zone where the game has it | (cycle 101) |
+| 102 to 200 | to do | | |
+
+## Choices taken
+
+- **101.** Contract 5 is asked for, not the newest (8): nothing of ours needs more, and every release from now on answers it.
+
+## End

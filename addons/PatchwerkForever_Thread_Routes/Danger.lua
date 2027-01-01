@@ -81,7 +81,7 @@ local function Build()
 	local q = ns.Base.QuestDB
 	local enemy, mine = Enemy(), Side()
 	if not (q and q:Ready() and enemy) then return end
-	local lib = rawget(_G, 'LibQuestieDB')
+	local lib = q.Lib and q.Lib() or rawget(_G, 'LibQuestieDB')      -- (q.Lib: the base from 2.15.0)
 	local ok, ids = pcall(lib.Npc.GetAllIds)
 	if not (ok and type(ids) == 'table') then return end
 	local letter, own = enemy == 'Horde' and 'H' or 'A', mine == 'Horde' and 'H' or 'A'

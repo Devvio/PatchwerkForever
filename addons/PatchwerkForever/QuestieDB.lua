@@ -4,7 +4,9 @@ local P = ns.P;
 -- QuestDB: where quests are, from QuestieDB
 ---------------------------------------------------------------
 -- QuestieDB (the database addon that comes with Questie since
--- Questie 12) has a public interface, LibQuestieDB: every
+-- Questie 12) has a public interface, asked for with
+-- GetLibQuestieDB (the global LibQuestieDB, which older ones
+-- have only, is going away): every
 -- quest's givers, turn-ins and objectives, and where every NPC
 -- and object stands. Our tools ask here, and here asks it; with
 -- QuestieDB not installed (or of a contract this was not written
@@ -13,6 +15,10 @@ local P = ns.P;
 -- correction is registered, no cache dropped.
 --
 --     QuestDB:Ready()                    true when QuestieDB can be asked
+--     QuestDB.Lib()                      its interface itself, or nil (2.15.0)
+--     QuestDB.Ids(kind)                  the numbers of all it has of a kind: 'Quest', 'Npc',
+--                                        'Item' or 'Object' (2.15.0)
+--     QuestDB.ObjectSpots(object)        where a thing stands (2.15.0)
 --     QuestDB.Spots(questID, mode, obj)  the places for a quest, and the mode found:
 --                                        'giver' (not in your log), 'turnin' (done),
 --                                        'objective' (what is still to do); mode
@@ -31,7 +37,7 @@ local P = ns.P;
 -- by area: the area is turned into the game's map number with
 -- QuestieDB's own table for that (its ZoneDB support data).
 
-local QuestDB = { CONTRACT = 4, enabled = true };
+local QuestDB = { CONTRACT = 5, OLD = 4, enabled = true };     -- (OLD: what an older one is asked for)
 P.QuestDB = QuestDB;
 
 local ENTITIES = 25         -- NPCs or objects looked at for one objective, at most
@@ -45,9 +51,17 @@ local lib, refused;
 local function Lib()
 	if lib then return lib end;
 	if refused then return nil end;
-	local found = rawget(_G, 'LibQuestieDB');
-	if ( type(found) ~= 'table' or type(found.RequireContract) ~= 'function' ) then return nil end;
-	local ok, yes, why = pcall(found.RequireContract, QuestDB.CONTRACT);
+	local found, ok, yes, why;
+	local get = rawget(_G, 'GetLibQuestieDB');
+	if ( type(get) == 'function' ) then
+		ok, found, why = pcall(get, QuestDB.CONTRACT, addonName);
+		if not ok then why = found end;
+		yes = ok and type(found) == 'table';
+	else
+		found = rawget(_G, 'LibQuestieDB');
+		if ( type(found) ~= 'table' or type(found.RequireContract) ~= 'function' ) then return nil end;
+		ok, yes, why = pcall(found.RequireContract, QuestDB.OLD);
+	end
 	if not ( ok and yes ) then
 		refused = true;
 		ns.Say(('QuestieDB is installed but cannot be used: %s'):format(tostring(why or yes)))
@@ -59,6 +73,13 @@ end
 
 function QuestDB:Ready()
 	return QuestDB.enabled and Lib() ~= nil;
+end
+function QuestDB.Lib() return QuestDB:Ready() and lib or nil end
+function QuestDB.Ids(kind)
+	local entity = QuestDB:Ready() and lib[kind];
+	if not ( type(entity) == 'table' and entity.GetAllIds ) then return {} end;
+	local ok, ids = pcall(entity.GetAllIds);
+	return ok and type(ids) == 'table' and ids or {};
 end
 
 -- A tool's setting turns it off and on (Routes: Use QuestieDB).
@@ -497,6 +518,11 @@ function QuestDB.NpcSpots(npc)
 	return Where('Npc', npc);
 end
 
+function QuestDB.ObjectSpots(object)
+	if not ( QuestDB:Ready() and type(object) == 'number' ) then return {} end;
+	return Where('Object', object);
+end
+
 function QuestDB.NpcLevels(npc)
 	if not QuestDB:Ready() then return nil end;
 	return Get('Npc', npc, 'minLevel'), Get('Npc', npc, 'maxLevel');
@@ -600,9 +626,7 @@ function QuestDB.Objectives(id)
 end
 
 function QuestDB.AllIds()
-	if not QuestDB:Ready() then return {} end;
-	local ok, ids = pcall(lib.Quest.GetAllIds);
-	return ok and type(ids) == 'table' and ids or {};
+	return QuestDB.Ids('Quest');
 end
 
 -- QuestieDB's support data of one name ('ZoneDB', 'QuestXP'), or nil.

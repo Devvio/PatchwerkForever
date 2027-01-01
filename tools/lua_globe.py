@@ -288,6 +288,7 @@ local guid = UnitGUID
 function UnitGUID(unit) if unit == 'player' then return 'Player-1-000A' end return guid(unit) end
 local WORLD_MAPS = { [1414] = { 1, 17066.6, -19733.21, 12799.9, -11733.3 }, [1415] = { 0, 18171.97, -22569.21, 11176.34, -15973.34 },
     [1413] = { 1, 2622.92, -7510.41, 1612.49, -5143.75 } }
+STUB.worldMaps = WORLD_MAPS
 function STUB.ToMap(id, wx, wy)
     local m = WORLD_MAPS[id]
     return (m[2] - wy) / (m[2] - m[3]), (m[4] - wx) / (m[4] - m[5])
@@ -5987,7 +5988,7 @@ def unused():
     folder = os.path.join(ADDONS, GLOBE)
     files = {f: open(os.path.join(folder, f), encoding="utf-8").read() for f in os.listdir(folder) if f.endswith(".lua")}
     everything = "\n".join(files.values())
-    tools = "\n".join(open(os.path.join(HERE, f), encoding="utf-8").read() for f in ("lua_globe.py", "globe_shot.py", "globe_hands.py", "globe_maps.py"))
+    tools = "\n".join(open(os.path.join(HERE, f), encoding="utf-8").read() for f in ("lua_globe.py", "globe_shot.py", "globe_hands.py", "globe_maps.py", "globe_world.py"))
     keys = set(re.findall(r"key = '(globe\w+)'", files["Core.lua"]))
     readers = "\n".join(text for f, text in files.items() if f not in ("Core.lua", "Show.lua"))
     idle = sorted(k for k in keys if "'%s'" % k not in readers)
@@ -7065,6 +7066,9 @@ if __name__ == "__main__":
     if part in (None, "maps"):
         import globe_maps
         globe_maps.main(sys.argv[2:] if part else ())
+    if part in (None, "world"):
+        import globe_world
+        globe_world.main(sys.argv[2:] if part else ())
     if part in (None, "contrast"):
         import globe_contrast
         if globe_contrast.main(sys.argv[2:]):
