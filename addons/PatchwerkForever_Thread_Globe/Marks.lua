@@ -24,6 +24,7 @@
 --                 free = true,              -- the same, and it leaves out no other (one of your group among a dungeon's marks)
 --                 from =, upto =,           -- shown between these zooms (the globe's radius, points)
 --                 yards = 120,              -- (in place of size) as wide as this many yards of the world, twice over
+--                 outlined = true,          -- (optional) its text white with an outline, whatever its tint
 --                 under = true,             -- drawn under the other marks, and not pointed at
 --                 glow = true,              -- a light: added to what is under it (not laid over it), under the
 --                                           -- other marks, not pointed at, smaller toward the globe's edge
@@ -618,7 +619,7 @@ local function Draw(m, now, floating, canvas)
 		end
 		-- (dark ink on a pale mark; on a dark one white with an outline and no shadow: with both, the number
 		-- looks pushed off the middle of its mark)
-		local pale = not m.tint or 0.3 * m.tint[1] + 0.59 * m.tint[2] + 0.11 * m.tint[3] > 0.5
+		local pale = not m.outlined and (not m.tint or 0.3 * m.tint[1] + 0.59 * m.tint[2] + 0.11 * m.tint[3] > 0.5)
 		if w.pale ~= pale then
 			w.pale = pale
 			ns.GlobeText(w.fs, 'Fonts\\FRIZQT__.TTF', 11, pale and 'plain' or 'always')
@@ -627,7 +628,7 @@ local function Draw(m, now, floating, canvas)
 		w.fs:SetText(m.text)
 		w.fs:ClearAllPoints()
 		w.fs:SetPoint('CENTER', canvas, 'CENTER', m.sx, m.sy)
-		w.fs:SetAlpha(min(1, alpha))
+		w.fs:SetAlpha(min(1, m.outlined and 1.8 * alpha or alpha))
 		w.fs:Show()
 	elseif w.fs then
 		w.fs:Hide()
@@ -710,6 +711,7 @@ end
 local Room = Marks.NewRoom()
 Marks.Room = Room
 
+local PLATE_W, PLATE_H = 90, 32       -- points at the foot of the picture that the coordinates have
 local cand, taken, kept = {}, {}, {}
 local function Paint(r)
 	local b = G.Basis()
@@ -848,13 +850,21 @@ local function Paint(r)
 	elseif fan then
 		fan = nil
 	end
-	-- (the room they take, for the names and words laid after them)
+	-- (the room they take, for the names and words laid after them; and what lies over the picture)
 	Room.Clear()
+	if ns.EachOver then ns.EachOver(Room.Take) end
+	local words = ns.TextScale()
+	if not flat then Room.Take(-PLATE_W * words, PLATE_W * words, yLow, yLow + PLATE_H * words) end
 	for _, m in ipairs(placed) do
 		if not (m.under or m.glow or m.minor) then
 			local half = m.shown / 2
 			Room.Take(m.sx - half, m.sx + half, m.sy - half, m.sy + half)
-			if m.more and not Opened(m) then Room.Take(m.sx + half * 0.7, m.sx + half * 0.7 + 16, m.sy + half * 0.8 - 7, m.sy + half * 0.8 + 7) end
+			if m.more and not Opened(m) then Room.Take(m.sx + half * 0.7, m.sx + half * 0.7 + 16 * ns.TextScale(), m.sy + half * 0.8 - 7 * ns.TextScale(), m.sy + half * 0.8 + 7 * ns.TextScale()) end
+		elseif m.outlined then
+			Room.Take(m.sx - 9, m.sx + 9, m.sy - 6, m.sy + 6)      -- (only what is written on it)
+		elseif m.minor and not (m.under or m.glow) then
+			local half = m.shown / 2 - 1          -- (a sign has its name beside it, not across it)
+			Room.Take(m.sx - half, m.sx + half, m.sy - half, m.sy + half)
 		end
 	end
 	if mez and mez > SEEN then Room.Take(mex - G.YOU / 2, mex + G.YOU / 2, mey - G.YOU / 2, mey + G.YOU / 2) end

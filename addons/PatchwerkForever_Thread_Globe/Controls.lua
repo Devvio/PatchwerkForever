@@ -36,7 +36,7 @@ local KEYS = {
 	{ 'Once You Use Keys' },
 	{ 'Press what is at the middle, or the lit line', 'FIT' }, { 'The next mark', 'NEXT' }, { 'The mark before', 'MARKBACK' }, { "The globe's menu", 'MENU' },
 	{ 'In A List Or The Quest Log' },
-	{ 'Up and down, and along the buttons', 'LEFT', 'RIGHT', 'UP', 'DOWN' }, { 'A page back or on', 'IN', 'OUT' },
+	{ 'Up and down, and along the buttons', 'LEFT', 'RIGHT', 'UP', 'DOWN' }, { 'A page back or on', 'IN', 'OUT' }, { 'A chapter of the log back or on', 'ZONELEFT', 'ZONERIGHT' },
 }
 local PAD = {
 	{ 'On The Globe' },
@@ -49,7 +49,7 @@ local PAD = {
 	{ 'In A List' },
 	{ 'Up and down', '', 'D-pad' }, { 'Choose', '', 'PAD1' }, { 'Back', '', 'PAD2' }, { 'A page back or on', '', 'PADLSHOULDER', 'PADRSHOULDER' },
 	{ 'In The Quest Log' },
-	{ 'From quest to quest, and along the buttons', '', 'D-pad' }, { 'Scroll the page', '', 'Right stick' },
+	{ 'From quest to quest, and along the page', '', 'D-pad' }, { 'Scroll the page', '', 'Right stick' }, { 'A chapter back or on', '', 'PADLSHOULDER', 'PADRSHOULDER' },
 }
 
 local shown                           -- whose page is asked for: 'mouse', 'keys' or 'pad'; nil: what is in your hands

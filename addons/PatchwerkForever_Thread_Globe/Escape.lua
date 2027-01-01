@@ -17,15 +17,19 @@ if not (ns.linked and ns.G) then return end
 --   says    what Back does, in words
 -- Back goes by the order here, Escape by what was opened last (`at`; of two at the same moment, the first here).
 local things = {
-	{ is = ns.GlobeCovered, close = ns.QuestLogClose, says = 'Close the book' },
+	-- (the book asks whether to abandon a quest: to go back is to keep it)
+	{ is = ns.AbandonAsked, close = ns.QuestKeep, says = 'Keep it' },
+	{ is = ns.GlobeCovered, close = ns.QuestLogClose, back = ns.QuestLogBack, says = ns.QuestBackSays },
 	{ is = ns.FindShown, close = function() ns.FindBox():Hide() end,
 		back = function() if ns.LettersOn() then ns.LettersStep('back') else ns.FindBox():Hide() end end,
 		says = function() return ns.LettersOn() and select(2, ns.LettersSay()) or 'Close' end },
 	{ is = ns.NextPressWaits, close = function() ns.GlobeNextPress(nil) end, says = 'Never mind' },
+	{ is = ns.PlacesWindowShown, close = ns.PlacesWindowClose, says = 'Close' },
 	{ is = ns.LedgerShown, close = ns.LedgerClose, says = 'Close' },
 	-- (a list of the globe's own, a menu for who has no mouse: its first list, or away with it)
 	{ is = ns.ListOn, close = function() ns.ListStep('back') end, says = ns.ListBack },
 	{ is = ns.CardShown, close = ns.CardClose, says = 'Close' },
+	{ is = function() return ns.HereLine() ~= nil and ns.HereBack(true) end, close = false, back = ns.HereBack, says = 'Go back' },
 	{ is = function() return ns.HereLine() ~= nil and not ns.ListOn() end, close = ns.HereLetGo, says = 'Leave the list' },
 	{ is = ns.SlipBack, close = false, back = ns.SlipOpen, says = 'Back to its page' },
 	-- (these are left by Back: it is for the globe under them)
@@ -109,5 +113,7 @@ ns.On('GLOBAL_MOUSE_DOWN', function(button)
 	if not (ns.GlobeShown() and ns.GlobeWindow():IsMouseOver()) then return end
 	ns.TipOff()
 	ns.GlobeByMouse()
+	-- (in the quest log one page back, as a browser does)
+	if ns.GlobeCovered() and ns.GlobeBackOver() then return end
 	if not ns.GlobeCloseLast() then ns.GlobeBack() end
 end)

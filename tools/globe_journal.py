@@ -63,30 +63,60 @@ def base(name, size):
     return np.asarray(img.crop(crop).resize(size, Image.LANCZOS), np.float32)
 
 
+def spread(mask, n):
+    """A mask grown by n pixels."""
+    img = Image.fromarray((mask * 255).astype(np.uint8))
+    return np.asarray(img.filter(ImageFilter.MaxFilter(2 * n + 1))) > 127
+
+
 def cut_magenta(path):
-    """A hand-made picture on flat magenta, the magenta made clear (soft at the edge)."""
+    """A hand-made picture on flat magenta, the magenta made clear. Along its edge a pixel is part picture, part magenta: how
+    much is told by what red and blue have over green (nothing in the book is purple), and that part is taken out again."""
     rgb = np.asarray(Image.open(path).convert("RGB"), np.float32)
-    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
-    magenta = np.clip(((r + b) / 2 - g - 60) / 80, 0, 1) * np.clip((np.minimum(r, b) - 120) / 60, 0, 1)
-    a = 1 - magenta
-    # (what is left of the magenta along the edge is taken out of the colour)
-    rgb[..., 0] = np.where(a > 0.05, rgb[..., 0] - (1 - a) * 255 * 0.6, rgb[..., 0])
-    rgb[..., 2] = np.where(a > 0.05, rgb[..., 2] - (1 - a) * 255 * 0.6, rgb[..., 2])
+    over = np.clip((np.minimum(rgb[..., 0], rgb[..., 2]) - rgb[..., 1]) / 220, 0, 1)
+    near = spread(over > 0.45, 9)
+    part = np.where(near, np.where(over < 0.06, 0, over), 0)
+    a = 1 - part
+    rgb = (rgb - part[..., None] * np.array([250, 5, 250], np.float32)) / np.maximum(a, 0.08)[..., None]
+    a = np.clip((a - 0.12) / 0.8, 0, 1)
+    # (what is purple still, in the shade of an edge, takes the blue its green allows)
+    near = spread(near, 20) & (rgb[..., 0] > rgb[..., 1])
+    rgb[..., 2] = np.where(near, np.minimum(rgb[..., 2], rgb[..., 1] + 12), rgb[..., 2])
     return np.dstack([np.clip(rgb, 0, 255), a * 255]).astype(np.uint8)
 
 
-def hand(name):
-    path = os.path.join(ART_IN, name + ".png")
-    if not os.path.exists(path):
-        return None
-    rgba = cut_magenta(path)
-    rows = np.nonzero((rgba[..., 3] > 24).any(axis=1))[0]
-    cols = np.nonzero((rgba[..., 3] > 24).any(axis=0))[0]
+def cropped(rgba, least=0.0):
+    """Cut to what shows of it; least: a row or column of which no more than this part shows is cut too."""
+    shows = rgba[..., 3] > 24
+    rows, cols = np.nonzero(shows.mean(axis=1) > least)[0], np.nonzero(shows.mean(axis=0) > least)[0]
     return rgba[rows.min():rows.max() + 1, cols.min():cols.max() + 1]
 
 
+def hand(name, least=0.0):
+    """The hand-made picture, or None."""
+    path = os.path.join(ART_IN, name + ".png")
+    return cropped(cut_magenta(path), least) if os.path.exists(path) else None
+
+
 def kept(rgba, size):
-    return np.asarray(Image.fromarray(rgba.astype(np.uint8)).resize(size, Image.LANCZOS)).copy()
+    """Made this size. Each pixel counts by how much of it shows, and the clear ones round the edge take the colour of their
+    neighbours: the game blends the colours of neighbours too, and would draw the clear ones' as a fringe."""
+    a = rgba[..., 3:].astype(np.float32) / 255
+    weighed = np.dstack([rgba[..., :3] * a, a * 255])
+    small = np.dstack([np.asarray(Image.fromarray(weighed[..., c]).resize(size, Image.LANCZOS), np.float32) for c in range(4)])
+    a = np.clip(small[..., 3], 0, 255)
+    rgb, have = np.clip(small[..., :3] / np.maximum(a, 1)[..., None] * 255, 0, 255), (a > 24).astype(np.float32)
+    rgb *= have[..., None]
+    for _ in range(16):
+        more_, n = np.zeros_like(rgb), np.zeros_like(have)
+        for dy, dx in ((0, 1), (1, 0), (0, -1), (-1, 0), (1, 1), (-1, -1), (1, -1), (-1, 1)):
+            h = np.roll(have, (dy, dx), (0, 1))
+            more_ += np.roll(rgb, (dy, dx), (0, 1)) * h[..., None]
+            n += h
+        new = (have == 0) & (n > 0)
+        rgb[new] = more_[new] / n[new][..., None]
+        have[new] = 1
+    return np.dstack([rgb, a]).astype(np.uint8)
 
 
 def rounded(w, h, radius, inset=0.0):
@@ -130,7 +160,15 @@ def parchment_only(rgba):
     cols = np.nonzero(paper.mean(axis=0) > 0.6)[0]
     if len(rows) < rgba.shape[0] // 2 or len(cols) < rgba.shape[1] // 2:
         return rgba
-    return rgba[rows.min():rows.max() + 1, cols.min():cols.max() + 1]
+    rgba = rgba[rows.min():rows.max() + 1, cols.min():cols.max() + 1].copy()
+    # (where a corner or an edge of the paper is torn off, the leather painted behind it goes too: our own boards are there)
+    h, w = rgba.shape[:2]
+    yy, xx = np.mgrid[0:h, 0:w]
+    edge = np.minimum(np.minimum(xx, w - 1 - xx), np.minimum(yy, h - 1 - yy)) < 60
+    spine = np.abs(xx - w / 2) < w * 0.06
+    green = blur(rgba[..., 1] / 255, 1) * 255
+    rgba[..., 3] = np.where(edge & ~spine, np.minimum(rgba[..., 3], np.clip((green - 42) * 8, 0, 255)), rgba[..., 3]).astype(np.uint8)
+    return rgba
 
 
 def pages():
@@ -221,7 +259,7 @@ def cover_in():
 
 
 def boards():
-    mine = hand("boards")
+    mine = hand("boards", 0.6)
     if mine is not None:
         return kept(mine, BOARDS_BLP), True
     w, h = BOARDS

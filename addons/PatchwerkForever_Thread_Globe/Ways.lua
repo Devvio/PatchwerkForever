@@ -81,16 +81,69 @@ local function Lines()
 		Add({ icon = one.look.icon, text = one.name .. GREY:format(', ' .. words:sub(1, 1):lower() .. words:sub(2)), name = one.name, kind = one.look.what,
 			p = Marks.Where(one.map, one.x, one.y), tip = tip })
 	end
-	for i = 1, math.min(UNKNOWN, #unknown) do
+	for i = 1, math.min(#unknown == UNKNOWN + 1 and #unknown or UNKNOWN, #unknown) do
 		local one = unknown[i].one
 		Add({ icon = 'flightoff', text = ns.FlightName(one) .. GREY:format(', not yours yet'), name = one.name, kind = 'Flight Point', p = one.p,
 			tip = { 'Speak to the flight master there.' } })
 	end
+	if #unknown > UNKNOWN + 1 then Add({ inset = true, text = GREY:format(('%d more to find'):format(#unknown - UNKNOWN)), does = 'list them all', click = function() ns.FlightsToFind() end }) end
 	if #out == 0 then Add({ text = GREY:format('No way is known from here but your feet.') }) end
 	return out
 end
 
 LIST.Lines = Lines
+
+-- Flight Points To Find: those of your side on your continent that are not yours yet; first those in lands of your level or
+-- under it, the nearest first, each with the levels of its land.
+local function Missing()
+	local safe, later = {}, {}
+	local mine = ns.MyLevel() or 60
+	for _, one in pairs(ns.FlightPoints()) do
+		local _, off = ns.Away(one.map, one.x, one.y)
+		if off and not one.known then
+			local _, zone = G.ZoneAt(one.p)
+			local low, high = ns.ZoneLevels(zone)
+			local list = low and low > mine and later or safe
+			list[#list + 1] = { one = one, off = off, low = low or 0, zone = zone, levels = low and ('level %d to %d'):format(low, high) }
+		end
+	end
+	table.sort(safe, function(a, b) return a.off < b.off end)
+	table.sort(later, function(a, b) return a.low ~= b.low and a.low < b.low or a.low == b.low and a.off < b.off end)
+	return safe, later
+end
+local FIND = { title = 'Flight Points To Find', flat = false }
+function FIND.Lines()
+	local out = {}
+	local safe, later = Missing()
+	local function Put(list)
+		for _, at in ipairs(list) do
+			local one = at.one
+			out[#out + 1] = { icon = 'flightoff', key = one.name, text = ns.FlightName(one) .. (at.levels and GREY:format(', ' .. at.levels) or ''), far = (ns.Away(one.map, one.x, one.y)),
+				tip = { G.ZoneName(at.zone), 'Speak to the flight master there.' }, does = 'show it on the globe',
+				click = function() ns.GoToPlace({ name = one.name, kind = 'Flight Point', p = one.p }, true) end }
+		end
+	end
+	Put(safe)
+	if #safe > 1 then
+		out[#out + 1] = { icon = 'flag', text = 'Add These To My Route', does = 'put them in My Route, in the order to walk them', click = function()
+			local stops = {}
+			for i, at in ipairs(safe) do stops[i] = { kind = 'spot', map = at.one.map, x = at.one.x, y = at.one.y, label = ns.FlightName(at.one) } end
+			stops = ns.Base.Guides.ShortOrder(stops, function(stop) return stop.map, stop.x, stop.y end) or stops
+			if ns.RouteAdd(stops, function(n) return ns.Count(n, '1 stop is in My Route.', '%d stops are in My Route, in the order to walk them.') end) == 0 then ns.Say('They are in My Route already.') end
+		end }
+	end
+	if #later > 0 then
+		out[#out + 1] = { head = true, text = 'In Lands Above Your Level' }
+		Put(later)
+	end
+	if #out == 0 then out[1] = { text = GREY:format('Every one of this continent is yours.') } end
+	return out
+end
+function ns.FlightsToFind() ns.HereShow(FIND, ns.Using() ~= 'mouse' or nil) end
+ns.FindPage(FIND.title, 'flight master missing', function()
+	local safe, later = Missing()
+	return #safe + #later > 0 and #safe + #later .. ' not yours yet' or nil
+end, ns.FlightsToFind)
 
 -- Shown, or put away again.
 function ns.WaysFromHere()
@@ -98,7 +151,7 @@ function ns.WaysFromHere()
 	ns.HereShow(ns.HereShowing() ~= LIST and LIST or nil)
 end
 -- (what a flight point or the hearthstone says has changed: told again soon)
-local function Stale() if ns.HereShowing() == LIST then ns.HereStale() end end
+local function Stale() if ns.HereShowing() == LIST or ns.HereShowing() == FIND then ns.HereStale() end end
 Marks.On('TAXI_NODE_STATUS_CHANGED', Stale)
 Marks.On('HEARTHSTONE_BOUND', Stale)
 Marks.On('BAG_UPDATE_COOLDOWN', function() if ns.HereShowing() == LIST and ns.HearthReady() ~= ready then Stale() end end)

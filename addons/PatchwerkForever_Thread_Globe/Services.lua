@@ -12,6 +12,7 @@ local db = ns.Base and ns.Base.QuestDB
 function ns.WorkersKnown() return false end
 function ns.Workers() return {}, true end
 function ns.ServicesRead() return false end
+function ns.ServicesThat() return {}, true end
 -- What shows them says so: wanted() while it does, changed() once more is known of them (WorkersNew). They are read a
 -- little each frame while anybody wants them, once a session.
 local views = {}
@@ -20,7 +21,7 @@ function ns.WorkersNew() for _, view in ipairs(views) do view[2]() end end
 ns.MENDS = { 'armorer', 'weaponsmith', 'blacksmith', 'armor merchant', 'weapon merchant', 'weapons merchant', 'armor vendor', 'weapon vendor' }      -- (who mends what you wear, by trade)
 if type(db) ~= 'table' or type(db.Get) ~= 'function' or type(db.NpcSpots) ~= 'function' then return end
 
-local sqrt, min = math.sqrt, math.min
+local sqrt, min, floor = math.sqrt, math.min, math.floor
 local EACH = 400                      -- creatures asked about in one frame
 local CLOSE = 0.004                   -- how close to go to one of them (as a zone's reach)
 local MOST_TRADES, MOST_EACH = 4, 3   -- trades listed at once; and of a trade typed out, this many of the nearest
@@ -30,12 +31,16 @@ local CALLED = { repair = ns.MENDS,
 	stable = { 'stable master' }, food = { 'food & drink', 'food and drink', 'butcher', 'baker' }, ammo = { 'gunsmith', 'bowyer', 'ammunition' } }
 
 local trades = {}                     -- by the trade, in lower case: { name, npcs }
+-- What the game itself says they do, whatever is written under their name: by its number for it, { name, npcs }.
+local DO = { sells = { 4, 'Merchant' }, inn = { 128, 'Innkeeper' }, stable = { 8192, 'Stable Master' }, repairs = { 16384, 'Repairs' }, raises = { 32, 'Spirit Healer' } }
+local does = {}
+for what, one in pairs(DO) do does[what] = { bit = one[1], name = one[2], npcs = {} } end
 local ids, at                         -- the creatures still to be asked about, and how far that is
 local ready = false
 
 local function Begin()
 	if ids or not db:Ready() then return end
-	local lib = rawget(_G, 'LibQuestieDB')
+	local lib = ns.QuestieLib()
 	local all = type(lib) == 'table' and type(lib.Npc) == 'table' and lib.Npc.GetAllIds
 	local ok, list = pcall(all)
 	ids, at = ok and type(list) == 'table' and list or {}, 0
@@ -97,6 +102,12 @@ function ns.ServicesRead()
 			end
 			t.npcs[#t.npcs + 1] = ids[i]
 		end
+		local flags = db.Get('Npc', ids[i], 'npcFlags')
+		if type(flags) == 'number' and flags > 1 then
+			for _, one in pairs(does) do
+				if floor(flags / one.bit) % 2 == 1 then one.npcs[#one.npcs + 1] = ids[i] end
+			end
+		end
 	end
 	at = at + EACH
 	ready = at >= #ids
@@ -134,10 +145,15 @@ local function Nearest(trade, most)
 	local out = {}
 	for i = 1, min(most, #near) do
 		local s = near[i].stand
-		out[i] = { name = db.Get('Npc', s[1], 'name') or trade.name, kind = trade.name, yards = sqrt(near[i].far), p = Marks.Where(s[2], s[3], s[4]), reach = CLOSE }
+		out[i] = { id = s[1], name = db.Get('Npc', s[1], 'name') or trade.name, kind = trade.name, yards = sqrt(near[i].far), p = Marks.Where(s[2], s[3], s[4]), reach = CLOSE }
 	end
 	return out
 end
+
+-- The nearest who do what (DO), of your side and on your continent, and whether all are read.
+function ns.ServicesThat(what, most) return Nearest(does[what], most or 1), ready end
+-- The same of a list of creatures you have.
+function ns.NearestOf(npcs, kind, most) return Nearest({ name = kind, npcs = npcs }, most or 1) end
 
 -- Whether every word typed (as patterns) begins a word of the trade.
 local function Fits(trade, words)
@@ -152,8 +168,9 @@ end
 function ns.ServiceWords() return trades end
 
 -- Those who offer what was typed, the nearest of each trade: what is typed out in full first, then your own
--- class's (its trainer), then the nearest.
-function ns.ServicesFor(want)
+-- class's (its trainer), then the nearest. most: so many of each trade; Right(one): whether one will do.
+function ns.ServicesAll() return ready end
+function ns.ServicesFor(want, most, Right)
 	local found = {}
 	local asked = CALLED[want]
 	local mine = UnitClass and select(1, UnitClass('player'))
@@ -161,7 +178,9 @@ function ns.ServicesFor(want)
 	local function Offer(low, trade)
 		found[#found + 1] = { trade = trade, rank = low == want and 0 or (mine and low:find(mine, 1, true)) and 1 or 2 }
 	end
-	if asked then
+	if want == 'repair' and #does.repairs.npcs > 0 then
+		Offer(want, does.repairs)                         -- (by what they do, not by what they are called)
+	elseif asked then
 		for _, low in ipairs(asked) do
 			if trades[low] then Offer(low, trades[low]) end
 		end
@@ -174,9 +193,12 @@ function ns.ServicesFor(want)
 	end
 	local out = {}
 	for _, one in ipairs(found) do
-		for _, who in ipairs(Nearest(one.trade, #found == 1 and MOST_EACH or 1)) do
-			who.rank = one.rank
-			out[#out + 1] = who
+		for _, who in ipairs(Nearest(one.trade, most or #found == 1 and MOST_EACH or 1)) do
+			if not Right or Right(who) then
+				who.rank = one.rank
+				who.kind = one.trade == does.repairs and db.Get('Npc', who.id, 'subName') or who.kind
+				out[#out + 1] = who
+			end
 		end
 	end
 	table.sort(out, function(a, b)

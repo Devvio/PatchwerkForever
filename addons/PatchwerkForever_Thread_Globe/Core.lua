@@ -64,10 +64,12 @@ ns.settings = {
 	{ page = SHOWN, header = true, name = 'Places And Finds' },
 	{ page = SHOWN, key = 'globePlaces', default = true, name = 'Places',
 		desc = 'Show towns, landmarks, and dungeon and raid entrances as you zoom in; the place a city guard points you to; while you are dead, your corpse and the spirit healer; and on a battleground\'s map its places and flags.' },
+	{ page = SHOWN, key = 'globeOwn', default = true, name = 'Your Places',
+		desc = 'Show the places you kept yourself (Keep This Place, on the card of any place) and those your group sent you, as you zoom in.' },
 	{ page = SHOWN, key = 'globeDiscover', default = true, name = 'Places To Discover',
 		desc = 'Zoomed in to a zone, put a faded question mark on each part of it you have not discovered yet, by the name of its largest place.' },
 	{ page = SHOWN, key = 'globeNodes', default = true, name = 'Herb And Ore Nodes',
-		desc = 'Show the herb and ore nodes Routes (Thread) has recorded, when you zoom right in. Needs Routes (Thread).' },
+		desc = 'When you zoom right in, show the herb and ore nodes Routes (Thread) has recorded, and with QuestieDB installed those you have the skill for and can still learn by. Needs one of the two.' },
 	{ page = SHOWN, key = 'globeRares', default = true, name = 'Rares And Treasures',
 		desc = 'Show the rare creatures, treasures and events the game marks on the minimap while they are near you.' },
 	{ page = SHOWN, key = 'globeWeather', default = true, name = 'The Weather',
@@ -115,7 +117,8 @@ ns.settings = {
 	{ page = MAP, key = 'globeFog', default = 30, min = 10, max = 100, step = 5, percent = true, name = 'Fog Opacity', parent = 'globeExplore',
 		desc = 'How much the fog hides of the map under it.' },
 	{ page = MAP, key = 'globeLevels', default = false, name = 'Zones Colored By Level',
-		desc = 'Lay a thin wash of color over each zone that shows how its levels compare to yours: gray far below you, then green, yellow, orange, and red far above. A key to the colors is shown in the corner. It fades out as you zoom in to the ground. Cities, and zones the game gives no levels for, are left as they are.' },
+		desc = 'Once a zone fills the picture, with QuestieDB: each stretch of its ground by the creatures that live there, with their level on it (15+ where they are elite). Further out: '
+			.. 'Lay a thin wash of color over each zone that shows how its levels compare to yours: gray far below you, then green, yellow, orange, and red far above. A key to the colors is shown in the corner. It fades out as you zoom in to the ground. Cities, and zones the game gives no levels for, are left as they are.' },
 	{ page = MAP, key = 'globeLevelColors', default = 'game', name = 'Colors',
 		choices = { { 'game', "The Game's" }, { 'clear', 'For Color Blindness' } },
 		desc = "The colors that say how a zone's levels stand to yours, and what kind of quest lights the night side. For Color Blindness: colors that are told apart without red and green." },
@@ -135,7 +138,7 @@ ns.settings = {
 
 	{ page = MAP, header = true, name = 'Ink And Paper' },
 	{ page = MAP, key = 'globeAge', default = true, name = 'Aged Paper',
-		desc = 'The paper of an old globe: stains, foxing and rubbed patches, and closer to, hairline cracks and the seams between the strips of paper. It fades away as you zoom in to the ground. Parchment style only.' },
+		desc = 'The paper of an old globe: stains, foxing and rubbed patches, and closer to, hairline cracks and the seams between the strips of paper. It fades away as you zoom in to the ground. Parchment style only. Without it the pages of the quest log are plain and lighter too.' },
 	{ page = MAP, key = 'globeChart', default = true, name = 'Chart Lines',
 		desc = "The ink of a sea chart: parallels and meridians every 15 degrees, the equator dashed, a fan of rhumb lines from the compass rose, and ripple lines off every coast. They fade as you zoom in to a zone. Parchment style only." },
 	{ page = MAP, key = 'globeRaise', default = true, name = 'Raised Land',
@@ -173,7 +176,7 @@ ns.settings = {
 	{ page = LIGHT, key = 'globeTurntable', default = false, name = 'Turn When Left Alone',
 		desc = 'Zoomed right out and left alone for 20 seconds, the globe slowly turns by itself until you touch it.' },
 	{ page = LIGHT, key = 'globeFxSound', default = true, name = 'Map Sounds',
-		desc = 'Play the sounds of the world map when the globe opens and closes, a rustle of paper as you turn it, a tick as it comes to rest on a zone, and a sound as you press a thing on the table.' },
+		desc = 'Play the sounds of the world map when the globe opens and closes, a rustle of paper as you turn it, a tick as it comes to rest on a zone, and a sound as you press a thing on the table or open the quest log and turn its pages.' },
 
 	{ page = LIGHT, header = true, name = 'Photos' },
 	{ page = LIGHT, key = 'globePhotoName', menu = false, default = true, name = 'Sign Photos With Your Name',
@@ -270,6 +273,15 @@ end
 function ns.Plain(v) return v ~= nil and not (issecretvalue and issecretvalue(v)) end
 -- What a function of the game's gives, nil where there is none, it fails, or it is not for an addon to look at; and
 -- something it gave as words (none: nil) or as a number, nil for anything else.
+-- Whether a race or a class (as its bit) is among those a mask names. Counted, not asked of bit.band, which looks at 32 bits
+-- only: the Skyborne's are the 33rd and the 34th.
+function ns.Fits(mask, one) return math.floor(mask / one) % 2 == 1 end
+-- QuestieDB's own interface, or nil: the base's way to it, and with a base before 2.15.0 the old one.
+function ns.QuestieLib()
+	local db = ns.Base and ns.Base.QuestDB
+	if db and db.Lib then return db.Lib() end
+	return rawget(_G, 'LibQuestieDB')
+end
 function ns.Ask(fn, ...)
 	if type(fn) ~= 'function' then return nil end
 	local ok, a, b, c = pcall(fn, ...)
@@ -303,6 +315,7 @@ local function Help()
 	ns.Print('  /globe levels: color the zones by level, or stop')
 	ns.Print('  /globe quests: open or close the quest log')
 	ns.Print('  /globe find: find a place on the globe')
+	ns.Print('  /globe 45.2 61.3: show the place at these numbers of the map (or /globe The Barrens 45.2 61.3)')
 	ns.Print('  /globe easy: larger words and marks, a plain ground and nothing moving; again to put it back')
 	ns.Print('  /globe photo: take a photo of the globe')
 	ns.Print("  /globe ledger: open the Explorer's Ledger")
@@ -362,7 +375,7 @@ SlashCmdList.PATCHWERKFOREVER_GLOBE = function(text)
 		ns.Try('the globe', ns.Probe, (text or ''):lower():match('^%s*%S+%s+(%S+)'))
 	elseif word == 'config' or word == 'settings' or word == 'options' then
 		ns.GlobeOptions()
-	else
+	elseif not ns.GoByNumbers(text) then             -- (YourPlaces.lua)
 		Help()
 	end
 end

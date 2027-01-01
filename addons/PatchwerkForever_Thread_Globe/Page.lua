@@ -81,7 +81,7 @@ function ns.LineRoom() return floor((WIDE + 8) * ns.TextScale()) end
 function ns.TickRoom() return 16 * ns.TextScale() end
 
 -- The words at a page's foot. count: a function told where the page ends (points from its top), that says what is
--- below in words. Gives { button, High() }.
+-- below in words. Gives the button; Cut(top, foot), put on it, is told what part of the page is in view, as that changes.
 local feet = {}
 function ns.PageFoot(scroll, count)
 	local b = CreateFrame('Button', nil, scroll:GetParent())
@@ -111,6 +111,7 @@ function ns.PageFoot(scroll, count)
 		if at == self.at and range == self.range and high == self.high and s == self.s then return end
 		self.at, self.range, self.high, self.s = at, range, high, s
 		self:SetHeight(ns.PageFootHigh())
+		if self.Cut then self.Cut(at, at + high) end
 		if range < 2 then return self:Hide() end
 		self.up = at > range - 2
 		self.words:SetText(self.up and 'Back to the top' or count(at + high) or 'More below')
@@ -120,6 +121,11 @@ function ns.PageFoot(scroll, count)
 			t:SetPoint('CENTER', self, 'CENTER', t.side * half + t.leg * 2.2, 0)
 		end
 		self:Show()
+	end
+	-- (the page is drawn anew)
+	function b:Anew()
+		self.at = nil
+		self:Look()
 	end
 	b:SetScript('OnClick', function(self)
 		local at, range = scroll:GetVerticalScroll(), scroll:GetVerticalScrollRange()

@@ -549,6 +549,27 @@ local function Numbers(r, Project)
 	end
 end
 
+-- How much of the drawn outlines' lines crosses a box of the picture (30 for each 8 points of line): for words laid near them.
+function ns.AreaLinesUnder(l, r, b, t)
+	local sum = 0
+	for _, area in ipairs(shown) do
+		local sx, sy, n = area.sx, area.sy, #area.ring
+		local px, py = sx[n], sy[n]
+		for i = 1, n do
+			local x, y = sx[i], sy[i]
+			if max(px, x) > l and min(px, x) < r and max(py, y) > b and min(py, y) < t then
+				local steps = max(1, floor((abs(x - px) + abs(y - py)) / 8))
+				for k = 1, steps do
+					local ax, ay = px + (x - px) * k / steps, py + (y - py) * k / steps
+					if ax > l and ax < r and ay > b and ay < t then sum = sum + 30 end
+				end
+			end
+			px, py = x, y
+		end
+	end
+	return sum
+end
+
 local function Paint(r)
 	local beforeNumbers = numbersUsed
 	numbersUsed = 0

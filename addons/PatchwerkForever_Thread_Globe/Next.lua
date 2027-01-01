@@ -68,7 +68,7 @@ local function Followed()
 	if type(info.quest) == 'number' then return Quest(info.quest, map, x, y) end
 	if info.kind == 'guide' then return Step(info.source) end
 	if not map then return nil end
-	local name = info.kind == 'pin' and 'Map Pin' or info.kind == 'gather' and 'Gathering' or 'Your Next Stop'
+	local name = info.kind == 'pin' and (ns.PinName and ns.PinName(map, x, y) or 'Map Pin') or info.kind == 'gather' and 'Gathering' or 'Your Next Stop'
 	for _, e in ipairs(Stops()) do
 		if e.map == map and Number(e.x) and abs(e.x - x) < 3 and abs(e.y - y) < 3 then name = e.name or e.label or name break end
 	end
@@ -81,11 +81,14 @@ function ns.Next()
 	if keptAt and now - keptAt < 0.5 then return kept or nil end
 	keptAt = now
 	kept = ns.Try('the globe', function()
+		-- (a ghost has one way to go)
+		local body = ns.DeadPlaces and UnitIsGhost and ns.Ask(UnitIsGhost, 'player') and ns.DeadPlaces()
+		if body then return Made('Your Body', body[1], body[2], body[3]) end
 		local at = Followed()
 		if at then return at end
 		if ns.TrackedPin then
 			local map, x, y = ns.TrackedPin()
-			if map then return Made('Map Pin', map, x, y) end
+			if map then return Made(ns.PinName(map, x, y) or 'Map Pin', map, x, y) end
 		end
 		local choice = type(Choice) == 'table' and Choice.Get and Choice:Get()
 		if type(choice) == 'table' and choice.kind == 'quest' then at = Quest(choice.id) end
@@ -100,7 +103,7 @@ end
 for _, one in ipairs({ Following, Choice, MyRoute }) do
 	if type(one) == 'table' and one.OnChange then one:OnChange(Stale) end
 end
-for _, event in ipairs({ 'QUEST_LOG_UPDATE', 'SUPER_TRACKING_CHANGED', 'USER_WAYPOINT_UPDATED' }) do Marks.On(event, Stale) end
+for _, event in ipairs({ 'QUEST_LOG_UPDATE', 'SUPER_TRACKING_CHANGED', 'USER_WAYPOINT_UPDATED', 'PLAYER_ALIVE', 'PLAYER_UNGHOST', 'CORPSE_POSITION_UPDATE' }) do Marks.On(event, Stale) end
 
 ---------------------------------------------------------------------------
 -- How far away
@@ -199,6 +202,30 @@ end
 local laidOut = {}                    -- the room the words of this drawing's pointers take: { left, right, low, high }
 local drawing = 0                     -- and the drawing's number
 
+-- A pointer that would lie under the scroll, the scale or a panel is moved to beside it, the shortest way that stays in the
+-- picture: its place, and whether it was moved aside.
+local HALF = 17                       -- half a pointer, and a little
+local cx, cy, moved
+local function Clear(l, r, b, t)
+	if cx + HALF <= l or cx - HALF >= r or cy + HALF <= b or cy - HALF >= t then return end
+	local xm, low, high = G.Edges()
+	local best, nx, ny, aside
+	local function Try(x, y, side)
+		local far = abs(x - cx) + abs(y - cy)
+		if abs(x) <= xm - HALF and y >= low + HALF and y <= high - HALF and (not best or far < best) then best, nx, ny, aside = far, x, y, side end
+	end
+	Try(r + HALF, cy, true)
+	Try(l - HALF, cy, true)
+	Try(cx, b - HALF)
+	Try(cx, t + HALF)
+	if best then cx, cy, moved = nx, ny, aside or moved end
+end
+local function Beside(x, y)
+	cx, cy, moved = x, y, false
+	if ns.EachOver then for _ = 1, 2 do ns.EachOver(Clear) end end
+	return cx, cy, moved
+end
+
 -- The pointer `id` set toward a place, if it is out of view. colour: { r, g, b }; go: what a press on it does, if not to
 -- turn the globe there.
 local function Point(id, p, name, words, colour, go)
@@ -225,9 +252,11 @@ local function Point(id, p, name, words, colour, go)
 	local reach = flat and 1e5 or max(20, G.look.r * G.EYE / sqrt(G.EYE * G.EYE - 1) - 22)
 	if dx ~= 0 then reach = min(reach, (xm - INSET) / abs(dx)) end
 	if dy > 0 then reach = min(reach, (high - INSET) / dy) elseif dy < 0 then reach = min(reach, (low + INSET) / dy) end
-	local x, y = dx * reach, dy * reach
+	local x, y, aside = Beside(dx * reach, dy * reach)
+	aside = aside or abs(dx) > 0.7        -- (its words beside it: toward the picture's middle)
+	local left = x > 0
 	local _, _, canvas = G.Frames()
-	b.p, b.name, b.go = p, name, go
+	b.p, b.name, b.go, b.x, b.y = p, name, go, x, y
 	b:ClearAllPoints()
 	b:SetPoint('CENTER', canvas, 'CENTER', x, y)
 	b.tex:SetRotation(atan2(dy, dx) - math.pi / 2)
@@ -245,9 +274,9 @@ local function Point(id, p, name, words, colour, go)
 	end
 	b.text:ClearAllPoints()
 	-- (its words on the side toward the picture's middle)
-	if abs(dx) > 0.7 then
-		b.text:SetPoint(dx > 0 and 'RIGHT' or 'LEFT', b, dx > 0 and 'LEFT' or 'RIGHT', dx > 0 and -4 or 4, 0)
-		b.text:SetJustifyH(dx > 0 and 'RIGHT' or 'LEFT')
+	if aside then
+		b.text:SetPoint(left and 'RIGHT' or 'LEFT', b, left and 'LEFT' or 'RIGHT', left and -4 or 4, 0)
+		b.text:SetJustifyH(left and 'RIGHT' or 'LEFT')
 	else
 		b.text:SetPoint(dy > 0 and 'TOP' or 'BOTTOM', b, dy > 0 and 'BOTTOM' or 'TOP', 0, dy > 0 and -2 or 2)
 		b.text:SetJustifyH('CENTER')
@@ -256,8 +285,8 @@ local function Point(id, p, name, words, colour, go)
 	-- (the names keep off it and its words)
 	local wide, high = b.wide, b.high
 	local l, r, low2, high2
-	if abs(dx) > 0.7 then
-		l, r, low2, high2 = dx > 0 and x - 15 - wide or x + 15, dx > 0 and x - 15 or x + 15 + wide, y - high / 2, y + high / 2
+	if aside then
+		l, r, low2, high2 = left and x - 15 - wide or x + 15, left and x - 15 or x + 15 + wide, y - high / 2, y + high / 2
 	else
 		l, r, low2, high2 = x - wide / 2, x + wide / 2, dy > 0 and y - 15 - high or y + 15, dy > 0 and y - 15 or y + 15 + high
 	end
@@ -292,13 +321,47 @@ Marks.Source('next', {
 })
 
 local label
+-- How long to the next place by the quickest way: 'about 4 min'; asked again every few seconds, since you walk.
+local ASKED = 3
+local longAt, longFor, long = -100, nil, ''
+local function Long(at)
+	if not ns.Way or not at.map then return '' end
+	local key = at.map .. ':' .. floor(at.x) .. ':' .. floor(at.y)
+	if longFor ~= key or GetTime() - longAt > ASKED then
+		longAt, longFor = GetTime(), key
+		local way = ns.Way(at)
+		long = way and way.secs >= 20 and 'about ' .. ns.Took(way.secs) or ''
+	end
+	return long
+end
 local state = {}
+local CROWDED = 0.15                  -- so much of its words may lie over something else
 -- where its words are tried: under the ring, over it, beside it, at its corners, further off
-local SIDES = { { 0, -1 }, { 0, 1 }, { 1, 0 }, { -1, 0 }, { 0.9, 1 }, { -0.9, 1 }, { 0.9, -1 }, { -0.9, -1 }, { 0, -1.7 }, { 0, 1.7 } }
+local SIDES = { { 0, -1 }, { 0, 1 }, { 1, 0 }, { -1, 0 }, { 0.9, 1 }, { -0.9, 1 }, { 0.9, -1 }, { -0.9, -1 }, { 0, -1.7 }, { 0, 1.7 }, { 0, -2.5 }, { 0, 2.5 } }
+-- On whichever side of the ring the least lies under words of that half width and height, the first of those (but not away from
+-- where they are for nothing): the side, how much does, and their middle.
+local function Lay(x, y, out, w, h)
+	local best, least, bx, by
+	local xm, low, high = G.Edges()
+	for _, side in ipairs(SIDES) do
+		local cx, cy = x + side[1] * (out + w), y + side[2] * (out + h)
+		local under = Marks.Room.Under(cx - w, cx + w, cy - h, cy + h, least)
+		if ns.AreaLinesUnder and not (least and under >= least) then under = under + ns.AreaLinesUnder(cx - w, cx + w, cy - h, cy + h) end
+		-- (and out of the picture it is cut off)
+		under = under + 2 * h * (max(0, cx + w - xm) + max(0, -xm - cx + w)) + 2 * w * (max(0, cy + h - high) + max(0, low - cy + h))
+		-- (further off they are not seen to be its words)
+		if abs(side[2]) > 1 then under = under + w * h * 0.4 end
+		if side == state.side then under = under - 1 end
+		if not least or under < least then best, least, bx, by = side, under, cx, cy end
+	end
+	return best, least, bx, by
+end
 ns.GlobeOn('paint', function()
 	local at = ns.Get('globeRoute') and ns.Next() or nil
 	state.at, state.seen, state.box = at, nil, nil
 	local words = at and ns.Away(at.map, at.x, at.y) or ''
+	local took = at and Long(at) or ''
+	if took ~= '' then words = words == '' and took or words .. ', ' .. took end
 	-- (the pointers, all in one go)
 	drawing = drawing + 1
 	for i = #laidOut, 1, -1 do laidOut[i] = nil end
@@ -325,19 +388,26 @@ ns.GlobeOn('paint', function()
 	end
 	if state.words ~= words or state.name ~= at.name then
 		state.words, state.name = words, at.name
-		label:SetText(words ~= '' and (at.name .. '\n|cffffffff' .. words .. '|r') or at.name)
-		state.wide, state.high = ns.TextWide(label, label:GetText()), ns.TextHigh(label)
+		state.full = words ~= '' and (at.name .. '\n|cffffffff' .. words .. '|r') or at.name
+		label:SetText(at.name)
+		state.nameWide, state.nameHigh = ns.TextWide(label, at.name), ns.TextHigh(label)
+		label:SetText(state.full)
+		state.fullWide, state.fullHigh, state.short = ns.TextWide(label, state.full), ns.TextHigh(label), false
 	end
-	-- (on whichever side the least lies under them, the first of those: but not away from where they are for nothing)
-	local w, h = state.wide / 2, state.high / 2
 	local out, x, y = (ring.shown or RING) / 2 + 2, ring.sx, ring.sy
-	local best, least, bx, by
-	for _, side in ipairs(SIDES) do
-		local cx, cy = x + side[1] * (out + w), y + side[2] * (out + h)
-		local under = Marks.Room.Under(cx - w, cx + w, cy - h, cy + h, least)
-		if side == state.side then under = under - 1 end
-		if not least or under < least then best, least, bx, by = side, under, cx, cy end
+	-- (where there is no room for all of it, the name alone: what is written over other marks nobody reads)
+	local w, h = state.fullWide / 2, state.fullHigh / 2
+	local best, least, bx, by = Lay(x, y, out, w, h)
+	local short = state.full ~= at.name and least > w * h * 4 * CROWDED
+	if short then
+		w, h = state.nameWide / 2, state.nameHigh / 2
+		best, least, bx, by = Lay(x, y, out, w, h)
 	end
+	if short ~= state.short then
+		state.short = short
+		label:SetText(short and at.name or state.full)
+	end
+	state.wide, state.high = w * 2, h * 2
 	state.side = best
 	label:SetJustifyH(best[1] > 0 and 'LEFT' or best[1] < 0 and 'RIGHT' or 'CENTER')
 	label:ClearAllPoints()

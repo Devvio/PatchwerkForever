@@ -190,9 +190,34 @@ end
 
 -- The model standing at a place of a map (north, west), and its number there: the one with a picture
 -- over that place, or within `slack` yards of it; the smallest such, where a house stands in a town.
+-- (looked for among those near only: a continent has some thousands. Each square of it knows the numbers of those that come
+-- within ROOM yards of it, in order)
+local SQUARE, ROOM = 400, 40
+local NOBODY = {}
+local function NearTo(mp, north, west)
+	local grid = mp.grid
+	if not grid then
+		grid = {}
+		mp.grid = grid
+		for index, place in ipairs(mp.list) do
+			local far = place.reach + ROOM
+			for i = floor((place.mn - far) / SQUARE), floor((place.mn + far) / SQUARE) do
+				for j = floor((place.mw - far) / SQUARE), floor((place.mw + far) / SQUARE) do
+					local key = i * 4096 + j
+					local cell = grid[key] or {}
+					grid[key] = cell
+					cell[#cell + 1] = index
+				end
+			end
+		end
+	end
+	return grid[floor(north / SQUARE) * 4096 + floor(west / SQUARE)] or NOBODY
+end
 local function At(mp, north, west, slack)
 	local best, bestIndex
-	for index, place in ipairs(mp.list) do
+	slack = min(slack, ROOM)
+	for _, index in ipairs(NearTo(mp, north, west)) do
+		local place = mp.list[index]
 		local dn, dw = north - place.mn, west - place.mw
 		local far = place.reach + slack
 		if dn * dn + dw * dw <= far * far and not (best and best.reach <= place.reach) then

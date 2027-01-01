@@ -34,7 +34,7 @@ local floor, ceil, max, min = math.floor, math.ceil, math.max, math.min
 local PAD, ICON, GAP, LEAST = 9, 14, 3, 190
 local ABOVE, IN = 6, 8                -- more room over a heading, and what is under it this much further in
 local LOW = 22                        -- a line is no lower than this (points, at Text Size 100): it is something to press
-local MOST, HANDED = 14, 3            -- lines at most; quests to hand in named
+local MOST, HANDED = 20, 3            -- lines of a zone at most (they scroll); quests to hand in named
 local EVERY, AGAIN = 2, 30            -- seconds: how far things are told again; and all of it worked out again
 local BEST = 6                        -- zones listed for your level
 local GREY = ns.SOFT
@@ -74,9 +74,7 @@ local function Quests(add, zone)
 	if left and left.now + left.later > 0 then
 		local text = Count(left.now, '1 quest to pick up', '%d quests to pick up')
 		if left.later > 0 then text = text .. GREY:format((', %d later'):format(left.later)) end
-		local open = rawget(_G, 'PatchwerkForever_Thread_Routes_ZoneOpen')
-		local ui = open and ns.MapOfZone(zone)
-		add({ icon = 'bang', text = text, does = 'list them', click = ui and function() ns.Try('the zone quests', open, ui) end or nil })
+		add({ icon = 'bang', text = text, does = 'list them', click = ns.QuestsHere and function() ns.QuestsHere(zone) end or nil })      -- (QuestLists.lua)
 	end
 end
 
@@ -104,12 +102,22 @@ local function Missed(zone, ui)
 end
 
 local function Lines(zone, ui)
-	local out = {}
+	local out, over = {}, 0
 	local function add(line)
-		if #out >= MOST then return end
+		if #out >= MOST + over then return end
 		if line.p then line.click, line.does = function() ns.GoToPlace(line, true) end, 'show it on the globe' end
 		out[#out + 1] = line
 	end
+	-- (what is marked all over the land: LoreShown.lua)
+	local shows, n = nil, 0
+	if ns.LoreShows then shows, n = ns.LoreShows() end
+	-- (what you need stands over it, and takes none of its room: Needs.lua)
+	if ns.NeedLines then ns.NeedLines(add) end
+	if #out > 0 then
+		add({ head = true, text = 'In ' .. G.ZoneName(zone) })
+		over = #out
+	end
+	if shows then add({ icon = 'ring', tint = { 1.00, 0.62, 0.16 }, text = shows .. GREY:format(', ' .. ns.PlacesSaid(n)), click = ns.LoreShowsAgain, does = 'open its page' }) end
 	Quests(add, zone)
 	local function Near(list, each)
 		local here = {}
@@ -125,8 +133,9 @@ local function Lines(zone, ui)
 			kind = 'Flight Point', p = one.p })
 	end)
 	Near(ns.DungeonDoors and ns.DungeonDoors() or {}, function(one)
-		add({ icon = 'place', text = one.name .. GREY:format(', ' .. one.kind:lower()), name = one.name, kind = one.kind, p = one.p, dungeon = one.dungeon })
+		add({ icon = 'door', text = one.name .. GREY:format(', ' .. one.kind:lower()), name = one.name, kind = one.kind, p = one.p, dungeon = one.dungeon })
 	end)
+	if ns.PlacesLines then ns.PlacesLines(zone, add) end      -- (YourPlaces.lua)
 	local found, total
 	if ui and ns.ExploreCount then found, total = ns.ExploreCount(ui) end
 	if total and total > found then
@@ -138,11 +147,18 @@ local function Lines(zone, ui)
 	if #people > 0 then
 		add({ icon = 'dot', tint = { 0.45, 0.85, 0.45 }, text = Count(#people, people[1] .. ' is here', '%d friends and guild members'), tip = people })
 	end
+	if ns.WildLine then
+		for _, Of in ipairs({ ns.WildLine, ns.AroundLine, ns.GrowLine }) do
+			local line = Of(zone)
+			if line then add(line) end
+		end
+	end
 	if #out == 0 then add({ text = GREY:format('Nothing here for you just now.') }) end
 	if ns.ZonesAround then add({ icon = 'point', text = 'The Zones Around', click = ns.ZonesAround, does = 'list them, with their levels' }) end
 	-- (you are in it: how to get on from here)
 	local _, me = G.MyPlace()
 	if ns.WaysFromHere and me and select(2, G.ZoneAt(me)) == zone then
+		out[#out + 1] = ns.DayLine and ns.DayLine() or nil      -- (a holiday: Days.lua)
 		out[#out + 1] = { icon = 'flight', text = 'Ways From Here', click = ns.WaysFromHere, does = 'list the flights, ships and your hearthstone' }
 	end
 	return out
@@ -154,6 +170,7 @@ end
 -- The zones that are one side's own ground, by the game's own map: no place to quest for the other.
 local THEIRS = { Horde = { [1426] = true, [1429] = true, [1432] = true, [1436] = true, [1438] = true, [1439] = true },
 	Alliance = { [1411] = true, [1412] = true, [1413] = true, [1420] = true, [1421] = true } }
+function ns.ZoneTheirs(ui) return (THEIRS[UnitFactionGroup and UnitFactionGroup('player') or ''] or {})[ui] or false end
 
 -- The zones for your level, the best first: { { c, zone, name, least, most, now (quests to pick up, or nil), own }, ... }.
 function ns.ZonesForMe()
@@ -165,12 +182,11 @@ function ns.ZonesForMe()
 		local zone = ZoneOf(one)
 		if zone then mine[zone] = (mine[zone] or 0) + 1 end
 	end
-	local theirs = THEIRS[UnitFactionGroup and UnitFactionGroup('player') or ''] or {}
 	for map, data in pairs(ns.ZONES or {}) do
 		local c = G.continents[map]
 		for _, zone in ipairs(c and data.zones or {}) do
 			local ui = ns.MapOfZone(zone)
-			local range = ui and not theirs[ui] and ns.MapLevels(ui)
+			local range = ui and not ns.ZoneTheirs(ui) and ns.MapLevels(ui)
 			if range and me >= range[1] - 1 and me <= range[2] + 1 then
 				local least, most = range[1], range[2]
 				local left, own = ns.QuestsLeft and ns.QuestsLeft(zone), mine[zone] or 0
@@ -202,6 +218,8 @@ local function Next()
 	local mine = G.MyPlace()
 	for i, one in ipairs(ns.ZonesForMe()) do
 		local tip = {}
+		local land = ns.LandKind(one.zone)
+		if land then tip[1] = land:gsub('^%l', string.upper) end
 		if one.now and one.now > 0 then tip[#tip + 1] = Count(one.now, '1 quest to pick up now', '%d quests to pick up now') end
 		if one.own > 0 then tip[#tip + 1] = Count(one.own, 'You have 1 quest there', 'You have %d quests there') end
 		if one.c ~= mine then tip[#tip + 1] = 'On another continent' end
@@ -236,11 +254,16 @@ end
 local panel
 local shown                           -- what it was last laid for: { what, lines, at, made, stale, from (the first line in it), rows (how many) }
 local sel                             -- the line stepped to by a gamepad or keys (its number), or nil
+local LED = 30                        -- points between a line's words and what is at its right from which a faint line joins them
 local MOST_ROWS = 16                  -- lines in the panel at once, where the picture is high enough
 local want                            -- what is wanted in it at the last drawing: the zone in the picture, false for the zones for your level, or another list
 
 -- Something of it changed: it is worked out again soon (else only how far things are).
+-- The words of a line that leads back to a page. (From Ratchet To Thunder Bluff reads badly after them.)
+function ns.BackTo(title) return 'Back To ' .. (title:find('^From ') and 'The Way' or title) end
 function ns.HereStale() if shown then shown.stale = true end end
+-- The same, and at once: what it was waiting for is there (Slowly.lua).
+function ns.HereNow() if shown then shown.stale, shown.at = true, -EVERY end end
 
 local function Lit(row, over)
 	ns.RowLit(row, sel ~= nil and sel == row.n and 'lit' or over and 'over' or nil)
@@ -264,13 +287,18 @@ local function Row(i)
 	row.rule:SetPoint('LEFT', row.text, 'RIGHT', 8, 0)
 	row.rule:SetPoint('RIGHT', row, 'RIGHT', 0, 0)
 	row.rule:SetColorTexture(0.72, 0.56, 0.26, 1)
+	-- (a faint line from a line's words to what stands at its right, as in a book's list of chapters)
+	row.lead = row:CreateTexture(nil, 'BACKGROUND')
+	row.lead:SetHeight(1)
+	row.lead:SetPoint('LEFT', row.text, 'RIGHT', 8, -4)
+	row.lead:SetPoint('RIGHT', row.far, 'LEFT', -8, -4)
+	row.lead:SetColorTexture(0.86, 0.81, 0.71, 0.22)
 	row:SetScript('OnClick', function(self)
 		local line = self.line
 		ns.TipOff()
 		if not (line and line.click) then return end
 		if sel then sel = self.n end
-		ns.Try('the globe', line.click)
-		ns.HereStale()
+		ns.HerePressed(line)
 	end)
 	row:SetScript('OnEnter', function(self)
 		local line = self.line
@@ -289,7 +317,38 @@ end
 local list                            -- another list laid in the panel in place of What Is Here (Ways.lua, Lists.lua): { title, Lines, flat (on flat maps too) }
 local wish                            -- the line to light once the panel is laid: its number, or true for the first that can be pressed
 -- Another list in the panel, or none (What Is Here again, if it was open): laid anew; and the one there.
+-- A list opened from another leads back to it: by a line of its own that says so, or by the one it is given (Lay); and
+-- by Back, while a line of it is lit, with the line lit there that was pressed.
+local trail = {}                      -- the lists gone through to the one that is there: { list (false: What Is Here), sel }
+local backing                         -- a line that leads back is being pressed
+local function LeadsBack(line) return line.turn and line.click and (line.does or ''):find('^go back') and true or false end
+local function Press(line)
+	backing = LeadsBack(line)
+	ns.Try('the globe', line.click)
+	backing = nil
+	ns.HereStale()
+end
+function ns.HerePressed(line) Press(line) end
+local function Trail(one, light)
+	if not one or one.menu or list and list.menu then
+		trail = {}
+	elseif one ~= list then
+		for i, was in ipairs(trail) do
+			if was.list == one then
+				for k = #trail, i, -1 do trail[k] = nil end
+				return light and was.sel or light
+			end
+		end
+		-- (a list made anew each time it is asked for is known by its title)
+		local last = trail[#trail]
+		if backing then
+			if last and last.list and last.list.title == one.title then trail[#trail] = nil end
+		elseif list or On() and panel and panel:IsShown() then trail[#trail + 1] = { list = list or false, sel = sel } end
+	end
+	return light
+end
 function ns.HereShow(one, light)
+	light = Trail(one, light)
 	list, shown, sel, wish = one, nil, nil, light
 	G.Changed()
 end
@@ -381,7 +440,9 @@ local function Draw(from)
 		row.rule:SetShown(line.head or false)
 		local far = line.far or line.p and ns.AwayFrom(line.p) or ''
 		row.far:SetText(far)
-		wide = max(wide, icon + (line.inset and 14 or 6) + (line.under and IN or 0) + ns.TextWide(row.text) + (far ~= '' and ns.TextWide(row.far) + 14 or 0))
+		row.full = icon + (line.inset and 14 or 6) + (line.under and IN or 0) + ns.TextWide(row.text) + (far ~= '' and ns.TextWide(row.far) + 14 or 0)
+		row.led = far ~= '' and not line.head
+		wide = max(wide, row.full)
 		local high = max(floor(LOW * s), icon + GAP, ceil(ns.TextHigh(row.text)) + GAP)
 		-- (a heading stands further from what is over it than from its own lines; what follows them stands apart)
 		if (line.head or line.apart) and i > 1 then y = y + ABOVE end
@@ -394,6 +455,7 @@ local function Draw(from)
 	for i, row in ipairs(p.rows) do
 		if i <= rows then
 			row:SetSize(wide, row.high)
+			row.lead:SetShown(row.led and wide - row.full > LED)
 			row:ClearAllPoints()
 			row:SetPoint('TOPLEFT', p, 'TOPLEFT', PAD, -row.y)
 		else
@@ -415,16 +477,30 @@ local function Draw(from)
 	ns.GlobePanelsPlace()
 end
 
+-- How its words are written now (Text Size, Bolder Text): written otherwise, it is laid anew.
+local function Hand() return ns.TextScale() + (ns.Get('globeBold') and 100 or 0) end
+
 -- Laid for a zone, for none (the zones for your level), or for another list, its lines asked for anew. The line
 -- stepped to stays, or the one above it that can be pressed.
 local function Lay(what)
 	local lines = list and list.Lines() or what and what.Lines and what.Lines() or what and Lines(what, ns.MapOfZone(what)) or Next()
+	-- (opened from another list, and it has no line that leads back: it gets one)
+	local was = list and trail[#trail]
+	if was and was.list then
+		local leads = false
+		for _, line in ipairs(lines) do leads = leads or LeadsBack(line) end
+		if not leads then
+			local title = was.list.title
+			table.insert(lines, 1, { icon = 'point', turn = math.pi / 2, text = ns.BackTo(type(title) == 'function' and title() or title or 'The List'), does = 'go back',
+				click = function() ns.HereShow(was.list, ns.Using() ~= 'mouse' or nil) end })
+		end
+	end
 	local from = 1
 	local wide = nil
 	if shown and shown.what == what then
 		from = shown.from
 		-- (it gets no narrower while it is there, or the map beside it would move each time its words are others)
-		if shown.scale == ns.TextScale() then wide = shown.wide end
+		if shown.scale == Hand() then wide = shown.wide end
 		-- (the line stepped to may stand elsewhere now: the nearest that is the same)
 		local was, at = sel and shown.lines[sel], nil
 		for i, line in ipairs(was and lines or {}) do
@@ -441,13 +517,19 @@ local function Lay(what)
 		line.under = headed and not line.head
 		if line.head or line.apart then heads = heads + 1 end
 	end
-	shown = { what = what, lines = lines, heads = heads, made = GetTime(), wide = wide, scale = ns.TextScale() }
+	-- (it had the way back alone while it was still read: now as if it had just been opened)
+	if shown and shown.what == what and shown.bare and (not sel or lines[sel] and LeadsBack(lines[sel])) then wish = wish or true end
+	local bare = false
+	shown = { what = what, lines = lines, heads = heads, made = GetTime(), wide = wide, scale = Hand() }
 	if wish then
 		sel = wish == true and 1 or wish
-		while wish == true and lines[sel] and not lines[sel].click do sel = sel + 1 end
+		while wish == true and lines[sel] and (not lines[sel].click or LeadsBack(lines[sel])) do sel = sel + 1 end
+		-- (nothing there but the way back)
+		if wish == true and not lines[sel] then sel, bare = #lines, true end
 		from, wish = max(1, sel - 3), nil
 	end
 	while sel and not (lines[sel] and lines[sel].click) do sel = sel > 1 and sel - 1 or nil end
+	shown.bare = bare
 	Draw(from)
 end
 
@@ -493,8 +575,21 @@ function ns.HerePages() return shown and shown.rows < #shown.lines or false end
 function ns.HerePress()
 	local line = sel and shown and panel:IsShown() and shown.lines[sel]
 	if not (line and line.click) then return false end
-	ns.Try('the globe', line.click)
-	ns.HereStale()
+	Press(line)
+	return true
+end
+-- Back to the list it was opened from, where there is one (ask: only whether there is).
+function ns.HereBack(ask)
+	if not (list and not list.menu and shown and panel:IsShown()) then return false end
+	for _, line in ipairs(shown.lines) do
+		if LeadsBack(line) then
+			if not ask then Press(line) end
+			return true
+		end
+	end
+	local was = trail[#trail]
+	if not was then return false end
+	if not ask then ns.HereShow(nil, was.sel or true) end
 	return true
 end
 function ns.HereSel() return sel end
@@ -503,6 +598,36 @@ function ns.HereTitle() return panel.title:GetText() or '' end
 function ns.HereLight(at) wish = at end
 function ns.HereFresh() if shown then Lay(shown.what) end end
 function ns.HereLine() return sel and shown and shown.lines[sel] or nil end
+-- What is to be read of the list with the line lit, in order: the headings and the lines that only tell something, from
+-- the last that can be pressed down to it (down: it was come to from above, or the list is new), and those after the
+-- last line of all; and of a list in which nothing can be pressed, all of it. Nil with no list. (Aloud.lua)
+local function Words(line)
+	local far = line.state or line.far ~= '' and line.far or line.p and ns.AwayFrom(line.p)
+	return line.text .. (far and ', ' .. far or '')
+end
+function ns.HereRead(down, words)
+	if not (shown and panel:IsShown()) then return nil end
+	local out, lines = {}, shown.lines
+	if not sel then
+		for _, line in ipairs(lines) do
+			if line.click then return nil end
+			out[#out + 1] = Words(line)
+		end
+		return #out > 0 and table.concat(out, '. ') or nil
+	end
+	local from = sel
+	while down and from > 1 and not lines[from - 1].click do from = from - 1 end
+	if down and from == 1 and (panel.levels:GetText() or '') ~= '' then out[1] = panel.levels:GetText() end
+	for i = from, sel - 1 do out[#out + 1] = Words(lines[i]) end
+	out[#out + 1] = words or Words(lines[sel])
+	local after = {}
+	for i = sel + 1, #lines do
+		if lines[i].click then after = {} break end
+		after[#after + 1] = Words(lines[i])
+	end
+	for _, one in ipairs(after) do out[#out + 1] = one end
+	return table.concat(out, '. ')
+end
 function ns.HereLetGo()
 	if not sel then return false end
 	sel = nil
@@ -562,7 +687,7 @@ end)
 ns.GlobeOn('frame', function()
 	-- (on the way over other zones the list stays as it is until the globe comes to rest)
 	if not (shown and panel:IsShown()) or G.Turning() or G.Gliding() then return end
-	if shown.what ~= want then return Lay(want) end
+	if shown.what ~= want or shown.scale ~= Hand() then return Lay(want) end
 	if GetTime() - shown.at < EVERY then return end
 	if shown.stale or GetTime() - shown.made > AGAIN then return Lay(want) end
 	shown.at = GetTime()
@@ -590,7 +715,7 @@ end)
 
 -- For the checks outside the game.
 function ns.HereState()
-	local out = { on = On(), shown = panel and panel:IsShown() or false, panel = panel, lines = {} }
+	local out = { on = On(), shown = shown and panel and panel:IsShown() or false, panel = panel, lines = {} }
 	if not out.shown then return out end
 	out.count, out.all = #shown.lines, shown.lines
 	out.title, out.levels = panel.title:GetText(), panel.levels:GetText()

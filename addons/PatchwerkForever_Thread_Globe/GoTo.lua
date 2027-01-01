@@ -62,6 +62,7 @@ local function Build(root)
 	end
 	if ns.WaysFromHere then root:CreateButton('Ways From Here', function() ns.WaysFromHere() end) end      -- (Ways.lua)
 	root:CreateButton('Find A Place', function() ns.FindAPlace() end)
+	if ns.PlacesOpen then root:CreateButton('Your Places', ns.PlacesOpen) end      -- (YourPlaces.lua)
 
 	local titled
 	for _, one in ipairs(ns.LastPlaces()) do
@@ -70,7 +71,7 @@ local function Build(root)
 			Line()
 			root:CreateTitle('Last Places')
 		end
-		root:CreateButton(With(one.name, one.kind ~= 'Zone' and ns.AwayFrom(one.p) or nil), function() ns.GoToPlace(one, true) end)
+		root:CreateButton(With(one.name, one.kind ~= 'Zone' and (one.p and ns.AwayFrom(one.p) or one.kind:lower()) or nil), function() ns.GoToPlace(one, true) end)
 	end
 
 	Line()
@@ -108,6 +109,7 @@ local function Build(root)
 
 	Line()
 	if ns.AllMaps then root:CreateButton('All Maps', function() ns.AllMaps() end) end      -- (Atlas.lua)
+	if ns.PagesOpen then root:CreateButton('All Pages', function() ns.PagesOpen() end) end      -- (Pages.lua)
 	root:CreateButton('The Whole Globe', Whole)
 	if ns.MapMenu then ns.MapMenu(root) end                -- (the game's own world map: MapKey.lua)
 end

@@ -110,13 +110,14 @@ end
 
 -- Every panel shown put where it belongs now: where it is being dragged, where it was dragged to, at its
 -- home on the board, or in its old corner; and wholly in the picture.
+local lay = 0                         -- how the panels lay when they were last placed, as one number
 function ns.GlobePanelsPlace()
 	local _, view = G.Frames()
 	if not view then return end
 	local vw, vh = G.Size()
 	local homes
-	local photo = ns.PhotoOn and ns.PhotoOn() or false
-	for _, p in ipairs(panels) do
+	local photo, now = ns.PhotoOn and ns.PhotoOn() or false, 0
+	for i, p in ipairs(panels) do
 		-- (none is in a photo)
 		if photo or p.unseen then
 			p.unseen = photo
@@ -148,7 +149,13 @@ function ns.GlobePanelsPlace()
 				p.frame:ClearAllPoints()
 				p.frame:SetPoint('CENTER', view, 'TOPLEFT', x, -y)
 			end
+			now = now + i * 1e6 + math.floor(x) * 3 + math.floor(y) * 5 + math.floor(w) * 7 + math.floor(h) * 11
 		end
+	end
+	-- (one came, went or grew: the names on the map keep off it, so the map is drawn once more)
+	if now ~= lay and not drag then
+		lay = now
+		G.Changed()
 	end
 end
 
@@ -214,18 +221,29 @@ function ns.Rail(panel, by)
 	local groove = rail:CreateTexture(nil, 'BACKGROUND')
 	groove:SetPoint('TOP', rail, 'TOP', 0, 0)
 	groove:SetPoint('BOTTOM', rail, 'BOTTOM', 0, 0)
-	groove:SetWidth(4)
-	groove:SetColorTexture(0.42, 0.38, 0.42, 1)
+	groove:SetWidth(2)
+	groove:SetColorTexture(0.42, 0.38, 0.42, 0.7)
 	local piece = rail:CreateTexture(nil, 'ARTWORK')
-	piece:SetWidth(8)
-	piece:SetColorTexture(1, 0.82, 0.3, 1)
+	-- (slender and a quiet gold, so that the list is read and not it; bright and broad under the pointer)
+	local function Quiet(on)
+		piece:SetWidth(on and 4 or 8)
+		if on then piece:SetColorTexture(0.80, 0.66, 0.36, 1) else piece:SetColorTexture(1, 0.82, 0.3, 1) end
+		rail.quiet = on
+	end
+	Quiet(true)
 	rail:SetScript('OnClick', function(self)
 		local _, y = GetCursorPosition()
 		local top = self:GetTop() or 0
 		by(y / self:GetEffectiveScale() < top - self.at - self.long / 2 and 1 or -1)
 	end)
-	rail:SetScript('OnEnter', function(self) ns.Tip(self, 'ANCHOR_RIGHT', { name = self.words, does = { 'a page back or on' } }) end)
-	rail:SetScript('OnLeave', ns.TipOff)
+	rail:SetScript('OnEnter', function(self)
+		Quiet(false)
+		ns.Tip(self, 'ANCHOR_RIGHT', { name = self.words, does = { 'a page back or on' } })
+	end)
+	rail:SetScript('OnLeave', function()
+		Quiet(true)
+		ns.TipOff()
+	end)
 	-- lines from `from` on, `rows` of `all`, on a rail this high; gives that in words (or none: all are there)
 	function rail:Say(from, rows, all, high)
 		if rows >= all then self:Hide() return nil end
@@ -234,6 +252,7 @@ function ns.Rail(panel, by)
 		self.at = (high - self.long) * (from - 1) / (all - rows)
 		self.words = ('%d to %d of %d'):format(from, from + rows - 1, all)
 		piece:SetHeight(self.long)
+		self.piece = piece
 		piece:SetPoint('TOP', self, 'TOP', 0, -self.at)
 		self:Show()
 		return self.words
@@ -241,6 +260,9 @@ function ns.Rail(panel, by)
 	rail:Hide()
 	return rail
 end
+
+-- Each of the panels in the picture, there or not.
+function ns.EachPanel(fn) for _, p in ipairs(panels) do fn(p.frame) end end
 
 function ns.GlobePanel(frame, id, how)
 	local p = { frame = frame, id = id, side = how.side, rank = how.rank or 1, corner = how.corner, name = how.name }

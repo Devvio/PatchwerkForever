@@ -26,7 +26,7 @@ local STEPS = {
 	{ id = 'back', mouse = 'Right-click to step back out.', button = 'PAD2', pad = 'Step back out with %s.', key = 'BACK', by = 'Step back out with %s.' },
 	{ id = 'mark', mouse = 'Point at a mark to see what it is.', button = 'PAD3', pad = 'Go to the next mark with %s.', key = 'NEXT', by = 'Go to the next mark with %s.' },
 }
-local MORE = 'Show turns anything on or off.\nThe ? at the foot has all controls.'
+local MORE = 'Go To finds any place or quest.\nShow turns anything on or off.\nThe ? at the foot has all controls.'
 
 local panel
 local on, done, left = false, {}, 0   -- shown; what was done; how many are left
@@ -167,7 +167,7 @@ end
 ns.GlobeOn('show', function()
 	local kept = ns.Kept()
 	if kept.welcomed or InCombatLockdown() then return end
-	kept.welcomed = true
+	kept.welcomed, kept.news = true, kept.news or ns.NewsOf      -- (all is new to them: News.lua has nothing to say)
 	Show()
 end)
 ns.GlobeOn('hide', function() if on then Hide() end end)

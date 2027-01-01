@@ -819,6 +819,314 @@ The queue, the measure and the choices are in `GLOBE-CYCLES-3.md`; here is how e
 
 **100.** A place of a battleground is known by its name, not its number: the game may have another number for each state it is in. A list's lines may have a `key`, by which the lit one is found again (Here.lua). `ns.Ask`, `ns.TextOf`, `ns.NumberOf` (Core.lua), `ns.XY`, `ns.MapName` (Flat.lua) are for all.
 
+## Cycles 101 to 200 (from 2027-01-01, 1.17.0)
+
+The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built and why.
+
+**101.** The base's `QuestDB` asks `GetLibQuestieDB(5, 'PatchwerkForever')` where there is one (QuestieDB from contract 6 on), else the old global. `QuestDB.Lib()`, `.Ids(kind)` and `.ObjectSpots(id)` are new; the globe goes through `ns.QuestieLib()` (Core.lua), which also works with an older base. `tools/globe_world.py` is the checks of this run: the player of `globe_maps.py` with the real QuestieDB loaded by its own emulator, and the bounds of 49 zone maps from its conversion file. Its old global raises an error there.
+
+**102.** Lore.lua. The names are read once something is typed, 1,200 a frame, and kept as one text a kind with a line end round each name: a plain find through 15,000 names is one call, and a place in the text is turned into a name by halving. Creatures of one name are one line, with all their numbers in `lore.ids`; only those with a place are offered, which is asked of the few that are listed and not of all. `ns.LoreNext` tells the letters' grid what may follow.
+
+**103.** LorePage.lua: a list for What Is Here's panel, with a stack of pages behind it; `ns.LoreOpen(kind, ids, name, light, fresh)`. Of the hundreds that drop a common thing, those with a known chance and then those nearest your level are weighed, 60 at most: each one's places are worked out from QuestieDB and kept, and that is not free. An item has no place of its own, so Find's `Go` opens its page and remembers it by `lore`. **The Skyborne**: their bits are the 33rd and 34th of QuestieDB's race masks and `bit.band` sees 32; `Fits(mask, one)` counts instead (base, Routes, `ns.Fits`).
+
+**104.** Things are the third kind in Lore.lua's `KINDS`; a page's zones come from `ByZone` in LorePage.lua (spots grouped by the zone the land belongs to, the nearest zone first, with their middle and how far they reach for `G.FitRadius`).
+
+**105.** `Says`, `WantedFor` and `Gives` in LorePage.lua. Wanted For goes by QuestieDB's objectives of the quests in the log that are not done: killed, or carrying what is asked for. The target's number comes out of its `UnitGUID`. The checks' quest log now has the quests' real numbers, so what is told of them is told from the real database.
+
+**106.** `About` in LorePage.lua. Items made by a profession alone are not found by name: QuestieDB says of no way to have them.
+
+**107.** LoreShown.lua, a mark source of its own: at most 300 dots, those nearest the middle of the picture, chosen anew (by its `Key`) as the picture moves 0.06 radians; places in one square of 0.00012 radians are one dot. The dots are `under`, so nothing under them loses its tooltip or its click. For an item `Marked` takes the things named for it (Copper Vein for Copper Ore) before chests, and droppers of 5% and more.
+
+**108.** LoreBag.lua. `GetCursorInfo` and `ClearCursor` for what hangs on the pointer; a hook after the game's own `InsertLink`, which does nothing unless Find A Place has the keyboard. Built by the API's documentation: whether the game calls `InsertLink` at all with no chat open is to be seen in the game.
+
+**109.** QuestieDB puts what is in a dungeon at -1, -1 of the dungeon's own area: `ns.LoreInside` turns that area into the game's name for it and `ns.InsideNamed` into the map this addon has of it. Where one stands and how far is worked out as a row is shown (`ns.LoreFill`), not for all that is found. The find list keeps `box.from`, the first row shown.
+
+**110.** Reading all 47,600 names takes about 40 frames, once a session and only once somebody looks something up; they are kept as three texts of together under a megabyte.
+
+**111.** Wild.lua: `ns.WildIn(zone)` reads a zone when it is first asked for, 40 creatures a frame after one pass over all numbers (1,500 a frame) that sorts them by their zone; eight zones are kept. `ns.WildParts` sorts them. For your level is from six below to three above you.
+
+**112.** Land.lua, a mark source: squares of 90 to 740 yards by zoom, each at the middle of who stands in it, with the middle level of them (not the mean: one guest of 60 does not make a road a 60). Left out: squares with more of your own side than others, those over the border, kinds of four or fewer. `ns.LandZone()` tells Wash.lua which zone not to paint flat.
+
+**113.** `ns.LoreShow(name, groups, Again)`: a group with a name makes marks that are pointed at and pressed, one without it the quiet dots; `Again` opens the list they came from.
+
+**114.** RaresMet.lua: `PLAYER_TARGET_CHANGED` and `PLAYER_TARGET_DIED`, the creature's number out of its GUID, kept in `ns.Mine().rares`. These three events are heard while the globe is shut; each does one comparison and stops unless the target is rare.
+
+**115.** Fight.lua, from the squares of Land.lua where half or more are elite.
+
+**116.** `ns.FightWhere(zone)`: squares of 260 yards with six or more of your level and not a quarter as many that are too strong; how good one is falls to half with 1,500 yards of way.
+
+**117.** `ns.TownTheirs(town)`: three or more of the other side near its middle, and five for each of yours (Northwatch Hold keeps one of the Horde prisoner). Known once the zone has been in the picture.
+
+**118.** `ns.WildNear(map, x, y, yards, zone)`; sight is 120 yards. It tells where creatures live, not where one stands at this moment.
+
+**119.** `ns.GroundSays(map, x, y, zone)`; only for ground that was clicked (`ground = true`), not for cards of marks.
+
+**120.** Marks.lua takes room for what an `outlined` mark has written on it.
+
+**121.** Grow.lua: what can be gathered by name, skill and the item had from it; `GetProfessions` by skill line. Spots Routes has recorded are not marked twice (30 yards). Also put right: the land was drawn anew for the levels of a zone while they were not shown.
+
+**122.** `ns.GrowSays(one)`: orange to 25 above, yellow to 50, green to 100, then gray, red while you can not. The numbers are the game's own, as Routes has them. Forever's own (Heavy Thorium, Starsilver, Demonsage, and the poor and wilted ones) have none told.
+
+**123.** `ns.GrowIn(zone)`, counted by QuestieDB's area; the list costs under 60 ms the first time, next to nothing after.
+
+**124.** Trades.lua: how good a zone is, is how many veins or herbs there still teach you, halved with 4,000 yards of way, next to nothing where its levels are above yours. The code of 124 to 129 is in this one file and comes in with this commit; each of the next has its own check.
+
+**125.** `WATER` in Trades.lua, by zone, as the game has had it from the first; poles and lures count toward it. What is caught where nobody lists: QuestieDB has it not.
+
+**126.** Battered, Solid and the other chests, clams, footlockers and lockboxes, by name.
+
+**127.** Teachers by what is written under them (Journeyman, Expert, Artisan) and the game's own bit for one who trains; of your side only.
+
+**128.** `ns.GrowRound()`: at least 60 yards apart, within 1,600 of you. A spot tells where one can grow, not that one stands there now.
+
+**129.** Nobody lists which creatures are beasts: told by their names (in English, as the data has them), so one of an odd name is missed. The skill is the game's rule: 10 a level above 10 to level 20, then 5 times the level.
+
+**130.** `ns.FindPage(name, words, Here, Open)` in Find.lua: any list may say by what words it is found and whether there is one now.
+
+**131.** `YourPlaces.lua`; kept as `places` for the account: name, sign, land, x, y. The card asks `ns.MyPlaceAt` whether its spot is one of yours, so a place remembered by Find A Place or reached by any other way has the right card without being told.
+
+**132.** The signs are pictures the globe has already.
+
+**133.** `ns.PlacesOfMine(zone)` gives them in order; the page is a plain list of What Is Here's panel.
+
+**134.** `ns.PlaceByNumbers(text)` reads a zone's name or `#` and the number of a map, two numbers, and a name; with no zone it is the one in the picture, else yours.
+
+**135.** Message `K:land:x:y:sign:name` by the globe's own channel. Given places live in memory only and go when the group is left. The link into chat opens a line when none is being written: `InsertLink` says whether it found one.
+
+**136.** `/way #1413 45.23 61.31 The Cave {chest}`: two decimals are a yard or so in a zone. What the card writes in chat (The Cave, The Barrens 45.2, 61.3) is read as well.
+
+**137.** `ns.PlacesLines(zone, add)`; Find A Place takes them in where it takes your quests.
+
+**138.** A timer of three seconds that starts only while a place asks for it and ends by itself. It compares numbers of the few places that ask, nothing more.
+
+**139.** Setting `globeOwn`, on in every look but Clean Map. A choice of one's own that was kept before a setting existed leaves that setting as it is (Show.lua).
+
+**140.** Which zone a place lies in is asked once for each: the list, What Is Here and the sorting read it from there.
+
+**141.** `QuestPage.lua` adds a fourth kind of page to LorePage.lua and a fourth kind of name to Lore.lua. What comes after what is read once, along with the quests' lights (QuestLights.lua): the quests name what must come before them, and that is turned round.
+
+**142.** `QuestLists.lua`. The reading of QuestLights.lua now keeps every quest left for you with its place; the lists are made from that.
+
+**143.** Soon is: nothing but the level is missing, and it is at most two away; or nothing but one quest, and it is in your log.
+
+**144.** Experience from QuestieDB's own table of it, less for quests more than five levels below you, as the game does it. Four minutes a quest is a guess that weighs all places alike.
+
+**145.** Counted in the same reading: a quest belongs to the zone where its first giver stands. Daily and holiday quests are in neither number.
+
+**146.** Only quests whose mask is your class and no other; looked up once a session.
+
+**147.** What is for a group: the game's own tag for the quest, a raid's flag, or that it is done in a dungeon (the lights at night tell them the same way).
+
+**148.** QuestieDB keeps this by item, so all items are asked once, 500 a frame, when the first page of a quest is open. Whether you can use one is the game's answer.
+
+**149.** A kind of stop of the globe's own, `offer`, told to the base's MyRoute; the base changes it to `quest` once the quest is in the log. The order is the base's ShortOrder.
+
+**150.** `mark_done.tga` is drawn by tools/globe_marks.py. The checks of these pages now look that each picture named is a file.
+
+**151.** `Needs.lua`. Who repairs and who sells is read from what the game says a creature does (QuestieDB's npcFlags) in the same pass as the trades; without QuestieDB it is the nearest you have dealt with.
+
+**152.** Kept as `Mine().learn`: your level, how many were left, how many by level. Trades' trainers are told apart by the game, pet trainers by QuestieDB. Trainers in the seven valleys where characters begin are passed over after level 6.
+
+**153.** `Graves.lua`; the places come from the game (ns.DeadPlaces in Places.lua, which also draws them). A ghost is counted a quarter quicker than one on foot.
+
+**154.** The spirit healers' places as QuestieDB has them, 84 in the world, read once for a continent.
+
+**155.** What is sold where is QuestieDB's; which things they are is a list of the game's numbers by level. `Mine().had` keeps which reagents you have carried.
+
+**156.** Of the 60 nearest for each thing, grouped by the ground they stand on; the town whose furthest one is nearest wins.
+
+**157.** `Rest.lua`. Innkeepers are those the game lets you bind at (npcFlags), not those so named.
+
+**158.** By the creatures' factionID, which the addon puts to 17 reputations; the most frequent among those who work in the town counts. Looked up against 60 towns in the data.
+
+**159.** A town is ground whose name has houses in Towns.lua; a city is a zone without levels.
+
+**160.** Found in pictures of the three states (in town, out of it, a ghost): fourteen lines at most had pushed out Who Lives Here and a dungeon.
+
+**161.** `Plan.lua`: Dijkstra over the flight points you have and the docks of Routes (Thread)'s crossings; every two places of one continent are joined by a walk (straight, a fifth longer). The wait for a ship is the average, or the true one where Sky.lua has seen it leave. You ride as fast as you were last seen to. The inn is kept where you stood when you were bound (`Mine().inn`).
+
+**162.** `ns.FindAPlace(ask)` without `names` offers places and hands over the one taken. `Named()` takes the shortest name that begins with what was typed.
+
+**163.** `Mine().fares['from>to']`, by character, since prices depend on standing; asked with `TaxiNodeCost` at `TAXIMAP_OPENED`.
+
+**164.** `Missing()` in Ways.lua, by `ns.ZoneLevels`; Ways From Here names three and then the list.
+
+**165.** `ns.Through(from, to)` looks every 100 yards along the straight line, and at the towns within 150 yards of it (`ns.TownTheirs`, so with QuestieDB). Also mended: a zone without a map of the game's own gave `ns.MapLevels` nothing to ask for and threw once (since 1.17.0's 155).
+
+**166.** Spots at the flight masters and docks one leaves from; the hearthstone and the walks are no stops.
+
+**167.** `Long()` in Next.lua on top of `ns.Way`; nothing under 20 seconds.
+
+**168.** `Mine().pin = { map, x, y, name, off }`, `ns.PinName`; looked at once a second while the globe is open, not in flight.
+
+**169.** `ns.TimesFrom(from)`: one search for each person, then every town is looked up in it. Others are taken to have your flights and your speed, since the game says neither.
+
+**170.** 161's fifth longer for the bends of a walk is gone: it made the card say 16 min on foot and 19 min as the quickest. 169's first name for its function was one that already existed, which c170 now finds for the whole addon.
+
+**171.** `Days.lua`. `ns.Holidays()` reads the calendar 30 days ahead, whatever month its own window was left at, and keeps it ten minutes. Which quests are a holiday's: by QuestieDB's sort, and where five holidays share one sort, by their numbers.
+
+**172.** A weekly contest is listed once, at its next day.
+
+**173.** `ns.SavedAll()` in Fallen.lua, `GetSecondsUntilDailyReset` and `GetSecondsUntilWeeklyReset`. 168's words now say You have arrived (the globe's own check keeps one wording for one thing).
+
+**174.** By the spots of Silas Darkmoon in QuestieDB. Which camp has it this month neither the calendar nor the data says, so both are named.
+
+**175.** Names, levels and places from QuestieDB by their numbers; `RaresMet.lua` notes those the game calls worldboss too.
+
+**176.** `ns.SunTurns()` in Weather.lua, on `Kept().sun`.
+
+**177.** `Kept().lasts[kind] = { times, seconds }`, for all your characters; only weather seen from its beginning to its end in one zone counts.
+
+**178.** `Mine().days`, seven at most, a point each 120 yards, 400 at most; `ns.DayStep` is called by Story.lua's look, so nothing new runs. Mended too: 171 had taken the name `ns.QuestLine`, which the lists of towns and dungeons use; the check of 170 now finds such a name however it is given.
+
+**179.** `Mine().firsts`; levels and the first death come from what Story.lua has kept since the first versions.
+
+**180.** Found from pictures. A tip with a hole in its list lost its later lines: mended for the bosses.
+
+**181.** Twenty views drawn by globe_shot.py and looked at side by side. The zones' level lines at the edge looked weak in small pictures and read well at their true size: left as they are.
+
+**182.** Small signs (minor) now take their room in Marks.Room as the others do. Counted in three views: 26 names before, 26 after.
+
+**183.** `ns.EachOver(fn)` in Chart.lua gives the boxes of all that lies over the picture; Marks.Room takes them first at each drawing, and Next.lua moves its arrows by them.
+
+**184.** `ns.Rail` in Panels.lua; the room that takes a click is unchanged (`ns.Reach`, 7 points round it).
+
+**185.** `ns.AreaLinesUnder` in QuestAreas.lua counts the outline under a box; Next.lua adds it to what Marks.Room says, and tries two places further off.
+
+**186.** Thinner lines were tried and fell under 3 to 1 against the sea, so the width stays and the gaps grow.
+
+**187.** `Lands.lua`: our own words by the zones' numbers. Small drawn hills and trees beside names were weighed and left out: about one name in seven tells its land, so most hills would have gone without.
+
+**188.** Drawn by tools/globe_marks.py as all our signs are; they stand in lists only, so the page of what the signs on the map mean does not have them.
+
+**189.** One texture a row in Here.lua (`row.lead`), fixed between the two texts; shown where more than 30 points lie between them.
+
+**190.** Found in a picture at Text Size 150. Here.lua compares how its words are written at each frame; Panels.lua asks for one drawing when its panels lie otherwise.
+
+**191.** `Pages.lua`, from the same store Find A Place asks (`ns.FindPages`); a list with nothing to say now is left out.
+
+**192.** `News.lua`, kept as `news` in the account's own ('first', 'told', '1.17'). The next version changes `OF` and its list; 'told' and 'first' then need comparing with the version.
+
+**193.** Here.lua keeps the lists gone through (`trail`) and where each was lit; `ns.HereBack`, asked by Escape.lua before `HereLetGo`. A line counts as leading back by its turned sign and 'go back'.
+
+**194.** `ns.HereRead(down, words)` in Here.lua gives the words, Aloud.lua when: a list newly come to or stepped down counts as down.
+
+**195.** `NearTo` in Inside.lua: squares of 400 yards, each knowing the houses that come within 40 yards of it. Checked against all houses. QuestieDB's caches are shared with Questie and are not dropped.
+
+**196.** `Slowly.lua`: `ns.Slowly(fn, Done)` runs fn as a coroutine from the globe's frame, `ns.Breathe(n)` within it rests after 900 things read; outside it does nothing.
+
+**197.** `box.note` in Find.lua: one line under the rows, for what is still read, for nothing found.
+
+**198.** `c.wait` of a crossing is half its whole round, not its stay at a dock: `Round` (Sky.lua) reckons the stay from it. `ns.QuestAsks(id)`: trade or standing wanting.
+
+**199.** `Reach(one)` (Find.lua) is how close what was looked up is shown; `Beside` (Card.lua) where the card lies; `Room` (Marks.lua) holds the coordinates' plate for everyone, so nothing is written under it.
+
+**200.** Nothing new is built here. The costs and what only the game can tell are at the end of `GLOBE-CYCLES-4.md`.
+
+## Cycles 201 to 250 (from 2027-01-01, 1.18.0)
+
+The queue and the choices are in `GLOBE-CYCLES-5.md`; here is how each was built and why.
+
+**201.** Lua allows 200 names in a file's main part, and `QuestLog.lua` had 194. It is now `Book.lua` (boards, leaves, opening and turning, the inks), `BookMap.lua` (the overview and the portrait), `BookPage.lua` (a quest's page, its buttons, its voice) and `QuestLog.lua` (the list, and what opens the book), loaded in that order. What they share is a field of `ns.Book`, `B`: the frames, how the book stands now (`B.phase`, `B.turn`), what it shows (`B.picked`, `B.shown`), and the functions one part has for another. A part names a function of a later part as `B.Name`, so that it is looked up when it is called.
+
+**202.** The pictures are drawn on flat magenta. They were cut by a threshold, and made smaller with the magenta of the clear pixels still counted in. `globe_journal.cut_magenta` now reckons for each pixel near the edge how much of it is magenta (what red and blue have over green: nothing in the book is purple) and takes that out of its colour; `kept` weighs each pixel by how much of it shows when it makes the picture smaller, and lets the colour of the edge run on into the clear pixels, as the game blends neighbours too. `globe_table.tab` uses the same two.
+
+**203.** `Layout` (Book.lua) reckons the width the words would have on one of two pages; under 300 points at Text Size 100 (`NARROW`) it lays one page instead, up to 1.12 as wide as high (`B.one`). `B.side` is the page that lies open; `B.Side(side)` turns to the other, a leaf lifted off the new page or laid down with the list on it (`Pose`). `B.Select(id, stay)` opens the page unless it is told to stay, which stepping through the list does. Back (Escape.lua's list) asks `ns.QuestLogBack`, which goes to the list only if that is where the page was opened from (`B.listed`): opened from the globe, Back shuts the book. Escape shuts it whole.
+
+**204.** `Place` (BookPage.lua) lays the head at each drawing, each part under the one before by its real height (`ns.TextHigh`). The map takes what is left when a few lines of words have theirs (`WORDS`); the portrait's ring what its own words leave beside the map, and under 46 points it is not drawn and the map has the whole width. The checks have `Book.tidy()`: every line on the open pages, where it is and how wide it is drawn; none over another, none cut short, none off the page.
+
+**205.** A row of the list is as high as its words: `DrawList` measures them (`ns.TextHigh`) at the width that is left beside the word at the right, which is measured too instead of a fixed 92 points. Level, distance, tick and bar hang from the row's first line (`Down`).
+
+**206.** The scroll frames are as wide as their page; the game's bar stands 6 to 22 points right of them, so `Layout` keeps at least 26 points of margin there. The words' own indents of 4 and 8 points are gone. `PART` is the room over a heading, and body text has `SetSpacing(2)`.
+
+**207.** `ns.TableSound` (Things.lua) has two more kinds, `open` and `shut`, and plays nothing within 0.15 seconds of its last. `B.Leaf()` is the one place where a leaf starts to turn, and sounds.
+
+**208.** `B.Kept()` is `ns.Mine().book`: `at`, the quest, and `folded`. How far each page was read (`B.read`) is for the sitting. `B.ScrollTo` reckons a page's end from its new height itself: the game's own scroll range is right only a frame later.
+
+**209.** Twelve plain lines on the boards, six a side, laid once by `DepthLayout`; `DepthPose` shows as many at the left as the open quest's place among `B.order` says (`B.through`) and the rest at the right. No picture is added.
+
+**210.** `ns.PageFoot` tells its page what part of it is in view (`Cut(top, foot)`) as that changes, and the page gives the lines the edge cuts through alpha 0; a paragraph of more than a line or two stays. `Anew()` after each drawing.
+
+**211.** `Taker(id)` is the nearest of QuestieDB's spots for handing in, `Elsewhere(spot)` the name of its zone unless you are in it. Without QuestieDB, or where it knows nobody, the objectives are listed as before.
+
+**212.** `Fold(r, shown, folded, y)`: two strokes, as the arrows at a page's foot, in place of the game's plus and minus buttons, which were blue-grey squares on the paper.
+
+**213.** `Kinds(id, info)`: the tag's number in words of our own (`TAGS`), else the game's word; a group with the players the game suggests; daily or weekly by `frequency`.
+
+**214.** `B.Kept().seen` holds how far each objective was as `4,0,1`, written at each drawing of the open book; `B.was` is what it held as the book was opened. Kept for each character, and forgotten with the quest.
+
+**215.** `ORDERS` and `Kept().questsBy` ('what', 'zone', 'level') in place of `questsByZone`, which is still read where it was set. By level the headings are those of `ns.HowHard`.
+
+**216.** `Link(id)` asks `ChatFrameUtil.InsertLink`, which says whether a line of chat was open to take it; only then is nothing tracked. `Track(id)` is one function for the row, the menu and the page's button.
+
+**217.** `With(id)`: `C_QuestLog.IsUnitOnQuest` for the four of the party, read at each drawing of the open book (every 3 seconds). In a raid nobody is told of: quests are seldom done in one, and forty names are no help.
+
+**218.** `Free()` is the game's own number less yours, `Least()` the two that would be missed least: failed, then far below you, then the lowest that is not for a group; never one that is ready. A row of the list of its own kind (`note`).
+
+**219.** `QuestMenu`: what cannot be done is left out, as in the globe's other menus. `LinkInChat` opens a line of chat where none is open (`OpenChat`).
+
+**220.** What the list says of itself (nearly full, empty) is a `note` row; the empty list's own drawing is gone. A full log is read and drawn in under 30 milliseconds in the stand-in.
+
+**221.** `SayNow()` twice a second while the page is seen: words and arrow from where you stand, and the page laid anew only where the arrow comes or goes. The arrow is the lists' own `mark_point`.
+
+**222.** `B.Region` keeps with each area and spot which objective it is for (`n`, the game's own count); the numbers are laid beside their place where another lies there, and left out where the same number is near. `B.asks` are the lines' buttons, `B.ov.only` the one pointed at.
+
+**223.** `B.ov.view` (`k`, `cx`, `cy`) is the quest's own until another is opened; `Zoom` keeps the point under the pointer. `PutYou` is drawn twice a second with the line above, `PutScale` takes the largest of the round numbers within a third of the width.
+
+**224.** `B.Out(d, p, go)` is how anything on the page leads out onto the globe: the view kept, the book shut, `go()`, and the slip (Slip.lua) put out. What can be pressed on a page is written in the headings' ink.
+
+**225.** `Targets(d)` gives all of QuestieDB's objectives that are not done, each with the line it belongs to (`n`) and the page it opens (`kind`, `id`); `B.look` is the one last looked at. The map's scale moves to the other corner where something lies in its own (`B.ov.taken`).
+
+**226.** `d.things` is everything asked, `d.targets` what the portrait goes through. A line finds its thing by its number (`Thing(line)`).
+
+**227.** `PrizeSays` takes `ns.PrizeFor` (QuestPage.lua) for the item levels, QuestieDB's, and the game's own `GetItemInfo` for the price, which is there a moment later where the game had not read the item: sells best waits until all are known.
+
+**228.** `StandingOf(id)` is QuestieDB's `reputationReward` with the names the game gives its factions (`ns.FactionName`); Horde and Alliance as wholes are left out, and a faction the game does not name is not said.
+
+**229.** `ns.QuestTale(id)` (QuestPage.lua) takes the place of `QuestLeads`: it walks back by what each quest needs, a done one first where one of several is enough. `Over(all, i, t, ...)` lays a button on any line of the page.
+
+**230.** `Initial` splits the first paragraph once for each text, width and text size (`B.cap`); the letter is the body's own font, since where another font's foot lies cannot be asked.
+
+**231.** `Small` makes a word that can be pressed (its text in `b.text`, its ink in `b.ink`); `ButtonsFit` lays the row from edge to edge. The map's scale has a strip of paper under it: on a dark map it was too faint.
+
+**232.** `PageFoot` keeps the height of what stands under the page: the buttons, or the question as high as it is written. `ns.QuestAgain(id)` (QuestPage.lua) says where a quest begins.
+
+**233.** BookNote.lua: `B.Note(child, again)` is a place for a note on any page; `Lay(kind, id, width, y)` draws it and gives its height, `again` lays the page anew when it grows. Kept in `ns.Mine().notes[kind][id]`; `ns.NoteOf(kind, id)` reads it.
+
+**234.** `B.trail` holds the pages that led here; `B.On(id)` goes on, `B.Back()` goes back, `B.Select` from anywhere else empties it. The checks measure a large first letter by its own shape, not its line.
+
+**235.** `Place` has the hand-in in two lengths (`whole`, `short`) and takes the short one where the map has no room.
+
+**236.** `Chapters.lua`: `B.AddChapter{ key, tab, title, order, Rows, Page, First, empty }`, `B.OpenChapter(key, pick)`, two frames shared by all chapters (`B.pages`), a page written with `P.Title/Head/Say/Line/Note/Frame/Button`. `B.chapter` nil is the quests. `Diary.lua` adds 'days'.
+
+**237.** A day keeps `tale` (`{ t, what, value }`, 300 at most) beside what it kept before; `Parts(day)` makes the sentences.
+
+**238.** `DayMap.lua`: `B.DayMap(day, width, high, go, Named)`; `B.InkGround(f, pools, map, box)` in `BookMap.lua` inks the ground for it and for the quest's overview; `B.MapPaper(f)` is the paper and line of both. What is told of a day keeps where it was (map, x, y).
+
+**239.** `Count(day)` in `Diary.lua` adds to `played` (seconds), `xp` and `money` at the day's looks, `PLAYER_XP_UPDATE`, `PLAYER_MONEY` and `PLAYER_LOGOUT`; `P.Figures` in `Chapters.lua` writes them, two to a row where four do not fit.
+
+**240.** `P.Line` takes an `icon` and words `under` it.
+
+**241.** `Forget(all)` in `Diary.lua`: the oldest day without a note goes past seven; older ones keep 80 points of their way. A row of a chapter's list may have a `note`.
+
+**242.** `QuestChapters.lua`: `B.QuestPage(id, P)` writes any quest's page from QuestieDB. `B.Turn(within)` turns from a chapter's page to one it names, `B.TurnBack()` back. Done quests are read with `ns.Slowly`, again when their number changes.
+
+**243.** 'offers' in `QuestChapters.lua`, from `ns.QuestsAll` and `ns.QuestsOf`; its zones are made again when those are read anew or you come to another zone.
+
+**244.** `Week()` makes one day of the last seven (`many`); `B.DayBars(list, width, high)` in `DayMap.lua`. A gap of two hours between two looks is no time played.
+
+**245.** 
+
+**246.** `B.NextChapter(by)`; `B.ToView(scroll, child, b)` brings what is stepped to into view.
+
+**247.** `B.Presses(b, fn)` for everything pressed in the book; `ns.BookKey(what)` has the keys first while it is open; `ns.AbandonAsked`, `ns.QuestKeep` in Escape's list.
+
+**248.** `B.plain`: a plain sheet over each page, soft at its edge by a mask, by the setting Aged Paper.
+
+**249.** `Pose` hides only the pages that do not lie open; `c.Hide(used)` comes after the page is drawn; `B.LinesSeen` cuts a paragraph with `SetMaxLines`; `ns.QuestTale` keeps the last tale. At rest the globe costs 3% more steps than in 1.17.0, moving the same, with the book open 6% more.
+
+**250.** `ns.NewsOf` is the version What Is New tells of; who read that of an earlier one is told once more.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

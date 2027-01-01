@@ -4,7 +4,7 @@
 --     Flight Point, The Barrens         what it is, and the zone
 --     1,300 yards away                  how far, how long on foot and riding
 --     3 min on foot, 2 min riding
---     4 min by flight from Ratchet      where Routes (Thread) knows the flights, and flying is the quicker
+--     Quickest: fly from Ratchet, about 4 min       where that is quicker than straight there (Plan.lua)
 --     [Take Me There] [Add To Route] [Share]
 --
 -- It opens on a click where a click does nothing else: a mark with no page of its own, or the ground of a zone
@@ -23,7 +23,8 @@ local MyRoute = ns.Base and ns.Base.MyRoute
 
 local floor, ceil, max, min, abs = math.floor, math.ceil, math.max, math.min, math.abs
 local PAD, GAP, ASIDE = 9, 6, 32      -- points: round it, between its buttons, and from its place
-local WIDE = 252                      -- its least width, at Text Size 100
+local TOWN, NEAR = 120, 12            -- and from the middle of a town; and how near its place it may lie at the least
+local WIDE = 252                      -- the least room for its buttons side by side, at Text Size 100
 local HIGH = 24                       -- its buttons (points)
 local AGAIN = 1                       -- seconds between two looks at how far it is
 
@@ -53,7 +54,7 @@ local function Lead()
 	local here, tracked = Pinned()
 	if here and tracked then
 		ns.PinTrack(false)
-	elseif here or ns.PinAt(at.map, at.x, at.y) then
+	elseif here or ns.PinAt(at.map, at.x, at.y, at.name) then
 		ns.PinTrack(true)
 	else
 		ns.Say('The game takes no map pin there, so it cannot lead you to it.')
@@ -71,9 +72,12 @@ end
 local function Share(self)
 	G.Menu(self, function(root)
 		root:CreateTitle('Share')
+		if ns.PlaceSend and ns.PingSeen() and G.continents[at.map] then root:CreateButton('Send It To Your Group', function() if at then ns.PlaceSend(at) end end) end
 		if ns.PingSeen and ns.PingSeen() then root:CreateButton('Ping It For Your Group', function() if at then ns.PingAt(at.p) end end) end
 		root:CreateButton('Link It In Chat', function()
-			if at and (Pinned() or ns.PinAt(at.map, at.x, at.y)) then ns.PinLink() end
+			if not at then return end
+			local _ = Pinned() or ns.PinAt(at.map, at.x, at.y, at.name)
+			ns.PinLink(ns.PlaceWords and G.continents[at.map] and ns.PlaceWords(at) or nil)
 			if at then Lay() end
 		end)
 	end)
@@ -84,9 +88,13 @@ local BUTTONS = {
 		tip = 'Sets your map pin there and leads you to it.' },
 	{ id = 'route', words = 'Add To Route', click = Route, tip = 'Puts it at the end of My Route.', on = function() return type(MyRoute) == 'table' and MyRoute.Add end },
 	{ id = 'map', words = 'Its Map', click = function() ns.InsideOpen(at.inside) end, tip = "Opens the map of the dungeon that is behind this door.", on = function() return at.inside ~= nil end },
+	{ id = 'way', words = 'The Way There', click = function() ns.WayOpen(at) end, tip = 'Lists its steps, and how long each takes.', on = function() return ns.WaySays ~= nil and G.continents[at.map] ~= nil and ns.WaySays(at) ~= nil end },
 	{ id = 'page', words = 'What Is There', click = function() ns.TownPage(at.name, lit and true or nil) end, tip = 'Lists what is in this place, and who works there.',
 		on = function() return at.what == 'Place' and not at.flat and ns.TownNamed ~= nil and ns.TownNamed(at.name) ~= nil end },
-	{ id = 'share', words = 'Share', click = Share, tip = 'Ping it on the globes of your group, or link it in chat.' },
+	{ id = 'keep', words = 'Keep This Place', click = function() ns.KeepPlace(at) end, tip = 'Puts a mark of your own there, with a name you give it.',
+		on = function() return ns.KeepPlace ~= nil and not at.mine and G.continents[at.map] ~= nil end },
+	{ id = 'mine', words = 'Change', click = function(self) ns.ChangePlace(self, at.mine) end, tip = 'Another name or sign, or takes it off.', on = function() return at.mine ~= nil end },
+	{ id = 'share', words = 'Share', click = Share, tip = 'Send it to the globes of your group, or write it in chat.' },
 	{ id = 'clear', words = 'Remove Pin', click = function() ns.PinClear() if at and at.pin then Close() else Lay() end end, on = function() return (Pinned()) end },
 }
 
@@ -159,14 +167,13 @@ local function Way()
 	local out = {}
 	if at.inside and ns.InDungeon(at.inside) then return 'You are in it' end
 	local far, yards = ns.Away(at.map, at.x, at.y)
-	if not yards then return 'On another continent' end
+	local quick = ns.WaySays and G.continents[at.map] and ns.WaySays(at)
+	if not yards then return 'On another continent' .. (quick and '\n' .. quick or '') end
 	if yards < 20 then return 'You are here' end
 	out[1] = far
-	local foot, ride, riding = ns.Walk(yards)
+	local foot, ride = ns.Walk(yards)
 	out[2] = ('%s on foot, %s riding'):format(foot, ride)
-	local secs, from = nil, nil
-	if ns.FlightTo then secs, from = ns.FlightTo(at.map, at.x, at.y) end
-	if secs and secs < riding then out[3] = ('About %s by flight, from %s'):format(ns.Took(secs), from) end
+	out[3] = quick or ns.WayWarns and G.continents[at.map] and ns.WayWarns(at) or nil
 	return table.concat(out, '\n')
 end
 
@@ -180,9 +187,12 @@ function Lay()
 	c.what:SetText(at.what and zone and (at.what .. ', ' .. zone) or at.what or zone or '')
 	local words = Way()
 	for i = 1, min(2, #at.lines) do words = words .. '\n' .. at.lines[i] end
+	-- (a spot of ground, in no town of yours: who lives there. Fight.lua)
+	local live = at.ground and ns.GroundSays and ns.GroundSays(at.map, at.x, at.y, at.ground)
+	if live then words = words .. '\n' .. live end
 	c.far:SetText(words)
 	local y = PAD
-	local wide = max(WIDE * s, ns.TextWide(c.title) + 18)
+	local wide = ns.TextWide(c.title) + 18
 	for _, fs in ipairs({ c.title, c.what, c.far }) do
 		local text = fs:GetText()
 		if text and text ~= '' then
@@ -195,9 +205,10 @@ function Lay()
 			fs:Hide()
 		end
 	end
-	wide = floor(min(wide, 330 * s))
+	local least = floor(min(wide, 330 * s))
+	wide = max(floor(WIDE * s), least)
 	-- (the buttons in rows, as many in each as there is room for)
-	local x = 0
+	local x, used = 0, 0
 	y = y + 5
 	for i, one in ipairs(BUTTONS) do
 		local b = c.buttons[i]
@@ -209,13 +220,24 @@ function Lay()
 			b:ClearAllPoints()
 			b:SetPoint('TOPLEFT', c, 'TOPLEFT', PAD + x, -y)
 			b:Show()
+			used = max(used, x + w)
 			x = x + w + GAP
 		else
 			b:Hide()
 		end
 	end
 	if lit and not There(lit) then ns.CardLight(1) end
-	c:SetSize(wide + 2 * PAD, y + HIGH + PAD)
+	-- (no wider than what is in it: in a small window there is little room beside a list)
+	c:SetSize(max(least, used) + 2 * PAD, y + HIGH + PAD)
+end
+
+-- One of your places was changed or taken off: its card with it (YourPlaces.lua).
+function ns.CardFresh()
+	if not (at and at.mine) then return end
+	local mine = ns.MyPlaceAt(at.map, at.x, at.y)
+	if not mine then return Close() end
+	at.mine, at.name = mine, mine.name
+	Lay()
 end
 
 -- The same in a menu (Lists.lua): what its buttons do.
@@ -226,6 +248,35 @@ function ns.CardLines(root)
 			root:CreateButton(Words(i), function() if at then one.click(card.buttons[i]) end end)
 		end
 	end
+end
+
+-- Where it lies: right of its place, left of it, under it or over it, whichever covers least of the scroll and the panels (the
+-- list its place was pressed in, above all); the first of those, and wholly in the picture. Away from a town's own houses.
+local boxes, many = {}, 0
+local function Box(l, r, b, t)
+	many = many + 1
+	local box = boxes[many] or {}
+	boxes[many] = box
+	box[1], box[2], box[3], box[4] = l, r, b + G.Lift(), t + G.Lift()
+end
+local SIDES = { { 1, 0 }, { -1, 0 }, { 0, -1 }, { 0, 1 }, { 9, -9 }, { 9, 9 }, { -9, -9 } }       -- (and into a corner, where none of the four is free)
+local function Beside(x, y, w, h, vw, vh)
+	many = 0
+	if ns.EachOver then ns.EachOver(Box) end
+	local best, bx, by
+	for _, side in ipairs(SIDES) do
+		local off = at.town and side[1] ~= 0 and TOWN or ASIDE
+		local cx = max(-vw / 2 + w / 2 + 4, min(vw / 2 - w / 2 - 4, x + side[1] * (off + w / 2)))
+		local cy = max(-vh / 2 + h / 2 + 4, min(vh / 2 - h / 2 - 4, y + side[2] * (off + h / 2)))
+		-- (not over the place itself)
+		local under = abs(x - cx) < w / 2 + NEAR and abs(y - cy) < h / 2 + NEAR and 1e6 or 0
+		for i = 1, many do
+			local box = boxes[i]
+			under = under + max(0, min(cx + w / 2, box[2]) - max(cx - w / 2, box[1])) * max(0, min(cy + h / 2, box[4]) - max(cy - h / 2, box[3]))
+		end
+		if not best or under < best - 1 then best, bx, by = under, cx, cy end
+	end
+	return bx, by
 end
 
 -- Beside its place, on the side where there is room, and wholly in the picture; gone while its place is out
@@ -246,10 +297,7 @@ local function Place()
 	y = y and y + G.Lift()
 	if not (x and there) or abs(x) > vw / 2 or abs(y) > vh / 2 or (ns.PhotoOn and ns.PhotoOn()) then return c:Hide() end
 	local w, h = c:GetWidth() or 0, c:GetHeight() or 0
-	local right = x + ASIDE + w <= vw / 2
-	local cx = right and x + ASIDE + w / 2 or x - ASIDE - w / 2
-	local cy = max(-vh / 2 + h / 2 + 4, min(vh / 2 - h / 2 - 4, y))
-	cx = max(-vw / 2 + w / 2 + 4, cx)
+	local cx, cy = Beside(x, y, w, h, vw, vh)
 	local _, view = G.Frames()
 	c:ClearAllPoints()
 	c:SetPoint('CENTER', view, 'CENTER', floor(cx + 0.5), floor(cy + 0.5))
@@ -266,8 +314,11 @@ function ns.Card(place)
 	if not (map and p) then return false end
 	G.PrepareArt()
 	local _, zone = G.ZoneAt(p)
-	at = { name = place.name, what = place.what, p = p, map = map, x = x, y = y, lines = type(place.lines) == 'table' and place.lines or {},
-		ring = place.ring, pin = place.pin, inside = place.inside, flat = ns.FlatNow and ns.FlatNow(), zone = zone and G.ZoneName(zone) or nil }
+	local mine = ns.MyPlaceAt and ns.MyPlaceAt(map, x, y)
+	at = { name = place.name, what = place.what or mine and 'Your Place', p = p, map = map, x = x, y = y, lines = type(place.lines) == 'table' and place.lines or {},
+		ring = place.ring and not mine, mine = mine, sign = mine and mine.sign or place.sign, pin = place.pin, inside = place.inside, ground = place.ground and zone or nil, flat = ns.FlatNow and ns.FlatNow(), zone = zone and G.ZoneName(zone) or nil }
+	local town = at.what == 'Place' and not at.ground and ns.TownNamed and ns.TownNamed(at.name or '')
+	at.town = town and town.town or false
 	Marks.Changed('card')
 	Lay()
 	Place()
@@ -313,7 +364,7 @@ local function Ground(x, y)
 		return false
 	end
 	local _, zone, area = G.ZoneAt(p)
-	return ns.Card({ name = area and ns.AreaName and ns.AreaName(area) or G.ZoneName(zone), what = 'Place', p = p, ring = true })
+	return ns.Card({ name = area and ns.AreaName and ns.AreaName(area) or G.ZoneName(zone), what = 'Place', p = p, ring = true, ground = true })
 end
 
 -- (a click that nothing else took: Globe.lua)

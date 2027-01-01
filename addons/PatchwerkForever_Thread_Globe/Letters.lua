@@ -50,6 +50,7 @@ local function Next(want)
 	end
 	for _, one in ipairs(ns.FindBox().all or {}) do Look(one.low) end
 	for low in pairs(ns.ServiceWords()) do Look(low) end
+	ns.LoreNext(want, out)
 	return out
 end
 

@@ -1,5 +1,200 @@
 # Patchwerk Forever: Globe (Thread)
 
+## 1.18.0
+
+The quest log, and your journal in it.
+
+### The book
+
+- The pink edge round the leather, the ribbon and the gold buttons is gone, and the torn corners of the paper show what lies under them.
+- In a small window, or with large text, the book shows one page at a time, whole: your list, then the quest you pick. **< All Quests**, Back or a right-click goes back to the list.
+- The pages are set to one measure: everything begins and ends at the same edge, and the story has more air between its lines.
+- It sounds like a book: the cover as it opens and shuts, a rustle as a page turns (Map Sounds).
+- It opens where you left it: at the quest you read last, and with the same headings folded, after logging out too.
+- The leaves under the open pages are seen at its sides, more at the left the further down the list you are.
+- No line is cut in half at the edge of a page while you scroll.
+
+### The list
+
+- Long quest names and objectives are written out on a second line, not cut short.
+- A quest that is ready says who takes it, and in which zone if it is another one, in place of what it asked for.
+- Each heading says how many quests are under it, and has an arrow for open and folded in the book's own ink.
+- A quest for a dungeon, a raid, a group or your class, or a daily one, says so beside its name.
+- Quests taken since you last looked say **new**, and objectives say how far they came: Raptor Head: 7/12 +3.
+- A third order: **By Level**, the lowest first, beside By What To Do and By Zone.
+- Shift-click a quest to track it, or to link it where you are writing in chat. Tracked quests have a stroke in the margin.
+- In a group, each quest says who of your group has it too.
+- When your log is nearly full it says so first, with the quests worth least to you.
+- A right-click on a quest offers everything you can do with it, **Link In Chat** and **Abandon Quest** (asked first) too.
+- An empty log says where there are quests to pick up.
+
+### A quest's page
+
+- Nothing is written over anything else: a long name takes two lines, and with large text the map and the portrait make room for the words.
+- The first line says what to do now, with an arrow that points the way and follows you as you walk.
+- Where a quest asks for several things, each has its number on the map; point at one, and its ground stands out.
+- The map goes nearer and further with the wheel, has a scale, and shows which way you face, or which way you are when you are out of it.
+- Who takes the quest is named with how far that is; press it to see the place on the globe.
+- The portrait goes through everything the quest asks for, and opens its page: where it is, what it drops, who sells it.
+- Press a line of what is asked to open the page of the creature, thing or item itself.
+- Rewards say how they compare with what you wear, and what they sell for; the one worth most to a vendor says so.
+- Experience is given as a part of a level as well, and the standing a quest earns you is named.
+- The Tale says which part of a longer story the quest is, and opens the quests before and after it.
+- The story is set as in an old book: a large first letter, and paragraphs that stand apart.
+- Two large buttons for what is done most; the rest are words under them, and Share is there only in a group.
+- Abandon says what you would lose and where the quest can be taken again; Keep It comes first.
+- Write a note of your own on any quest; the list shows it where you point at the quest.
+- Follow a tale from page to page and go back the way you came, with < Stolen Booty over the title or with Step Out.
+
+### The journal
+
+- Your Days is a chapter of the book: tabs at its head lead from your quests to the days you played and your milestones, and back.
+- A day reads like a diary: what you did in the morning, the afternoon and the evening, in the order you did it, with the quests you handed in under each.
+- Each day has its map: the way you went drawn in red ink, with marks where you reached a level, handed in a quest or died.
+- Each day tells how long you played, the experience you gained, and what you earned or spent.
+- Milestones show their sign, day and place, and how far the next one is; every hundredth quest is one.
+- Write a few words of your own on any day. A day with a note is kept for good; the others stay for seven days of play.
+- Quests Done is a chapter: every quest you have handed in, by zone, each with a page to read it again. It needs QuestieDB.
+- To Pick Up is a chapter: the quests you can take now, by zone, the nearest first. Read one before you take it, then show who gives it or add it to My Route. It needs QuestieDB.
+- Seven Days tells the week on one page: everywhere you went on one map, and how long you played on each day.
+
+### For everybody
+
+- On a gamepad the upper buttons turn the book's chapters, and everything on a page can be reached and pressed.
+- Right-click anything in the book to go back a page; the wheel scrolls whichever page it is over.
+- Easy To Read gives the quest log plain, lighter pages.
+
+## 1.17.0
+
+What you would look up elsewhere.
+
+### Look it up
+
+- Find A Place finds creatures: type three letters of a name for its levels, whether it is elite or rare, and how far the nearest one is, or its zone. With a gamepad the letters lead to them too. Needs QuestieDB.
+- Items too: Find A Place finds them by name and opens a page with every way to have one. Who sells it, what it is gathered from, what drops it and how often, which of your side's quests give it, what it is found inside of, the nearest of each first. Press a line to see it on the globe.
+- Anvils, forges, mailboxes, meeting stones, veins, herbs and chests are found by name too, with how far the nearest is. Their page lists every zone they are in and how many places there are in each; press a zone to go and see.
+- A creature's page: its levels and what it is to you, the nearest one, every zone it is in, which of your quests want it, and the quests it gives.
+- Your target is the first line of Find A Place.
+- An item's page also tells what it is for, the level it needs, how many you have (your bank's too) and which of your quests ask for it.
+- Show Them All on a page marks every place on the globe at once: all the copper of Durotar, all of a creature's haunts, where an item is had. They stay, over closing the globe too, until you press Show Them No Longer.
+- Drop an item from your bags on the globe, or Shift-click it with Find A Place open, and its page opens: where more of it is had. The item stays yours, in its bag.
+- The list of Find A Place goes on past its ten rows: Down, or the mouse wheel. The closest names are first.
+- Bosses and everything else inside dungeons and raids are found too, and what they drop says where: press it for the dungeon's door.
+- Find A Place's list is wider, and a long line no longer runs into the next.
+- Find A Place opens lists too: type herbs, rares, mining or leather and the list for the zone in view is there to pick.
+- Find A Place knows what kind of land a zone is: type *desert*, *jungle* or *snow*.
+- **All Pages** in Go To: every list of the globe in one place, by subject.
+- **What Is New**: said once after the update, then in Tools until you have opened it.
+- **Back** returns from a page to the page it was opened from, by mouse, keys and gamepad.
+- A search that finds nothing says so, and All Pages says what QuestieDB would add where it is missing.
+- What you look up is shown with the land around it, and with you in the picture where you are near. Show Them All goes out as far as there are some.
+
+### What lives and grows there
+
+- Who Lives Here, in What Is Here: the creatures of a zone for your level, and a line each for the rare ones, the ones too strong, the elite and those no match for you. Press one for its page. Needs QuestieDB.
+- Zones Colored By Level goes on into the zone: each stretch of ground is tinted by who lives there, with the level written on it, 15+ for elite. Smaller stretches as you zoom in. Needs QuestieDB.
+- The rare creatures of a zone: a list with their levels, and Show Them All marks every haunt of theirs by name. The same for the elite.
+- The rare creatures you have met and slain are ticked off in the zone's list, and their page tells when. Kept for each character, from now on.
+- Elite ground by name: where in a zone more than one of you is needed, and who is there.
+- Where To Fight: the ground in a zone with most creatures of your level near together, and few too strong, the best for the way there first.
+- Towns whose people will attack you have the other side's sign on the map and say so, on their page too.
+- Around You: what lives within sight of you, the nearest first, and how many of those are too strong.
+- Click the ground, and the card says who lives there, with their levels, and a word when it is too much for you.
+- Place names make room for the levels written on the land.
+- Herb And Ore Nodes shows, close in, every vein and herb you have the skill for and can still learn by. With QuestieDB it needs no Routes, and no spot has to be found first.
+- The page of a vein or a herb says what skill it asks for, whether you have it, and whether you still learn by it.
+- What Grows Here: a zone's ore, herbs, schools of fish, chests and locked boxes, with the skill each asks for. A trade you have not learned is behind a line.
+- Your Trades: each with your skill, and for mining, herbalism, skinning and fishing the zones that suit your skill best, with what is there and how much.
+- Fishing: what the water of a zone asks for so that nothing gets away, its schools, and which waters suit your skill.
+- Chests and locked boxes: where they can stand in a zone, listed, and all marked at once.
+- A trade's page says when you can learn more of it and who near you teaches that step: or the book, or the quest, for cooking, fishing and first aid.
+- A Round Of Them: the nearest herbs and ore for your skill, ten of them, put into My Route in the order to walk.
+- Leather: the beasts of a zone with the skinning each asks for, up to what level you can skin, and which zones have them.
+- Levels on the land are written L16.
+
+### Your own places
+
+- **Keep This Place**, on the card of any spot on the globe, puts a mark of your own there with the name you give it. All your characters have it.
+- **Change**, on its card: another name, another sign (a chest, danger, a mine, a bed ...), or off with it.
+- **Your Places** in the Go To menu lists all of them by zone, the nearest first.
+- **By numbers**: `/globe 45.2 61.3` (or with a zone before them, and a name after) shows that place; so does `/way` where no other addon uses it, and typing them into Find A Place.
+- **Send It To Your Group**, under Share on any card: it lies on their globes with your name, to keep as their own. Link It In Chat writes the name and the numbers too, for those without the globe.
+- **As text**: at the foot of Your Places, all of them as lines to copy, and lines from a friend or a web page to take in. They read and write as TomTom's `/way` lines do.
+- They are found like the rest: in What Is Here of their zone, in Find A Place by name, and in My Route.
+- **Tell Me When I Am Near**, in a place's Change menu: a word and a soft sound as you come to it, even with the globe closed.
+- With many of them the list is by zone, a zone's can be taken off together, and **Your Places** in the Show menu hides them all.
+- Everything about them works by gamepad and keys too, but for the lines of text.
+
+### Quests
+
+- A Skyborne character sees the quests there are to pick up. Nearly all were missing (with QuestieDB).
+- **Any quest by its name** in Find A Place: who gives it and where, what it asks, what must be done before it, and what it leads to.
+- The quest log's page says **What It Leads To**: the next quest, how many follow, and the last of them.
+- **Quests In** a zone: the line in What Is Here opens a list, the nearest first. A press shows who gives it and opens its page; those for later say what they wait for.
+- **Quests That Open Soon** (Find A Place: soon): what you can have at your next two levels, and what follows when you hand in what you carry.
+- **Worth A Detour**: the places where several quests for you start together, those first that give most for the way and the time.
+- **How far a zone is done**: 12 of 96, over its list; and Zones By Quests Done in Find A Place, the one nearest to done first.
+- **Quests Of Your Class** (Find A Place: class): what there is to have, what waits for which level, and what is done.
+- Quests for a group are kept apart in a zone's list, with the dungeon they are for.
+- **What It Gives** on a quest's page, before you take it: the experience and the items, those you can use first, with the item level of what you wear there now.
+- **In One Round**, in the list of the zone you are in: your quests and those to pick up beside the way go into My Route in the order to walk them. Any quest's page has Add It To My Route.
+- A green tick stands by what is done, in every list.
+- Quests that ask for a trade or a standing you do not have are no longer offered as ready to pick up.
+
+### On the road
+
+- **You Need**: worn armor, full bags and a hunter's last arrows are said over What Is Here, with the nearest who can help. Gone once it is seen to.
+- **New things to learn**: the globe remembers what your trainer had for later levels, and says so when you reach them, with the nearest trainer.
+- **When you are dead** the globe leads you to your body, says how long the run is and who stands around it.
+- **If you fall**: Around You and the card of open ground say which graveyard is nearest and how long the run back is. Graveyards lists them all.
+- **Who Sells It** (Find A Place: food, arrows, reagents): what you use at your level, with the nearest who sells it.
+- **All Of It In** one town: with two or more things needed, the nearest town that has somebody for each.
+- **Where To Rest** (Find A Place: inn): how rested you are, and the nearest inns.
+- A town's page says **what its people think of you**.
+- **Before You Leave Town**: in a town the same list says it sooner, and adds your mail, the flight point you have not got yet and the quests to pick up there.
+- What you need stands over What Is Here under a heading of its own; the zone's lines follow under the zone's name.
+
+### Getting there
+
+- **The quickest way** to any place, the other continent's too: on foot, flying, by ship and by hearthstone, as one answer. The card says it in a line; The Way There lists the steps.
+- The way between any two places: type *Ratchet to Thunder Bluff* in Find A Place, or press Begin Somewhere Else on the page of a way.
+- A way says what its flights cost, once you have been to those flight masters, and when you have too little.
+- **Flight Points To Find** (Find A Place): those not yours yet, the ones in lands of your level first, and all of these into My Route at once.
+- On foot, the card and the steps of a way warn of the lands above your level and the other side's towns in between.
+- The steps of a way go into My Route with one press: each stop says what to do there, *Fly to Thunder Bluff*, *Boat to Booty Bay*.
+- Where you go next says how long it takes by the quickest way beside how far it is.
+- Take Me There's pin has the name of the place, and is put away when you have arrived (Undo brings it back).
+- **Meet In The Middle** (Group menu): the towns your whole party can be at soonest.
+- The wait for a ship you saw leave is told right. As a ghost you are told the time on foot.
+
+### Days and looks
+
+- **Today In The World** (Find A Place, and a line in What Is Here): the holidays of the game's calendar, where they are held, and their quests that are yours to do.
+- Coming Up: the holidays of the next thirty days, on the same page.
+- Starts Over, on the same page: the raids you are saved to, how far you were, and when they are new again.
+- The Darkmoon Faire's page: its two camps, how far each is, and its quests.
+- **World Bosses** (Find A Place): where the six of the open lands stand, and which you have slain.
+- When night falls, or the sun rises: on the page of the days.
+- The Weather: where it rains or snows, and, once learned, how long it usually lasts.
+- **Your Last Days** (Find A Place): what you did each day, and the way you went, drawn on the globe.
+- **Milestones** (Find A Place): what this character did first, when and where.
+- Names of mines and caves stand beside their signs, not across them.
+- Names and arrows at the edge keep clear of the scroll, the scale and open panels.
+- A slender bar beside long lists; it widens under the pointer.
+- The next step's words no longer run across its area's outline.
+- Ships' courses lie more quietly on the sea.
+- Signs of their own for day and night, the weather, a level reached and how long something takes.
+- A faint line leads the eye across wide lists.
+- Mended: an open list whose words overlapped for a while after Text Size was changed.
+
+### For everybody
+
+- QuestieDB is asked the way its authors now want it. It was about to tell you to update this addon.
+- Read To Me reads the new pages whole, headings and plain facts too.
+- Searching by name no longer makes the picture stutter.
+- Pages that take long to work out are filled in as they are read, and the picture goes on meanwhile.
+- A place's card no longer lies over the list it came from, in a small window too.
+
 ## 1.16.0
 
 Better maps, indoors and out.

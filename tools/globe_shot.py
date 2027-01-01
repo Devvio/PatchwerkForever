@@ -801,7 +801,7 @@ local LOG = {
 }
 STUB.questOrder = {}
 for i, q in ipairs(LOG) do
-    local id = 800 + i
+    local id = STUB.questIds and STUB.questIds[q[1]] or 800 + i      -- (their real numbers with the real QuestieDB: globe_world.py)
     local spots = {}
     for j, s in ipairs(q[3]) do for a = 0, 2 do spots[#spots + 1] = { s[1] + 0.5 * a, s[2] + 0.4 * (a % 2) } end end
     SHOT.npcs[2000 + i] = { name = q[1], spawns = { [17] = spots }, minLevel = q[2], maxLevel = q[2] + 1 }
@@ -816,19 +816,19 @@ end
 SHOT.npcs[3000] = { name = 'Gazrog', spawns = { [17] = { { 51.9, 30.3 } } } }
 local info = C_QuestLog.GetInfo
 C_QuestLog.GetInfo = function(i) local q = info(i) if q and q.questID then q.level = STUB.quests[q.questID].level q.difficultyLevel = q.level end return q end
-STUB.watched = { 801, 803, 805 }
+STUB.watched = { STUB.questOrder[1], STUB.questOrder[3], STUB.questOrder[5] }
 """
 # what Routes (Thread) leads to: the first quest, along a trail
 FOLLOWED = """
 STUB.trailList = { { follow = true, alpha = 0.95, last = { map = 1, x = -1300, y = -2560 }, pieces = {
     { map = 1, how = 'walk', r = 1, g = 0.8, b = 0.2, alpha = 0.95, points = { { -442, -2598 }, { -700, -2700 }, { -980, -2620 }, { -1300, -2560 } } } } } }
 do
-    local map, x, y = PatchwerkForever.Guides.QuestPlace(801)
+    local map, x, y = PatchwerkForever.Guides.QuestPlace(STUB.questOrder[1])
     local last = STUB.trailList[1].pieces[1].points
     last[#last] = { x, y }
 end
 PatchwerkForever.Trails:Changed()
-PatchwerkForever.Following:Set({ kind = 'quest', quest = 801, key = 'quest::801' })
+PatchwerkForever.Following:Set({ kind = 'quest', quest = STUB.questOrder[1], key = 'quest::' .. STUB.questOrder[1] })
 PatchwerkForever.Following:SetTravel('Walk (2 min)')
 """
 STANDS = (1, -442.0, -2598.0)          # the Crossroads, where the player stands
@@ -871,6 +871,7 @@ class Game:
         lua.execute(WORLD)
         lua.execute(rig.TRAILS)
         lua.execute(FOLLOWED)
+        self.database()
         p = self.stub.player
         p.map, p.x, p.y, p.facing = STANDS[0], STANDS[1], STANDS[2], 0.6
         self.stub.facing = 0.6
@@ -891,6 +892,9 @@ class Game:
         self.stub.Fire("QUEST_LOG_UPDATE")
         self.set("globeFxOpen", False)
 
+    def database(self):
+        """(the made-up QuestieDB of WORLD; globe_world.py puts the real one here)"""
+
     def set(self, key, value):
         self.ns.Set(key, value)
 
@@ -903,6 +907,7 @@ class Game:
     def open(self, first=False):
         """first: as a new player sees it, with the panel that says how to use it."""
         self.ns.Kept().welcomed = None if first else True
+        self.ns.Kept().news = None if first else '1.18'
         self.ns.Toggle(True)
         self.frames()
         view = [f for f in self.stub.frames.values() if f.scripts["OnMouseWheel"]][0]
@@ -1095,6 +1100,7 @@ def ways(g):
     """Ways From Here: flights, docks, the hearthstone."""
     g.lua.execute("""
         STUB.flightLinks = { [1] = { { 25, 23, 110 }, { 25, 22, 95 }, { 25, 77, 62 }, { 77, 22, 80 } } }
+        PatchwerkForever.Trails:Changed()
         GetBindLocation = function() return 'Orgrimmar' end
         C_Container = C_Container or {}
         C_Container.GetItemCooldown = function() return GetTime() - 1, 3001 end

@@ -352,7 +352,10 @@ def c28():
     g.frames(30)
     g.pad("PADDDOWN", 10)
     was = ns.QuestLogState().picked
-    g.pad("PADRSHOULDER", 10)
+    g.pad("PADRSHOULDER", 10)             # (the upper buttons turn the chapters, there and back)
+    assert ns.QuestLogState().picked == was and ns.ChapterState().key != "quests"
+    g.pad("PADLSHOULDER", 10)
+    g.pad("PADDDOWN", 10)
     on = ns.QuestLogState().picked
     g.key("END", 10)
     end = ns.QuestLogState().picked
@@ -527,10 +530,10 @@ def c31():
         # along the buttons, round, and the globe does not turn meanwhile
         was = g.at()
         seen = []
-        for _ in range(3):
+        for _ in range(4):
             way("RIGHT")
             seen.append(card().lit)
-        assert seen == ["route", "share", "lead"] and g.at() == was, (hands, seen)
+        assert seen == ["route", "keep", "share", "lead"] and g.at() == was, (hands, seen)
         way("LEFT")
         assert card().lit == "share" and not c.buttons.lead.isLit
         said = {o[1]: o[2] for o in ns.HintsState().all.values()}
@@ -908,7 +911,7 @@ def c36():
         g.frames(10)
         n = 0
         for words, w, h in pressable(g):
-            if words.startswith("- ") or re.search(r": \d+/\d+$", words):       # (an objective, under its quest: the same press as the quest's line)
+            if words.startswith(("- ", "Hand in to ")) or re.search(r": \d+/\d+$", words):       # (an objective, or who takes it, under its quest: the same press as the quest's line)
                 continue
             n += 1
             assert w >= 21.9 and h >= 21.9, (scene, words, round(w, 1), round(h, 1))
@@ -1493,7 +1496,12 @@ def c44():
             assert abs(r.marks.part - have / need) < 1e-6 and lit(r.marks.full) == (have > 0), r.text
         seen["tick"] += done
         seen["bar"] += lit(r.marks.rim)
-    assert seen["tick"] >= 2 and seen["bar"] >= 4, seen
+    assert seen["bar"] >= 4, seen
+    # (what is ready says who takes it in the list; its page ticks off what it asked)
+    ns.QuestDetails(by["Plainstrider Menace"].id)
+    g.frames(40)
+    ticked = [t.text for t in ns.Book.texts.values() if lit(t) and t.marks and lit(t.marks.short) and lit(t.marks.long)]
+    assert ticked == ["Plainstrider Beak: 7/7"], ticked
     # its page: the level in a word, the objective's bar
     ns.QuestDetails(by["Tribes at War"].id)
     g.frames(40)
@@ -1559,7 +1567,7 @@ def c45():
             code = re.sub(r"--.*", "", line)
             for words in re.findall(r"'((?:[^'\\]|\\.)*)'|\"((?:[^\"\\]|\\.)*)\"", code):
                 words = words[0] or words[1]
-                assert not bad.search(words), (path.name, n, words)
+                assert words == "waypoints" or not bad.search(words), (path.name, n, words)      # (a field of QuestieDB's)
 
 
 VOICE = """

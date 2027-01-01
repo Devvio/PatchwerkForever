@@ -46,7 +46,7 @@ end
 -- What a mark means; and what those that mean the same have in common.
 local function SignOf(m)
 	local ours = Ours(m)
-	local says = ours and SPECIAL[m.source .. ' ' .. ours] or not ours and FROM[m.source] or ours and PICTURE[ours] or FROM[m.source] or Text(m.what) or 'A mark'
+	local says = m.source == 'mine' and 'A place of yours' or m.source == 'sent' and 'A place from your group' or ours and SPECIAL[m.source .. ' ' .. ours] or not ours and FROM[m.source] or ours and PICTURE[ours] or FROM[m.source] or Text(m.what) or 'A mark'
 	return says, says .. '|' .. (ours or m.source)
 end
 

@@ -740,7 +740,7 @@ def c60():
     assert "The bar's back door" in g.words(), g.words()
     # Find A Place is itself again after
     g.ns.FindAPlace()
-    assert box.hint.GetText(box.hint).startswith("Place, quest") and not box.ask
+    assert box.hint.GetText(box.hint).startswith("Place, item") and not box.ask
     box.Hide(box)
     # by keys: the cross, Enter, the list; the pin's key does the same
     g.mouse(0, 0)
@@ -2189,7 +2189,12 @@ def c81():
         near(600 * 12, n + i, w)
         for t in state():
             x, y = t.x, t.y
+            # (but one that comes to the scroll, the scale or a panel makes way for it)
+            at = []
             if t.name in tried:
+                u, v = tried[t.name]
+                g.ns.EachOver(lambda l, r, b, h: at.append(u + t.w > l - 6 and u - t.w < r + 6 and v + t.h > b - 6 and v - t.h < h + 6))
+            if t.name in tried and not any(at):
                 assert abs(x - tried[t.name][0]) < 6 and abs(y - tried[t.name][1]) < 6, (t.name, x, y, tried[t.name])
             tried[t.name] = (x, y)
     g.set("globeNames", False)
@@ -2290,7 +2295,11 @@ def c83():
     # discovered, it is a place like the others
     explored(g, 1413, lambda k: True)
     g.frames(120)
-    assert not any(t.missed for t in towns().values()) and not names(g, "discover") and not len(g.ns.PartsMissed(1413))
+    # (names of the zone beside it, where nothing is discovered, may be in the picture too)
+    zone = lambda name: g.lua.eval("""function(ns, name) for _, p in ipairs(ns.NamedPlaces()) do
+        if p.name == name then return ns.G.ZoneName(select(2, ns.G.ZoneAt(p.p))) end end end""")(g.ns, name)
+    own = {k for k in towns() if zone(k) == "The Barrens"}
+    assert first in own and len(own) > 2 and not any(towns()[k].missed for k in own) and not names(g, "discover") and not len(g.ns.PartsMissed(1413))
     assert any("All of it is discovered." in w for w, _, _ in here(g)), here(g)
 
 
@@ -3065,7 +3074,7 @@ def c97():
     signs = open(os.path.join(here_, "Signs.lua"), encoding="utf-8").read()
     ours = {os.path.basename(p)[5:-4] for p in glob.glob(os.path.join(here_, "Media", "mark_*.tga"))}
     words = set(re.findall(r"\b(\w+) = '", signs[signs.index("local PICTURE"):signs.index("local SPECIAL")]))
-    assert ours - words == {"ring", "next", "point"}, ours - words
+    assert ours - words == {"ring", "next", "point", "done", "sun", "moon", "star", "cloud", "clock"}, ours - words
     g.said()
 
 

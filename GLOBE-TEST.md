@@ -1,8 +1,10 @@
 # Globe (Thread) 1.14.0: what to look at in the game
 
-(Newer first? The ten minutes for 1.15.0 are at the end of this file, under its own title.)
+(Newer first? 1.18.0 is at the end of this file, with ten minutes of its own to begin with.)
 
-All of this is built and checked outside the game (`tools/lua_globe.py`, `tools/globe_shot.py`), and **none of it has been seen in the game yet**. It is in the order to test in: the first ten minutes find what matters most; each part after it can be done on its own. The number is the cycle in `GLOBE-CYCLES.md` that made it, and each cycle is a commit of its own.
+**1.14.0 to 1.17.0 were tried in the game and are good** (told 2027-01-01). Their lists stay here to go back to; what is new and not seen yet is 1.18.0, at the end of this file.
+
+All of this was built and checked outside the game (`tools/lua_globe.py`, `tools/globe_shot.py`). It is in the order to test in: the first ten minutes find what matters most; each part after it can be done on its own. The number is the cycle in `GLOBE-CYCLES.md` that made it, and each cycle is a commit of its own.
 
 ## First: ten minutes, the things most likely to be wrong
 
@@ -162,7 +164,7 @@ Last, as they change how everything else looks.
 
 # Globe (Thread) 1.15.0: what to look at in the game
 
-Cycles 26 to 50 (`GLOBE-CYCLES-2.md`), built and checked outside the game and **not seen in it yet**.
+Cycles 26 to 50 (`GLOBE-CYCLES-2.md`), built and checked outside the game; tried in it and good (told 2027-01-01).
 
 ## First: ten minutes, the things most likely to be wrong
 
@@ -252,7 +254,7 @@ What hangs on how the game itself behaves, which cannot be seen outside it. Deta
 
 # Globe (Thread) 1.16.0: what to look at in the game
 
-Cycles 51 to 100 (`GLOBE-CYCLES-3.md`), built and checked outside the game and **not seen in it yet**.
+Cycles 51 to 100 (`GLOBE-CYCLES-3.md`), built and checked outside the game; tried in it and good (told 2027-01-01).
 
 ## First: the things most likely to be wrong
 
@@ -348,3 +350,245 @@ What hangs on how the game itself answers, which had to be made up outside it. A
 | 99 | Drag a city's map, in both looks | It moves smoothly; boats' and flights' ways that cross it are still there |
 | 100 | On a battleground, step to a place in What Is Here with a gamepad or keys, and walk about | The same place stays lit however the list is sorted; the map beside it does not change size |
 | 100 | Look at Orgrimmar or Stormwind from the globe | The scroll says City of the Horde, or of the Alliance |
+
+# Globe (Thread) 1.17.0: what to look at in the game
+
+Cycles 101 to 200 (`GLOBE-CYCLES-4.md`), built and checked outside the game and **not seen in it yet**.
+
+It needs QuestieDB (it comes with Questie) for most of what is new: with it off, the globe should be as 1.16.0 was, and All Pages says what is missing.
+
+## First: ten minutes, the things most likely to be wrong
+
+If one of these fails, write it down and go on; the rest does not hang on it.
+
+| Cycle | Do this | It should |
+|---|---|---|
+| 101 | Log in with Questie on, and open the globe | No red error, nothing in chat but the one line about What Is New |
+| 102 | Find A Place, three letters of a creature you can see | It is there, with its level; no stutter; Enter shows it with you in the picture |
+| 103 | Find A Place, an item you carry | Its picture and name are right, and so is how many you have |
+| 111 | What Is Here, Who Lives Here, where you quest | The creatures you meet, at their levels |
+| 121 | With Mining or Herbalism, zoom right in | The game's own pictures of ore and herbs; no green squares |
+| 123 | What Grows Here, Your Trades | Your skills are the numbers the game tells |
+| 142 | What Is Here, the line of quests to pick up | None you have done, none you cannot take |
+| 151 | With a full bag or worn armor, What Is Here | You Need says it, and only then. A hunter with arrows is told nothing about arrows |
+| 153 | Die once | The ring and the list lead to your body |
+| 161 | The card of a far town | Quickest, with a flight you really have; its price as the flight master's |
+| 177 | Type today in Find A Place | Day or night is right, and so are the holidays |
+| 193 | With a gamepad: Go To, All Pages, open one, go back | The line you came from is lit; your character does nothing meanwhile |
+| 199 | In the small window, open a creature's page | The page and the card lie beside each other |
+
+## All of it, by cycle
+
+| Cycle | Do this | It should |
+|---|---|---|
+| 101 | Log in with QuestieDB installed and wait half a minute | Nothing in chat from QuestieDB about Patchwerk; quests to pick up and innkeepers are on the globe as before |
+| 102 | Find A Place, and type the name of a creature you can see | It is listed with its levels and about how far; Enter goes to where one stands |
+| 102 | Type three letters and watch the picture | It does not stutter while the names are read the first time |
+| 103 | Find A Place, type an item you would buy or gather (Refreshing Spring Water, Copper Ore) and press Enter | A page with its sellers or its veins, the nearest first; the first seller is the one you know of |
+| 103 | With a Skyborne character, zoom in to a zone for your level | Quests to pick up are marked and counted in What Is Here |
+| 104 | In a town, Find A Place, type mailbox, and press Enter | The mailbox you know of; the page lists the zones with others |
+| 104 | Type copper vein and press a zone in its page | The globe goes there, near enough to see that zone's part with them |
+| 105 | Target a creature and open Find A Place | It is the first line, 'your target'; pressed, its page opens |
+| 105 | Look up a creature one of your quests asks for | The quest stands under Wanted For |
+| 106 | Look up an item you carry | 'You have' and the number in your bags and bank together |
+| 107 | Copper Vein's page, Show Them All, then press Durotar | Orange dots all over Durotar, the nearest to you ringed |
+| 107 | Close the globe and open it again | They are still there; What Is Here's first line tells of them |
+| 108 | Drag an item from a bag onto the globe | Its page opens, and the item is back in the bag |
+| 108 | Open Find A Place, then Shift-click an item in a bag | Its page opens; nothing is written into the chat |
+| 109 | Type copper and press Down past the last row | The list moves on; the last line says how many more there are |
+| 109 | Look up a sword a dungeon's boss drops | Dropped By names the boss, 'in' its dungeon; pressed, the globe shows the door |
+| 110 | Type three letters right after logging in | 'Looking for more ...' for about a second, then all of it |
+| 111 | What Is Here in the zone you quest in, then Who Lives Here | The creatures you meet there, with their right levels; press one and its page opens |
+| 112 | Show > Zones Colored By Level, and zoom in to the zone you know best | The levels written on the land are those you meet there; towns of your own side have none |
+| 113 | What Is Here, Who Lives Here, Rare, Show Them All | Each haunt says whose it is when pointed at; press one for its page |
+| 114 | Target a rare creature, and slain one if you can, then look at the zone's list of rares | A question mark for met, a tick for slain; its page tells the day |
+| 115 | Who Lives Here, Elite, Where They Are | The camps of elites you know of, by the names of their places |
+| 116 | Who Lives Here, Where To Fight | Places you would go to yourself; the first is not far and has plenty of your level |
+| 117 | Point at a town of the other side, in a zone you share with them | Its sign instead of the dot, and: Its people will attack you |
+| 118 | What Is Here, Around You, out in the wild | What you see round you is on the list; a skull for what is too strong |
+| 119 | Zoom in to a zone and click the open ground | Here: two creatures with their levels, and how many more; in red if some are too strong |
+| 120 | Zones Colored By Level on, close in, and turn the globe about | Smooth, and no level written through a name |
+| 121 | With Mining or Herbalism, zoom right in | The ore and herbs you would pick are marked with their own pictures; those that teach you nothing more are not |
+| 122 | Find A Place: a herb you can pick, and one you can not yet | In words and color whether you can, and what it asks for |
+| 123 | What Is Here, What Grows Here, in a zone you gather in | What you know to be there, with the right skills, and your own skill over it |
+| 124 | What Grows Here, Your Trades, then Mining or Herbalism | The zones you would go to yourself; a click goes there and lists what grows |
+| 125 | With Fishing learned: What Grows Here, over the schools of fish | Whether fish get away from you there is as you know it |
+| 126 | What Grows Here, Show All Chests | The camps and caves where you have met them; not each stands there at any time |
+| 127 | Your Trades, a trade close to the end of its step | Learn More Now, with a teacher who has it for you; click it to be shown them |
+| 128 | What Grows Here, A Round Of Them, with Mining or Herbalism | Ten numbered stops in a walk that does not double back; Undo clears them |
+| 129 | With Skinning: What Grows Here, Leather | Beasts only, and the skill beside each is what the game asks for |
+| 130 | Find A Place: type 'herbs', then 'rares', then a trade of yours | The list stands near the top, and picking it opens it |
+| 131 | Press the open ground of a zone that fills the picture, then Keep This Place, and write a name | A small flag lies there with that name; its card says Your Place; Undo takes it off; another character sees it too |
+| 132 | Press a place of yours, then Change, Another Sign, Danger | The flag becomes a skull; Undo makes it a flag again |
+| 133 | Keep three places in two zones, then Go To, Your Places | The zone you are in first, its nearest place on top, with yards; a press shows it with its card |
+| 134 | Write /globe The Barrens 52 30 The Crossroads, then /way 45 61 | The globe opens there with the card of that name; the second in your own zone. With TomTom on, /way stays TomTom's |
+| 135 | In a group with another player who has the globe: Share on a card, Send It To Your Group | They read who sent what, find it in Your Places under From Your Group, and Keep This Place makes it theirs |
+| 135 | Link It In Chat with no line of chat open | A line opens with the place's name, zone, numbers and the link; before, nothing happened |
+| 136 | Your Places, As Text, Ctrl-C, paste into a file; take the places off, paste the lines back, Take Them In | They are all there again with their names and signs; Undo takes them all off; Escape closes the window |
+| 137 | Keep a place, open What Is Here of its zone, then type its name in Find A Place | It stands in both, as Your Place, and opens the same card |
+| 138 | Keep a place, Change, Tell Me When I Am Near, close the globe, walk off 200 yards and back | Chat says once that it is near and how far; it does not repeat while you stand there |
+| 139 | Take in a long list of places as text, then open Your Places | Zones with their numbers; a zone opens its own list; Take All Off takes them off, Undo brings them back |
+| 140 | With a gamepad: open the card of a place, go right to Keep This Place, press it, take the first name | It is yours under the name it had; Your Places in Go To has it |
+| 141 | Find A Place: type the name of a quest you have not taken | Its page opens beside its giver on the globe; a press on the quest it leads to opens that one's page, and back again |
+| 141 | Quest log: the page of a quest that is part of a chain | Under the rewards, What It Leads To with the next quest's name |
+| 142 | What Is Here of a zone: press the line of quests to pick up | The list opens, nearest first; a press goes to the giver; For Later says from which level or after which quest |
+| 143 | Find A Place: type 'soon' | The list of the next two levels; one level later those are among the quests to pick up |
+| 144 | Find A Place: type 'detour', or open a zone's quests and press Worth A Detour | A list of towns with how many quests, how much experience and how far; a press shows the town and its quests |
+| 145 | Find A Place: type 'zones by quests' | The zones where you have done quests, with how many of how many; a press shows the zone and what is left |
+| 146 | Find A Place: type 'class quests' | The quests of your class alone, those to have now first |
+| 147 | Open the quests of The Barrens at level 15 to 20 | Those for Wailing Caverns stand under For A Group and not among the others |
+| 148 | Open the page of a quest you do not have | What It Gives lists its rewards; one you can wear says its item level and yours; one you cannot is grey and says not for you |
+| 149 | In a zone with several of your quests: open its quests, press In One Round | My Route has them, nearest first; one to pick up turns into your quest when you take it; Undo takes all of them out |
+| 150 | Open Zones By Quests Done after some quests | A green tick by a zone done whole, no empty square anywhere |
+| 151 | Fill your bags, or wear your armor down to a third, and open the globe with What Is Here | You Need stands over the list; a press shows the nearest merchant or repairer; after the visit it is gone |
+| 152 | Open your class trainer's list once, gain a level or two, open the globe | You Need says 2 new things to learn with your nearest trainer; after you learned them it is gone |
+| 153 | Die, and open the globe before and after you release | Before: how far the run back would be. After: Your Body first in the list with its distance, the gold ring at it, Around Your Body lists who is there |
+| 154 | Press open ground with foes on it | The card ends with the graveyard and the time back |
+| 154 | Find A Place: type 'graveyards' | All of your continent, nearest first |
+| 155 | Find A Place: type 'who sells' | Food and water for your level, your class's reagents, each with the nearest seller |
+| 156 | With worn armor and full bags somewhere between towns | A third line names the town that has both, when the nearest two are not in the same one |
+| 157 | Find A Place: type 'rested' | Rested for so much of a level, as the game's own bar shows it, and the nearest inns |
+| 158 | Press The Crossroads' or Ratchet's name | Friendly with Orgrimmar, or Neutral with Ratchet, as your reputation page has it |
+| 159 | Open the globe in a town with mail waiting and half-full bags | Before You Leave Town lists them with the mailbox and the merchant; seen to, each line goes |
+| 160 | With worn armor, open What Is Here in a zone with much in it | You Need, then In and the zone's name, then everything that was there before, by wheel or stick to the end |
+| 161 | Open the card of a far town or one over the sea | Quickest: fly from ..., about so many minutes; The Way There lists walk, flight, ship, walk |
+| 161 | Bind at an inn in a city, open the globe elsewhere | The hearthstone's mark stands at that inn |
+| 162 | Type ratchet to thunder bluff in Find A Place | From Ratchet To Thunder Bluff is the first line, and opens its steps |
+| 162 | On The Way There press Begin Somewhere Else with a gamepad | The box asks where the way begins; the named place becomes the start |
+| 163 | Visit a flight master, close him, open The Way There for a place flown to from there | The price stands beside the time, and is the one he asks |
+| 164 | Type flight points to find in Find A Place | Those you do not have, nearest first; none in a land far above you before the heading |
+| 165 | Open the card of a place behind a zone far above your level | A red line: Through ..., its levels, and how many more |
+| 166 | On The Way There press Add Its Steps To My Route, and go | Each stop is ticked off as you reach it, and the next one leads on |
+| 167 | Take Me There to a far place, then walk with the globe open | ..., about so many min beside the yards, counting down |
+| 168 | Take Me There, walk there with the globe open, or open it on arriving | You have arrived: the place's name. The map pin is removed. |
+| 168 | Ctrl-click a pin on bare ground and walk to it | It stays |
+| 169 | In a party spread over a zone or two, Group, Meet In The Middle | The first town is one all can reach soon; its card sends it to the group |
+| 170 | Open cards of places near and far | Where a line says Quickest, its time is clearly shorter than on foot |
+| 171 | During a holiday open What Is Here where you stand | Its name and how many days it goes on; pressed, its quests by distance |
+| 172 | Today In The World, Coming Up | The same as the game's calendar shows for the next weeks |
+| 173 | With a raid saved, Today In The World | It stands under Starts Over with the days left, as in the game's own list |
+| 174 | While the fair is on, press Held in Mulgore, then The Way There | The steps to the camp; if it stands in the other one this month, tell me which month it was |
+| 175 | Type world bosses in Find A Place | Azuregos, Lord Kazzak and the four dragons; one pressed is shown, and its page opens |
+| 176 | Today In The World, last line | It is day, night falls in so long (known once a dawn and a dusk were seen) |
+| 177 | Stay in a zone until rain begins and ends, then again in the next rain | Today In The World: Rain in ..., about so many min more |
+| 178 | Play a little, then type yesterday in Find A Place | Your Last Days; a day pressed shows its zones and quests, and a dotted line where you walked |
+| 179 | Type milestones in Find A Place | What was noted since this version, the last first; the oldest day is named at the end |
+| 180 | Today In The World from top to bottom | Holidays, Coming Up, Starts Over, The Sky, World Bosses, each only where there is something |
+| 182 | Zoom in to Elwynn Forest with mines shown | Jasperlode Mine and Fargodeep Mine are read beside their signs |
+| 183 | Text Size at its largest, a zone with a neighbour to the north-west | Its arrow stands to the right of the scroll, readable |
+| 184 | Open Settings and point at the bar at the right | It grows brighter and wider; a click under it goes a page on |
+| 185 | A route to a quest with an area, zoomed to the zone | Its name and how far are read on plain ground |
+| 186 | The globe with Boats, Zeppelins And Trams on | The courses are seen, and the land is seen first |
+| 187 | Type snow in Find A Place | Dun Morogh, Winterspring and the Alterac Mountains, those near your level first |
+| 188 | Today In The World | A sun or a moon before the day, a cloud before the weather, a clock before what starts over |
+| 189 | Open What Is Here in a zone with many things | Each line's distance is joined to its name by a faint line |
+| 190 | With What Is Here open, change Text Size from 100 to 150 | The list grows at once, nothing overlaps, and names on the map make way |
+| 191 | Go To, All Pages | About twenty lists under five headings; each opens, and Back or Escape returns |
+| 192 | Open the globe for the first time after the update | One line says Tools, What Is New; the page has up to seven lines, each opens what it names, and the line in Tools is gone afterwards |
+| 193 | Go To, All Pages, any page, then Back (B or Circle, or Backspace) | All Pages again, with the page you came from lit; a second Back lets go of the list |
+| 194 | With Read To Me on and a gamepad or keys, open a creature's page and step down | Its facts are spoken between the lines that can be pressed; stepping back up they are not said again |
+| 195 | Type three letters in Find A Place right after logging in, and turn the globe | No stutter worth the name; the first search of a session may pause once for a moment while QuestieDB lays out its items |
+| 196 | Open Who Sells It, What Grows Here and Your Trades soon after logging in | The page is there at once; for a moment it may say that it is being looked up |
+| 197 | Type nonsense in Find A Place | Nothing by that name. |
+| 198 | Stand at a dock until a ship leaves, and look at the board when the next one comes | The wait it told was right, within a few seconds. This was wrong in every version until now |
+| 198 | With no professions, look at Quests To Pick Up | No quest for a trade you have not learned |
+| 199 | In the small window, with Text Size at 150, look up a creature nearby | Its page on the left, its card beside it, neither over the other, and you can tell where on the map you are |
+| 199 | Copper Vein, then Show Them All | The whole zone with its veins, not one spot |
+| 199 | A hunter with arrows on them: open What Is Here | No line that says you have none. If it says so all the time, tell me: the game may keep them elsewhere than I think |
+| 200 | Play an evening with it | Say what you did not use, what you looked for and did not find, and what was in the way: the next run begins with that |
+
+# Globe (Thread) 1.18.0: what to look at in the game
+
+Cycles 201 to 250 (`GLOBE-CYCLES-5.md`), built and checked outside the game and **not seen in it yet**.
+
+For To Pick Up and Done it needs QuestieDB (it comes with Questie); without it those two tabs are not there.
+
+## First: ten minutes, the things most likely to be wrong
+
+If one of these fails, write it down and go on; the rest does not hang on it.
+
+| Cycle | Do this | It should |
+|---|---|---|
+| 203 | In the window as it comes, open the quest log, press a quest, then < All Quests; then the same in full screen | One large page at a time in the window, two in full screen; no word over another, nothing cut |
+| 249 | Press Your Days, then Quests, a quest, Write A Note, and write slowly | The box stays open while you write; Enter keeps the words in blue |
+| 249 | Click lines, buttons and tabs in quick turn, and drag a scroll bar | Every click is taken, no tooltip flickers |
+| 225 | Look at the portrait of a creature a quest asks for, and press it | The creature, with no crossed swords behind it; its page opens |
+| 227 | Open a quest with rewards to choose from | What you wear there and what each sells for agree with the game's own tooltips |
+| 247 | Press Abandon, then Escape | The quest is kept, the book stays open |
+| 246 | With a gamepad: the upper right button three times, down the list, right along the page, the second button | A chapter each time; everything lit in turn; back a page, then shut; your character does nothing meanwhile |
+| 243 | Press To Pick Up | The quests the givers near you really offer, none you have done |
+| 238 | Play a while, then Your Days, Today | The way you went, on the right map; figures near to what you remember |
+| 221 | Walk with a quest's page open | The distance counts down, and nothing stutters |
+
+## All of it, by cycle
+
+| Cycle | Do this | It should |
+|---|---|---|
+| 201 | Open the quest log, turn a few pages, shut it | It is as it was in 1.17.0: this cycle only made room for the next ones |
+| 202 | Open the quest log in full screen and look along the edge of the leather, of the ribbon and of the buttons | No pink or purple line anywhere; the paper's torn corners show gold and leather |
+| 203 | In the window as it comes, open the quest log, press a quest, then < All Quests | One large page each time, nothing cut; the leaf lifts as the quest opens and is laid down as you go back |
+| 203 | The same by gamepad or keys: down a few quests, the first button, then Back twice | The list stays while you go through it; the button opens the page; Back goes to the list, then shuts the book |
+| 203 | Drag the window larger with the book open, or go to full screen | It opens to two pages once each has room |
+| 204 | Open quests with long names and with several things asked, with Text Size at 100, 150 and 200 | Every line stands by itself; some lines of the quest's words are always seen under the map |
+| 205 | Look down your list in a small window, and with Text Size 150 | Every name whole; level and distance beside the first line of each |
+| 206 | Look down both pages | The names, distances, bars and buttons end at the same line at the right; the scroll bar stands beside them in the margin, on the paper |
+| 207 | Open the book, turn a few pages, shut it | The quest log's own sounds, and paper for each page, soft and once each |
+| 208 | Fold a heading, open a quest further down, scroll its page, turn to another and back | The page is where you left it |
+| 208 | /reload, open the book | The same quest lies open and the same headings are folded |
+| 209 | Go down the list quest by quest and look at the book's outer edges | Thin edges of paper beside each page; they move from the right side to the left |
+| 210 | Scroll the list slowly | Lines come and go whole at the top and the foot |
+| 211 | Look under Ready To Hand In | One line under each quest: Hand in to, and a name; the ticked-off list of what it asked is gone, and back as you point at it |
+| 212 | Click a heading, and again | The arrow turns from down to right and back; the number stays |
+| 213 | Look at a dungeon or group quest in the list | (dungeon) or (group) beside its name; group of 3 where the game suggests how many |
+| 214 | Open the book, shut it, take a quest and do part of another, open it | new beside the one, +3 or the like beside the other; shut and open again: both gone |
+| 215 | Press By What To Do beside the title, three times | By Zone, By Level, and back; each time the headings change with it |
+| 216 | Shift-click a quest | It goes into the game's quest tracker, and a thin stroke stands before its level; again, and it is out |
+| 216 | Press Enter to write in chat, then Shift-click a quest | Its link is in your line of chat, and the tracker stays as it was |
+| 217 | In a group with a quest in common, open the book | (with Anna) or (with 2 of your group) beside its name; on its page: Anna and Borim have it too |
+| 218 | With 23 or more quests, open the book | Room for 2 more quests (or fewer) in red at the top of the list, with two names; a click opens the first |
+| 219 | Right-click a quest, Link In Chat, with no line of chat open | A line of chat opens with the link in it |
+| 219 | Right-click a quest, Abandon Quest | Its page opens with the question; nothing is abandoned until you say so there |
+| 220 | A character with no quests: open the book | Your log is empty, and where to find quests; the right page is blank |
+| 221 | Open a quest near you, and walk with the book open | The distance under the name counts down, and the arrow turns as you pass the place; north is up |
+| 221 | Open a quest of the other continent | In Durotar, or the like, and no arrow |
+| 222 | Open a quest that asks for two or three things, and point at each line | 1. and 2. before the lines and on the map; the ground of the one pointed at is darker, the others faint |
+| 223 | Turn the wheel over the map of a quest | The place under the pointer stays where it is as the map comes nearer; the scale follows |
+| 223 | Bring it nearer until you are out of the picture, and walk | A gold arrow at the edge points to where you are; back in the picture you are the blue arrow |
+| 224 | On a quest's page press Hand in to ... | The globe turns to that person; Back To Its Page at the foot brings you back |
+| 225 | On a quest that asks for several things press the arrows beside the portrait | The next creature, with its number; its name and level below |
+| 225 | Press the portrait | The book shuts and the page of that creature opens; Back To Its Page at the foot brings you back |
+| 225 | Open a quest that is ready | The portrait is of who takes it |
+| 226 | Press the line of an item a quest asks for | The book shuts and the page of that item opens, with all who have it; Back To Its Page brings you back |
+| 227 | Open a quest with rewards to choose from | Item level 18, yours 12, sells for ...; under one of them: sells best |
+| 227 | Point at a reward | What you wear in its place is shown beside it |
+| 228 | Read to the foot of a quest's page | Experience: 1,450, 10% of a level; Standing: Orgrimmar +100; ... |
+| 229 | Read to the end of a quest that leads to others, and press Next: ... | Part 1 of 4; its page opens, in the book if it is yours, else over the globe with the way back at the foot |
+| 230 | Open a quest with a long description | The first letter is large, its foot on the foot of the second line; no word is missing or there twice |
+| 231 | Look at the foot of a page, alone and in a group | Two gold buttons, under them Add To My Route, Track, Abandon; Share between them in a group |
+| 231 | By gamepad go right along them | Each is lit in turn, the words too |
+| 232 | Press Abandon on a quest you have begun | What you have done of it is lost: ...; It can be taken again from ...; Keep It and Abandon It |
+| 233 | Press Write A Note under what a quest asks, write two lines and press Enter | It stands there in blue; the lines under it make room as you write |
+| 233 | Point at the quest in the list | Your note: ... |
+| 233 | While you write press W, 1 or M | Letters, and nothing else happens |
+| 234 | Press Next: ... at the end of a page where that quest is yours too, then Step Out | The first page again; once more, and the book shuts (or the list, where one page lies open) |
+| 235 | Set Text Size to 200% and open a long quest | The title, what to do now, who takes it, and under it at least two or three lines of the words |
+| 236 | Open the book and press Your Days at its head, then a day, then Quests | The list of days and the page of the one picked; your quests as you left them |
+| 236 | Press Show On Globe on a day | The book shuts and the way you went that day lies on the globe; Back To Its Page opens the book there again |
+| 237 | Play for a while, hand in a quest, then open Your Days and Today | The part of the day it is, where you were, what you reached, and the quest under it |
+| 238 | Play for a while, open Your Days and Today | A map with the way you went in red, a flag where you are, and marks that say what they are when pointed at |
+| 239 | Open Your Days and Today after a while of play | Time played, experience and money as figures under the map, near to what you remember; on a day before this version only the yards |
+| 240 | Open Your Days, then Milestones, and press one | Signs, days and places; the globe at the place where it was |
+| 241 | Press Write A Note on Today, write, press Enter | Your words in blue on the page, and under Today in the list; still there after a reload |
+| 242 | Press Done at the head of the book, a zone, a quest, and a quest of its tale | Each on a page of its own; the words over it, Escape or B lead back one page at a time |
+| 243 | Press To Pick Up at the head of the book, then a quest, then Add To My Route | Quests near you with who gives them; what one asks and gives; it is the last stop of My Route |
+| 244 | Open Your Days, then Seven Days, on the second day you play this version | A column for each day you played, the longest the highest, and one map of both days |
+| 245 | Turn through the four chapters with Text Size at 100% and at 200% | No words over each other, none cut off |
+| 246 | With a gamepad open the quest log, press the upper right button three times, then go down the list, right along the page, and back with the second button | A chapter each time, the list and the page within reach, the book shut at the end |
+| 247 | Press Abandon on a quest's page, then Escape | The quest is kept and the book stays open |
+| 247 | In Your Days open a day, press a quest named there, then right-click one of its lines | Back on the day |
+| 248 | In the Show menu choose Easy To Read with the quest log open, then put it back | The pages turn plain and light, and back to parchment |
+| 249 | Open Your Days, then a quest, press Write A Note and write slowly | The writing stays open until you end it |
+| 249 | In the window as it comes, by gamepad, press Abandon and go right | Keep It and Abandon It, one after the other |
+| 249 | Drag the scroll bar of a long page | It follows, and the page with it |
+| 249 | Open Today on the day you update | What you did before the update under Before That |
+| 250 | Open the globe for the first time after the update, then Tools, What Is New | To Pick Up, Done and Your Days are in it, and each opens the book there |

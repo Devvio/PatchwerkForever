@@ -96,6 +96,8 @@ ns.Marks.On('VOICE_CHAT_TTS_PLAYBACK_FAILED', Ended)
 ---------------------------------------------------------------------------
 -- What is told of now
 ---------------------------------------------------------------------------
+local paged                           -- the title of the page read last in which nothing can be pressed
+local stood                           -- the number of the line read last
 local last, under                     -- what was read last, and the list or card it stood in
 -- What it is (so that a distance that changes as you walk is not news), and the words. Nil with nothing.
 local function Told()
@@ -119,6 +121,10 @@ local function Told()
 		local title = ns.CardWords()
 		return title .. press, press, title
 	end
+	-- (a page that only tells something: once, before what the cross is on)
+	local page = not covered and ns.HereShowing() and not ns.ListOn() and ns.HereRead()
+	if not page then paged = nil end
+	if page and (paged ~= ns.HereTitle() or speaking) then return ns.HereTitle() .. ' page', page, ns.HereTitle() end
 	local name, words = ns.TipWords()
 	if name then return name, words end
 	if covered then return ns.QuestWords(false) end
@@ -155,6 +161,10 @@ ns.GlobeOn('frame', function(elapsed)
 	if key == last or since < REST or reading or G.Turning() then return end
 	last = key
 	-- (which list it is, once, as it is come to)
+	local sel = not ns.ListOn() and ns.HereLine() and not ns.GlobeCovered() and ns.HereSel()
+	if sel then words = ns.HereRead(title ~= under or sel > (stood or 0), words) or words end
+	stood = sel or nil
+	if title and key == title .. ' page' then paged = title end
 	if title and title ~= under then words = title .. '. ' .. words end
 	under = title
 	Read(words)

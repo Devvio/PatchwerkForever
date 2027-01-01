@@ -29,6 +29,7 @@ import re
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
+import globe_journal as book
 import globe_more as more
 import globe_things as drawn
 from blp import read_blp, write_blp
@@ -585,9 +586,10 @@ def brass(w, h, radius, seed, line=5):
 
 
 def tab():
-    mine = hand("tab")
-    if mine is not None:
-        return sized(mine, TAB_W, TAB_H), True
+    path = os.path.join(ART_IN, "tab.png")
+    if os.path.exists(path):
+        # (cut as the book's leather is: the gold's edge keeps nothing of the magenta it was drawn on)
+        return book.kept(book.cropped(book.cut_magenta(path)), (TAB_W, TAB_H)), True
     return brass(TAB_W, TAB_H, 9, 21), False
 
 

@@ -18,7 +18,9 @@ Every shape is drawn from the numbers in this file: none is copied from anywhere
     person    a small pale disc with an ink rim: one of your group (tinted with their class's colour)
     dead      the person's disc with a cross through it: one of your group, or a rare, that is dead
     grave     a headstone: where you died
+    done      a tick on a green disc: a quest done, a zone done whole
     place     a pale diamond: a place with no picture of its own
+    sun, moon, star, cloud, clock     for lines of a list: day, night, a level reached, the weather, how long
     ring      a soft ring: the area a quest is done in (tinted)
     dot       a small soft dot: the end of a stretch of trail (tinted)
     door      a dark doorway in a stone arch: the way into a dungeon
@@ -208,6 +210,15 @@ def dead():
     return img
 
 
+def done():
+    """A tick on a green disc."""
+    img, d = canvas()
+    disc(d, 0.80, (74, 148, 66, 255), width=0.13)
+    for width, fill in ((0.34, INK), (0.20, PALE)):
+        line(d, [(-0.36, 0.00), (-0.10, -0.28), (0.38, 0.32)], width, fill)
+    return img
+
+
 def grave():
     def shape(d, fill):
         d.ellipse([at(-0.42, 0.80), at(0.42, -0.04)], fill=fill)
@@ -224,6 +235,44 @@ def place():
     def shape(d, fill):
         d.polygon([at(0, 0.62), at(0.62, 0), at(0, -0.62), at(-0.62, 0)], fill=fill)
     return outlined(shape, PALE, grow=0.09)
+
+
+def sun():
+    def shape(d, fill):
+        for i in range(8):
+            a = math.radians(i * 45)
+            d.line([at(0.52 * math.cos(a), 0.52 * math.sin(a)), at(0.80 * math.cos(a), 0.80 * math.sin(a))], fill=fill, width=int(0.15 / 2 * BIG))
+        d.ellipse([at(-0.44, 0.44), at(0.44, -0.44)], fill=fill)
+    return outlined(shape, (255, 210, 64, 255), grow=0.10)
+
+
+def moon():
+    def shape(d, fill):
+        d.ellipse([at(-0.72, 0.72), at(0.72, -0.72)], fill=fill)
+        d.ellipse([at(-0.22, 0.92), at(1.06, -0.36)], fill=(0, 0, 0, 0))
+    return outlined(shape, (226, 232, 244, 255), grow=0.10)
+
+
+def star():
+    def shape(d, fill):
+        r = lambda i: 0.80 if i % 2 == 0 else 0.35
+        d.polygon([at(r(i) * math.sin(math.radians(36 * i)), r(i) * math.cos(math.radians(36 * i)) - 0.06) for i in range(10)], fill=fill)
+    return outlined(shape, (255, 210, 64, 255), grow=0.10)
+
+
+def cloud():
+    def shape(d, fill):
+        for x, y, r in ((-0.42, -0.14, 0.34), (0.02, 0.14, 0.44), (0.46, -0.10, 0.34)):
+            d.ellipse([at(x - r, y + r), at(x + r, y - r)], fill=fill)
+        d.rectangle([at(-0.44, -0.10), at(0.48, -0.47)], fill=fill)
+    return outlined(shape, (204, 216, 228, 255), grow=0.10)
+
+
+def clock():
+    img, d = canvas()
+    disc(d, 0.78, PALE, width=0.13)
+    line(d, [(0, 0.44), (0, 0), (0.30, -0.18)], 0.15)
+    return img
 
 
 def soft(inner, outer, peak):
@@ -496,8 +545,14 @@ MARKS = {
     "ask": ask,
     "person": person,
     "dead": dead,
+    "done": done,
     "grave": grave,
     "place": place,
+    "sun": sun,
+    "moon": moon,
+    "star": star,
+    "cloud": cloud,
+    "clock": clock,
     "ring": lambda: soft(0.62, 0.98, 0.86),
     "dot": lambda: soft(-0.2, 0.9, 0.0001),
     "you": you,

@@ -27,16 +27,16 @@ do
 end
 
 -- What a look sets, and the looks: { name, what it is for, what is on (the rest of LOOKED is off) }.
-local LOOKED = { 'globeRoute', 'globeQuests', 'globeQuestAreas', 'globePlaces', 'globeDiscover', 'globeNodes', 'globeRares', 'globePins',
+local LOOKED = { 'globeRoute', 'globeQuests', 'globeQuestAreas', 'globePlaces', 'globeOwn', 'globeDiscover', 'globeNodes', 'globeRares', 'globePins',
 	'globeFlights', 'globeNetwork', 'globeCrossings', 'globeShips', 'globeHearth', 'globePeople', 'globePings', 'globeGuild', 'globeFriends',
 	'globeSteps', 'globeStory', 'globeWeather', 'globeExplore', 'globeLevels', 'globeQuestLights' }
 local LOOKS = {
 	{ 'Questing', 'Your quests and their areas, your route, towns and flight points, and your group.',
-		{ 'globeRoute', 'globeQuests', 'globeQuestAreas', 'globeQuestLights', 'globePlaces', 'globeRares', 'globePins', 'globeFlights', 'globeHearth', 'globePeople', 'globePings', 'globeExplore' } },
+		{ 'globeRoute', 'globeQuests', 'globeQuestAreas', 'globeQuestLights', 'globePlaces', 'globeOwn', 'globeRares', 'globePins', 'globeFlights', 'globeHearth', 'globePeople', 'globePings', 'globeExplore' } },
 	{ 'Exploring', 'What you have not discovered yet, under fog, where you have walked, rares and places. No quests.',
-		{ 'globePlaces', 'globeDiscover', 'globeRares', 'globeFlights', 'globeSteps', 'globePeople', 'globePings', 'globeWeather', 'globeExplore' } },
+		{ 'globePlaces', 'globeOwn', 'globeDiscover', 'globeRares', 'globeFlights', 'globeSteps', 'globePeople', 'globePings', 'globeWeather', 'globeExplore' } },
 	{ 'Traveling', 'Flights, boats and zeppelins and the ways between them, your hearthstone and your route. No quests.',
-		{ 'globeRoute', 'globePlaces', 'globeFlights', 'globeNetwork', 'globeCrossings', 'globeShips', 'globeHearth', 'globePeople', 'globePings', 'globeWeather' } },
+		{ 'globeRoute', 'globePlaces', 'globeOwn', 'globeFlights', 'globeNetwork', 'globeCrossings', 'globeShips', 'globeHearth', 'globePeople', 'globePings', 'globeWeather' } },
 	{ 'Clean Map', 'Only the map, its names and you.', {} },
 }
 
@@ -80,7 +80,9 @@ end
 
 local function Own()
 	local own = ns.Kept().own
-	if Look() and type(own) == 'table' then Set(own) end
+	if not (Look() and type(own) == 'table') then return end
+	for _, key in ipairs(LOOKED) do if own[key] == nil then own[key] = On(key) end end      -- (one that is newer than your choice)
+	Set(own)
 end
 
 local function Told(entry, name, words)

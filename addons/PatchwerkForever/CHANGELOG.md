@@ -1,5 +1,11 @@
 # Patchwerk Forever
 
+## 2.15.0
+
+- **QuestieDB is asked the way its authors now ask for.** The old way is going away, and QuestieDB would have told you to update this addon. Older copies of QuestieDB work as before.
+- **Skyborne see their quests.** Quest givers and the quests to pick up were nearly all missing for a Skyborne character (with QuestieDB): what says which race may take a quest was read only in part.
+- For the parts: `QuestDB.Lib`, `QuestDB.Ids` and `QuestDB.ObjectSpots`, so Globe (Thread) 1.17.0 can look things up.
+
 ## 2.14.1
 
 - Ready for patch 1.60.2: the game no longer lists this addon as out of date there. It works on 1.60.1 as before.

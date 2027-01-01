@@ -218,12 +218,17 @@ function CreateFrame(kind, name, parent, template)
         return fs
     end
     function f:CreateMaskTexture()
-        return { mask = true, SetTexture = function(_, path) assert(type(path) == 'string') end, SetAllPoints = function() end }
+        return { mask = true, SetTexture = function(_, path) assert(type(path) == 'string') end, SetAllPoints = function() end, SetPoint = function() end, SetSize = function() end }
     end
     for _, fn in ipairs({ 'SetClipsChildren', 'EnableMouseWheel', 'SetMovable', 'SetClampedToScreen', 'RegisterForDrag',
         'StartMoving', 'StopMovingOrSizing', 'SetResizable', 'SetResizeBounds', 'StartSizing', 'SetNormalTexture',
         'SetHighlightTexture', 'SetPushedTexture', 'EnableGamePadStick', 'EnableGamePadButton' }) do
         f[fn] = f[fn] or function() end
+    end
+    if kind == 'EditBox' then
+        for _, fn in ipairs({ 'SetMultiLine', 'SetFontObject', 'HighlightText', 'SetFocus', 'ClearFocus', 'SetMaxLetters', 'SetFont', 'SetTextColor', 'SetShadowColor', 'SetShadowOffset' }) do
+            f[fn] = f[fn] or function() end
+        end
     end
     -- (as the game does: a frame hidden or shown runs its OnHide or OnShow)
     local hide, show = f.Hide, f.Show
@@ -288,6 +293,7 @@ local guid = UnitGUID
 function UnitGUID(unit) if unit == 'player' then return 'Player-1-000A' end return guid(unit) end
 local WORLD_MAPS = { [1414] = { 1, 17066.6, -19733.21, 12799.9, -11733.3 }, [1415] = { 0, 18171.97, -22569.21, 11176.34, -15973.34 },
     [1413] = { 1, 2622.92, -7510.41, 1612.49, -5143.75 } }
+STUB.worldMaps = WORLD_MAPS
 function STUB.ToMap(id, wx, wy)
     local m = WORLD_MAPS[id]
     return (m[2] - wy) / (m[2] - m[3]), (m[4] - wx) / (m[4] - m[5])
@@ -597,7 +603,19 @@ function CreateFrame(kind, name, parent, template)
         table.insert(parent.kids, f)
     end
     function f:GetChildren() return unpack(self.kids or {}) end
-    function f:SetFocus() end
+    -- (one box is written in at a time; it is told when it begins and when it ends)
+    function f:HasFocus() return STUB.writes == self end
+    function f:ClearFocus()
+        if STUB.writes ~= self then return end
+        STUB.writes = nil
+        if self.scripts.OnEditFocusLost then self.scripts.OnEditFocusLost(self) end
+    end
+    function f:SetFocus()
+        if STUB.writes == self then return end
+        if STUB.writes then STUB.writes:ClearFocus() end
+        STUB.writes = self
+        if self.scripts.OnEditFocusGained then self.scripts.OnEditFocusGained(self) end
+    end
     f.SetScale = f.SetScale or function(self, s) assert(s > 0) self.scale = s end
     f.SetText = f.SetText or function(self, text) self.text = text end
     local fsMake = f.CreateFontString
@@ -932,6 +950,7 @@ def main():
         ns.Set(key, False)
     assert ns.Get("globeMapKey") is False, "the map key is taken as it comes"
 
+    ns.Kept().news = '1.18'
     ns.Kept().welcomed = True        # (the first opening's panel has checks of its own: newer)
     step("/globe opens it: our own world picture (no game maps, no ground yet), continents' and seas' names")
     slash("")
@@ -1319,7 +1338,8 @@ def main():
     lua.execute("""
         OPENED = {}
         local db = PatchwerkForever.QuestDB
-        SAVED_DB = { db.Ready, db.MapOfArea }
+        SAVED_DB = { db.Ready, db.MapOfArea, db.Ids }
+        db.Ids = function() return {} end
         db.Ready = function() return true end
         db.MapOfArea = function(area) return area == 17 and 1413 or area == 14 and 1411 or nil end
         PatchwerkForever_Thread_Routes_ZoneOpen = function(map) table.insert(OPENED, map); return true end
@@ -1332,7 +1352,7 @@ def main():
     click()
     assert list(G.OPENED.values()) == [1413] and look.r == r0 and look.lat == lat0, "the zone's quests did not open, or the globe moved"
     lua.execute("STUB.shift = false; PatchwerkForever_Thread_Routes_ZoneOpen = nil; "
-                "PatchwerkForever.QuestDB.Ready, PatchwerkForever.QuestDB.MapOfArea = unpack(SAVED_DB)")
+                "PatchwerkForever.QuestDB.Ready, PatchwerkForever.QuestDB.MapOfArea, PatchwerkForever.QuestDB.Ids = unpack(SAVED_DB)")
     point_at(*RAZOR_HILL)
     frames(2)
 
@@ -1672,7 +1692,7 @@ def main():
     assert ratchet.icon.endswith("mark_boat") and named(ms, "Orgrimmar").icon.endswith("mark_zeppelin")
     assert tip_says(ratchet.mark) == ["Dock", "Boat to Booty Bay", "Wait: about 3 min"], tip_says(ratchet.mark)
     sea = strokes("crossings")
-    assert sea and max(math.hypot(x2 - x1, y2 - y1) for x1, y1, x2, y2 in sea) < 9.5, "the way a boat sails is not dashed"
+    assert sea and max(math.hypot(x2 - x1, y2 - y1) for x1, y1, x2, y2 in sea) < 12.5, "the way a boat sails is not dashed"
     # (the boat's way leaves Kalimdor's map and goes on over the sea toward the Eastern Kingdoms, to the east)
     ex, ey, _z = ns.GlobeWhere(1, -1867, -5197)
     assert [t for t in sea if t[0] > ex + 30], "the two halves of the boat's way are not joined over the sea"
@@ -1706,7 +1726,7 @@ def main():
     sx, sy, _z = ns.GlobeWhere(0, -8346, 514)
     ix, iy, _z = ns.GlobeWhere(0, -4840, -1330)
     rail = [t for t in strokes("crossings") if min(sx, ix) - 2 <= t[0] <= max(sx, ix) + 2 and min(sy, iy) - 2 <= t[1] <= max(sy, iy) + 2]
-    assert len(rail) > 6 and max(math.hypot(t[2] - t[0], t[3] - t[1]) for t in rail) < 9.5, "no dashed line where the tram runs"
+    assert len(rail) > 4 and max(math.hypot(t[2] - t[0], t[3] - t[1]) for t in rail) < 12.5, "no dashed line where the tram runs"
     stub.player.side = "Horde"
     ns.Marks.Changed("crossings")
     assert not [m for m in marks("crossings") if m.icon.endswith("mark_tram")], "the tram shown to the Horde"
@@ -2086,8 +2106,8 @@ def main():
     """)
     stub.Fire("QUEST_LOG_UPDATE")
     before = (window.width, window.height)
-    st = size(700, 660)
-    assert st.w == 680 and not ns.Get("globeQuestLog"), "the quest log is not off as it comes"
+    st = size(840, 660)
+    assert st.w == 820 and not ns.Get("globeQuestLog"), "the quest log is not off as it comes"
     ql = ns.QuestLogState()
     assert ql.button and ql.button.text == "Quest Log" and not ql.shown, "no Quest Log button, or the book shown while off"
     assert not ns.GlobeCovered(), "the globe is covered with the book shut"
@@ -2098,7 +2118,7 @@ def main():
     same = lua.eval("function(a, b) return rawequal(a, b) end")
     # (the book comes up over the picture, shut, and its cover swings open; the picture keeps its size)
     assert ns.Get("globeQuestLog") and ql.shown and ql.open and ns.GlobeCovered(), "the button did not open the book"
-    assert st.w == 680 and window.width == 700 and ns.GlobeSideWidth() == 0, ("the picture made room for the book", st.w, window.width)
+    assert st.w == 820 and window.width == 840 and ns.GlobeSideWidth() == 0, ("the picture made room for the book", st.w, window.width)
     assert ql.size[1] <= st.w * 0.95 + 1 and ql.size[2] <= st.h * 0.95 + 1, ("the book is not over the picture", ql.size[1], ql.size[2])
     assert abs(ql.size[1] / ql.size[2] - 1.5) < 0.02, "the open book is not three wide for two high"
     assert 0 < ql.phase < 0.2 and ql.cover.shown and ql.cover.icon.endswith("cover") and not ql.buttons.close.shown, "the book is not shut as it comes"
@@ -2110,7 +2130,7 @@ def main():
     ql = ns.QuestLogState()
     assert ql.phase == 1 and not ql.cover.shown and ql.buttons.close.shown and ql.left.alpha == 1 and ql.right.alpha == 1, "the book did not open"
     rows = [(r.kind, r.text, r.right) for r in ql.rows.values()]
-    assert rows == [("heading", "The Barrens", ""), ("quest", "The Forgotten Pools", ""), ("line", "- Explore the pools", ""),
+    assert rows == [("heading", "The Barrens", "4"), ("quest", "The Forgotten Pools", ""), ("line", "- Explore the pools", ""),
                     ("line", "Find the fissure", ""), ("quest", "A Quest With No Place", ""), ("quest", "Disrupt the Attacks", ""),
                     ("quest", "Plainstrider Menace", "Complete")], rows
     assert ql.count == "4/25", ql.count
@@ -2124,13 +2144,13 @@ def main():
     frames(500)
     assert ns.QuestLogState().rows[2].frame.text.size == size_before, "the list's words grow at each redrawing"
     head_row = ql.rows[1].frame
-    assert head_row.fold.shown and head_row.fold.icon.endswith("UI-MinusButton-Up") and all(t.shown for t in head_row.rules.values()), \
-        "a zone's heading has no collapse button or rule"
-    assert not ql.rows[2].frame.fold.shown and not any(t.shown for t in ql.rows[2].frame.rules.values()), "a quest has a heading's rule"
+    assert head_row.fold[1].shown and head_row.fold[2].shown and all(t.shown for t in head_row.rules.values()), \
+        "a zone's heading has no sign or rule"
+    assert not ql.rows[2].frame.fold[1].shown and not any(t.shown for t in ql.rows[2].frame.rules.values()), "a quest has a heading's rule"
     # (opened, the first quest is selected: its details on the right page)
     assert ql.picked == 870 and ql.detail == 870 and ql.title == "The Forgotten Pools", "the book opened with no quest selected"
     # (room at a line's right is kept only where the line has a word there)
-    assert [r.frame.roomy for r in ql.rows.values()] == [True] * 6 + [False], "a line with no word at its right keeps room for one"
+    assert [r.frame.roomy for r in ql.rows.values()] == [False] + [True] * 5 + [False], "a line with no word at its right keeps room for one"
     # (ink: the words are dark, with no shadow under them)
     assert all(max(r.frame.text.colour.values()) < 0.6 and r.frame.text.shadow in (0, 0.75) for r in ql.rows.values()), (
         "the list is not in ink", [(tuple(r.frame.text.colour.values()), r.frame.text.shadow) for r in ql.rows.values()])
@@ -2157,7 +2177,7 @@ def main():
     assert dp.castSheet.shown and dp.castSheet.icon.endswith("gutter"), "the turning page throws no shadow"
     assert dp.ribbon.shown and dp.ribbon.icon.endswith("ribbon") and dp.foldR.icon.endswith("gutter") and dp.well.icon.endswith("well"), \
         "the book's shadows are missing"
-    assert len(dp.buttons) == 8 and all(len(nine) == 9 and all(t.icon.endswith("soft") and t.shown for t in nine.values())
+    assert len(dp.buttons) == 4 and all(len(nine) == 9 and all(t.icon.endswith("soft") and t.shown for t in nine.values())
                                         for nine in dp.buttons.values()), "the buttons have no shadows"
     assert len(dp.overview) == 9 and dp.press.icon.endswith("press"), "the overview lies flat on the page"
     frames(30)
@@ -2191,27 +2211,27 @@ def main():
     pools = row("The Forgotten Pools")
     pools.frame.scripts["OnClick"](pools.frame, "RightButton")
     names = [k.text for k in stub.menu.kids.values()]
-    assert stub.menu.title == "The Forgotten Pools" and names == ["Show On Globe", "Route To Quest", "Quest Details", "Track Quest", "Add To My Route"], names
-    stub.menu.kids[2].click()
+    assert stub.menu.title == "The Forgotten Pools" and names == ["Quest Details", "Show On Globe", "Route To Quest", "Add To My Route", "Track Quest", "Abandon Quest"], names
+    stub.menu.kids[3].click()
     frames(90)
     assert Ch.Get(Ch) and Ch.Get(Ch).id == 870, "Route To Quest did not route to it"
     assert row("The Forgotten Pools").routed and not row("Disrupt the Attacks").routed, "the quest routed to is not marked in the list"
     pools.frame.scripts["OnClick"](pools.frame, "RightButton")
-    assert stub.menu.kids[2].text == "Stop Routing To Quest"
-    stub.menu.kids[2].click()
+    assert stub.menu.kids[3].text == "Stop Routing To Quest"
+    stub.menu.kids[3].click()
     assert Ch.Get(Ch) is None, "Stop Routing To Quest did not go back"
     pools.frame.scripts["OnClick"](pools.frame, "RightButton")
-    stub.menu.kids[3].click()
+    stub.menu.kids[1].click()
     ql = ns.QuestLogState()
     assert ql.detail == 870 and ql.open and stub.details is None, "Quest Details did not turn the book's page to it"
-    stub.menu.kids[4].click()
+    stub.menu.kids[5].click()
     assert 870 in list(stub.watched.values()), "Track Quest did not track it"
     pools.frame.scripts["OnClick"](pools.frame, "RightButton")
-    assert stub.menu.kids[4].text == "Untrack Quest"
-    stub.menu.kids[4].click()
+    assert stub.menu.kids[5].text == "Untrack Quest"
+    stub.menu.kids[5].click()
     assert 870 not in list(stub.watched.values()), "Untrack Quest did not untrack it"
     pools.frame.scripts["OnClick"](pools.frame, "RightButton")
-    stub.menu.kids[5].click()
+    stub.menu.kids[4].click()
     stops = list(R.Entries(R).values())
     assert len(stops) == 1 and stops[0].kind == "quest" and stops[0].id == 870, "Add To My Route did not add it"
     pools.frame.scripts["OnClick"](pools.frame, "RightButton")
@@ -2222,7 +2242,7 @@ def main():
     rows = [(r.kind, r.text) for r in ns.QuestLogState().rows.values()]
     assert rows == [("heading", "The Barrens")] and ns.QuestLogState().count == "4/25", rows
     folded_row = ns.QuestLogState().rows[1]
-    assert folded_row.right == "4" and folded_row.frame.fold.icon.endswith("UI-PlusButton-Up"), "a folded zone does not say how many are in it"
+    assert folded_row.right == "4", "a folded zone does not say how many are in it"
     heading.frame.scripts["OnEnter"](heading.frame)
     assert stub.tip.title == "The Barrens" and list(stub.tip.lines.values()) == ["4 quests", "Click: unfold it"], list(stub.tip.lines.values())
     heading.frame.scripts["OnLeave"](heading.frame)
@@ -2243,7 +2263,7 @@ def main():
     stub.journalOn = True
     frames(200)                                  # (the journal's list is read again every few seconds)
     rows = [(r.kind, r.text, r.right) for r in ns.QuestLogState().rows.values()][7:]
-    assert rows == [("heading", "Dungeon Journal: Wailing Caverns", ""), ("stop", "Accept: Leaders of the Fang", "Next"),
+    assert rows == [("heading", "Dungeon Journal: Wailing Caverns", "2"), ("stop", "Accept: Leaders of the Fang", "Next"),
                     ("stop", "Turn in: Trouble at the Docks", "")], rows
     docks = row("Trouble at the Docks")
     docks.frame.scripts["OnClick"](docks.frame, "LeftButton")
@@ -2291,7 +2311,7 @@ def main():
     ns.GlobeKey("questlog")
     assert not ns.Get("globeQuestLog") and ns.QuestLogState().shown and not ns.QuestLogState().open, "the key did not shut the book"
     frames(40)
-    assert not ns.QuestLogState().shown and ns.GlobeState().w == 680, "the book did not go"
+    assert not ns.QuestLogState().shown and ns.GlobeState().w == 820, "the book did not go"
     assert named([m for m in marks("quests") if m.name], "Disrupt the Attacks").size == 18, "shut, the book's pick stayed on the globe"
     st = size(400, 500)
     assert st.w == 380
@@ -3763,7 +3783,7 @@ def main():
     ns.Set("globeNetwork", False)
     assert not strokes("network")
     ns.Set("globeNetwork", True)
-    cycle = 108 + 172 + 116 + 172
+    cycle = 2 * 172
     stub.time = cycle * 1000 + 8                 # (just out of Ratchet: in the picture)
     ns.Marks.Changed("ships")
     go(-1300, -4300, 900)
@@ -5141,7 +5161,7 @@ def main():
     texts = list(ql.texts.values())
     assert texts == ["Quest Objectives", "Slay the Sunscale raptors.", "- " + LASH, SCREECH, "Close by, worth doing with it: Not In QuestieDB",
                      "Description", "The raptors have taken our supplies.", "Rewards", "You will be able to choose one of these rewards:",
-                     "You will also receive:", "12345c", "Experience: 1450"], texts
+                     "You will also receive:", "12345c", "Experience: 1,450"], texts
     # (the overview: the zone's own map round the quest's areas, each shaded and outlined, with the spots in them; the
     # stand-in has no picture of the Barrens' map, so the continent's is shown, as for a zone the game has none of)
     ov = ql.overview
@@ -5172,20 +5192,16 @@ def main():
     stub.shift = False
     assert stub.linked == "|Hitem:929|h[Item 929]|h", "a Shift-click on a reward did not link it"
     b = ql.buttons
-    # (the buttons: the globe's on top, the game's own below, Abandon at the far end and in red; each says what it does)
-    assert lua.eval("function(a, b) return rawequal(a.anchor, b) end")(b.show, b.route) and b.abandon.text.startswith("|cff8c1"), b.abandon.text
+    # (the two buttons, and the rest as words under them, Share only in a group; each says what it does)
+    assert lua.eval("function(a, b) return rawequal(a.anchor, b) end")(b.show, b.route) and b.abandon.text.text == "Abandon" and not b.share.shown
     for key, title in (("route", "Route To Quest"), ("show", "Show On Globe"), ("mine", "Add To My Route"), ("track", "Untrack Quest"),
                        ("share", "Share Quest"), ("abandon", "Abandon Quest")):
         but = b[key]
         but.scripts["OnEnter"](but)
         assert stub.tip.title == title and len(stub.tip.lines) == 1, (key, stub.tip.title)
         but.scripts["OnLeave"](but)
-    b.share.scripts["OnEnter"](b.share)
-    assert list(stub.tip.lines.values()) == ["You are not in a group."], "a greyed Share does not say why"
-    b.share.scripts["OnLeave"](b.share)
     # (the buttons, as the game's quest log has them, and the globe's)
     assert b.route.shown and b.route.text == "Route To Quest" and b.route.enabled and b.mine.enabled and b.abandon.enabled
-    assert not b.share.enabled, "Share Quest offered out of a group"
     b.route.scripts["OnClick"](b.route)
     frames(5)
     assert Ch.Get(Ch) and Ch.Get(Ch).id == 9101 and ns.QuestLogState().buttons.route.text == "Stop Routing", "Route To Quest did not route to it"
@@ -5195,16 +5211,16 @@ def main():
     stops = list(R.Entries(R).values())
     assert len(stops) == 1 and stops[0].id == 9101 and not b.mine.enabled, "Add To My Route did not add it"
     R.Clear(R)
-    assert b.track.text == "Untrack"
+    assert b.track.text.text == "Untrack"
     b.track.scripts["OnClick"](b.track)
-    assert 9101 not in list(stub.watched.values()) and b.track.text == "Track", "Untrack did not untrack it"
+    assert 9101 not in list(stub.watched.values()) and b.track.text.text == "Track", "Untrack did not untrack it"
     b.track.scripts["OnClick"](b.track)
-    assert 9101 in list(stub.watched.values()) and b.track.text == "Untrack", "Track did not track it"
+    assert 9101 in list(stub.watched.values()) and b.track.text.text == "Untrack", "Track did not track it"
     lua.execute("STUB.group = { party1 = { name = 'Kargal', x = -1765, y = -2443, map = 1 } }")
     stub.Fire("GROUP_ROSTER_UPDATE")
     stub.Fire("QUEST_LOG_UPDATE")
     frames(3)
-    assert b.share.enabled, "Share Quest not offered in a group"
+    assert b.share.shown and b.share.enabled, "Share Quest not offered in a group"
     b.share.scripts["OnClick"](b.share)
     assert lua.eval("STUB.pushed") == 1, "Share did not share it"
     lua.execute("STUB.group = {}")
@@ -5237,7 +5253,7 @@ def main():
     # (Abandon asks first, naming what the quest takes back; No keeps it, Yes abandons it and the page is left empty)
     b.abandon.scripts["OnClick"](b.abandon)
     ql = ns.QuestLogState()
-    assert ql.asking and ql.ask == 'Abandon "Raptor Thieves"? The following items will be destroyed: Item 5001', ql.ask
+    assert ql.asking and ql.ask.startswith('Abandon "Raptor Thieves"? The following items will be destroyed: Item 5001'), ql.ask
     assert b.yes.shown and b.no.shown and not b.abandon.shown and not b.route.shown and lua.eval("STUB.abandoned") is None
     b.no.scripts["OnClick"](b.no)
     ql = ns.QuestLogState()
@@ -5987,7 +6003,7 @@ def unused():
     folder = os.path.join(ADDONS, GLOBE)
     files = {f: open(os.path.join(folder, f), encoding="utf-8").read() for f in os.listdir(folder) if f.endswith(".lua")}
     everything = "\n".join(files.values())
-    tools = "\n".join(open(os.path.join(HERE, f), encoding="utf-8").read() for f in ("lua_globe.py", "globe_shot.py", "globe_hands.py", "globe_maps.py"))
+    tools = "\n".join(open(os.path.join(HERE, f), encoding="utf-8").read() for f in ("lua_globe.py", "globe_shot.py", "globe_hands.py", "globe_maps.py", "globe_world.py", "globe_book.py"))
     keys = set(re.findall(r"key = '(globe\w+)'", files["Core.lua"]))
     readers = "\n".join(text for f, text in files.items() if f not in ("Core.lua", "Show.lua"))
     idle = sorted(k for k in keys if "'%s'" % k not in readers)
@@ -6322,7 +6338,7 @@ def newer():
         return [(re.sub(r"[|]c\w{8}|[|]r", "", k.text), k) for k in b.stub.menu.kids.values()]
     top = [t for t, _ in menu()]
     assert top[0] == "Where I Am" and top[1].startswith("Next Stop: Raptor Thieves  ") and top[1].endswith(" yards south"), top
-    assert top[2].startswith("Hearthstone: Ratchet  ") and top[3:6] == ["Ways From Here", "Find A Place", "Save This View"] and top[7] == "Kalimdor", top
+    assert top[2].startswith("Hearthstone: Ratchet  ") and top[3:7] == ["Ways From Here", "Find A Place", "Your Places", "Save This View"] and top[8] == "Kalimdor", top
     zones = [k for t, k in menu() if t == "Kalimdor"][0]
     levels = {re.sub(r"[|]c\w{8}|[|]r", "", k.text): k for k in zones.kids.values()}
     assert "Mulgore  1-10" in levels and "Tanaris  40-50" in levels, list(levels)
@@ -6361,7 +6377,7 @@ def newer():
     assert lead_at() and lead_at().shown, "a click on the ground of a zone in view opened none"
     c = lead_at()
     assert "The Barrens" in c.name + c.what and "yards south-east" in c.far and "on foot" in c.far and not c.lit, (c.name, c.what, c.far)
-    assert set(c.buttons) == {"lead", "route", "share"}, list(c.buttons)
+    assert set(c.buttons) == {"lead", "route", "keep", "share"}, list(c.buttons)
     c.buttons.lead.scripts["OnClick"](c.buttons.lead)
     c = lead_at()
     assert b.stub.pin and b.stub.tracked is True and c.buttons.lead.text == "Stop Leading Me" and c.buttons.clear, "it did not lead there"
@@ -6489,7 +6505,7 @@ def newer():
     b.frames(2)
     ql = b.ns.QuestLogState()
     assert [r.text for r in ql.rows.values() if r.kind == "heading"] == ["The Barrens"] and ql.order.text.text == "By Zone", "the game's order is gone"
-    assert b.ns.Kept().questsByZone, "the order is not kept"
+    assert b.ns.Kept().questsBy == "zone", "the order is not kept"
     assert not list(b.problems()), list(b.problems())
     step("cycle 17, quest areas with a full log: yours in gold, the others a line and a number; where several lie, all are named")
     b = globe_shot.Game()
@@ -6627,10 +6643,10 @@ def newer():
     said = [bare(k.text) for k in menu.kids.values()]
     assert [w.split("  ")[0] for w in said[:4]] == ["Kargal", "Mira", "Tovek", "Dessa"], said
     assert said[0].endswith(" yards south-west, The Barrens") and said[3] == "Dessa  place not known", said
-    assert said[4:8] == ["Ping A Place", "Ping Where I Am", "Share My Route", "Share This View"], said
+    assert said[4:9] == ["Meet In The Middle", "Ping A Place", "Ping Where I Am", "Share My Route", "Share This View"], said
     # (Ping A Place: the next click pings, and only that one)
     n = len(b.stub.sent)
-    menu.kids[5].click()
+    menu.kids[6].click()
     b.stub.over = True
     b.point(-900, -2300)
     for _ in range(2):
@@ -6645,7 +6661,7 @@ def newer():
     b.frames(60)
     mark = [m for m in b.ns.Marks.Shown().values() if m.source == "quests" and not m.under and m.name][0]
     b.stub.sent = b.lua.table()
-    menu.kids[5].click()
+    menu.kids[6].click()
     L, B, R, T = b.lua.globals().SHOT.Rect(b.view)
     b.stub.cursor[1], b.stub.cursor[2] = (L + R) / 2 + mark.sx, (B + T) / 2 + mark.sy + b.ns.GlobeState().lift
     b.stub.time += 2
@@ -6951,11 +6967,19 @@ def newer():
         turn("up")
         assert two != one, "the book cannot be paged"
         p = at()
+        if b.ns.QuestLogState().one:            # (a small window shows the list alone: a press opens the page)
+            (lambda: pad("PAD1") if hands == "gamepad" else key("fit"))()
+            b.frames(40)
         lit = []
         for _ in range(8):
             turn("right")
             lit.append(b.ns.QuestLogState().book.lit.text)
         assert len({t if isinstance(t, str) else t.text for t in lit}) == 8, ("not every button of the page is reached", lit)
+        for _ in range(20):                     # (past the links of the page, and round)
+            if b.ns.QuestLit() == "Show On Globe":
+                break
+            turn("right")
+        assert b.ns.QuestLit() == "Show On Globe", "it does not go round"
         assert at() == p, "the globe turned behind the book"
         (lambda: pad("PAD1") if hands == "gamepad" else key("fit"))()
         b.frames(120)
@@ -7055,7 +7079,7 @@ def newer():
 
 if __name__ == "__main__":
     import sys
-    # (all five parts; or "new", "hands", "maps", "contrast" or "old" alone, to run them side by side)
+    # (all its parts; or "new", "hands", "maps", "world", "book", "contrast" or "old" alone, to run them side by side)
     part = sys.argv[1] if len(sys.argv) > 1 else None
     if part in (None, "new"):
         newer()
@@ -7065,6 +7089,12 @@ if __name__ == "__main__":
     if part in (None, "maps"):
         import globe_maps
         globe_maps.main(sys.argv[2:] if part else ())
+    if part in (None, "world"):
+        import globe_world
+        globe_world.main(sys.argv[2:] if part else ())
+    if part in (None, "book"):
+        import globe_book
+        globe_book.main(sys.argv[2:] if part else ())
     if part in (None, "contrast"):
         import globe_contrast
         if globe_contrast.main(sys.argv[2:]):

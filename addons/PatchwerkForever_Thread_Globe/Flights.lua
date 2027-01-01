@@ -136,24 +136,11 @@ function ns.FlightsFrom(id)
 	return out
 end
 
--- How long it is from you to a place by flight (seconds, the ways to and from the flight points on foot in
--- it), and the name of the flight point to go to; nil where there is none, or Routes (Thread) has no flights.
-function ns.FlightTo(map, x, y)
-	local c, _, mx, my = G.MyPlace()
-	if not (c and c == G.continents[map]) then return nil end
-	local flights, points = Flights(), Points()
-	local function Off(point, px, py) return sqrt((point.x - px) ^ 2 + (point.y - py) ^ 2) end
-	local from, to, near, far
-	for id, point in pairs(points) do
-		if point.known and point.map == map and flights[id] then
-			local a, b = Off(point, mx, my), Off(point, x, y)
-			if not near or a < near then from, near = id, a end
-			if not far or b < far then to, far = id, b end
-		end
-	end
-	if not from or from == to then return nil end
-	local best = Quickest(from, to)[to]
-	return best and best + select(4, ns.Walk(near + far)) or nil, points[from].name
+-- The flights that leave a flight point, and how long each takes: as you have flown it, else as Routes (Thread) has it.
+function ns.FlightNet(id)
+	local out, times = {}, Times()
+	for to, secs in pairs(Flights()[id] or {}) do out[to] = times[id .. '>' .. to] or secs end
+	return out
 end
 
 ---------------------------------------------------------------------------
@@ -448,7 +435,24 @@ Marks.Source('taxi', {
 	end,
 })
 
+-- What each flight cost this character when last at its flight master: { ['from>to'] = copper }.
+local function Fares()
+	local mine = ns.Mine()
+	if type(mine.fares) ~= 'table' then mine.fares = {} end
+	return mine.fares
+end
+local function Ask()
+	local nodes, from = AtMaster(), nil
+	for _, n in pairs(nodes) do if n.state == CURRENT then from = n.node end end
+	for slot, n in pairs(from and nodes or {}) do
+		local cost = n.node and n.state == REACHABLE and ns.NumberOf(ns.Ask(rawget(_G, 'TaxiNodeCost'), slot))
+		if cost then Fares()[from .. '>' .. n.node] = cost end
+	end
+end
+function ns.Fare(from, to) return ns.NumberOf(Fares()[from .. '>' .. to]) end
+
 Marks.On('TAXIMAP_OPENED', function()
+	Ask()
 	master.open, master.picked = true, nil
 	Marks.Changed('taxi')
 	if not On('globeTaxi') or (InCombatLockdown and InCombatLockdown()) then return end
