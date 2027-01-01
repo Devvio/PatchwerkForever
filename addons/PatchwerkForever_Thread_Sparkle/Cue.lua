@@ -64,6 +64,25 @@ function ns.Rumble(strength, long)
 	return true
 end
 
+-- Different Rumble For Each Type: { { after how many seconds, for how long, how strong of Rumble Strength }, ... }.
+local PATTERNS = { herb = { { 0, 0.35, 0.6 } }, ore = { { 0, 0.1, 1 }, { 0.22, 0.1, 1 } }, quest = { { 0, 0.5, 1 } },
+	loot = { { 0, 0.1, 1 }, { 0.22, 0.1, 1 }, { 0.44, 0.1, 1 } } }
+PATTERNS.questcorpse = PATTERNS.quest
+function ns.RumbleFor(kind)
+	local pattern = ns.Get('cuePattern') and PATTERNS[kind]
+	if not pattern then return ns.Rumble() end
+	local strength = (ns.Get('cueRumbleStrength') or 50) / 100
+	for _, one in ipairs(pattern) do
+		local function Go() return ns.Rumble(strength * one[3], one[2]) end
+		if one[1] == 0 then
+			if not Go() then return false end
+		else
+			C_Timer.After(one[1], Go)
+		end
+	end
+	return true
+end
+
 -- Says a few words with the game's text to speech: in the voice chosen in the game's options, else the first there is.
 function ns.Speak(words)
 	local chat, tts, enum = rawget(_G, 'C_VoiceChat'), rawget(_G, 'C_TTSSettings'), rawget(_G, 'Enum')
@@ -92,7 +111,7 @@ function ns.Cue(kind, name, look)
 	if sound == 'none' and not rumble and not speak then return end
 	heard[key] = now
 	if sound ~= 'none' then ns.CuePlay(sound) end
-	if rumble then ns.Rumble() end
+	if rumble then ns.RumbleFor(kind) end
 	if speak then ns.Speak(name) end
 end
 

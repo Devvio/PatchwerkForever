@@ -158,7 +158,7 @@ One beep for everything.
 | 71 | **More sounds** | Five more of the game's own | done |
 | 72 | **As loud as you like** | Alert Volume | done |
 | 73 | **Say its name** | The name spoken aloud, by the game's own text to speech | done |
-| 74 | **A rumble for each kind** | Herbs, ore, chests and quests feel different in the hand | |
+| 74 | **A rumble for each kind** | Herbs, ore, chests and quests feel different in the hand | done |
 | 75 | **How soon again** | How long the same thing keeps quiet | |
 | 76 | **Not in a fight** | Alerts can rest while you fight | |
 | 77 | **Only what you can take** | No alert for what you cannot gather | |

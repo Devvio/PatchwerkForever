@@ -1348,6 +1348,20 @@ def c73():
     assert g.ns.Speak("x") is False
 
 
+def c74():
+    """herbs, ore, chests and quests rumble each in their own way; off, all alike"""
+    def felt(on, name, entry, cursor):
+        g = Game({"cueRumble": True, "cueRumbleFor": "all", "cuePattern": on})
+        g.stub.pad = True
+        g.point(name, entry, cursor)
+        for _ in range(4):
+            g.afters()
+        return len(list(g.stub.rumbles.values())) - (1 if g.stub.rumbles.stopped is not None else 0), round(g.stub.rumbles[1][2], 2)
+    things = (("Peacebloom", 1618, HERBS), ("Tin Vein", 1732, MINE), ("Battered Chest", 2843, "Cursor_LootAll"), ("Milly's Harvest", 161557, "Cursor_Quest"))
+    assert [felt(True, *t) for t in things] == [(1, 0.3), (2, 0.5), (3, 0.5), (1, 0.5)], [felt(True, *t) for t in things]
+    assert [felt(False, *t) for t in things] == [(1, 0.5)] * 4
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:
