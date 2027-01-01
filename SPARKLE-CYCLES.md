@@ -42,7 +42,7 @@ Sparkle hung a light on a thing and knew little about it.
 | 4 | **In the game's own words** | Where the tooltip says in red what is missing, that is believed before any table | done |
 | 5 | **Skinning has levels** | A corpse says the Skinning it asks for, and one too hard for you says so | done |
 | 6 | **The tool for it** | No mining pick or skinning knife in your bags: said before you bend down | done |
-| 7 | **Locked** | A locked chest says it is locked | |
+| 7 | **Locked** | A locked chest says it is locked | done |
 | 8 | **What the quest still wants** | A quest object or quest corpse says what it counts toward: 3/8 | |
 | 9 | **The bobber** | Your fishing bobber is a kind of its own, with its own look | |
 | 10 | **Looked over** | /sparkle status says everything the second line knows | |
@@ -216,4 +216,5 @@ None of it has been seen in the game. What to look at, by cycle:
 - **1.** A new herb or vein of Forever's own (Starsilver Vein, Demonsage): does `/sparkle status` call it Ore or Herb?
 - **2.** The second line under a vein: readable, and not in the way?
 - **4.** `/sparkle debug` on a vein too hard for you: does its tooltip have a red line? (Nobody has seen yet whether the game gives an object a tooltip here. Without one the table is used.)
+- **7.** A locked footlocker: is Locked said?
 <!-- look -->

@@ -12,6 +12,7 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 - Where the game's own tooltip says in red what you lack, the second line says it in the same words, for any object.
 - **A corpse says the Skinning it needs**, by its level, in red when you have less.
 - **No Mining Pick** or **No Skinning Knife** in your bags is said on the vein or the corpse, before you try.
+- **A locked chest says Locked**, and to a character who knows Pick Lock that it can be picked.
 
 ## 1.6.1
 

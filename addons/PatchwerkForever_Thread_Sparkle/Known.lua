@@ -168,7 +168,9 @@ function ns.Facts(was)
 	end
 	return was
 end
-ns.Detail(11, function(was) return was.red, ns.BAD end)
+ns.Detail(11, function(was)
+	if was.red and was.red ~= was.locked then return was.red, ns.BAD end      -- (not twice)
+end)
 
 ---------------------------------------------------------------------------
 -- The tool for it
@@ -210,4 +212,25 @@ end
 ns.Detail(20, function(was)
 	local tool = ns.ToolMissing(was.kind)
 	if tool then return 'No ' .. tool, ns.BAD end
+end)
+
+---------------------------------------------------------------------------
+-- Locked
+---------------------------------------------------------------------------
+local PICK_LOCK = 1804
+-- Is it locked? By the game's own word in the tooltip, or the cursor for picking a lock.
+local function Locked(was)
+	local word = rawget(_G, 'LOCKED') or 'Locked'
+	for i = 2, #(was.lines or {}) do
+		if was.lines[i].text == word then return word end
+	end
+	if type(was.cursor) == 'string' and was.cursor:lower():find('picklock', 1, true) then return word end
+end
+ns.Detail(5, function(was)
+	was.locked = not was.corpse and Locked(was) or nil
+	if not was.locked then return nil end
+	local knows = rawget(_G, 'IsPlayerSpell')
+	local ok, can = pcall(knows or error, PICK_LOCK)
+	if ok and can == true then return was.locked .. ': you can pick it', 'ffffe14d' end
+	return was.locked, ns.BAD
 end)

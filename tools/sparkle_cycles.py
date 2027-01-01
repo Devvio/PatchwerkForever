@@ -284,6 +284,22 @@ def c6():
     assert "No Skinning Knife" in g.words()[1]
 
 
+def c7():
+    """a locked chest says so, once, by the tooltip's word or the lockpicking cursor; a rogue is told it can be picked"""
+    g = Game()
+    red = {"r": 1, "g": 0.13, "b": 0.13}
+    tips = [{"leftText": "Battered Footlocker"}, {"leftText": "Locked", "leftColor": g.lua.table_from(red)}]
+    g.point("Battered Footlocker", 179486, "Cursor_LootAll", tips=tips)
+    assert g.words()[1] == "|cffff6a5cLocked|r", g.words()
+    g.point("Battered Footlocker", 179486, "Cursor_PickLock_64")
+    assert g.words()[1] == "|cffff6a5cLocked|r"
+    g.lua.execute("function IsPlayerSpell(id) return id == 1804 end")
+    g.point("Battered Footlocker", 179486, "Cursor_PickLock_64")
+    assert g.words()[1] == "|cffffe14dLocked: you can pick it|r"
+    g.point("Battered Chest", 2843, "Cursor_LootAll")
+    assert g.words()[1] is None
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:
