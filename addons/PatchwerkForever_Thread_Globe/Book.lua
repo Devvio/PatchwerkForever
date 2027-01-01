@@ -447,7 +447,6 @@ local function Layout()
 	local up = one and Room(20) or 0                         -- (the way back to the list, over the page)
 	B.right:SetPoint('TOPLEFT', B.book, 'TOPLEFT', pageAt + spine, -rim - top - up)
 	B.right:SetSize(lw, lh - up)
-	B.right.back:SetShown(one)
 	-- (the ribbon lies in the fold of the right page, in the margin by the spine, clear of what is written)
 	B.ribbon:ClearAllPoints()
 	B.ribbon:SetSize(max(10, min(spine * 0.55, W * (one and 0.04 or 0.02))), H * 0.3)
@@ -591,7 +590,7 @@ local function Apply()
 		B.InView()
 	elseif B.dim:IsShown() then
 		if B.target == 1 then ns.TableSound('shut') end
-		B.target, B.asking = 0, false
+		B.target, B.asking, B.trail = 0, false, {}
 		if B.note then B.note.End() end
 		Light(nil)
 		B.dim:EnableMouse(false)              -- (while it shuts, the globe can be used already)
@@ -632,14 +631,15 @@ function ns.QuestLogClose()
 	B.CloseBook()
 	return true
 end
--- One step back: from a page that lies alone to the list, if that is where it was opened; else the book shuts.
+-- One step back: to the page that led to this one; from a page that lies alone to the list, if that is where it was opened; else the book shuts.
 local function ToList() return B.one and B.side == 'page' and B.listed end
+local function ToLast() return #B.trail > 0 and not (B.one and B.side == 'list') end
 function ns.QuestLogBack()
 	if not Open() then return false end
-	if ToList() then B.Side('list') else B.CloseBook() end
+	if ToLast() then B.Back() elseif ToList() then B.Side('list') else B.CloseBook() end
 	return true
 end
-function ns.QuestBackSays() return ToList() and 'Back to the list' or 'Close the book' end
+function ns.QuestBackSays() return ToLast() and 'Back to the last page' or ToList() and 'Back to the list' or 'Close the book' end
 
 ---------------------------------------------------------------------------
 -- When it is drawn again

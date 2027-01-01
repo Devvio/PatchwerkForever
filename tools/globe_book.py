@@ -106,7 +106,7 @@ class Book(World):
             left = L if r.just == "LEFT" else R - w if r.just == "RIGHT" else (L + R - w) / 2
             mid = (768 - e.T + 768 - e.B) / 2
             if len(e.text) == 1 and size > 24 and e.text.isupper():      # (a large letter: nothing of it is under its foot)
-                mid, H = mid - size * 0.13, size * 0.8
+                mid, H = mid + size * 0.02, size * 0.72
             box = (max(left, e.cl), max(mid - H / 2, 768 - e.ct), min(left + w, e.cr), min(mid + H / 2, 768 - e.cb))
             if box[2] - box[0] > 2 and box[3] - box[1] > 2:
                 out.append((plain(e.text),) + box)
@@ -1074,6 +1074,46 @@ def c233():
         g.shut()
         g.open()
         assert not edit.shown and g.stub.writes is None, "the book shut, and still written in"
+        g.said()
+
+
+def c234():
+    """back and on: a quest opened from another's page leads back to it, and that to the one before, by the words over the page, by Step Out and by gamepad; a quest picked from the list begins anew"""
+    for full, text in ((True, 100), (False, 130), (True, 200)):
+        g = Book(full=full, text=text)
+        g.frames(200)
+        def on(title):
+            b = next(b for b in g.ns.Book.links.values() if b.shown and b.title == title)
+            b.scripts["OnClick"](b)
+            g.frames(40)
+            assert g.s.title == title, g.s.title
+            g.tidy()
+        back = lambda: (g.s.back.shown and g.s.back.text.text) or None
+        home = "< All Quests" if g.s.one else None
+        g.click("Plainstrider Menace")
+        g.frames(40)
+        assert back() == home, back()
+        on("The Zhevra")
+        on("Prowlers of the Barrens")
+        on("Echeyakee")
+        assert back() == "< Prowlers of the Barrens"
+        g.s.back.scripts["OnClick"](g.s.back)
+        g.frames(40)
+        assert g.s.title == "Prowlers of the Barrens" and back() == "< The Zhevra"
+        assert g.ns.QuestBackSays() == "Back to the last page"
+        g.ns.QuestLogBack()
+        g.frames(40)
+        assert g.s.open and g.s.title == "The Zhevra" and back() == "< Plainstrider Menace"
+        g.ns.QuestLogBack()
+        g.frames(40)
+        assert g.s.title == "Plainstrider Menace" and back() == home
+        on("The Zhevra")
+        if g.s.one:
+            g.ns.Book.Side("list")
+            g.frames(40)
+        g.click("Centaur Bracers")
+        g.frames(40)
+        assert back() == home
         g.said()
 
 

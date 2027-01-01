@@ -784,9 +784,8 @@ local function BuildLines()
 	b = CreateFrame('Button', nil, B.right)
 	b.text = b:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
 	b.text:SetPoint('LEFT', b, 'LEFT', 0, 0)
-	b.text:SetText('< All Quests')
 	b:SetPoint('BOTTOMLEFT', B.right, 'TOPLEFT', 0, 2)
-	b:SetScript('OnClick', function() B.Side('list') end)
+	b:SetScript('OnClick', function() if #B.trail > 0 then B.Back() else B.Side('list') end end)
 	B.right.back = b
 	ns.Reach(b, 6)
 	b = CreateFrame('Button', nil, B.right)
@@ -808,9 +807,12 @@ end
 
 -- A quest selected for the right page: the page turns to it (the book opens, at it, when it is shut). stay: where one page
 -- lies open at a time, the list stays.
-B.Select = function(id, stay)
+-- along: the pages that led to it, where it was opened from one (B.trail).
+B.trail = {}
+B.Select = function(id, stay, along)
 	if type(id) ~= 'number' or not Ask(log.GetLogIndexForQuestID, id) then return false end
 	if B.picked ~= id then
+		B.trail = along or {}
 		B.picked = id
 		Marks.Changed('quests')
 		-- (one after another in haste: the page is there at once, not turning anew each time)
@@ -825,6 +827,23 @@ B.Select = function(id, stay)
 	end
 	if ns.Get('globeQuestLog') then Apply() else ns.Set('globeQuestLog', true) end      -- (either lays it anew)
 	return true
+end
+
+-- From an open page to another that it names, and back.
+function B.On(id)
+	local along = {}
+	for i, one in ipairs(B.trail) do along[i] = one end
+	along[#along + 1] = B.picked
+	return B.Select(id, nil, along)
+end
+function B.Back()
+	local along = B.trail
+	while #along > 0 do
+		local id = table.remove(along)
+		if B.Select(id, nil, along) then return true end
+	end
+	B.trail = {}
+	B.Refresh()
 end
 
 -- Opens a quest's details in the journal (a click on its area on the globe: QuestAreas.lua).
@@ -875,7 +894,7 @@ function ns.QuestStep(what, held, far)
 		return true
 	end
 	local all = B.asking and { B.noButton, B.yesButton } or B.shown and { B.showButton, B.routeButton, B.mineButton, B.trackButton, B.abandonButton, B.left.order } or { B.left.order }
-	if B.one then all[#all] = B.right.back end
+	if B.one then all[#all] = B.right.back elseif B.right.back:IsShown() then table.insert(all, #all, B.right.back) end
 	if B.shown and not B.asking and B.right.read:IsShown() then table.insert(all, #all, B.right.read) end
 	if B.shown and not B.asking and B.shareButton:IsShown() then table.insert(all, 5, B.shareButton) end
 	local at

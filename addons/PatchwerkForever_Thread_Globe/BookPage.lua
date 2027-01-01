@@ -352,9 +352,22 @@ local function Over(all, i, t, enter, leave, click)
 end
 local function Asked(i, line, t) Over(B.asks, i, t, AskedEnter, AskedLeave, AskedClick).line = line end
 
+-- The way back, over the page: to the page that led here; where one page lies open at a time, to the list.
+local function BackSays()
+	local b, last = B.right.back, B.trail[#B.trail]
+	b:SetShown(last ~= nil or B.one and true or false)
+	b.text:SetWidth(0)
+	b.text:SetText('< ' .. (last and (ns.TextOf(Ask(log.GetTitleForQuestID, last)) or 'Back') or 'All Quests'))
+	local wide = min(ns.TextWide(b.text) + 4, B.right.at.lw)
+	b.text:SetWidth(wide)
+	b.text:SetWordWrap(false)
+	b.text:SetJustifyH('LEFT')
+	b:SetSize(wide, Room(18))
+end
+
 -- Another quest, from this one's page: in the book where it is yours, else its own page over the globe.
 local function LinkClick(self)
-	if Ask(log.GetLogIndexForQuestID, self.quest) then return B.Select(self.quest) end
+	if Ask(log.GetLogIndexForQuestID, self.quest) then return B.On(self.quest) end
 	B.Out(B.shown, nil, function() ns.QuestOpen(self.quest) end)
 end
 local function LinkEnter(self) ns.Tip(self, 'ANCHOR_LEFT', { name = self.title, what = 'Quest', does = { 'read its page' } }) end
@@ -607,6 +620,7 @@ local function DrawDetails()
 	local say = {}
 	B.right.say = say
 	Showing(B.emptyText, d == nil and #B.quests > 0)
+	BackSays()
 	if not d then
 		B.asking = false
 		B.askText:Hide()
@@ -961,7 +975,6 @@ function B.LayoutRight(lw, lh)
 	B.right.read.text:SetText('Stop Reading')                    -- (the longer of the two)
 	B.right.read:SetSize(ns.TextWide(B.right.read.text) + 4, Room(18))
 	ns.QuestReadSays()
-	B.right.back:SetSize(ns.TextWide(B.right.back.text) + 4, Room(18))
 	B.kinds:SetWidth(lw - B.right.read:GetWidth() - 8)
 	local ovW = floor(lw * 0.6)
 	local ovH = floor(min(lh * 0.34, ovW * 0.72))

@@ -549,3 +549,4 @@ Cycles 201 to 250 (`GLOBE-CYCLES-5.md`), built and checked outside the game and 
 | 233 | Press Write A Note under what a quest asks, write two lines and press Enter | It stands there in blue; the lines under it make room as you write |
 | 233 | Point at the quest in the list | Your note: ... |
 | 233 | While you write press W, 1 or M | Letters, and nothing else happens |
+| 234 | Press Next: ... at the end of a page where that quest is yours too, then Step Out | The first page again; once more, and the book shuts (or the list, where one page lies open) |
