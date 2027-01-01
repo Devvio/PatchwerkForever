@@ -213,8 +213,9 @@ Less, lighter, clear.
 | 108 | done | An item is looked up from your bags: dropped on the globe or on Find A Place's line, or Shift-clicked while that line is open. It goes back to its bag and its page opens | `2b2ab69` |
 | 109 | done | What is found is in order of how close its name is, whatever it is, and the list goes on past its last row with Down or the mouse wheel (up to sixty). Creatures and chests in dungeons and raids are found too: Edwin VanCleef is in The Deadmines, and what he drops says so | `d455a6b` |
 | 110 | done | Group A looked over. The find list is wider and its rows keep to one line (long ones wrapped into the next); it says Looking For More while the names are first read; your own side's people no longer have their level in red. A letter typed costs less than an eighth of a second here in the slowest case | `3be4926` |
-| 111 | done | What Is Here leads to Who Lives Here: the creatures of the zone that are for your level, each with its levels, and a line each for the one of a kind, the rare, the too strong, those for more than one and those no match for you. Each opens its page, and its page leads back | (cycle 111) |
-| 112 to 200 | to do | | |
+| 111 | done | What Is Here leads to Who Lives Here: the creatures of the zone that are for your level, each with its levels, and a line each for the one of a kind, the rare, the too strong, those for more than one and those no match for you. Each opens its page, and its page leads back | `0290484` |
+| 112 | done | Zones Colored By Level goes on into the zone: once one fills the picture, each stretch of its ground is tinted by the creatures that live there, with their level on it (15+ where they are elite), in smaller stretches the closer you are. Who Lives Here has a line for it | (cycle 112) |
+| 113 to 200 | to do | | |
 
 ## Choices taken
 
@@ -223,5 +224,6 @@ Less, lighter, clear.
 - **104.** An anvil, a mailbox or a vein is one entry however many there are: its page has the zones.
 - **107.** One thing is shown at a time: two kinds of dots would need a key to tell them apart.
 - **111.** People of your own side and animals of level 1 that only hop about are left out of Who Lives Here: a town's page tells of its people.
+- **112.** No new setting: it is the same question as Zones Colored By Level, answered closer.
 
 ## End

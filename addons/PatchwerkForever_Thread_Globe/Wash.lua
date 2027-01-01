@@ -79,9 +79,11 @@ ns.GlobeOn('pictures', function(r)
 	local mine = ns.MyLevel()
 	local again = mine ~= colouredFor
 	colouredFor = mine
+	local own = ns.LandZone and ns.LandZone()     -- (the zone in view, where the ground itself is told: Land.lua)
+	local ui = own and ns.MapOfZone(own)
 	for _, zone in ipairs(zones) do
 		local range = zone.range
-		if range then
+		if range and zone.ui ~= ui then
 			if again or not zone.colour then
 				local cr, cg, cb = ns.LevelColour(range[1], range[2])
 				zone.colour = { cr, cg, cb }

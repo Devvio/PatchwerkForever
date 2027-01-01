@@ -375,3 +375,4 @@ Cycles 101 to 200 (`GLOBE-CYCLES-4.md`), built and checked outside the game and 
 | 109 | Look up a sword a dungeon's boss drops | Dropped By names the boss, 'in' its dungeon; pressed, the globe shows the door |
 | 110 | Type three letters right after logging in | 'Looking for more ...' for about a second, then all of it |
 | 111 | What Is Here in the zone you quest in, then Who Lives Here | The creatures you meet there, with their right levels; press one and its page opens |
+| 112 | Show > Zones Colored By Level, and zoom in to the zone you know best | The levels written on the land are those you meet there; towns of your own side have none |

@@ -85,6 +85,7 @@ LoreShown.lua
 LorePage.lua
 LoreBag.lua
 Wild.lua
+Land.lua
 Gates.lua
 City.lua
 House.lua

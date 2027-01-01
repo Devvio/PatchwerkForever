@@ -845,6 +845,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **111.** Wild.lua: `ns.WildIn(zone)` reads a zone when it is first asked for, 40 creatures a frame after one pass over all numbers (1,500 a frame) that sorts them by their zone; eight zones are kept. `ns.WildParts` sorts them. For your level is from six below to three above you.
 
+**112.** Land.lua, a mark source: squares of 90 to 740 yards by zoom, each at the middle of who stands in it, with the middle level of them (not the mean: one guest of 60 does not make a road a 60). Left out: squares with more of your own side than others, those over the border, kinds of four or fewer. `ns.LandZone()` tells Wash.lua which zone not to paint flat.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

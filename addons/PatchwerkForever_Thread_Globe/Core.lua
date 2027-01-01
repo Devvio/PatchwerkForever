@@ -115,7 +115,8 @@ ns.settings = {
 	{ page = MAP, key = 'globeFog', default = 30, min = 10, max = 100, step = 5, percent = true, name = 'Fog Opacity', parent = 'globeExplore',
 		desc = 'How much the fog hides of the map under it.' },
 	{ page = MAP, key = 'globeLevels', default = false, name = 'Zones Colored By Level',
-		desc = 'Lay a thin wash of color over each zone that shows how its levels compare to yours: gray far below you, then green, yellow, orange, and red far above. A key to the colors is shown in the corner. It fades out as you zoom in to the ground. Cities, and zones the game gives no levels for, are left as they are.' },
+		desc = 'Once a zone fills the picture, with QuestieDB: each stretch of its ground by the creatures that live there, with their level on it (15+ where they are elite). Further out: '
+			.. 'Lay a thin wash of color over each zone that shows how its levels compare to yours: gray far below you, then green, yellow, orange, and red far above. A key to the colors is shown in the corner. It fades out as you zoom in to the ground. Cities, and zones the game gives no levels for, are left as they are.' },
 	{ page = MAP, key = 'globeLevelColors', default = 'game', name = 'Colors',
 		choices = { { 'game', "The Game's" }, { 'clear', 'For Color Blindness' } },
 		desc = "The colors that say how a zone's levels stand to yours, and what kind of quest lights the night side. For Color Blindness: colors that are told apart without red and green." },

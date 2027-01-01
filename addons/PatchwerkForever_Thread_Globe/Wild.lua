@@ -16,6 +16,7 @@ local GREY = ns.SOFT
 
 local EACH_ID, EACH = 1500, 40        -- numbers sorted into zones in a frame; creatures read in a frame
 local KEPT = 8                        -- zones kept
+local SPREAD = 8                      -- levels between the lowest and the highest of one name, at most
 local EVEN, WEAK = 3, 6               -- so many levels above you is too strong; so many below no match
 
 local byArea, at                      -- the creatures of each area by number; how far that is read
@@ -64,7 +65,8 @@ local function Read()
 				z.named[name], z.list[#z.list + 1] = one, one
 			end
 			one.ids[#one.ids + 1] = id
-			one.low, one.high = math.min(one.low, low), math.max(one.high, high)
+			-- (several of a name are of about one level; one that is far off is another creature that is called the same)
+			if math.max(one.high, high) - math.min(one.low, low) <= SPREAD then one.low, one.high = math.min(one.low, low), math.max(one.high, high) end
 			for _, spot in ipairs(spots) do
 				one.n = one.n + 1
 				one.spots[one.n] = spot
@@ -148,6 +150,10 @@ function ns.WildHere(zone, part)
 					out[#out + 1] = { icon = 'next', text = one[2], far = tostring(#parts[one[1]]), does = 'list them', click = function() ns.WildHere(zone, one[1]) end }
 				end
 			end
+			out[#out + 1] = { text = ns.Get('globeLevels') and 'Color The Land No Longer' or 'Color The Land By Level', does = 'tint each stretch of the ground by who lives there', click = function()
+				ns.Set('globeLevels', not ns.Get('globeLevels'))
+				ns.HereFresh()
+			end }
 			if #parts.even > 0 then out[#out + 1] = { head = true, text = 'For Your Level' } end
 		end
 		for _, one in ipairs(parts[part or 'even']) do out[#out + 1] = Line(one) end

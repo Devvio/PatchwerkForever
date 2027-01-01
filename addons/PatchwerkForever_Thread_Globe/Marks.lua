@@ -24,6 +24,7 @@
 --                 free = true,              -- the same, and it leaves out no other (one of your group among a dungeon's marks)
 --                 from =, upto =,           -- shown between these zooms (the globe's radius, points)
 --                 yards = 120,              -- (in place of size) as wide as this many yards of the world, twice over
+--                 outlined = true,          -- (optional) its text white with an outline, whatever its tint
 --                 under = true,             -- drawn under the other marks, and not pointed at
 --                 glow = true,              -- a light: added to what is under it (not laid over it), under the
 --                                           -- other marks, not pointed at, smaller toward the globe's edge
@@ -618,7 +619,7 @@ local function Draw(m, now, floating, canvas)
 		end
 		-- (dark ink on a pale mark; on a dark one white with an outline and no shadow: with both, the number
 		-- looks pushed off the middle of its mark)
-		local pale = not m.tint or 0.3 * m.tint[1] + 0.59 * m.tint[2] + 0.11 * m.tint[3] > 0.5
+		local pale = not m.outlined and (not m.tint or 0.3 * m.tint[1] + 0.59 * m.tint[2] + 0.11 * m.tint[3] > 0.5)
 		if w.pale ~= pale then
 			w.pale = pale
 			ns.GlobeText(w.fs, 'Fonts\\FRIZQT__.TTF', 11, pale and 'plain' or 'always')
@@ -627,7 +628,7 @@ local function Draw(m, now, floating, canvas)
 		w.fs:SetText(m.text)
 		w.fs:ClearAllPoints()
 		w.fs:SetPoint('CENTER', canvas, 'CENTER', m.sx, m.sy)
-		w.fs:SetAlpha(min(1, alpha))
+		w.fs:SetAlpha(min(1, m.outlined and 1.8 * alpha or alpha))
 		w.fs:Show()
 	elseif w.fs then
 		w.fs:Hide()

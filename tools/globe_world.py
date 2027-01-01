@@ -461,9 +461,9 @@ def c111():
     assert 30 < n < 90, n
     title, lines = g.press("Who Lives Here")
     assert title == "Who Lives In The Barrens", title
-    assert [l.split("  ")[0] for l in lines[:6]] == ["One Of A Kind", "Rare", "Too Strong For You", "For More Than One", "No Match For You", "For Your Level"], lines
+    assert [l.split("  ")[0] for l in lines[:6]] == ["One Of A Kind", "Rare", "Too Strong For You", "For More Than One", "No Match For You", "Color The Land By Level"], lines
     whole = g.whole()
-    assert "Savannah Prowler  14-15" in whole and len(whole) == n + 6 and not any("Sergra" in l or "Chicken" in l for l in whole), whole
+    assert "Savannah Prowler  14-15" in whole and len(whole) == n + 7 and not any("Sergra" in l or "Chicken" in l for l in whole), whole
     title, lines = g.press("Too Strong For You")
     assert title == "Too Strong For You In The Barrens" and lines[0].startswith("Back To All") and not any("Savannah Prowler" in l for l in lines), lines
     title, lines = g.press("Back To All Of Them")
@@ -474,7 +474,43 @@ def c111():
     g = World(level=40)
     here(g)
     title, lines = g.press("Who Lives Here")
-    assert len(lines) <= 8 and "No Match For You  1" in " ".join(lines), lines
+    assert len(lines) <= 9 and "No Match For You  1" in " ".join(lines), lines
+    g.said()
+
+
+def land(g):
+    """The stretches of ground drawn: { (level, elite): how many }, and all of them."""
+    all_ = [m for m in g.ns.Marks.State().marks.values() if m.mark.outlined]
+    return [m.mark.text for m in all_], all_
+
+
+def c112():
+    """the levels of the land: each stretch of a zone by who lives there, its level written on it, and no flat wash over it"""
+    g = World(level=16)
+    here(g)
+    g.press("Who Lives Here")
+    assert not land(g)[0]
+    g.press("Color The Land By Level")
+    g.frames(30)
+    texts, marks = land(g)
+    assert len(texts) > 15 and {"14", "15", "17"} <= set(texts) and any(t.endswith("+") for t in texts), texts
+    # low in the north, high in the south: as the Barrens are
+    level = lambda m: int(m.mark.text.rstrip("+"))
+    north = [level(m) for m in marks if m.mark.x > -900]
+    south = [level(m) for m in marks if m.mark.x < -2500]
+    assert sum(north) / len(north) < 17 and sum(south) / len(south) > 19, (north, south)
+    # your own town is no such ground, nor what lies over the border
+    assert not any(abs(m.mark.x + 442) < 150 and abs(m.mark.y + 2598) < 150 for m in marks)
+    assert all(g.lua.eval("function(ns, m) return ns.G.ZoneName(select(2, ns.G.ZoneAt(ns.Marks.Where(m.map, m.x, m.y)))) end")(g.ns, m.mark) == "The Barrens" for m in marks)
+    assert g.ns.LandZone() is not None
+    # closer: smaller stretches, no more of them than are read
+    g.ns.G.GlideTo(g.ns.G.MyPlace()[1], g.ns.G.look.r * 4)
+    g.frames(90)
+    near = land(g)[0]
+    assert 10 < len(near) < 200, len(near)
+    g.ns.Set("globeLevels", False)
+    g.frames(10)
+    assert not land(g)[0]
     g.said()
 
 
