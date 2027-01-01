@@ -12,6 +12,7 @@ The quest log, and your journal in it.
 - It sounds like a book: the cover as it opens and shuts, a rustle as a page turns (Map Sounds).
 - It opens where you left it: at the quest you read last, and with the same headings folded, after logging out too.
 - The leaves under the open pages are seen at its sides, more at the left the further down the list you are.
+- No line is cut in half at the edge of a page while you scroll.
 
 ### The list
 
@@ -20,10 +21,6 @@ The quest log, and your journal in it.
 ### A quest's page
 
 - Nothing is written over anything else: a long name takes two lines, and with large text the map and the portrait make room for the words.
-
-### The journal
-
-### For everybody
 
 ## 1.17.0
 

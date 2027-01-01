@@ -376,7 +376,8 @@ local function DrawDetails()
 		fs:SetPoint('TOPLEFT', B.dchild, 'TOPLEFT', tick, -y)
 		fs:Show()
 		ns.LineMarks(fs, B.dchild, line, 1)
-		y = y + (tonumber(fs.GetStringHeight and fs:GetStringHeight()) or 14) + (gap or 4)
+		fs.top, fs.high = y, tonumber(fs.GetStringHeight and fs:GetStringHeight()) or 14
+		y = y + fs.high + (gap or 4)
 	end
 	local function Prizes(items)
 		local half = (width - 8) / 2
@@ -394,6 +395,7 @@ local function DrawDetails()
 			Ink(b.name, not it.usable and INK_RED or type(r) == 'number' and OnPaper(r, g, bl) or INK)
 			b:ClearAllPoints()
 			b:SetPoint('TOPLEFT', B.dchild, 'TOPLEFT', ((n - 1) % 2) * (half + 8), -y)
+			b.top, b.high = y, Room(ICON)
 			b:Show()
 			if n % 2 == 0 or n == #items then y = y + Room(ICON) + 6 end
 		end
@@ -457,6 +459,7 @@ local function DrawDetails()
 	end
 	B.dchild:SetHeight(max(1, y))
 	B.ScrollTo(B.dscroll, y, at)
+	B.right.foot:Anew()
 	-- the buttons: as the game's own quest log enables them
 	local routed = ns.QuestChosen and ns.QuestChosen(d.id)
 	B.routeButton:SetText(routed and 'Stop Routing' or 'Route To Quest')
@@ -586,6 +589,15 @@ function B.BuildRight()
 	B.dscroll:SetScrollChild(B.dchild)
 	ns.GlobeFit(B.dscroll, 'scroll')
 	B.right.foot = ns.PageFoot(B.dscroll, function() end)
+	-- (one line of words, or a reward, that the edge cuts through is not drawn until all of it is in view; a paragraph is)
+	function B.right.foot.Cut(top, foot)
+		for _, fs in ipairs(B.texts) do
+			local seen = ((fs.high or 0) > Room(26) or B.Whole(fs, top, foot)) and 1 or 0
+			fs:SetAlpha(seen)
+			for _, t in pairs(type(fs.marks) == 'table' and fs.marks or {}) do if type(t) == 'table' then t:SetAlpha(seen) end end
+		end
+		for _, b in ipairs(B.prizes) do b:SetAlpha(B.Whole(b, top, foot) and 1 or 0) end
+	end
 	BuildButtons()
 	B.BuildLines()
 	B.DETAIL_PARTS = { B.head, B.kinds, B.right.now, B.overview, B.overview.caption, B.portrait, B.portrait.turnin, B.dscroll, B.routeButton, B.mineButton, B.showButton,

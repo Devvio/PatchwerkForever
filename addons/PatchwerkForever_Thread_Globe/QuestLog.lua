@@ -405,6 +405,9 @@ function B.InView()
 	end
 end
 
+-- Whether all of a line (or as good as all) is in view, which is so far down a page as from `top` to `foot`.
+function B.Whole(r, top, foot) return not r.top or r.top > top - 4 and r.top + r.high < foot + 5 end
+
 -- How far down a line of words begins that stands in the middle of `h`.
 local function Down(fs, h)
 	local _, size = fs:GetFont()
@@ -520,6 +523,7 @@ local function DrawList()
 	B.child:SetHeight(max(1, y))
 	-- (a list grown shorter is scrolled back into range)
 	B.ScrollTo(B.scroll, y, B.scroll:GetVerticalScroll())
+	B.left.foot:Anew()
 	if #out == 0 then
 		local r = Row(1)
 		r.row = nil
@@ -571,6 +575,10 @@ function B.BuildLeft()
 		end
 		return n > 0 and ('%d more below'):format(n) or nil
 	end)
+	-- (a line the edge of the page cuts through is not drawn until all of it is in view)
+	function B.left.foot.Cut(top, foot)
+		for _, r in ipairs(B.rows) do r:SetAlpha(B.Whole(r, top, foot) and 1 or 0) end
+	end
 end
 
 function B.LayoutLeft(lw)

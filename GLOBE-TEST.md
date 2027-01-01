@@ -515,3 +515,4 @@ Cycles 201 to 250 (`GLOBE-CYCLES-5.md`), built and checked outside the game and 
 | 208 | Fold a heading, open a quest further down, scroll its page, turn to another and back | The page is where you left it |
 | 208 | /reload, open the book | The same quest lies open and the same headings are folded |
 | 209 | Go down the list quest by quest and look at the book's outer edges | Thin edges of paper beside each page; they move from the right side to the left |
+| 210 | Scroll the list slowly | Lines come and go whole at the top and the foot |

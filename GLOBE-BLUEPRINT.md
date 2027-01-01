@@ -1045,6 +1045,8 @@ The queue and the choices are in `GLOBE-CYCLES-5.md`; here is how each was built
 
 **209.** Twelve plain lines on the boards, six a side, laid once by `DepthLayout`; `DepthPose` shows as many at the left as the open quest's place among `B.order` says (`B.through`) and the rest at the right. No picture is added.
 
+**210.** `ns.PageFoot` tells its page what part of it is in view (`Cut(top, foot)`) as that changes, and the page gives the lines the edge cuts through alpha 0; a paragraph of more than a line or two stays. `Anew()` after each drawing.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

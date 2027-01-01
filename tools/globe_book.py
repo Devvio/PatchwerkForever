@@ -338,6 +338,33 @@ def c209():
     g.said()
 
 
+def c210():
+    """looked over: seven sizes of window, screen and text: no words over words, none off the page; no line cut in two at a page's foot or head, wherever it is scrolled to"""
+    for W, H, text in ((420, 480, 100), (700, 560, 100), (1000, 620, 100), (1000, 620, 130), (620, 600, 70), (0, 0, 70), (0, 0, 200)):
+        g = Book(full=not W, text=text)
+        if W:
+            win = g.ns.GlobeWindow()
+            win = win[0] if isinstance(win, tuple) else win
+            win.SetSize(win, W, H)
+            win.scripts["OnSizeChanged"](win, W, H)
+            g.frames(60)
+        g.tidy()
+        for at in (0, 17, 43):
+            sc = g.s.scroll
+            sc.SetVerticalScroll(sc, min(at, sc.GetVerticalScrollRange(sc)))
+            g.frames(3)
+            top = sc.GetVerticalScroll(sc)
+            foot = top + sc.GetHeight(sc)
+            seen = 0
+            for r in g.s.rows.values():
+                f = r.frame
+                if f.rec.alpha > 0.5:
+                    seen += 1
+                    assert f.top + f.high < foot + 5 and f.top > top - 4 or f.top >= foot or f.top + f.high <= top, (W, text, at, r.text, f.top, f.high, top, foot)
+            assert seen >= 4, (W, text, seen)
+        g.said()
+
+
 def main(only=()):
     if not globe_world.REAL:
         print("Globe (Thread), the book: passed over, no checkout of QuestieDB (see globe_world.py).")
