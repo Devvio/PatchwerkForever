@@ -858,6 +858,12 @@ function ns.SkillOf(kind)
 	if one then return one.rank, one.name end
 end
 
+-- Whether the character has a kind's profession: true, false, or nil while the game does not say.
+function ns.HasCraft(kind)
+	local has = Professions()
+	return has and has[kind]
+end
+
 -- An herb or a vein the character cannot gather (no profession for it, or too little skill), by Herbs And
 -- Ore I Cannot Gather: 'dim' or 'hide'. Nil when it shows as ever: the character can, the setting is Show,
 -- or the game has not yet said what the professions are.

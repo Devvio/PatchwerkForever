@@ -62,7 +62,7 @@ A name on grass, snow and sand.
 | 17 | **How far** | Yards to a node Routes remembers, counting down as you walk | done |
 | 18 | **Previewed whole** | The preview shows the second line too | done |
 | 19 | **In the right order** | Above the icon, the name stays over its second line and both clear the icon | done |
-| 20 | **Looked over** | No line says anything twice, and none is longer than it need be | |
+| 20 | **Looked over** | No line says anything twice, and none is longer than it need be | done |
 
 ### C. New looks
 
@@ -209,6 +209,7 @@ Everything above, and someone who has just installed it.
 - **6.** The list of picks and knives is the first game's. If you mine with something that is not on it, Sparkle sees that and never says so again.
 - **9.** On to begin with. It was an Other Object before, which shows only with Include All Interactable Objects.
 - **11.** Off to begin with: the outline is enough in most places.
+- **20.** Three parts at most on the line. What stops you comes before how far it is.
 <!-- choices -->
 
 ## To look at in the game

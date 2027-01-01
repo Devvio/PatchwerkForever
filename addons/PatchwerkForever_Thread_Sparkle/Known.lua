@@ -85,6 +85,7 @@ end
 
 -- What the line can say, in order: { order, fn(was) -> words, color; bad = it stops you }.
 local says = {}
+local MOST = 3                -- parts on the line at most: the first in order, and what stops you comes early
 function ns.Detail(order, fn)
 	says[#says + 1] = { order, fn }
 	table.sort(says, function(a, b) return a[1] < b[1] end)
@@ -96,7 +97,7 @@ function ns.DetailsOf(was, whole)
 	if how == 'off' or not was then return out end
 	for _, say in ipairs(says) do
 		local text, colour = say[2](was)
-		if text and (how == 'all' or colour == ns.BAD) then out[#out + 1] = { text = text, colour = colour or 'ffe8e0d0', bad = colour == ns.BAD } end
+		if text and #out < MOST and (how == 'all' or colour == ns.BAD) then out[#out + 1] = { text = text, colour = colour or 'ffe8e0d0', bad = colour == ns.BAD } end
 	end
 	return out
 end
@@ -116,6 +117,7 @@ function ns.Facts(was)
 		local _, need = ns.KnownAs(was.number, was.name)
 		was.rank, was.craft = ns.SkillOf(was.kind)
 		was.need, was.craft = was.need or need, was.craft or craft[1]
+		was.lacks = (was.kind == 'herb' or was.kind == 'ore') and ns.HasCraft(was.kind) == false
 		was.low = was.need ~= nil and was.rank ~= nil and was.rank < was.need
 	end
 	return was
@@ -123,7 +125,9 @@ end
 
 ns.Detail(90, function(was) return was.yards and was.yards > 5 and ('%d yd'):format(was.yards) or nil, 'ffc8d4e0' end)
 ns.Detail(10, function(was)
-	if not was.need or was.red then return nil end
+	if was.red then return nil end
+	-- (a plant or a vein of Forever's own: the skill it asks for is not known, but the profession is)
+	if not was.need then return was.lacks and was.craft or nil, ns.BAD end
 	local text = ('%s %d'):format(was.craft, was.need)
 	if was.low then text = ('%s (you have %d)'):format(text, was.rank) end
 	return text, ns.SkillColour(was.rank, was.need)
@@ -214,7 +218,8 @@ function ns.Gathered(was)
 end
 ns.Detail(20, function(was)
 	local tool = not was.preview and ns.ToolMissing(was.kind)
-	if tool then return 'No ' .. tool, ns.BAD end
+	-- (not when the tooltip has said it)
+	if tool and not (was.red and was.red:lower():find(tool:lower(), 1, true)) then return 'No ' .. tool, ns.BAD end
 end)
 
 ---------------------------------------------------------------------------

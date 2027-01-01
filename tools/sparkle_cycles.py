@@ -478,6 +478,25 @@ def c19():
     assert m.name.point == "TOP" and m.name.y == -10
 
 
+def c20():
+    """no line says a thing twice or more than three things; a vein of unknown skill asks for Mining from who has none"""
+    g = Game({"nameKind": True}, before="PatchwerkForever_Thread_RoutesDB = { nodes = { [1] = { { 130, 100, 'Tin Vein' } } }, nodeKinds = {} }")
+    g.stub.player.x, g.stub.player.y, g.stub.player.map = 100.0, 100.0, 1
+    g.stub.bag[2901] = None
+    g.skills(ore=40)
+    red = g.lua.table_from({"r": 1, "g": 0.13, "b": 0.13})
+    g.point("Tin Vein", 1732, MINE)
+    g.run(1)
+    assert g.words()[1].count("|r") == 3 and "you have 40" in g.words()[1] and "No Mining Pick" in g.words()[1], g.words()
+    g.point("Tin Vein", 1732, MINE, tips=[{"leftText": "Tin Vein"}, {"leftText": "Requires Mining Pick", "leftColor": red}])
+    assert g.words()[1].count("Mining Pick") == 1, g.words()
+    g.skills(herb=5)
+    g.point("Starsilver Vein", 999001, MINE)
+    assert "|cffff6a5cMining|r" in g.words()[1], g.words()
+    g.skills(ore=5)
+    assert "Mining" not in g.words()[1].replace("No Mining Pick", "")
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:
