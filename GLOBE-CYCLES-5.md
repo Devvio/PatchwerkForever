@@ -121,8 +121,9 @@ Looked at in the large picture, in the window as it comes, and with Text Size at
 | 212 | done | Every heading says how many quests are under it, folded or not; its sign is an arrow in the headings' own ink, down where it is open and to the right where it is folded, and grows with the words | `0e25f8e` |
 | 213 | done | A quest for a group, a dungeon, a raid, one class or every day says so beside its name, in words, with how hard it is: Echeyakee (dungeon, hard) | `3cd0ea4` |
 | 214 | done | What is new in your log since you last had the book open says new, and an objective that went on says by how much: 7/12 +3. It stays while the book is open, and is gone the next time | `f58d3e0` |
-| 215 | done | A third order, By Level, the lowest first, under how hard they are for you: Easy, Right For You, Hard. A press leads from each to the next, and the order stays as you leave it | (cycle 215) |
-| 216 to 250 | to do | | |
+| 215 | done | A third order, By Level, the lowest first, under how hard they are for you: Easy, Right For You, Hard. A press leads from each to the next, and the order stays as you leave it | `81456c0` |
+| 216 | done | Shift-click on a quest does as in the game's own log: it goes into the quest tracker or out of it, and where you are writing in chat its link goes there. What is tracked has a stroke in the margin, and says so as you point at it, as does the quest your route leads to | (cycle 216) |
+| 217 to 250 | to do | | |
 
 ## Reserve
 
@@ -141,5 +142,6 @@ Looked at in the large picture, in the window as it comes, and with Text Size at
 - **213.** Words, not signs: a sign for each kind would have to be learned first, and is small at 100%.
 - **214.** The first time the book is opened nothing is marked: all of it would be new.
 - **215.** A press to the next of three, no menu: a menu would be one press more, and a gamepad would have to step into it.
+- **216.** A stroke, not a tick: a tick in this list means done.
 
 ## End

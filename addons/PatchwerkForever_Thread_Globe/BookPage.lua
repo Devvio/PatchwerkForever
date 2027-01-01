@@ -504,8 +504,7 @@ local function BuildButtons()
 	B.trackButton = Button('Track', function()
 		local id = Quest()
 		if not id then return end
-		if B.Watched(id) then Ask(log.RemoveQuestWatch, id) else Ask(log.AddQuestWatch, id) end
-		B.Refresh()
+		B.Track(id)
 	end, function(self)
 		if B.Watched(Quest()) then return 'Untrack Quest', 'Takes it out of the quest tracker.' end
 		return 'Track Quest', Grey(self, 'This client cannot say what the quest tracker shows.') or 'Shows it in the quest tracker.'

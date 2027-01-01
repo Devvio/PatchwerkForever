@@ -288,6 +288,18 @@ local function Watched(id)
 	return nil
 end
 
+local function Track(id)
+	if Watched(id) then Ask(log.RemoveQuestWatch, id) else Ask(log.AddQuestWatch, id) end
+	B.Refresh()
+end
+-- The quest's link put into the line of chat you write in; false where you write in none.
+local function Link(id)
+	local util = rawget(_G, 'ChatFrameUtil')
+	local insert = type(util) == 'table' and util.InsertLink or rawget(_G, 'ChatEdit_InsertLink')
+	local link = ns.TextOf(Ask(rawget(_G, 'GetQuestLink'), id))
+	return link and Ask(insert, link) and true or false
+end
+
 local function Share(id)
 	local util = rawget(_G, 'QuestUtil')
 	if type(util) == 'table' and type(util.ShareQuest) == 'function' and pcall(util.ShareQuest, id) then return end
@@ -328,10 +340,7 @@ local function QuestMenu(row, owner)
 		root:CreateButton('Quest Details', function() B.Select(id) end)
 		local watched = Watched(id)
 		if watched ~= nil then
-			root:CreateButton(watched and 'Untrack Quest' or 'Track Quest', function()
-				if watched then Ask(log.RemoveQuestWatch, id) else Ask(log.AddQuestWatch, id) end
-				B.Refresh()
-			end)
+			root:CreateButton(watched and 'Untrack Quest' or 'Track Quest', function() Track(id) end)
 		end
 		if Ask(rawget(_G, 'IsInGroup')) and Ask(log.IsPushableQuest, id) then
 			root:CreateButton('Share Quest', function() Share(id) end)
@@ -373,6 +382,9 @@ local function Click(self, mouse)
 		B.Refresh()
 	elseif row.kind == 'stop' then
 		if mouse == 'RightButton' then StopMenu(row, self) else ShowStop(row) end
+	elseif row.id and mouse ~= 'RightButton' and Ask(rawget(_G, 'IsShiftKeyDown')) then
+		-- (as in the game's own log: linked where you write in chat, else tracked or no longer)
+		if not Link(row.id) then Track(row.id) end
 	elseif row.id then
 		if mouse == 'RightButton' then QuestMenu(B.list[self.quest] or row, self) else B.Select(row.id) end
 	end
@@ -394,9 +406,11 @@ local function Enter(self)
 		lines[#lines + 1] = ns.LineSays(line)
 	end
 	if quest.kinds and quest.kinds[1] then table.insert(lines, 1, (quest.kinds[1]:gsub('^%l', string.upper)) .. (quest.kinds[2] and ', ' .. quest.kinds[2] or '')) end
+	if quest.kind == 'quest' and Watched(quest.id) then lines[#lines + 1] = 'In your quest tracker' end
+	if quest.kind == 'quest' and ns.QuestPicked and ns.QuestPicked() == quest.id then lines[#lines + 1] = 'Your route leads to it' end
 	if quest.kind == 'quest' and quest.done then lines[#lines + 1] = 'Ready to hand in' end
 	ns.Tip(self, 'ANCHOR_LEFT', { name = quest.text, lines = lines, what = quest.kind ~= 'quest' and 'Dungeon Journal' or quest.level and ('Quest, level %d, %s'):format(quest.level, ns.HowHard(quest.level) or 'right for you') or 'Quest',
-		does = quest.kind == 'quest' and { 'read it', right = 'what you can do with it' } or { 'show it on the globe', right = 'follow this list' } })
+		does = quest.kind == 'quest' and { 'read it', shift = 'track it, or link it in chat', right = 'what you can do with it' } or { 'show it on the globe', right = 'follow this list' } })
 end
 
 ---------------------------------------------------------------------------
@@ -420,7 +434,13 @@ local function Row(i)
 	r.lit = r:CreateTexture(nil, 'HIGHLIGHT')
 	r.lit:SetAllPoints(r)
 	r.lit:SetColorTexture(INK[1], INK[2], INK[3], 0.08)
-	r.dot = r:CreateTexture(nil, 'ARTWORK')
+	r.watch = r:CreateTexture(nil, 'ARTWORK')          -- (in the quest tracker: a stroke in the margin)
+	r.watch:SetColorTexture(INK[1], INK[2], INK[3], 0.55)
+	r.watch:SetWidth(2)
+	r.watch:SetPoint('TOPLEFT', r, 'TOPLEFT', 3, -3)
+	r.watch:SetPoint('BOTTOMLEFT', r, 'BOTTOMLEFT', 3, 3)
+	r.watch:Hide()
+	r.dot = r:CreateTexture(nil, 'ARTWORK', nil, 1)
 	r.dot:SetSize(6, 6)
 	r.dot:SetColorTexture(RUBRIC[1], RUBRIC[2], RUBRIC[3], 1)
 	r.dot:Hide()
@@ -604,6 +624,7 @@ local function DrawList()
 		local on = row.kind ~= 'heading' and row.kind ~= 'line' and row.key == B.picked
 		r.back:SetShown(on)
 		r.tab:SetShown(on and row.kind == 'quest')
+		r.watch:SetShown(row.kind == 'quest' and Watched(row.id) == true)
 		r.dot:SetShown((row.kind == 'quest' and row.id == routed) or (row.kind == 'stop' and row.first and following))
 		r:ClearAllPoints()
 		r:SetPoint('TOPLEFT', B.child, 'TOPLEFT', indent, -y)
@@ -638,6 +659,7 @@ local function DrawList()
 		r.back:Hide()
 		r.tab:Hide()
 		r.dot:Hide()
+		r.watch:Hide()
 		r:ClearAllPoints()
 		r:SetPoint('TOPLEFT', B.child, 'TOPLEFT', 8, 0)
 		r:SetPoint('RIGHT', B.child, 'RIGHT', 0, 0)
@@ -870,4 +892,4 @@ end
 
 -- For the other parts of the book.
 B.AddStop, B.BuildLines, B.Done, B.DrawList, B.Leave, B.Level, B.Objectives = AddStop, BuildLines, Done, DrawList, Leave, Level, Objectives
-B.Read, B.Share, B.ShowQuest, B.Taker, B.Watched = Read, Share, ShowQuest, Taker, Watched
+B.Read, B.Share, B.ShowQuest, B.Taker, B.Track, B.Watched = Read, Share, ShowQuest, Taker, Track, Watched

@@ -470,6 +470,41 @@ def c215():
     g.said()
 
 
+WATCH = """STUB.watched = {} STUB.chat = {}
+    C_QuestLog.GetQuestWatchType = function(id) return STUB.watched[id] end
+    C_QuestLog.AddQuestWatch = function(id) STUB.watched[id] = 0 return true end
+    C_QuestLog.RemoveQuestWatch = function(id) STUB.watched[id] = nil return true end
+    GetQuestLink = function(id) return '|Hquest:' .. id .. '|h[' .. STUB.quests[id].title .. ']|h' end
+    ChatFrameUtil = ChatFrameUtil or {}
+    ChatFrameUtil.InsertLink = function(link) if not STUB.writing then return false end STUB.chat[#STUB.chat + 1] = link return true end
+    IsShiftKeyDown = function() return STUB.shift or false end"""
+
+
+def c216():
+    """the game's habits: Shift-click tracks a quest and no longer, or links it where you write in chat, and opens nothing; what is tracked has a stroke in the margin and says so"""
+    g = Book()
+    g.lua.execute(WATCH)
+    picked = g.s.picked
+    assert not g.row("The Zhevra").watch.shown
+    g.stub.shift = True
+    g.click("The Zhevra")
+    assert g.stub.watched[845] is not None and g.row("The Zhevra").watch.shown and g.s.picked == picked
+    g.stub.writing = True
+    g.click("The Zhevra")
+    assert list(g.stub.chat.values()) == ["|Hquest:845|h[The Zhevra]|h"] and g.stub.watched[845] is not None
+    g.stub.writing = False
+    g.click("The Zhevra")
+    assert g.stub.watched[845] is None and not g.row("The Zhevra").watch.shown
+    g.stub.shift = False
+    g.click("The Zhevra")
+    assert g.s.picked == 845
+    track = g.s.buttons.track
+    track.scripts["OnClick"](track)
+    g.frames(5)
+    assert g.stub.watched[845] is not None and g.row("The Zhevra").watch.shown
+    g.said()
+
+
 def main(only=()):
     if not globe_world.REAL:
         print("Globe (Thread), the book: passed over, no checkout of QuestieDB (see globe_world.py).")

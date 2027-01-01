@@ -1057,6 +1057,8 @@ The queue and the choices are in `GLOBE-CYCLES-5.md`; here is how each was built
 
 **215.** `ORDERS` and `Kept().questsBy` ('what', 'zone', 'level') in place of `questsByZone`, which is still read where it was set. By level the headings are those of `ns.HowHard`.
 
+**216.** `Link(id)` asks `ChatFrameUtil.InsertLink`, which says whether a line of chat was open to take it; only then is nothing tracked. `Track(id)` is one function for the row, the menu and the page's button.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.
