@@ -54,6 +54,7 @@ function ns.OnTally(fn) listeners[#listeners + 1] = fn end
 ---------------------------------------------------------------------------
 -- { [name] = { kind =, n = }, ... } in PatchwerkForever_Thread_SparkleDB.today, so a /reload does not lose it; a login begins it anew.
 local GROUPS = { { 'herb', 'herb', 'herbs' }, { 'ore', 'vein', 'veins' }, { 'loot', 'chest', 'chests' }, { 'quest', 'quest object', 'quest objects' },
+	{ 'fish', 'fished up', 'fished up' },
 	{ 'skin', 'skin', 'skins' }, { 'corpse', 'corpse', 'corpses' } }
 
 local function Today()
@@ -107,7 +108,7 @@ end
 ---------------------------------------------------------------------------
 -- The page
 ---------------------------------------------------------------------------
-local KINDS = { herb = 'Herb', ore = 'Ore', loot = 'Chest', quest = 'Quest Object' }
+local KINDS = { herb = 'Herb', ore = 'Ore', loot = 'Chest', quest = 'Quest Object', fish = 'Fishing' }
 local describe = {}           -- fn(item) -> more words for a line
 function ns.TallyRows()
 	local rows = {}
@@ -201,7 +202,7 @@ end
 -- The first of its kind
 ---------------------------------------------------------------------------
 ns.OnTally(function(was, entry, name)
-	if entry.n ~= 1 or not ns.Get('tallyFirst') or not KINDS[entry.kind] or entry.kind == 'quest' then return end
+	if entry.n ~= 1 or not ns.Get('tallyFirst') or not KINDS[entry.kind] or entry.kind == 'quest' or entry.kind == 'fish' then return end
 	was.first = true                                  -- (a larger burst: Moments.lua)
 	ns.Print(('%s: the first in your tally.'):format(name))
 end)
@@ -248,3 +249,22 @@ local function Tidy()
 	end
 end
 ns.On('PLAYER_LOGIN', function() ns.Try('the tally', Tidy) end)
+
+---------------------------------------------------------------------------
+-- What you fished up
+---------------------------------------------------------------------------
+-- Fish.lua tells of each thing the line brought in. (Not celebrated as a first: a boot is a boot.)
+function ns.TallyFish(name, n)
+	if not ns.Get('tally') or type(name) ~= 'string' or name == '' then return end
+	local mine, things = Mine(), Today().things
+	for _, where in ipairs({ mine, things }) do
+		local one = type(where[name]) == 'table' and where[name] or { kind = 'fish', n = 0 }
+		one.n, where[name] = (tonumber(one.n) or 0) + n, one
+	end
+	local entry = mine[name]
+	local ok, zone = pcall(rawget(_G, 'GetRealZoneText') or error)
+	if ok and Plain(zone) and type(zone) == 'string' and zone ~= '' then
+		entry.zones = type(entry.zones) == 'table' and entry.zones or {}
+		entry.zones[zone] = (tonumber(entry.zones[zone]) or 0) + n
+	end
+end

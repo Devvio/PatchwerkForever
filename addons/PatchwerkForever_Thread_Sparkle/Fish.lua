@@ -26,6 +26,7 @@ local EFFECTS, ENABLE = 'Sound_SFXVolume', 'Sound_EnableSFX'
 local QUIET = { 'Sound_MusicVolume', 'Sound_AmbienceVolume' }
 
 local fishing                 -- the cast running: { start =, landed = }
+local counted = true          -- what this cast brought in has been counted
 local waiting = 0             -- (a later cast or a change cancels the putting back that was waiting)
 
 local function Ask(fn, ...)
@@ -126,7 +127,7 @@ ns.On('UNIT_SPELLCAST_CHANNEL_START', function(unit, _, spell)
 	if unit ~= 'player' then return end
 	local name, _, _, _, _, _, _, id = Ask(rawget(_G, 'UnitChannelInfo'), 'player')
 	if not IsFishing(spell or id, name) then return end
-	fishing = { start = GetTime() }
+	fishing, counted = { start = GetTime() }, false
 	ns.Try('the lure', Lure)
 	if ns.Get('fishLoud') then Loud() else waiting = waiting + 1 end
 end)
@@ -140,6 +141,23 @@ ns.On('UNIT_SPELLCAST_CHANNEL_STOP', function(unit)
 		if mine == waiting and not fishing then ns.Try('fishing', Restore) end
 	end)
 end)
+
+-- What the line brought in: read from the loot window, once a cast, when the game says it is fishing's.
+local function Caught()
+	if counted then return end
+	local yes = Ask(rawget(_G, 'IsFishingLoot'))
+	if not (Plain(yes) and yes) then return end
+	local count = Ask(rawget(_G, 'GetNumLootItems'))
+	if not (Plain(count) and type(count) == 'number' and count > 0) then return end
+	counted = true
+	for slot = 1, count do
+		local _, name, n = Ask(rawget(_G, 'GetLootSlotInfo'), slot)
+		-- (coins have no number)
+		if Plain(name) and Plain(n) and type(n) == 'number' and n > 0 then ns.TallyFish(name, n) end
+	end
+end
+pcall(ns.On, 'LOOT_READY', function() ns.Try('what you caught', Caught) end)
+pcall(ns.On, 'LOOT_OPENED', function() ns.Try('what you caught', Caught) end)
 
 -- The bobber handed to the interact key: by its GUID, or any object just after the cast.
 ns.On('PLAYER_SOFT_INTERACT_CHANGED', function(_, guid)

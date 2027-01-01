@@ -1480,6 +1480,27 @@ def c81():
     assert cast(30) == ""
 
 
+FISHING = """
+    STUB.loot = {}
+    function GetNumLootItems() return #STUB.loot end
+    function GetLootSlotInfo(i) local l = STUB.loot[i] return l.icon, l.name, l.n or 1, nil, 1, false, false, nil, true end
+    function IsFishingLoot() return STUB.fished == true end
+"""
+
+
+def c82():
+    """what the line brings in is counted, once though the window speaks twice, with coins left out; a corpse's loot is not fish"""
+    g = Game(before=FISHING)
+    fish = {"icon": 1, "name": "Raw Brilliant Smallfish"}
+    g.cast([fish])
+    g.cast([dict(fish, n=2), {"icon": 2, "name": "12 Copper", "n": 0}])
+    g.cast()
+    g.stub.Fire("LOOT_READY")
+    assert tally(g) == {"Raw Brilliant Smallfish": 3}, tally(g)
+    assert "3 fished up: Raw Brilliant Smallfish 3" in g.slash("today")
+    assert g.ns.TallyRows()[1].text == "Raw Brilliant Smallfish (Fishing): 3, in The Barrens", g.ns.TallyRows()[1].text
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:
