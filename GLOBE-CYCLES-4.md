@@ -267,8 +267,9 @@ Less, lighter, clear.
 | 162 | done | From there to there: two places typed in Find A Place with to between them, or Begin Somewhere Else on the page of a way, which asks for the name; The Other Way Round, and From Where You Are | `fac4e67` |
 | 163 | done | What it costs: what each flight asks is kept as you stand at its flight master, and the page of a way says the sum beside the time (more than, where a price is not known yet), each price when a flight is pointed at, and that you have too little | `2431689` |
 | 164 | done | Flight points worth finding: a list of those of the continent that are not yours yet, those in lands of your level first and the nearest first, the stronger lands under a heading, each with its levels; all of the first into My Route in walking order | `0be25c5` |
-| 165 | done | Through danger: the steps on foot say, in red, the lands above your level, the other side's own lands and its towns they pass close by; the card says the first of them where straight there is the quickest way | (cycle 165) |
-| 166 to 200 | to do | | |
+| 165 | done | Through danger: the steps on foot say, in red, the lands above your level, the other side's own lands and its towns they pass close by; the card says the first of them where straight there is the quickest way | `2bb51df` |
+| 166 | done | By its steps: Add Its Steps To My Route puts each place where the way changes into My Route, named by what is done there (Fly to Thunder Bluff), and the place itself after them; Undo takes them out together | (cycle 166) |
+| 167 to 200 | to do | | |
 
 ## Choices taken
 

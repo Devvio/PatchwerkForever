@@ -2268,6 +2268,31 @@ def c165():
     assert not g.problems(), g.problems()
 
 
+def c166():
+    """by its steps: the places where the way changes go into My Route, each named by what is done there, and the end"""
+    g = World(level=16, at=(1, -450, -2650))
+    here(g)
+    fly(g)
+    g.ns.WayOpen(g.lua.table(name="The Totem", map=1, x=-1280, y=127))
+    g.frames(3)
+    g.press("Add Its Steps To My Route")
+    assert stops(g) == ["Fly to Thunder Bluff", "The Totem"], stops(g)
+    g.press("Add Its Steps To My Route")
+    assert "already" in g.ns.SayState().words
+    g.ns.Undo()
+    assert stops(g) == [], stops(g)
+    # over the sea
+    g.ns.WayOpen(g.lua.table(name="Janeiro's Point", map=0, x=-14300, y=700))
+    g.frames(3)
+    g.press("Add Its Steps To My Route")
+    assert stops(g)[-2:] == ["Boat to Booty Bay", "Janeiro's Point"], stops(g)
+    # straight there has no steps to add
+    g.ns.WayOpen(g.lua.table(name="Camp", map=1, x=-600, y=-2700))
+    g.frames(3)
+    assert not any("Add Its Steps" in l for l in g.here()[1])
+    assert not g.problems(), g.problems()
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

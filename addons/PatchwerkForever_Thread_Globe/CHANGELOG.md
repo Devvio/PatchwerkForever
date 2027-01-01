@@ -89,6 +89,7 @@ What you would look up elsewhere.
 - A way says what its flights cost, once you have been to those flight masters, and when you have too little.
 - **Flight Points To Find** (Find A Place): those not yours yet, the ones in lands of your level first, and all of these into My Route at once.
 - On foot, the card and the steps of a way warn of the lands above your level and the other side's towns in between.
+- The steps of a way go into My Route with one press: each stop says what to do there, *Fly to Thunder Bluff*, *Boat to Booty Bay*.
 
 ### Days and looks
 

@@ -280,7 +280,20 @@ function page.Lines()
 		local other = ns.Way(page.to, nil, true)
 		if other then add({ icon = 'point', apart = true, text = 'Without your hearthstone', far = ns.Took(other.secs) }) end
 	end
-	add({ icon = 'flag', apart = true, text = 'Begin Somewhere Else', does = 'name the place where the way begins', click = function()
+	-- (the places where one changes, and the end: each by what is done there)
+	if #way.steps > 1 then
+		add({ icon = 'flag', apart = true, text = 'Add Its Steps To My Route', does = 'put each of its changes in My Route, and the place itself', click = function()
+			local list = {}
+			for _, step in ipairs(way.steps) do
+				if step.kind ~= 'walk' and step.kind ~= 'hearth' then
+					list[#list + 1] = { kind = 'spot', map = step.from.map, x = step.from.x, y = step.from.y, label = KINDS[step.kind][2]:format(step.to.name or page.to.name) }
+				end
+			end
+			list[#list + 1] = { kind = 'spot', map = page.to.map, x = page.to.x, y = page.to.y, label = page.to.name }
+			if ns.RouteAdd(list, function(n) return ns.Count(n, '1 step is in My Route.', '%d steps are in My Route.') end) == 0 then ns.Say('They are in My Route already.') end
+		end })
+	end
+	add({ icon = 'ask', text = 'Begin Somewhere Else', does = 'name the place where the way begins', click = function()
 		local to = page.to
 		ns.FindAPlace({ hint = 'The way begins at ...', Done = function(one) if one.p or one.lore then ns.WayOpen(to, one) end end })
 	end })

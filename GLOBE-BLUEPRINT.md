@@ -953,6 +953,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **165.** `ns.Through(from, to)` looks every 100 yards along the straight line, and at the towns within 150 yards of it (`ns.TownTheirs`, so with QuestieDB). Also mended: a zone without a map of the game's own gave `ns.MapLevels` nothing to ask for and threw once (since 1.17.0's 155).
 
+**166.** Spots at the flight masters and docks one leaves from; the hearthstone and the walks are no stops.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.
