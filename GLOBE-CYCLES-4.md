@@ -261,8 +261,9 @@ Less, lighter, clear.
 | 156 | done | Where you need two things or more and the nearest who help stand in different places, All Of It In a town within 2,500 yards that has someone for each, with who they are in its tooltip | `df8f8e3` |
 | 157 | done | Where To Rest in Find A Place: how much of a level your rest doubles, whether you are resting, and the five nearest inns with their towns | `3cacae1` |
 | 158 | done | A town's page says your standing with its people and how far to the next, by whose people most who work there are | `43aa1ef` |
-| 159 | done | Before You Leave Town: in a town or a city the list says what you need sooner (armor under 80%, eight free places or fewer), with the mail that waits, its flight point if it is not yours yet, and how many quests there are to pick up there; gone when nothing is on it | (cycle 159) |
-| 160 to 200 | to do | | |
+| 159 | done | Before You Leave Town: in a town or a city the list says what you need sooner (armor under 80%, eight free places or fewer), with the mail that waits, its flight point if it is not yours yet, and how many quests there are to pick up there; gone when nothing is on it | `e9cdf23` |
+| 160 | done | Review of 151 to 159: what you need takes none of the room of the zone's own lines and stands apart from them under In The Barrens; the zone's list holds 20 lines and scrolls; dungeons in it have their door | (cycle 160) |
+| 161 to 200 | to do | | |
 
 ## Choices taken
 

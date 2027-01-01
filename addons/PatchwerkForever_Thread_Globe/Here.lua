@@ -34,7 +34,7 @@ local floor, ceil, max, min = math.floor, math.ceil, math.max, math.min
 local PAD, ICON, GAP, LEAST = 9, 14, 3, 190
 local ABOVE, IN = 6, 8                -- more room over a heading, and what is under it this much further in
 local LOW = 22                        -- a line is no lower than this (points, at Text Size 100): it is something to press
-local MOST, HANDED = 14, 3            -- lines at most; quests to hand in named
+local MOST, HANDED = 20, 3            -- lines of a zone at most (they scroll); quests to hand in named
 local EVERY, AGAIN = 2, 30            -- seconds: how far things are told again; and all of it worked out again
 local BEST = 6                        -- zones listed for your level
 local GREY = ns.SOFT
@@ -102,16 +102,21 @@ local function Missed(zone, ui)
 end
 
 local function Lines(zone, ui)
-	local out = {}
+	local out, over = {}, 0
 	local function add(line)
-		if #out >= MOST then return end
+		if #out >= MOST + over then return end
 		if line.p then line.click, line.does = function() ns.GoToPlace(line, true) end, 'show it on the globe' end
 		out[#out + 1] = line
 	end
 	-- (what is marked all over the land: LoreShown.lua)
 	local shows, n = nil, 0
 	if ns.LoreShows then shows, n = ns.LoreShows() end
-	if ns.NeedLines then ns.NeedLines(add) end                -- (Needs.lua)
+	-- (what you need stands over it, and takes none of its room: Needs.lua)
+	if ns.NeedLines then ns.NeedLines(add) end
+	if #out > 0 then
+		add({ head = true, text = 'In ' .. G.ZoneName(zone) })
+		over = #out
+	end
 	if shows then add({ icon = 'ring', tint = { 1.00, 0.62, 0.16 }, text = shows .. GREY:format(', ' .. ns.PlacesSaid(n)), click = ns.LoreShowsAgain, does = 'open its page' }) end
 	Quests(add, zone)
 	local function Near(list, each)
@@ -128,7 +133,7 @@ local function Lines(zone, ui)
 			kind = 'Flight Point', p = one.p })
 	end)
 	Near(ns.DungeonDoors and ns.DungeonDoors() or {}, function(one)
-		add({ icon = 'place', text = one.name .. GREY:format(', ' .. one.kind:lower()), name = one.name, kind = one.kind, p = one.p, dungeon = one.dungeon })
+		add({ icon = 'door', text = one.name .. GREY:format(', ' .. one.kind:lower()), name = one.name, kind = one.kind, p = one.p, dungeon = one.dungeon })
 	end)
 	if ns.PlacesLines then ns.PlacesLines(zone, add) end      -- (YourPlaces.lua)
 	local found, total

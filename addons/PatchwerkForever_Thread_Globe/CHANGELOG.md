@@ -80,6 +80,7 @@ What you would look up elsewhere.
 - **Where To Rest** (Find A Place: inn): how rested you are, and the nearest inns.
 - A town's page says **what its people think of you**.
 - **Before You Leave Town**: in a town the same list says it sooner, and adds your mail, the flight point you have not got yet and the quests to pick up there.
+- What you need stands over What Is Here under a heading of its own; the zone's lines follow under the zone's name.
 
 ### Days and looks
 

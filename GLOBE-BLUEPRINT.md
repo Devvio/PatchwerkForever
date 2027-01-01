@@ -941,6 +941,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **159.** A town is ground whose name has houses in Towns.lua; a city is a zone without levels.
 
+**160.** Found in pictures of the three states (in town, out of it, a ghost): fourteen lines at most had pushed out Who Lives Here and a dungeon.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

@@ -2006,6 +2006,35 @@ def c159():
         assert not w.problems(), w.problems()
 
 
+def c160():
+    """the review: what you need takes none of the zone's own lines, and stands apart from them; every picture is there; it costs little; without QuestieDB what you need is still said and the pages that need it are not offered"""
+    g = World(level=16, at=(1, -1100, -2900), before=NEED + "HasNewMail = function() return true end ")
+    here(g)
+    needs(g)
+    g.frames(150)
+    plainly = [l.split("  ")[0] for l in g.whole()]
+    assert "You Need" not in plainly and "In The Barrens" not in plainly and any(l.startswith("Who Lives Here") for l in plainly) and any(l.startswith("Wailing Caverns") for l in plainly), plainly
+    needs(g, wear={5: 20}, free=0)
+    both = [l.split("  ")[0] for l in g.whole()]
+    i = both.index("In The Barrens")
+    assert both[0] == "You Need" and both[i + 1:] == plainly, (both, plainly)
+    assert not pictures(g), pictures(g)
+    t = time.time()
+    for k in range(20):
+        g.ns.Needs()
+    assert (time.time() - t) / 20 < 0.01, (time.time() - t) / 20
+    for text, name in (("graveyards", "Graveyards"), ("rested", "Where To Rest"), ("who sells", "Who Sells It")):
+        assert g.take(text, "List")[0] == name and not pictures(g)
+    n = World(level=16, at=(1, -1100, -2900), before=NEED)
+    n.lua.eval('function(ns) ns.Base.QuestDB:SetEnabled(false) end')(n.ns)
+    here(n)
+    assert needs(n, free=0)[0] == "Your bags are full"
+    for text in ("graveyards", "rested", "who sells"):
+        assert not any("List" in r for r in n.find(text, 10)), (text, n.find(text, 10))
+    for w in (g, n):
+        assert not w.problems(), w.problems()
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

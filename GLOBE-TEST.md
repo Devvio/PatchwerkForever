@@ -426,3 +426,4 @@ Cycles 101 to 200 (`GLOBE-CYCLES-4.md`), built and checked outside the game and 
 | 157 | Find A Place: type 'rested' | Rested for so much of a level, as the game's own bar shows it, and the nearest inns |
 | 158 | Press The Crossroads' or Ratchet's name | Friendly with Orgrimmar, or Neutral with Ratchet, as your reputation page has it |
 | 159 | Open the globe in a town with mail waiting and half-full bags | Before You Leave Town lists them with the mailbox and the merchant; seen to, each line goes |
+| 160 | With worn armor, open What Is Here in a zone with much in it | You Need, then In and the zone's name, then everything that was there before, by wheel or stick to the end |
