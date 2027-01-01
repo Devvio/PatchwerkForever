@@ -16,7 +16,7 @@ local function Kept()
 end
 local function Number(guid) return tonumber((ns.TextOf(guid) or ''):match('^Creature%-%d+%-%d+%-%d+%-%d+%-(%d+)')) end
 
-local function Note(id, slain)
+local function Note(id, slain, great)
 	local now = ns.NumberOf(Ask(rawget(_G, 'time')))
 	if not (id and now) then return end
 	local rares = Kept()
@@ -28,7 +28,7 @@ local function Note(id, slain)
 	one.met = one.met or now
 	if slain then
 		one.slain, one.times = now, (one.times or 0) + 1
-		if ns.First then ns.First('rare', 'First Rare Slain: ' .. (ns.TextOf(Ask(UnitName, 'target')) or '')) end
+		if ns.First then ns.First(great and 'great' or 'rare', (great and 'First Great One Slain: ' or 'First Rare Slain: ') .. (ns.TextOf(Ask(UnitName, 'target')) or '')) end
 	end
 	ns.HereStale()
 end
@@ -37,11 +37,14 @@ end
 local function Target()
 	local class = ns.TextOf(Ask(UnitClassification, 'target'))
 	if class ~= 'rare' and class ~= 'rareelite' and class ~= 'worldboss' then return nil end
-	return Number(Ask(UnitGUID, 'target'))
+	return Number(Ask(UnitGUID, 'target')), class == 'worldboss'
 end
-Marks.On('PLAYER_TARGET_CHANGED', function() Note(Target()) end)
+Marks.On('PLAYER_TARGET_CHANGED', function() Note((Target())) end)
 Marks.On('PLAYER_TARGET_DIED', function()
-	if Ask(UnitIsTapDenied, 'target') ~= true then Note(Target(), true) end
+	if Ask(UnitIsTapDenied, 'target') ~= true then
+		local id, great = Target()
+		Note(id, true, great)
+	end
 end)
 Marks.On('VIGNETTE_MINIMAP_UPDATED', function(guid)
 	local info = ns.Plain(guid) and Ask(C_VignetteInfo and C_VignetteInfo.GetVignetteInfo, guid)
@@ -65,6 +68,6 @@ end
 function ns.RareMetSays(ids)
 	local what, at, times = ns.RareMet(ids)
 	if not what then return nil end
-	local day = ns.TextOf(Ask(rawget(_G, 'date'), '%B %d', at))
-	return (what == 'slain' and 'You have slain it' or 'You have met it') .. (day and ', last on ' .. day:gsub(' 0', ' ') or '') .. (times and times > 1 and (', %d times'):format(times) or '')
+	local day = ns.TextOf(Ask(rawget(_G, 'date'), '%d %B', at))
+	return (what == 'slain' and 'You have slain it' or 'You have met it') .. (day and ', last on ' .. day:gsub('^0', '') or '') .. (times and times > 1 and (', %d times'):format(times) or '')
 end

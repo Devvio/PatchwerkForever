@@ -68,7 +68,7 @@ local function Waits(id)
 	local need = Need(id)
 	if need > (ns.MyLevel() or need) then return ('from level %d'):format(need) end
 	local first, one = ns.QuestNeeds(id)
-	if #first == 0 then return nil end
+	if #first == 0 then return ns.QuestAsks(id) end
 	return 'after ' .. Name(first[1]) .. (#first > 1 and (one and ' or another' or (' and %d more'):format(#first - 1)) or '')
 end
 
@@ -241,7 +241,10 @@ local function Hubs() ns.HubsOpen() end
 local function Hub(hub)
 	Show('Quests From ' .. hub.name, function()
 		local out = { Back('Worth A Detour', Hubs) }
-		for _, one in ipairs(Near(hub.list)) do out[#out + 1] = Line(one) end
+		local still = {}
+		for _, one in ipairs(ns.QuestsAll() or hub.list) do if one.now then still[one.id] = true end end
+		for _, one in ipairs(Near(Of(hub.list, function(one) return still[one.id] end))) do out[#out + 1] = Line(one) end
+		if #out == 1 then out[2] = { text = GREY:format('You have them all.') } end
 		return out
 	end)
 end

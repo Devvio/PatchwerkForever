@@ -212,7 +212,13 @@ end
 local function Usual()
 	local out = { ns.LoreTarget() }
 	for _, one in ipairs(Last()) do
-		if not (out[1] and out[1] ~= one and out[1].name == one.name and out[1].kind == one.kind) then out[#out + 1] = one end
+		if not (out[1] and out[1].name == one.name and out[1].kind == one.kind) then
+			-- (a copy: what is written on it as it is shown, as how far it is, is not for keeping)
+			local copy = {}
+			for k, v in pairs(one) do copy[k] = v end
+			copy.about, copy.filled = nil, nil
+			out[#out + 1] = copy
+		end
 	end
 	for _, one in ipairs(ns.ServicesUsual and ns.ServicesUsual() or {}) do out[#out + 1] = one end
 	return out
@@ -307,12 +313,17 @@ Marks.Source('found', {
 
 -- Turn the globe to one, and remember it among the last. plain: with no ring there (Go To: GoTo.lua).
 local function Remember(one)
-	local last = Last()
+	local last, lore = Last(), one.lore
 	for i = #last, 1, -1 do
-		if i >= LAST or (last[i].name == one.name and last[i].kind == one.kind) then table.remove(last, i) end
+		if last[i].name == one.name and last[i].kind == one.kind then
+			lore = lore or last[i].lore           -- (gone to from its own page: it still has one)
+			table.remove(last, i)
+		elseif i >= LAST then
+			table.remove(last, i)
+		end
 	end
 	local p = one.p
-	table.insert(last, 1, { name = one.name, kind = one.kind, p = p and { p[1], p[2], p[3] }, reach = one.reach, dungeon = one.dungeon, city = one.city, lore = one.lore })
+	table.insert(last, 1, { name = one.name, kind = one.kind, p = p and { p[1], p[2], p[3] }, reach = one.reach, dungeon = one.dungeon, city = one.city, lore = lore })
 end
 local function Go(one, plain)
 	if one.Open then return one.Open() end

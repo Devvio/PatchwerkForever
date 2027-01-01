@@ -94,12 +94,35 @@ local function Me()
 	if UnitClass then classID = select(3, UnitClass('player')) end
 	local masks = type(lib) == 'table' and type(lib.Enum) == 'table' and lib.Enum.raceMaskById
 	return {
-		level = UnitLevel and UnitLevel('player') or 1,
+		level = ns.MyLevel() or 1,            -- (UnitLevel is a moment behind as you gain one)
 		green = GetQuestGreenRange and GetQuestGreenRange() or 8,
 		race = type(masks) == 'table' and type(raceID) == 'number' and masks[raceID] or nil,
 		class = type(classID) == 'number' and 2 ^ (classID - 1) or nil,
 		side = UnitFactionGroup and UnitFactionGroup('player') or nil,
 	}
+end
+
+-- What a quest asks of you besides your level, where you have not got it: 'a trade' you have not learned, or in words what you
+-- need; nil with nothing wanting.
+local TRADES = { [129] = 'First Aid', [164] = 'Blacksmithing', [165] = 'Leatherworking', [171] = 'Alchemy', [182] = 'Herbalism', [185] = 'Cooking', [186] = 'Mining', [197] = 'Tailoring', [202] = 'Engineering', [333] = 'Enchanting', [356] = 'Fishing', [393] = 'Skinning' }
+local NO_TRADE = 'a trade'
+local function Standing(faction)
+	local data = Ask((rawget(_G, 'C_Reputation') or {}).GetFactionDataByID, faction)
+	return type(data) == 'table' and ns.NumberOf(data.currentStanding) or 0, type(data) == 'table' and ns.TextOf(data.name) or nil
+end
+function ns.QuestAsks(id)
+	local skill = db.Get('Quest', id, 'requiredSkill')
+	if type(skill) == 'table' and TRADES[skill[1]] then
+		local mine = ns.MySkill and ns.MySkill(skill[1])
+		if not mine then return NO_TRADE end
+		if mine < (skill[2] or 1) then return ('from %s %d'):format(TRADES[skill[1]], skill[2]) end
+	end
+	local least, most = db.Get('Quest', id, 'requiredMinRep'), db.Get('Quest', id, 'requiredMaxRep')
+	if type(least) == 'table' and least[1] then
+		local have, name = Standing(least[1])
+		if have < (least[2] or 0) then return name and 'for friends of ' .. name or 'for better friends' end
+	end
+	if type(most) == 'table' and most[1] and Standing(most[1]) >= (most[2] or math.huge) then return 'not with your standing' end
 end
 
 -- Whether a quest is one of yours to do, once: of your race and class, no daily one and none of a holiday's.
@@ -110,7 +133,7 @@ local function Yours(id, me)
 	if type(classes) == 'number' and classes > 0 and me.class and not ns.Fits(classes, me.class) then return false end
 	if (Band(db.Get('Quest', id, 'specialFlags'), 1) or 0) ~= 0 then return false end
 	if (Band(db.Get('Quest', id, 'questFlags'), FLAG_AGAIN) or 0) ~= 0 then return false end
-	return not SORT_HOLIDAY[db.Get('Quest', id, 'zoneOrSort') or 0]
+	return not SORT_HOLIDAY[db.Get('Quest', id, 'zoneOrSort') or 0] and ns.QuestAsks(id) ~= NO_TRADE
 end
 
 -- Whether one of those is left for you, and how much it counts: 1 to take now, LATER for later, nil not at all.
@@ -135,6 +158,7 @@ local function Left(id, me)
 	for _, q in ipairs(db.Get('Quest', id, 'preQuestGroup') or {}) do
 		if not Done(q) then return LATER end
 	end
+	if ns.QuestAsks(id) then return LATER end
 	return 1
 end
 
@@ -289,7 +313,10 @@ local function Read(id, me, cells, zones)
 	local spots = Starts(id, me)
 	if #spots == 0 then return end
 	local first = ZoneOf(spots[1])
-	if first then
+	-- (one that another quest done in its place has closed for good is not left)
+	local closed = false
+	for _, other in ipairs(not Done(id) and db.Get('Quest', id, 'exclusiveTo') or {}) do closed = closed or Done(other) end
+	if first and not closed then
 		local n = scan.tally[first] or { done = 0, all = 0 }
 		scan.tally[first] = n
 		n.all, n.done = n.all + 1, n.done + (Done(id) and 1 or 0)
@@ -459,6 +486,14 @@ end
 for _, event in ipairs({ 'QUEST_ACCEPTED', 'QUEST_TURNED_IN', 'QUEST_REMOVED', 'PLAYER_LEVEL_UP' }) do
 	Marks.On(event, Again)
 end
+-- (a trade learned, or its skill gone up: not for every other skill the game tells of)
+local skilled
+Marks.On('SKILL_LINES_CHANGED', function()
+	local now = 0
+	for line, one in pairs(ns.MySkills and ns.MySkills() or {}) do now = now + line * 1000 + one.rank end
+	if skilled and skilled ~= now then Again() end
+	skilled = now
+end)
 
 ns.OnSetting(function(key)
 	if key == 'globeQuestLights' then Marks.Changed('lamps') end

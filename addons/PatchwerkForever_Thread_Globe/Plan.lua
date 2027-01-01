@@ -20,6 +20,7 @@ local GREY, RED = ns.SOFT, '|cffff8a6a%s|r'
 
 local FOOT = 7                        -- yards a second on foot
 local BOARD, CAST = 12, 12            -- seconds to speak to a flight master; to use the hearthstone
+local GHOST = 1.25                    -- a ghost runs so much quicker, and that is all it can do
 local KEEP = 20                       -- seconds the points and ships are kept for
 local AGAIN = 4                       -- and an answer
 
@@ -168,6 +169,11 @@ function ns.Way(to, from, bare)
 	end
 	local start = from or Me()
 	if not (start and to and G.continents[to.map]) then return nil end
+	if not from and UnitIsGhost and ns.Ask(UnitIsGhost, 'player') then
+		local yards = Apart(start, to)
+		local secs = yards and yards / FOOT / GHOST
+		return secs and { secs = secs, steps = { { kind = 'walk', from = start, to = to, secs = secs } } } or nil
+	end
 	local key = ('%d:%d:%d:%s:%d:%d:%s'):format(to.map, to.x, to.y, start.map, start.x, start.y, tostring(stone))
 	local was = kept[key]
 	if was and GetTime() - was.at < AGAIN then return was.way end
@@ -255,7 +261,7 @@ function ns.WaySays(at)
 	-- (one that saves hardly anything is not worth the change)
 	local me = Me()
 	local yards = me and Apart(me, at)
-	if yards and way.secs > yards / Speed() * 0.9 then return nil end
+	if #way.steps < 2 or yards and way.secs > yards / Speed() * 0.9 then return nil end
 	for _, step in ipairs(way.steps) do
 		local words = SAYS[step.kind]
 		if words then return ('Quickest: %s, about %s'):format(words:format(step.from.name or ''), ns.Took(way.secs)) end

@@ -260,6 +260,8 @@ local want                            -- what is wanted in it at the last drawin
 
 -- Something of it changed: it is worked out again soon (else only how far things are).
 function ns.HereStale() if shown then shown.stale = true end end
+-- The same, and at once: what it was waiting for is there (Slowly.lua).
+function ns.HereNow() if shown then shown.stale, shown.at = true, -EVERY end end
 
 local function Lit(row, over)
 	ns.RowLit(row, sel ~= nil and sel == row.n and 'lit' or over and 'over' or nil)

@@ -27,7 +27,7 @@ local function Dealt(words)
 		for _, one in ipairs(G.continents[map] == c and ns.Met(map) or {}) do
 			local low, far = (one.trade or ''):lower(), (one.x - x) ^ 2 + (one.y - y) ^ 2
 			for _, word in ipairs(words) do
-				if low:find(word, 1, true) and (not off or far < off) then best, off = { name = one.name or one.trade, kind = one.trade, p = Marks.Where(map, one.x, one.y), reach = CLOSE }, far end
+				if low:find(word, 1, true) and (not off or far < off) then best, off = { name = one.name or one.trade, kind = one.trade, p = Marks.Where(map, one.x, one.y), reach = CLOSE, yards = math.sqrt(far) }, far end
 			end
 		end
 	end
@@ -95,6 +95,9 @@ end
 -- What your class's trainer had for later levels is kept when you look at the list (Mine().learn = { level (yours then), left
 -- (had for you and not learned), later = { [level] = how many } }); before the first look, every second level has something new.
 local function Trains() return ((select(2, Ask(UnitClass, 'player')) or ''):lower():gsub('^%l', string.upper)) .. ' Trainer' end
+-- One who teaches each class: what is written under this one's name is what all of them are called in your language.
+local ONE = { WARRIOR = 911, PALADIN = 925, HUNTER = 895, ROGUE = 915, PRIEST = 375, SHAMAN = 986, MAGE = 198, WARLOCK = 459, DRUID = 3033 }
+local function Called() return ns.TextOf(ns.Base.QuestDB.Get('Npc', ONE[select(2, Ask(UnitClass, 'player')) or ''] or 0, 'subName')) or Trains() end
 local VALLEYS = { [9] = true, [132] = true, [154] = true, [221] = true, [363] = true, [256] = true, [188] = true }      -- where new characters begin: those who teach there teach the first levels only
 local FIRST = 6
 
@@ -102,7 +105,7 @@ local function Look()
 	if Ask(rawget(_G, 'IsTradeskillTrainer')) then return end
 	local id = Ask(UnitGUID, 'npc')
 	id = type(id) == 'string' and tonumber(id:match('^%a+%-%d+%-%d+%-%d+%-%d+%-(%d+)'))
-	local trade = id and ns.WorkersKnown() and ns.Base.QuestDB.Get('Npc', id, 'subName')
+	local trade = id and ns.LoreKnown() and ns.LoreRaw('Npc', id, 'subName')        -- (as it is called in English)
 	if trade and trade ~= Trains() then return end
 	local n = NumberOf(Ask(GetNumTrainerServices))
 	local me = ns.MyLevel()
@@ -137,7 +140,7 @@ NEEDS[4] = function()
 	if n == 0 and not kept.guess then return nil end
 	return { key = 'learn', icon = 'trainer', text = kept.guess and 'Your trainer may have something new' or ns.Count(n, '1 new thing to learn', '%d new things to learn'), Who = function()
 		if not ns.WorkersKnown() then return { Dealt({ (Ask(UnitClass, 'player') or 'trainer'):lower() }) } end
-		local all = ns.ServicesFor(Trains():lower(), 20, function(one) return me <= FIRST or not VALLEYS[select(2, ns.AreaAt(one.p)) or 0] end)
+		local all = ns.ServicesFor(Called():lower(), 20, function(one) return me <= FIRST or not VALLEYS[select(2, ns.AreaAt(one.p)) or 0] end)
 		return all, not ns.ServicesAll()
 	end }
 end
@@ -152,6 +155,7 @@ local FOOD = { [1] = { 117, 787, 2070, 4536, 4540, 4604 }, [5] = { 414, 2287, 45
 local WATER = { [1] = { 159 }, [5] = { 1179 }, [15] = { 1205 }, [25] = { 1708 }, [35] = { 1645 }, [45] = { 8766 } }
 local REAGENTS = { ROGUE = { [22] = 5140 }, SHAMAN = { [30] = 17030 }, PALADIN = { [30] = 17033, [52] = 21177 }, PRIEST = { [48] = 17028, [56] = 17029 }, MAGE = { [20] = 17031, [40] = 17032, [56] = 17020 },
 	DRUID = { [20] = 17034, [30] = 17035, [40] = 17036, [50] = 17037, [60] = 17038 }, WARLOCK = { [50] = 5565, [60] = 16583 } }
+local BETTER = { [17028] = 56 }        -- a priest's candles: from this level on others are used
 local BAGS = { 4496, 4498, 4497 }
 local NO_MANA = { WARRIOR = true, ROGUE = true }
 local function Class() return select(2, Ask(UnitClass, 'player')) end
@@ -240,7 +244,7 @@ NEEDS[5] = function()
 	if not mine or type(count) ~= 'function' then return nil end
 	local kept = ns.Mine()
 	for level, item in pairs(mine) do
-		local n = level <= (ns.MyLevel() or 0) and NumberOf(Ask(count, item))
+		local n = level <= (ns.MyLevel() or 0) and (ns.MyLevel() or 0) < (BETTER[item] or 999) and NumberOf(Ask(count, item))
 		if n and n > 0 then
 			kept.had = kept.had or {}
 			kept.had[item] = true
@@ -255,10 +259,11 @@ NEEDS[5] = function()
 end
 
 ---------------------------------------------------------------------------
--- The place by name that is the ground at p; in a city, the city.
+-- The place by name that is the ground at p; in a city, the city. And whether it is one.
 local function TownOf(p)
 	local area, _, zone = ns.AreaAt(p)
-	return zone and not ns.MapLevels(ns.MapOfZone(zone)) and G.ZoneName(zone) or area
+	local city = zone and ns.CITY_SIDES[ns.MapOfZone(zone) or 0] and true or false
+	return city and G.ZoneName(zone) or area, city
 end
 -- What you need now: { { key, icon, text, tip, who (the nearest: { name, kind, p }, or nil) }, ... }; nothing where you are not in the world. And the
 -- town you are in: more is said there, for it is done on the way out.
@@ -268,9 +273,9 @@ function ns.Needs()
 	waiting, town = false, nil
 	local _, me = G.MyPlace()
 	if not me or UnitIsDeadOrGhost and Ask(UnitIsDeadOrGhost, 'player') then return out end
-	local name = TownOf(me)
+	local name, city = TownOf(me)
 	local here = name and ns.TownNamed and ns.TownNamed(name)
-	town = name and (here and here.town or not here) and name or nil
+	town = (city or here and here.town) and name or nil
 	for _, Need in ipairs(NEEDS) do
 		local one = Need()
 		if one then

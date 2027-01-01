@@ -466,3 +466,5 @@ Cycles 101 to 200 (`GLOBE-CYCLES-4.md`), built and checked outside the game and 
 | 195 | Type three letters in Find A Place right after logging in, and turn the globe | No stutter worth the name; the first search of a session may pause once for a moment while QuestieDB lays out its items |
 | 196 | Open Who Sells It, What Grows Here and Your Trades soon after logging in | The page is there at once; for a moment it may say that it is being looked up |
 | 197 | Type nonsense in Find A Place | Nothing by that name. |
+| 198 | Stand at a dock until a ship leaves, and look at the board when the next one comes | The wait it told was right, within a few seconds. This was wrong in every version until now |
+| 198 | With no professions, look at Quests To Pick Up | No quest for a trade you have not learned |

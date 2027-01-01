@@ -128,7 +128,19 @@ class World(Maps):
         box = self.ns.FindBox()
         box.Take(next(one for one in box.list.values() if one.kind == kind))
         self.frames(6)
+        self.settle()
         return self.here()
+
+    def settle(self):
+        """Until all that is read a part at a time (Slowly.lua) is there, and the panel has it."""
+        for _ in range(200):
+            left, ended = self.ns.SlowlyLeft()
+            if left == 0:
+                break
+            self.frames(1)
+        if ended != getattr(self, "ended", 0):
+            self.ended = ended
+            self.frames(100)
 
     def whole(self):
         """Every line of the panel, those scrolled out of it too."""
@@ -143,6 +155,7 @@ class World(Maps):
         row = next(l.row for l in self.ns.HereState().lines.values() if plain(l.text).startswith(text))
         row.scripts["OnClick"](row)
         self.frames(6)
+        self.settle()
         return self.here()
 
     def find(self, text, n=40):
@@ -573,7 +586,7 @@ def c114():
     icon = lambda name: next(l.icon for l in g.ns.HereState().all.values() if plain(l.text or "").startswith(name))
     assert (icon("Dishu"), icon("Sludge Beast"), icon("Brokespear")) == ("done", "ask", "place")
     title, lines = g.press("Dishu")
-    assert any(l.startswith("You have slain it, last on March 4, 2 times") for l in lines), lines
+    assert any(l.startswith("You have slain it, last on 4 March, 2 times") for l in lines), lines
     # a number the game keeps to itself: nothing is noted
     g.lua.execute("issecretvalue = function(v) return v == STUB.target end")
     n = len(list(kept.keys()))
@@ -1854,7 +1867,7 @@ def c154():
     assert g.ns.CardState().what.startswith("Graveyard")
     title, _ = g.take("graveyards", "List")
     yards = [int(re.search(r"([\d,]+) yards", l).group(1).replace(",", "")) for l in g.whole() if "yards" in l]
-    assert title == "Graveyards" and len(g.whole()) == len(spots) and yards == sorted(yards), (len(g.whole()), len(spots))
+    assert title == "Graveyards" and len([l for l in g.whole() if not l.startswith("Back To ")]) == len(spots) and yards == sorted(yards), (len(g.whole()), len(spots))
     g.ns.CardClose()
     g.ns.GoToPlace(g.lua.table(name="There", map=1, x=-1100, y=-2900, p=g.ns.Marks.Where(1, -1100, -2900), ground=True), True)
     g.frames(40)
@@ -3243,7 +3256,7 @@ def c196():
         assert max(costs) < 3 * drawing, (name, [round(c) for c in costs], drawing)
         told += waits
         assert not [l.text for l in ns.HereState().all.values() if "..." in l.text], (name, g.whole())
-    assert told >= 2 and ns.SlowlyLeft() == 0, told
+    assert told >= 2 and ns.SlowlyLeft()[0] == 0, told
     # closed and opened again
     g.lua.execute("DONE = {}")
     g.lua.eval("function(ns) ns.Slowly(function() for i = 1, 5000 do ns.Breathe() DONE.n = i end end, function() DONE.all = true end) ns.Slowly(function() error('a fault') end) ns.Slowly(function() DONE.last = true end) end")(ns)
@@ -3297,6 +3310,172 @@ def c197():
             box.Go()
             g.frames(60)
             assert ns.CardState().name == "Ratchet" and not g.problems(), (what, g.problems())
+
+
+def c198():
+    """what three readers found in the run's own code, each as it went wrong: needs without QuestieDB, the wait for a ship, a ghost's way, a trainer in another language, the open sea, candles, days long ago, rain under a roof, the first great one; quests of trades you have not learned, zones that could not be finished, what was found last time, the nearest as you walk, who is around you, items of others, a town's list, the end of a chain, pages gone round in"""
+    # without QuestieDB: worn and full out in the wild, with a smith and a merchant met
+    g = World(level=16, at=(1, 300, -3900), real=False, before=NEED + "\nLibQuestieDB=nil GetLibQuestieDB=nil")
+    here(g)
+    g.lua.eval("function(ns) ns.Kept().met = { [1] = { { trade = 'Blacksmith', name = 'Uthok', x = -450, y = -2650 }, { trade = 'General Goods', name = 'Barg', x = 280, y = -3800 } } } end")(g.ns)
+    assert len([l for l in needs(g, wear={5: 10}, free=0) if "worn" in l or "full" in l]) == 2 and not g.problems(), g.problems()
+    # the sea is no town; the open land of a zone neither; a city is
+    for at, town in (((1, -5350, -5350), False), ((1, -1200, -2900), False), ((1, 1650, -4400), True)):
+        g = World(level=16, at=at, before=NEED)
+        here(g)
+        said = g.lua.eval("function(ns) local _, town = ns.Needs() return town end")(g.ns)
+        assert (said is not None) == town, (at, said)
+    # a ship: what is said is what its round comes to, however long ago it was seen to leave
+    g = World(level=16, at=(1, -1000, -3800))
+    here(g)
+    ships = g.lua.eval("""function(ns) local out = {} for _, c in ipairs(ns.Crossings()) do if c.kind ~= 'tram' then for _, ago in ipairs({ 10, 300, 700, 1000 }) do
+        ns.Kept().departures = { as = 2, [tostring(c.id) .. ':' .. c.kind] = GetServerTime() - ago }
+        local leaves, sure = ns.Sails(c, c.rides[1].from)
+        out[#out + 1] = { (-ago) % (2 * c.wait), leaves, sure } end end end return out end""")(g.ns)
+    assert len(ships) >= 8 and all(s[3] and abs(s[1] - s[2]) < 1.5 for s in ships.values()), [tuple(s.values()) for s in ships.values()]
+    # a ghost runs, whatever its hearthstone says
+    g = World(level=16, at=(1, -560, -2590), before="UnitIsGhost = function() return STUB.ghost or false end")
+    here(g)
+    g.ns.Mine().rides = 1.6
+    g.lua.execute("C_Container.GetItemCooldown = function() return 0, 0 end GetBindLocation = function() return 'Ratchet' end STUB.dead = true STUB.ghost = true STUB.corpse = { ui = 1414, x = -1100, y = -3700 } STUB.release = { ui = 1414, x = -560, y = -2590 }")
+    g.event("PLAYER_DEAD")
+    g.event("PLAYER_ALIVE")
+    g.frames(60)
+    kinds, secs = g.lua.eval("function(ns) local way = ns.Way(ns.Next()) return #way.steps .. way.steps[1].kind, way.secs end")(g.ns)
+    assert kinds == "1walk" and abs(secs - (540 ** 2 + 1110 ** 2) ** 0.5 / 8.75) < 2, (kinds, secs)
+    # a trainer in German: asked as QuestieDB has it in English, and looked for as it is called there
+    g = World(level=18, at=(1, -450, -2650), before=TEACH + NEED)
+    here(g)
+    g.lua.eval("function(ns) local db = ns.Base.QuestDB local get = db.Get db.Get = function(kind, id, field) local v = get(kind, id, field) if field == 'subName' and v == 'Warrior Trainer' then return 'Kriegerlehrer' end return v end end")(g.ns)
+    g.event("PLAYER_LEVEL_UP", 18)
+    assert any(l.startswith("Your trainer may have something new") and "yards" in l for l in needs(g)), needs(g)
+    g.lua.execute("TEACHES = { { 'Cleave', 'used', 16 }, { 'Slam', 'unavailable', 20 } } local was = UnitGUID UnitGUID = function(u) if u == 'npc' then return 'Creature-0-1-1-1-3153-0000' end return was(u) end")
+    g.event("TRAINER_SHOW")
+    assert not [l for l in needs(g) if "trainer" in l], needs(g)
+    # a priest's candles: nothing of the old once the better are in use
+    g = World(level=58, at=(1, -450, -2650), klass=("Priest", "PRIEST", 5), before=NEED + "HAVE = { [17028] = 3 } C_Item.GetItemCount = function(id) return HAVE[id] or 0 end")
+    here(g)
+    g.ns.Mine().had = g.lua.eval("{ [17028] = true }")
+    g.lua.execute("HAVE = { [17029] = 20 }")
+    assert not [l for l in needs(g) if "Candle" in l], needs(g)
+    # days: by the weekday this week only; rain under a roof teaches nothing; the first raid boss is no rare one
+    g = World(level=60, at=(1, -450, -2650), before="UnitClassification = function() return 'worldboss' end UnitIsTapDenied = function() return false end")
+    here(g)
+    g.lua.execute("time = function() return STUB.now end date = function(how, t) return os.date('!' .. how, t) end")
+    g.ns.Mine().days = None
+    for day in (0, 7, 14, 21):
+        g.stub.now = 1_790_000_000 + 86400 * day
+        g.stub.player.x -= 200
+        g.frames(200)
+    g.stub.now += 86400 * 2
+    days = g.take("your last days", "List")[1]
+    assert days[0].startswith("Monday") and len([d for d in days if d.startswith("Monday")]) == 1 and any(re.match(r"\d+ \w+  ", d) for d in days[1:]), days
+    for wet, late, roof in ((0, 0, False), (1, 300, False), (0, 7200, True), (0, 0, False)):
+        g.stub.indoors = roof
+        g.lua.execute("STUB.weather = { type = %d, intensity = 0.5 }" % wet)
+        g.event("WEATHER_CHANGED")
+        g.frames(2)
+        g.lua.execute("STUB.time = STUB.time + %d" % late)
+    assert not g.ns.Kept().lasts or not g.ns.Kept().lasts[1], dict(g.ns.Kept().lasts[1])
+    g.lua.execute("local o = UnitGUID UnitGUID = function(u) if u == 'target' then return 'Creature-0-1-409-1-11502-0000' end return o(u) end local n = UnitName UnitName = function(u) if u == 'target' then return 'Ragnaros' end return n(u) end")
+    g.event("PLAYER_TARGET_DIED")
+    firsts = g.ns.Mine().firsts
+    assert firsts.great.words == "First Great One Slain: Ragnaros" and not firsts.rare
+    assert not g.problems(), g.problems()
+
+    # quests: nothing now that asks for a trade not learned; with the trade, by its skill
+    g = World(level=16, at=(1, -450, -2650))
+    here(g)
+    reading(g, 90)
+    ns = g.ns
+    asks = g.lua.eval("""function(ns) local n, later, db = 0, {}, ns.Base.QuestDB for _, one in ipairs(ns.QuestsAll()) do
+        local skill = db.Get('Quest', one.id, 'requiredSkill')
+        if skill or db.Get('Quest', one.id, 'requiredMinRep') then if one.now then n = n + 1 else later[#later + 1] = ns.QuestAsks(one.id) or '' end end end return n, table.concat(later, '; ') end""")
+    assert asks(ns)[0] == 0 and "Herbalism" not in asks(ns)[1], asks(ns)
+    trades(g, 10, 1)
+    g.event("SKILL_LINES_CHANGED")
+    g.frames(10)
+    trades(g, 10, 2)
+    g.event("SKILL_LINES_CHANGED")
+    reading(g, 120)
+    assert asks(ns)[0] >= 1 or "Herbalism" in asks(ns)[1], asks(ns)
+    # every chain: how many, and its one end where it has one
+    wrong = g.lua.eval("""function(ns) local bad = {} for _, id in ipairs(ns.Base.QuestDB.Ids('Quest')) do if ns.QuestForMe(id) then
+        local n, last = ns.QuestChain(id)
+        local seen, q, count, ends, k = { [id] = true }, { id }, 0, 0, nil
+        while #q > 0 do local c = table.remove(q) local nx = ns.QuestNext(c) if #nx == 0 and c ~= id then ends, k = ends + 1, c end
+            for _, t in ipairs(nx) do if not seen[t] then seen[t], count, q[#q + 1] = true, count + 1, t end end end
+        if n ~= count or last ~= (ends == 1 and k or nil) then bad[#bad + 1] = id end end end return #bad, table.concat(bad, ' ') end""")(ns)
+    assert wrong[0] == 0, wrong
+    # a zone can be finished: all done but what another has closed
+    g.lua.eval("""function(ns) local db = ns.Base.QuestDB DONE = {} for _, id in ipairs(db.Ids('Quest')) do local closed = false
+        for _, o in ipairs(db.Get('Quest', id, 'exclusiveTo') or {}) do closed = closed or DONE[o] end if not closed then DONE[id] = true end end
+        local was = C_QuestLog.IsQuestFlaggedCompleted KEEP = was C_QuestLog.IsQuestFlaggedCompleted = function(id) return DONE[id] or false end end""")(ns)
+    g.event("QUEST_TURNED_IN", 1, 0, 0)
+    g.frames(250)
+    left = g.lua.eval("function(ns) local _, count = ns.QuestsOf(ns.ZoneMeant()) return count.all - count.done, count.all end")(ns)
+    assert left[0] == 0 and left[1] > 50, left
+    g.lua.execute("DONE = {}")
+    # a town's list: what is handed in goes from it
+    g.event("QUEST_TURNED_IN", 1, 0, 0)
+    g.frames(250)
+    ns.HubsOpen()
+    g.frames(5)
+    row = next(l for l in ns.HereState().all.values() if l.click and (l.does or "").startswith("show it"))
+    row.click()
+    g.frames(6)
+    title, _ = g.here()
+    assert title.startswith("Quests From "), title
+    first = next(l for l in ns.HereState().all.values() if l.icon == "bang").key
+    g.lua.globals().DONE[first] = True
+    g.event("QUEST_TURNED_IN", first, 0, 0)
+    g.frames(250)
+    assert g.here()[0] == title and not [l for l in ns.HereState().all.values() if l.key == first], g.whole()
+
+    # found last time: how far is told anew; a thing gone to from its page keeps its page; the nearest goes with you
+    g = World(level=16, at=(1, -450, -2650))
+    here(g)
+    ns = g.ns
+    g.take("gamon", "Creature")
+    g.take("copper vein", "Thing")
+    g.press("The Nearest")
+    assert ns.Mine().found[1].name == "Copper Vein" and ns.Mine().found[1].lore
+    assert not [one.name for one in ns.Mine().found.values() if one.filled]
+    near = lambda: [(m.mark.p[1], m.mark.p[2]) for m in ns.Marks.State().marks.values() if m.mark.what == "The Nearest"]
+    g.take("copper vein", "Thing")
+    g.press("Show Them All")
+    g.frames(10)
+    was = near()
+    far = next(r for r in g.find("") if r.startswith("Gamon"))
+    ns.FindBox().Hide(ns.FindBox())
+    g.stub.player.x, g.stub.player.y = 1300, -4400
+    g.ns.G.GlideTo(g.ns.Marks.Where(1, 1300, -4400), 6000)
+    g.frames(300)
+    now = near()
+    spot = g.lua.eval("function(ns) local s = ns.LoreNearest('Object', ns.Mine().found[1].lore.ids) local p = ns.Marks.Where(s[1], s[2], s[3]) return p[1], p[2] end")(ns)
+    assert len(was) == len(now) == 1 and was != now and max(abs(a - b) for a, b in zip(now[0], spot)) < 1e-4, (was, now, spot)
+    g.lua.execute("local was = GetTime GetTime = function() return was() - 100 end")
+    assert next(r for r in g.find("") if r.startswith("Gamon")) != far
+    ns.FindBox().Hide(ns.FindBox())
+    # an item only others are given says so
+    ns.LoreOpen("Item", g.lua.eval("{ 60 }"), "Layered Tunic", None, True)
+    g.frames(5)
+    assert g.whole()[-1] == "Only from quests that are not for you.", g.whole()
+    # pages gone round in: one way back, not ever more
+    for name, id in (("A", 1731), ("B", 1732), ("A", 1731)):
+        ns.LoreOpen("Object", g.lua.eval("{ %d }" % id), name)
+        g.frames(5)
+    assert [l for l in g.whole() if l.startswith("Back To")] == ["Back To Layered Tunic"], g.whole()
+    # around you: some thirty yards on it is told anew
+    g = World(level=16, at=(1, -450, -2650))
+    here(g)
+    g.frames(60)
+    g.press("Around You")
+    was = g.whole()
+    g.stub.player.x, g.stub.player.y = -1000, -2500
+    g.frames(200)
+    assert g.whole() != was, was
+    assert not g.problems(), g.problems()
 
 
 def main(only=()):

@@ -11,6 +11,7 @@ if not (ns.linked and ns.G) then return end
 local PART = 900                      -- things read in one frame (an answer of QuestieDB's each)
 local jobs = {}
 local running, read = false, 0
+local ended = 0                       -- how many there were (for the checks)
 
 function ns.Breathe(n)
 	if not running then return end
@@ -27,9 +28,11 @@ ns.GlobeOn('frame', function()
 	running = false
 	if ok and coroutine.status(job.co) ~= 'dead' then return end
 	table.remove(jobs, 1)
+	ended = ended + 1
 	if not ok then ns.Try('the globe', error, why, 0) end
 	if job.Done then job.Done() end
+	if ns.HereNow then ns.HereNow() end
 end)
 
 -- For the checks outside the game.
-function ns.SlowlyLeft() return #jobs end
+function ns.SlowlyLeft() return #jobs, ended end

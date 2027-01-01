@@ -14,6 +14,7 @@ local CELL = 0.06                     -- and chosen anew when that has moved abo
 local APART = 0.00012                 -- two places nearer than this are one dot (radians)
 local RING = { 1.00, 0.62, 0.16 }
 
+local WALKED = 25                     -- yards you go before the nearest is looked for anew
 local all                             -- { name, groups = { { kind, ids }, ... }, spots = { { p, at }, ... } the nearest to you first }
 
 -- Every place of a few kinds of things, thinned, the nearest to you first.
@@ -55,7 +56,10 @@ Marks.Source('lore', {
 	order = 30,
 	plain = true,
 	Shown = function() return all ~= nil end,
-	Key = function() return #all.spots > MOST and ('%d %d'):format(G.look.lat / CELL, G.look.lon / CELL) or '' end,
+	Key = function()
+		local _, _, x, y = G.MyPlace()
+		return ('%d %d '):format((x or 0) / WALKED, (y or 0) / WALKED) .. (#all.spots > MOST and ('%d %d'):format(G.look.lat / CELL, G.look.lon / CELL) or '')
+	end,
 	Fill = function(mark)
 		local some = all.spots
 		if #some > MOST then
@@ -74,8 +78,15 @@ Marks.Source('lore', {
 				mark({ p = some[i].p, icon = Marks.Icon('badge'), tint = RING, size = 13, under = true })
 			end
 		end
-		if all.spots[1] and not all.spots[1].group then
-			mark({ p = all.spots[1].p, icon = Marks.Icon('ring'), tint = RING, size = 24, rank = 60, keep = true, name = all.name, what = 'The Nearest',
+		-- (the nearest to where you are now, not to where you were when they were asked for)
+		local _, me = G.MyPlace()
+		local near, off = all.spots[1], nil
+		for _, one in ipairs(me and all.spots or {}) do
+			local at = G.Dot(me, one.p)
+			if not off or at > off then near, off = one, at end
+		end
+		if near and not near.group then
+			mark({ p = near.p, icon = Marks.Icon('ring'), tint = RING, size = 24, rank = 60, keep = true, name = all.name, what = 'The Nearest',
 				does = { 'its page' }, click = ns.LoreShowsAgain })
 		end
 	end,

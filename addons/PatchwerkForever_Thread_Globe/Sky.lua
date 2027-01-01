@@ -345,7 +345,8 @@ local function CrossingKey(c) return tostring(c.id) .. ':' .. tostring(c.kind) e
 -- When each crossing's ships leave, as seen: by crossing, the time one left its first stop (server time).
 local function Departures()
 	local db = ns.Kept()
-	if type(db.departures) ~= 'table' then db.departures = {} end
+	-- (those kept before 1.17.0 were reckoned with too long a wait)
+	if type(db.departures) ~= 'table' or db.departures.as ~= 2 then db.departures = { as = 2 } end
 	return db.departures
 end
 
@@ -354,8 +355,9 @@ end
 local function Round(c)
 	local ride, back = c.rides and c.rides[1], c.rides and c.rides[2]
 	if not (ride and type(ride.secs) == 'number' and ride.secs > 0) then return nil end
-	local wait = type(c.wait) == 'number' and c.wait or 120
 	local there, home = ride.secs, back and type(back.secs) == 'number' and back.secs or ride.secs
+	-- (c.wait is how long one waits for it on the whole: half of its round. At each stop it lies for half of what the rides leave of that)
+	local wait = type(c.wait) == 'number' and max(0, c.wait - (there + home) / 2) or 60
 	local cycle = there + wait + home + wait
 	local seen = Departures()[CrossingKey(c)]
 	local now = Now()

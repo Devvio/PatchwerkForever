@@ -73,6 +73,7 @@ What you would look up elsewhere.
 - **What It Gives** on a quest's page, before you take it: the experience and the items, those you can use first, with the item level of what you wear there now.
 - **In One Round**, in the list of the zone you are in: your quests and those to pick up beside the way go into My Route in the order to walk them. Any quest's page has Add It To My Route.
 - A green tick stands by what is done, in every list.
+- Quests that ask for a trade or a standing you do not have are no longer offered as ready to pick up.
 
 ### On the road
 
@@ -98,6 +99,7 @@ What you would look up elsewhere.
 - Where you go next says how long it takes by the quickest way beside how far it is.
 - Take Me There's pin has the name of the place, and is put away when you have arrived (Undo brings it back).
 - **Meet In The Middle** (Group menu): the towns your whole party can be at soonest.
+- The wait for a ship you saw leave is told right. As a ghost you are told the time on foot.
 
 ### Days and looks
 

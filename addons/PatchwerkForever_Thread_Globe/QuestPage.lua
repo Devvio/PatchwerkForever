@@ -68,19 +68,20 @@ function ns.QuestNext(id)
 end
 -- The whole of it: how many more there are after the next ones, and the last of them (only where it is one).
 function ns.QuestChain(id)
-	local now, seen, steps, n, last = ns.QuestNext(id), { [id] = true }, 0, 0, nil
+	local now, seen, steps, n, last, ends = ns.QuestNext(id), { [id] = true }, 0, 0, nil, 0
 	while #now > 0 and steps < DEEP do
 		local more = {}
-		last = #now == 1 and now[1] or nil
 		for _, q in ipairs(now) do
 			if not seen[q] then
 				seen[q], n = true, n + 1
-				for _, to in ipairs(ns.QuestNext(q)) do if not seen[to] then more[#more + 1] = to end end
+				local after = ns.QuestNext(q)
+				if #after == 0 then last, ends = q, ends + 1 end
+				for _, to in ipairs(after) do if not seen[to] then more[#more + 1] = to end end
 			end
 		end
 		now, steps = more, steps + 1
 	end
-	return n, last
+	return n, ends == 1 and #now == 0 and last or nil
 end
 -- In words, for the quest log's page: "The Zhevra, and 3 more after it."; nil where it leads to nothing.
 function ns.QuestLeads(id)

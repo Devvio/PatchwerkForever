@@ -332,7 +332,10 @@ local function Look()
 	-- (what the event told in the zone before is gone by now: then nothing is known here yet. And under a
 	-- roof with the game saying clear nothing is seen: what was seen outside stays as kept, with its own time)
 	local kind, much, known, _, blind = Mine()
-	if not known or blind then return end
+	if not known or blind then
+		spell = nil                       -- (nor how long it goes on)
+		return
+	end
 	local n = kind and kind.id or 0
 	local was = seen[id]
 	Spell(id, n)

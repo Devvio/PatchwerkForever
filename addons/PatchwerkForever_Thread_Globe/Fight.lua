@@ -151,6 +151,7 @@ end
 
 function AROUND.Lines()
 	local map, x, y, zone = Mine(AROUND.at)
+	AROUND.x, AROUND.y = x, y
 	local near = map and ns.WildNear(map, x, y, SIGHT, zone)
 	if not near then return { { text = GREY:format('Looking who lives there ...') } } end
 	local out = {}
@@ -166,6 +167,13 @@ function AROUND.Lines()
 	out[#out + 1] = not AROUND.at and ns.GraveLine and ns.GraveLine(x, y) or nil
 	return out
 end
+-- (as you walk it is told anew: what is around you is another thing some steps on)
+local STEPS = 30
+ns.GlobeOn('frame', function()
+	if ns.HereShowing() ~= AROUND or AROUND.at or not AROUND.x then return end
+	local _, _, x, y = G.MyPlace()
+	if x and (x - AROUND.x) ^ 2 + (y - AROUND.y) ^ 2 > STEPS * STEPS then ns.HereStale() end
+end)
 -- The line of What Is Here, of the zone you are in; or of another spot, { map, x, y }, with a name of its own.
 function ns.AroundLine(zone, at, name)
 	local map, x, y, mine = Mine(at)

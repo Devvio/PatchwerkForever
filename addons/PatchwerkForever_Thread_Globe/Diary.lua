@@ -121,7 +121,10 @@ local function Name(day)
 	local t = Clock()
 	if t and Date('%Y-%m-%d', t) == day.day then return 'Today' end
 	if t and Date('%Y-%m-%d', t - 86400) == day.day then return 'Yesterday' end
-	return Date('%A', day.t) or day.day
+	-- (the last days you played, which may be weeks apart: a weekday only for this week's)
+	if t and day.t and t - day.t < 6 * 86400 then return Date('%A', day.t) or day.day end
+	local date = (Date('%d %B', day.t) or day.day):gsub('^0', '')
+	return date
 end
 -- A zone by its number: its continent, and itself.
 local function Zone(id)

@@ -42,8 +42,11 @@ function Open(kind, ids, name, light, fresh)
 		-- (opened out of another list: the way back leads there)
 		from = not fresh and not ns.ListOn() and ns.HereShowing() or nil
 	end
-	local top = stack[#stack]
-	if not (top and top.kind == kind and top.ids[1] == ids[1]) then stack[#stack + 1] = { kind = kind, ids = ids, name = name } end
+	-- (one that was gone through already: back to it, and not once more)
+	local was
+	for i, page in ipairs(stack) do if page.kind == kind and page.ids[1] == ids[1] then was = i break end end
+	for i = #stack, (was or #stack) + 1, -1 do stack[i] = nil end
+	if not was then stack[#stack + 1] = { kind = kind, ids = ids, name = name } end
 	ns.HereShow(PAGE, light or ns.Using() ~= 'mouse' or nil)
 end
 ns.LoreOpen = Open
@@ -177,7 +180,7 @@ function WAYS.questRewards(add, list)
 			end
 		end
 	end
-	return n - EACH
+	return n > 0 and n - EACH or nil
 end
 function WAYS.itemDrops(add, list)
 	local n = 0
@@ -189,7 +192,7 @@ function WAYS.itemDrops(add, list)
 			if n <= EACH then add({ icon = 'chest', text = name, does = 'see where that is had', click = function() Open('Item', { item }, name) end }) end
 		end
 	end
-	return n - EACH
+	return n > 0 and n - EACH or nil
 end
 
 -- What it is, how many you carry, and which of your quests ask for it.
@@ -248,7 +251,7 @@ local function Item(page, add)
 	end
 	-- (cloth and the like is dropped by nearly all of a kind, and QuestieDB lists nobody)
 	if Get('Item', id, 'class') == 7 and not Get('Item', id, 'npcDrops') then add({ text = GREY:format('Creatures may drop it too: nobody lists which.'), apart = true }) end
-	if not any then add({ text = GREY:format('Nobody has told where it is had.') }) end
+	if not any then add({ text = GREY:format(Get('Item', id, 'questRewards') and 'Only from quests that are not for you.' or 'Nobody has told where it is had.') }) end
 end
 
 ---------------------------------------------------------------------------

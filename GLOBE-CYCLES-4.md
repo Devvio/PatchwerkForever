@@ -299,8 +299,9 @@ Less, lighter, clear.
 | 194 | done | Read To Me reads pages whole: headings and lines that only tell something (levels, how many of it you have, a holiday's days, a day's story) cannot be lit, and so were never spoken; now they are read on the way down to the next line, once, and a page with nothing to press is read as it opens | `75b79c5` |
 | 195 | done | Measured against 1.16.0 with the real QuestieDB: a drawing costs the same (632 against 629 thousand steps), a still frame the same (28.4 against 28.1), and the globe itself keeps 0.4 MB more; the rest is what QuestieDB lays out as it is asked. Cut: the house a vendor stands in is looked for among those near, not all of a continent's (the worst moment of a search from five drawings' worth to two), items are asked for no more than is needed, and the quest chains of other classes are not read | `8116405` |
 | 196 | done | Nothing stalls: what a page needs that takes long (who sells what, what grows where, the quests of your class, who teaches a trade) is read a part each frame, and the page says so until it is there. Of all pages none costs a frame more than three drawings when it opens. Closing the globe in the middle of it puts it off, no more | `470bbe9` |
-| 197 | done | Tried without QuestieDB, without Routes, and without either: every page offered opens and has something to say. Where a search finds nothing it says so, and that QuestieDB would add creatures and items where it is not installed; All Pages ends with the same hint | (cycle 197) |
-| 198 to 200 | to do | | |
+| 197 | done | Tried without QuestieDB, without Routes, and without either: every page offered opens and has something to say. Where a search finds nothing it says so, and that QuestieDB would add creatures and items where it is not installed; All Pages ends with the same hint | `cacf3e4` |
+| 198 | done | Three readers who had not built it went through the run: two through the code, one as a player. The two found twenty faults, each tried and mended: the wait for a ship was told too long, quests of trades you have not learned stood under To Pick Up Now, zones with quests that close each other could never be finished, a ghost was told the time by hearthstone, the open sea counted as a town, What Is Here stopped without QuestieDB when two things were needed, and smaller ones. What the player found is 199 | (cycle 198) |
+| 199 to 200 | to do | | |
 
 ## Choices taken
 
@@ -338,5 +339,6 @@ Less, lighter, clear.
 - **178.** Noted always, since it is small and only for you; shown only when asked for.
 - **179.** A character already at a high level begins its firsts from now: the line at the end says since when.
 - **187.** Words and not pictures for the land: the relief is drawn already, and the map stays calm.
+- **198.** - **198.** Times of departure kept by older versions are thrown away once, since half of them were reckoned wrong. They come back the next time you see a ship leave.
 
 ## End
