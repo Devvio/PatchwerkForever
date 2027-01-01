@@ -154,8 +154,9 @@ Looked at in the large picture, in the window as it comes, and with Text Size at
 | 245 | done | Every kind of page of the four chapters looked at in five sizes, at its head, its middle and its end: no words over others, none cut. A note of yours in the list ends after a whole word. An empty log names To Pick Up as the place to begin | `e86b94d` |
 | 246 | done | By gamepad the upper buttons turn to the chapter before and after, and left and right go on from a quest's buttons to your note and to the quests named on its page, each brought into view. The foot and the Controls page say so, and Read To Me names the chapter you come to. Ctrl with left or right does the same by keys | `8075d50` |
 | 247 | done | The wheel scrolls the page it is over, margins and headings too. The right mouse button goes back a page from everything in the book, a line or a picture as well as the paper, and the mouse's back button goes back one page before it shuts the book. Asked whether to abandon a quest, Escape and every way back keep it. Once you use keys, Tab goes along the page and Ctrl with left or right through the chapters, and nothing moves behind the book | `97679fe` |
-| 248 | done | With Easy To Read, or Aged Paper off, the book's pages are plain and lighter, with no stains behind the words. Read Aloud reads every page of every chapter, and its key reads the list where that lies open alone | (cycle 248) |
-| 249 to 250 | to do | | |
+| 248 | done | With Easy To Read, or Aged Paper off, the book's pages are plain and lighter, with no stains behind the words. Read Aloud reads every page of every chapter, and its key reads the list where that lies open alone | `f075468` |
+| 249 | done | Two readers who had not written it went through the whole book. Mended by what they found: once a chapter had been opened the pages were hidden for a moment at every frame, which in the game would have lost presses and shut a note as you began it; by gamepad Abandon could not be confirmed where one page lies open; Back shut the book where it should have gone to the list; the portrait kept its placeholder behind the creature; the day you update on tells its first part too; levels and a first death inside a dungeon are milestones; a note is kept as you log out. A paragraph at the foot of a page shows whole lines only | (cycle 249) |
+| 250 to 250 | to do | | |
 
 ## Reserve
 
@@ -200,5 +201,6 @@ Looked at in the large picture, in the window as it comes, and with Text Size at
 - **246.** In the book the upper buttons turn chapters, no longer ten quests at a time: a log has 25 at most
 - **247.** Right-click on a quest in your log still opens its menu: that is the game's own way, and it was here before
 - **248.** The plain pages go with Aged Paper, not with a setting of their own
+- **249.** A paragraph at the foot of a page ends with its last whole line, and the game may put three dots there: better than half a line (this was left open in 210)
 
 ## End

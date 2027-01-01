@@ -508,6 +508,7 @@ local function Abandon(id)
 		Ask(log.AbandonQuest)
 	end)
 	B.asking, B.picked = false, nil
+	B.Light(nil)
 	Marks.Changed('quests')
 	B.Refresh()
 end
@@ -653,6 +654,7 @@ local function DrawDetails()
 		if not quiet then say[#say + 1] = line and ns.LineSays(line) or text end
 		t = t + 1
 		local fs = Text(t)
+		B.AllLines(fs)
 		-- (headings in the game's quest title font as it is; what is read at length a little larger)
 		Font(fs, font, fallback, font == 'QuestTitleFont' and 1 or BODY)
 		local tick = line and line.done and ns.TickRoom() or 0
@@ -681,6 +683,7 @@ local function DrawDetails()
 					local top, fs = y, B.cap.fs
 					t = t + 1
 					local by = Text(t)
+					B.AllLines(by)
 					Font(by, 'QuestFont', 'GameFontHighlight', BODY)
 					by:SetWidth(width - B.cap.wide)
 					by:SetWordWrap(true)
@@ -858,7 +861,7 @@ local function BuildButtons()
 		local b = CreateFrame('Button', nil, B.right, 'UIPanelButtonTemplate')
 		b:SetSize(100, BUTTON_H)
 		b:SetText(text)
-		b:SetScript('OnClick', click)
+		B.Presses(b, click)
 		b.tip = tip
 		if b.SetMotionScriptsWhileDisabled then b:SetMotionScriptsWhileDisabled(true) end
 		b:SetScript('OnEnter', ButtonTip)
@@ -873,7 +876,7 @@ local function BuildButtons()
 		b.text:SetPoint('CENTER', b, 'CENTER', 0, 0)
 		b.text:SetText(text)
 		b.ink = ink or RUBRIC
-		b:SetScript('OnClick', click)
+		B.Presses(b, click)
 		b.tip = tip
 		if b.SetMotionScriptsWhileDisabled then b:SetMotionScriptsWhileDisabled(true) end
 		b:SetScript('OnEnter', ButtonTip)
@@ -939,6 +942,7 @@ end
 function ns.AbandonAsked() return B.asking and Open() and not B.chapter or false end
 function ns.QuestKeep()
 	B.asking = false
+	B.Light(nil)
 	B.Refresh()
 end
 
@@ -965,10 +969,10 @@ function B.BuildRight()
 	B.dscroll:SetScrollChild(B.dchild)
 	ns.GlobeFit(B.dscroll, 'scroll')
 	B.right.foot = ns.PageFoot(B.dscroll, function() end)
-	-- (one line of words, or a reward, that the edge cuts through is not drawn until all of it is in view; a paragraph is)
+	-- (one line of words, or a reward, that the edge cuts through is not drawn until all of it is in view; of a paragraph its whole lines are)
 	function B.right.foot.Cut(top, foot)
 		for _, fs in ipairs(B.texts) do
-			local seen = ((fs.high or 0) > Room(26) or B.Whole(fs, top, foot)) and 1 or 0
+			local seen = ((fs.high or 0) > Room(26) and B.LinesSeen(fs, foot) or B.Whole(fs, top, foot)) and 1 or 0
 			fs:SetAlpha(seen)
 			for _, t in pairs(type(fs.marks) == 'table' and fs.marks or {}) do if type(t) == 'table' then t:SetAlpha(seen) end end
 		end

@@ -683,7 +683,7 @@ def c219():
     g.lua.execute("STUB.group = { party1 = { name = 'Anna' } } C_QuestLog.IsPushableQuest = function() return true end")
     g.click("Echeyakee")
     lit = []
-    for _ in range(8):
+    for _ in range(12):
         g.ns.QuestStep("right")
         lit.append(plain(g.ns.QuestLit() or ""))
     for name in ("Show On Globe", "Route To Quest", "Add To My Route", "Track", "Share", "Abandon"):
@@ -1282,6 +1282,7 @@ def c237():
         assert page[2] == "1,000 yards walked" and page[3] == "You were in Durotar. You reached levels 6 and 7." and page[4] == "2 Quests Handed In", page
         # over an edge and back, all day long
         day = g.ns.Mine().days[3]
+        g.lua.eval("function(d) d.quests, d.levels, d.dungeons, d.zones, d.deaths = {}, {}, {}, {}, 0 end")(day)
         day.tale = g.lua.eval("function(n) local out = {} for i = 1, 300 do out[i] = { n - 86400 + i * 60, i % 7 == 0 and 'quest' or 'zone', i % 7 == 0 and 840 + i % 40 or i % 2 == 0 and 17 or 14 } end return out end")(1_790_000_000)
         g.ns.Book.Pick(day.day)
         g.frames(40)
@@ -1844,6 +1845,135 @@ def c248():
             missing = [w for w in page if plainer(w) not in plainer(words)]
             assert len(missing) <= 0.2 * len(page) and words.startswith(pick), (pick, missing, words)
         assert not g.problems(), (args, g.problems())
+
+
+def c249():
+    """reviewed by others: no page or picture is hidden while it lies open, not for a moment; a day begun under an earlier version tells its first part too; a clock set back adds no second day, and a week over the clocks' change has each day once; a level reached in a dungeon is a milestone; a note is kept as you log out, and what money the game tells then is not believed. A paragraph that runs on under the page's foot shows only its whole lines, wherever the page is scrolled to, and all of them once there is room; measured anew it is as high as before"""
+    for args in ({}, dict(text=130), dict(full=False, text=100)):
+        g = Book(**args)
+        g.frames(60)
+        g.ns.QuestDetails(845)
+        g.frames(40)
+        cut = 0
+        for what, scroll, texts in (("quest", g.s.dscroll, lambda: list(g.ns.Book.texts.values())), ("day", None, None)):
+            if what == "day":
+                g.days()
+                g.tab("Your Days")
+                g.pick("Yesterday")
+                scroll, texts = g.c.right.scroll, lambda: list(g.c.right.texts.values())
+            high = [(t.text, round(t.high, 2)) for t in texts() if t.shown]
+            for at in range(0, int(scroll.GetVerticalScrollRange(scroll)) + 7, 7):
+                scroll.SetVerticalScroll(scroll, min(at, scroll.GetVerticalScrollRange(scroll)))
+                g.frames(1)
+                top = scroll.GetVerticalScroll(scroll)
+                foot = top + scroll.GetHeight(scroll)
+                for t in texts():
+                    if not t.shown or t.rec.alpha < 0.5 or t.top >= foot:
+                        continue
+                    line = t.high / (t.count or 1)
+                    most = t.most or 0
+                    if t.top + t.high > foot + 5:
+                        assert most > 0 and t.top + most * line <= foot + 5.01 and t.top + (most + 1) * line > foot + 4.9, (args, what, at, t.text, t.top, t.high, most, t.count, foot)
+                        cut += 1
+                    else:
+                        assert most == 0, (args, what, at, t.text, most)
+            scroll.SetVerticalScroll(scroll, 0)
+            g.frames(1)
+            g.ns.Book.Refresh()
+            g.frames(3)
+            assert [(t.text, round(t.high, 2)) for t in texts() if t.shown] == high, (args, what)
+        assert cut > 2, (args, "no paragraph ran under the foot")
+        assert not g.problems(), (args, g.problems())
+    # one page open, by gamepad: both answers can be reached, and nothing beside them; what was lit and is gone is not pressed
+    g = Book(full=False, text=100)
+    g.frames(60)
+    assert g.s.one
+    g.ns.Book.Side("list")
+    g.click("Echeyakee")
+    g.frames(40)
+    g.s.buttons.abandon.scripts["OnClick"](g.s.buttons.abandon)
+    g.frames(5)
+    lit = []
+    for _ in range(4):
+        g.pad("PADDRIGHT", 5)
+        lit.append(g.ns.QuestLit())
+    assert set(lit) == {"Keep It", "Abandon It"}, lit
+    g.pad("PAD2", 5)
+    assert not g.s.asking and g.ns.QuestLit() == "Show On Globe", g.ns.QuestLit()
+    # back goes to the list where the list was come from, after the globe too
+    g.pad("PAD1", 60)
+    assert not g.ns.GlobeCovered()
+    g.pad("PAD2", 60)
+    assert g.ns.GlobeCovered() and g.s.side == "page"
+    g.s.back.scripts["OnClick"](g.s.back)
+    g.frames(40)
+    assert g.s.side == "list"
+    g.click("Echeyakee")
+    g.frames(40)
+    m = g.ns.Book.overview
+    m.scripts["OnClick"](m, "RightButton")
+    g.frames(40)
+    assert g.ns.GlobeCovered() and g.s.side == "list"
+    # the stick pressed in moves nothing behind the book
+    here = (g.look.lat, g.look.lon, g.look.r)
+    g.pad("PADRSTICK", 40)
+    g.pad("PADLSTICK", 40)
+    assert (g.look.lat, g.look.lon, g.look.r) == here and g.ns.GlobeCovered()
+    assert not g.problems(), g.problems()
+    # nothing that lies open is hidden and shown again: a press or the writing on it would be lost
+    g = Book()
+    g.lua.execute("function STUB.Watch(f) f.hid = 0 local was = f.Hide f.Hide = function(self) if self:IsShown() then self.hid = self.hid + 1 end return was(self) end end")
+    g.frames(60)
+    g.days()
+    g.ns.DiaryOpen("week")
+    g.frames(60)
+    B = g.ns.Book
+    watched = [B.pages.left, B.pages.right, B.left, B.right, B.dayMap, B.BarsState()]
+    for f in watched:
+        g.stub.Watch(f)
+    g.frames(30)
+    for _ in range(3):
+        B.Refresh()
+        g.frames(10)
+    assert [f.hid for f in watched] == [0] * 6, [f.hid for f in watched]
+    # a note being written as you log out
+    days = g.ns.Mine().days
+    g.ns.DiaryOpen(days[3].day)
+    g.frames(30)
+    note = B.notes
+    note.button.scripts["OnClick"](note.button)
+    g.frames(30)
+    assert note.writing and [f.hid for f in watched[:2]] == [0, 0]
+    note.edit.SetText(note.edit, "Written to the last")
+    was = days[len(days)].money
+    g.lua.execute("GetMoney = function() return 0 end")
+    g.event("PLAYER_LOGOUT")
+    assert g.ns.NoteOf("days", days[3].day) == "Written to the last" and days[len(days)].money == was
+    # the first part of a day noted by 1.17.0, and what was told since
+    g.lua.eval("function(d) d.quests = { 844, 870, 845 } d.levels = { 15, 16 } d.deaths = 3 end")(days[3])
+    B.Refresh()
+    page = g.chapter()[1]
+    at = page.index("Before That")
+    assert "You reached level 15. You died once." in " ".join(page[at:at + 3]), page
+    # the clock back over midnight, and on again
+    n, now = len(days), g.stub.now
+    g.stub.now = now - 86400
+    g.event("PLAYER_LEVEL_UP", 20)
+    g.stub.now = now
+    g.event("PLAYER_LEVEL_UP", 21)
+    assert len(g.ns.Mine().days) == n, (n, len(g.ns.Mine().days))
+    g.ns.MilestonesOpen()
+    g.frames(10)
+    assert sum("Level 20" in w for w in g.chapter()[1]) == 1, g.chapter()[1]
+    # seven days are seven dates, whatever the hour and though the clocks change on the way
+    g.lua.execute("local was = date date = function(how, t) return was(how, t < STUB.now - 2 * 86400 and t + 3600 or t) end")
+    for hour in range(0, 24):
+        g.stub.now = now - now % 86400 + hour * 3600 + 1800
+        g.ns.DiaryOpen("week")
+        g.frames(2)
+        under = [c.under.text for c in B.BarsState().all.values()]
+        assert len(set(under)) == 7, (hour, under)
+    assert not g.problems(), g.problems()
 
 
 def main(only=()):

@@ -562,7 +562,13 @@ end
 
 -- A page scrolled to so far down, no further than its end (`high`: how high what it scrolls is now, which the game reckons
 -- with only at the next frame).
-function B.ScrollTo(scroll, high, to) scroll:SetVerticalScroll(max(0, min(high - scroll:GetHeight(), to))) end
+function B.ScrollTo(scroll, high, to)
+	local most = max(0, high - scroll:GetHeight())
+	-- (the game learns the page's new height only a frame later, and its bar would hold the page to the old one)
+	local bar = scroll.ScrollBar
+	if bar and bar.SetMinMaxValues then bar:SetMinMaxValues(0, most) end
+	scroll:SetVerticalScroll(max(0, min(most, to)))
+end
 -- What is stepped to on a page that scrolls, brought into view.
 function B.ToView(scroll, child, b)
 	if not b.top then return end
@@ -581,6 +587,26 @@ end
 
 -- Whether all of a line (or as good as all) is in view, which is so far down a page as from `top` to `foot`.
 function B.Whole(r, top, foot) return not r.top or r.top > top - 4 and r.top + r.high < foot + 5 end
+-- A paragraph that runs on under the page's foot: only as many of its lines as can be seen whole. True where there is one.
+function B.LinesSeen(fs, foot)
+	local n = 0
+	if fs.SetMaxLines and fs.top < foot and fs.top + fs.high >= foot + 5 then
+		local _, size = fs:GetFont()
+		fs.count = fs.count or max(1, fs.GetNumLines and tonumber(fs:GetNumLines()) or floor(fs.high / ((tonumber(size) or 12) * 1.12) + 0.5))
+		n = floor((foot + 5 - fs.top) / (fs.high / fs.count))
+		if n < 1 then return false end
+	end
+	if n ~= (fs.most or 0) then
+		fs.most = n
+		fs:SetMaxLines(n)
+	end
+	return true
+end
+-- (before it is written anew and measured)
+function B.AllLines(fs)
+	if (fs.most or 0) > 0 then fs:SetMaxLines(0) end
+	fs.most, fs.count = nil, nil
+end
 
 -- How far down a line of words begins that stands in the middle of `h`.
 local function Down(fs, h)
@@ -772,7 +798,7 @@ local function BuildLines()
 	b.text = b:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
 	b.text:SetPoint('RIGHT', b, 'RIGHT', 0, 0)
 	b:SetPoint('RIGHT', B.countText, 'LEFT', -12, 0)
-	b:SetScript('OnClick', function()
+	B.Presses(b, function()
 		local _, to = Order()
 		ns.Kept().questsBy, ns.Kept().questsByZone = to.key, nil
 		B.scroll:SetVerticalScroll(0)
@@ -791,13 +817,13 @@ local function BuildLines()
 	b.text = b:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
 	b.text:SetPoint('LEFT', b, 'LEFT', 0, 0)
 	b:SetPoint('BOTTOMLEFT', B.right, 'TOPLEFT', 0, 2)
-	b:SetScript('OnClick', function() if #B.trail > 0 then B.Back() else B.Side('list') end end)
+	B.Presses(b, function() if #B.trail > 0 then B.Back() else B.Side('list') end end)
 	B.right.back = b
 	ns.Reach(b, 6)
 	b = CreateFrame('Button', nil, B.right)
 	b.text = b:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
 	b.text:SetPoint('RIGHT', b, 'RIGHT', 0, 0)
-	b:SetScript('OnClick', function() ns.ReadAloud() end)
+	B.Presses(b, function() ns.ReadAloud() end)
 	b:SetScript('OnEnter', function(self)
 		ns.Tip(self, 'ANCHOR_LEFT', { name = 'Read Aloud', lines = { "The game's voice reads this page to you." }, does = { ns.Reading() and 'stop' or 'read it' } })
 	end)
@@ -842,9 +868,11 @@ function B.On(id)
 	local along = {}
 	for i, one in ipairs(B.trail) do along[i] = one end
 	along[#along + 1] = B.picked
+	B.Light(nil)
 	return B.Select(id, nil, along)
 end
 function B.Back()
+	B.Light(nil)
 	local along = B.trail
 	while #along > 0 do
 		local id = table.remove(along)
@@ -905,7 +933,9 @@ function ns.QuestStep(what, held, far)
 		return true
 	end
 	local all = B.asking and { B.noButton, B.yesButton } or B.shown and { B.showButton, B.routeButton, B.mineButton, B.trackButton, B.abandonButton, B.left.order } or { B.left.order }
-	if B.one then all[#all] = B.right.back elseif B.right.back:IsShown() then table.insert(all, #all, B.right.back) end
+	if B.asking then
+		-- (two answers, and nothing beside them)
+	elseif B.one then all[#all] = B.right.back elseif B.right.back:IsShown() then table.insert(all, #all, B.right.back) end
 	if B.shown and not B.asking and B.right.read:IsShown() then table.insert(all, #all, B.right.read) end
 	if B.shown and not B.asking and B.shareButton:IsShown() then table.insert(all, 5, B.shareButton) end
 	-- (after the buttons what can be pressed on the page itself, as it is read)
@@ -943,7 +973,7 @@ function ns.QuestPull(z)
 end
 
 -- While it is open: Tab goes along the page, Ctrl with left or right through the chapters; what turns the globe or marks it does nothing behind it.
-local BEHIND = { markleft = true, markright = true, floorup = true, floordown = true, pin = true }
+local BEHIND = { markleft = true, markright = true, floorup = true, floordown = true, pin = true, whole = true }
 function ns.BookKey(what)
 	if not Open() then return false end
 	if what == 'next' or what == 'markback' then return ns.QuestStep(what == 'next' and 'right' or 'left') end

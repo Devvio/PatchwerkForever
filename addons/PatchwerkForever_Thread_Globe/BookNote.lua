@@ -77,7 +77,7 @@ function B.Note(child, again)
 	edit:SetScript('OnEscapePressed', Done)
 	edit:SetScript('OnEditFocusLost', Done)
 	edit:SetScript('OnTextChanged', function()
-		if n.writing and n.high and math.abs(High(edit:GetText() or '') - n.high) > 1 then again() end
+		if n.writing and n.high and math.abs(max(20, High(edit:GetText() or '')) - n.high) > 1 then again() end
 	end)
 	B.Presses(b, function()
 		n.writing = true

@@ -2356,6 +2356,7 @@ function ns.GlobeKey(what, down)
 		return Changed()
 	end
 	if what == 'me' then
+		if ns.GlobeCovered and ns.GlobeCovered() then return end             -- (not behind the open book)
 		if window and window:IsShown() then return ns.JumpTo('me') end      -- (again: back to where it was)
 		ns.Toggle(true)
 		ns.CenterOnMe()

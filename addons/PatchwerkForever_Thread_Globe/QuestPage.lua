@@ -99,8 +99,7 @@ end
 -- Its place in the tale, for the quest log's page: { before = (the one it follows), past = (how many came before it), after =
 -- (the next ones), more = (how many follow in all), last = (the last of them, where it is one), one = (no branches in it) };
 -- nil where it stands by itself.
-function ns.QuestTale(id)
-	if not ns.LoreKnown() then return nil end
+local function Tale(id)
 	local tale = { after = ns.QuestNext(id), past = 0, one = true }
 	local seen, now = { [id] = true }, id
 	while now and tale.past < DEEP do
@@ -126,7 +125,16 @@ function ns.QuestTale(id)
 		if #after > 1 then tale.one = false end
 		at, steps = after[1], steps + 1
 	end
-	if not (tale.before or tale.after[1]) then return nil end
+	return (tale.before or tale.after[1]) and tale or nil
+end
+-- (the last one asked for is kept: the open page is drawn again every few seconds)
+local told = {}
+for _, event in ipairs({ 'QUEST_TURNED_IN', 'PLAYER_LEVEL_UP' }) do ns.Marks.On(event, function() told = {} end) end
+function ns.QuestTale(id)
+	if not ns.LoreKnown() then return nil end
+	if told.id == id then return told.tale end
+	local tale = Tale(id)
+	if ns.QuestAfter(id) then told = { id = id, tale = tale } end
 	return tale
 end
 -- What must be done before it and is not: a list, and whether one of them is enough.

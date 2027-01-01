@@ -1123,6 +1123,8 @@ The queue and the choices are in `GLOBE-CYCLES-5.md`; here is how each was built
 
 **248.** `B.plain`: a plain sheet over each page, soft at its edge by a mask, by the setting Aged Paper.
 
+**249.** `Pose` hides only the pages that do not lie open; `c.Hide(used)` comes after the page is drawn; `B.LinesSeen` cuts a paragraph with `SetMaxLines`; `ns.QuestTale` keeps the last tale. At rest the globe costs 3% more steps than in 1.17.0, moving the same, with the book open 6% more.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

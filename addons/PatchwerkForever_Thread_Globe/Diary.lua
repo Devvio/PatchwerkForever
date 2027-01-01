@@ -20,7 +20,7 @@ local STRIDE = 120                    -- yards between two points of a day's way
 local POINTS = 400                    -- points of it at most: then every second one goes, and the stride is twice as long
 local LEAP = 1500                     -- farther than this from the last point, a new piece begins (a flight, a ship, a stone)
 local MAP_HIGH, MAP_PART = 0.5, 0.42     -- a day's map: so high for its width, and no more than that part of the page
-local TALE = 300                      -- what is noted of one day's order at most
+local TALE = 300                      -- what is noted of one day's order, after which zones are not
 -- What an hour belongs to: until which, and how it is told.
 local PARTS = { { 5, 'After Midnight' }, { 12, 'In The Morning' }, { 18, 'In The Afternoon' }, { 22, 'In The Evening' }, { 24, 'At Night' } }
 local INK = { 0.72, 0.16, 0.10, 0.9 }
@@ -31,6 +31,14 @@ local function Kept()
 	local mine = ns.Mine()
 	if type(mine.days) ~= 'table' then mine.days = {} end
 	return mine.days                  -- { { day = '2026-11-10', t, zones, quests, levels, deaths, dungeons, way, stride }, ... }, the last one last
+end
+
+-- One of the days, by its date; 'stones' is the page of milestones, 'week' that of all seven.
+local function DayOf(key) for _, day in ipairs(Kept()) do if day.day == key then return day end end end
+-- So many days before today, at noon (an hour more or less, as the clocks change, is the same day).
+local function Before(days)
+	local now = Clock()
+	return now and now + (12 - (tonumber((Date('%H', now))) or 12)) * 3600 - days * 86400
 end
 
 -- The oldest goes once there are more than seven beside those you wrote a note on: these stay, their way in fewer points.
@@ -53,8 +61,9 @@ local function Today()
 	local day = t and Date('%Y-%m-%d', t)
 	if not day then return nil end
 	local all = Kept()
-	local one = all[#all]
-	if not one or one.day ~= day then
+	-- (by its date: a clock set back comes to a day that is there)
+	local one = DayOf(day)
+	if not one then
 		one = { day = day, t = t, zones = {}, quests = {}, levels = {}, deaths = 0, dungeons = {}, way = {}, stride = STRIDE }
 		all[#all + 1] = one
 		Forget(all)
@@ -64,10 +73,12 @@ end
 -- How long you played, what you learned and what you earned that day: reckoned from one look to the next while the game runs
 -- (after a login or a reload from what is there then).
 local seen, xp, whole, coins
-local function Count(day)
+local function Count(day, leaving)
 	local now = Clock()
 	if day and now and seen and now > seen and now - seen < LONG then day.played = (day.played or 0) + now - seen end
 	seen = now or seen
+	-- (as you log out the game may have put the rest away already; it was told of each change)
+	if leaving then return end
 	local has, of, money = ns.NumberOf(ns.Ask(UnitXP, 'player')), ns.NumberOf(ns.Ask(UnitXPMax, 'player')), ns.NumberOf(ns.Ask(rawget(_G, 'GetMoney')))
 	if day and has and xp and whole then
 		local more = has >= xp and of == whole and has - xp or has ~= xp and max(0, whole - xp + has) or 0
@@ -87,7 +98,7 @@ local function Tell(day, what, value)
 	day.tale = type(day.tale) == 'table' and day.tale or {}
 	-- (with where it was: the last point of the way)
 	local at = day.way[#day.way]
-	if #day.tale < TALE then day.tale[#day.tale + 1] = { Clock(), what, value or false, at and at[1], at and at[2], at and at[3] } end
+	if what ~= 'zone' or #day.tale < TALE then day.tale[#day.tale + 1] = { Clock(), what, value or false, at and at[1], at and at[2], at and at[3] } end
 end
 -- Where you are, every few seconds out of a fight and a flight (Story.lua).
 function ns.DayStep(map, x, y)
@@ -131,7 +142,11 @@ function ns.First(what, words)
 	all[what] = { t = Clock(), map = G.continents[map or -1] and map or nil, x = x, y = y, words = words }
 end
 
-for _, event in ipairs({ 'PLAYER_XP_UPDATE', 'PLAYER_MONEY', 'PLAYER_LOGOUT' }) do Marks.On(event, function() Count(Today()) end) end
+for _, event in ipairs({ 'PLAYER_XP_UPDATE', 'PLAYER_MONEY' }) do Marks.On(event, function() Count(Today()) end) end
+Marks.On('PLAYER_LOGOUT', function()
+	Count(Today(), true)
+	ns.Book.NotesEnd()
+end)
 Marks.On('QUEST_TURNED_IN', function(id)
 	local day = ns.NumberOf(id) and Today()
 	if not day then return end
@@ -148,12 +163,15 @@ Marks.On('PLAYER_LEVEL_UP', function(level)
 	if not day then return end
 	Put(day.levels, level)
 	Tell(day, 'level', level)
+	if level % 10 == 0 then ns.First('level' .. level, ('Level %d'):format(level)) end
 end)
 Marks.On('PLAYER_DEAD', function()
 	local day = Today()
 	if not day then return end
 	day.deaths = day.deaths + 1
 	Tell(day, 'death')
+	local before = ns.Mine().deaths
+	if not (type(before) == 'table' and before[1]) then ns.First('death', 'First Death') end
 end)
 Marks.On('PLAYER_MOUNT_DISPLAY_CHANGED', function()
 	if ns.Ask(IsMounted) == true and not (UnitOnTaxi and ns.Ask(UnitOnTaxi, 'player')) then ns.First('ride', 'First Ride') end
@@ -183,7 +201,7 @@ local function light() return ns.Using() ~= 'mouse' or nil end
 local function Name(day)
 	local t = Clock()
 	if t and Date('%Y-%m-%d', t) == day.day then return 'Today' end
-	if t and Date('%Y-%m-%d', t - 86400) == day.day then return 'Yesterday' end
+	if t and Date('%Y-%m-%d', Before(1)) == day.day then return 'Yesterday' end
 	-- (the last days you played, which may be weeks apart: a weekday only for this week's)
 	if t and day.t and t - day.t < 6 * 86400 then return Date('%A', day.t) or day.day end
 	local date = (Date('%d %B', day.t) or day.day):gsub('^0', '')
@@ -256,8 +274,6 @@ end
 ---------------------------------------------------------------------------
 -- The chapter of them in the book (Chapters.lua)
 ---------------------------------------------------------------------------
--- One of the days, by its date; 'stones' is the page of milestones.
-local function DayOf(key) for _, day in ipairs(Kept()) do if day.day == key then return day end end end
 -- 'The Barrens, Durotar and Ashenvale'
 local function And(names)
 	local out = { unpack(names) }
@@ -280,9 +296,16 @@ local function ZoneName(id)
 	return zone and G.ZoneName(zone)
 end
 -- A quest handed in: its name, and its page where that is known.
+local asked = {}                      -- the quests whose names the game was asked for
 local function QuestName(id)
-	return ns.LoreKnown() and ns.TextOf(ns.Base.QuestDB.Get('Quest', id, 'name')) or ns.TextOf(ns.Ask(C_QuestLog and C_QuestLog.GetTitleForQuestID, id))
+	local name = ns.LoreKnown() and ns.TextOf(ns.Base.QuestDB.Get('Quest', id, 'name')) or ns.TextOf(ns.Ask(C_QuestLog and C_QuestLog.GetTitleForQuestID, id))
+	if not name and not asked[id] then
+		asked[id] = true
+		ns.Ask(C_QuestLog and C_QuestLog.RequestLoadQuestByID, id)
+	end
+	return name
 end
+Marks.On('QUEST_DATA_LOAD_RESULT', function(id) if asked[ns.NumberOf(id) or 0] then ns.Book.Stale() end end)
 local function QuestLine(P, id)
 	local name, known = QuestName(id), ns.LoreKnown()
 	P.Line(name or ('Quest %d'):format(id), nil, name and known and function() ns.Book.Turn(id) end or nil, 'turn to its page')
@@ -380,7 +403,7 @@ local function Week()
 	local out = { day = 'week', many = WEEK, t = now, zones = {}, quests = {}, levels = {}, deaths = 0, dungeons = {}, way = {}, tale = {}, played = 0, xp = 0, money = 0, days = {} }
 	local yards = 0
 	for back = 6, 0, -1 do
-		local t = now and now - back * 86400
+		local t = Before(back)
 		local day = t and DayOf(Date('%Y-%m-%d', t))
 		out.days[#out.days + 1] = { t = t, day = day }
 		if day then
@@ -395,7 +418,7 @@ local function Week()
 end
 local function WeekPage(P)
 	local week, yards = Week()
-	P.Title(WEEK, On(week.t - 6 * 86400) .. ' to ' .. On(week.t))
+	P.Title(WEEK, On(Before(6)) .. ' to ' .. On(week.t))
 	MapOf(P, week, Named)
 	Figures(P, week, yards)
 	if week.played >= 60 then
@@ -421,23 +444,37 @@ end
 local function DayPage(day, P)
 	P.Title(Name(day), LongDate(day.t))
 	local yards = floor(Yards(day.way) / 100 + 0.5) * 100
-	if day == Kept()[#Kept()] and Name(day) == 'Today' then Count(day) end
+	if Name(day) == 'Today' then Count(day) end
 	local told = Parts(day)
 	MapOf(P, day, Named)
 	Figures(P, day, yards)
 	P.Note('days', day.day)
-	if #told == 0 then
-		-- (a day noted before its order was)
-		local zones, says = {}, {}
-		for _, id in ipairs(day.zones) do zones[#zones + 1] = ZoneName(id) end
-		if #zones > 0 then says[1] = 'You were in ' .. And(zones) .. '.' end
-		for _, name in ipairs(day.dungeons) do says[#says + 1] = ('You went into %s.'):format(name) end
-		if day.levels[1] then says[#says + 1] = (#day.levels > 1 and 'You reached levels %s.' or 'You reached level %s.'):format(And(day.levels)) end
-		if day.deaths > 0 then says[#says + 1] = ns.Count(day.deaths, 'You died once.', 'You died %d times.') end
-		if #says == 0 and #day.quests == 0 then says[1] = 'Nothing of it was noted.' end
-		if #says > 0 then P.Say(table.concat(says, ' ')) end
-		if #day.quests > 0 then P.Head(ns.Count(#day.quests, 'A Quest Handed In', '%d Quests Handed In')) end
-		for _, id in ipairs(day.quests) do QuestLine(P, id) end
+	-- (what its order does not tell: all of a day noted before the order was, or the first part of one)
+	local tells, deaths = { zone = {}, quest = {}, level = {}, dungeon = {} }, day.deaths
+	for _, one in ipairs(type(day.tale) == 'table' and day.tale or {}) do
+		if tells[one[2]] then tells[one[2]][one[3]] = true elseif one[2] == 'death' then deaths = deaths - 1 end
+	end
+	local function Rest(list, what)
+		local out = {}
+		for _, one in ipairs(list) do if not tells[what][one] then out[#out + 1] = one end end
+		return out
+	end
+	local zones, says, quests, levels = {}, {}, Rest(day.quests, 'quest'), Rest(day.levels, 'level')
+	for _, id in ipairs(Rest(day.zones, 'zone')) do zones[#zones + 1] = ZoneName(id) end
+	if #zones > 0 then says[1] = 'You were in ' .. And(zones) .. '.' end
+	for _, name in ipairs(Rest(day.dungeons, 'dungeon')) do says[#says + 1] = ('You went into %s.'):format(name) end
+	if levels[1] then says[#says + 1] = (#levels > 1 and 'You reached levels %s.' or 'You reached level %s.'):format(And(levels)) end
+	if deaths > 0 then says[#says + 1] = ns.Count(deaths, 'You died once.', 'You died %d times.') end
+	if #told == 0 and #says == 0 and #quests == 0 then says[1] = 'Nothing of it was noted.' end
+	if #told > 0 and (#says > 0 or #quests > 0) then P.Head('Before That') end
+	if #says > 0 then P.Say(table.concat(says, ' ')) end
+	if #quests > 0 then
+		if #told > 0 then
+			P.Say(ns.Count(#quests, 'You handed in a quest:', 'You handed in %d quests:'), 'soft', true)
+		else
+			P.Head(ns.Count(#quests, 'A Quest Handed In', '%d Quests Handed In'))
+		end
+		for _, id in ipairs(quests) do QuestLine(P, id) end
 	end
 	for _, p in ipairs(told) do
 		P.Head(p.head)
@@ -447,18 +484,26 @@ local function DayPage(day, P)
 	end
 	GlobeButton(P, day)
 end
-local ICONS = { ride = 'stable', flight = 'flight', party = 'door', raid = 'door', rare = 'boss', great = 'boss' }
+local ICONS = { ride = 'stable', flight = 'flight', party = 'door', raid = 'door', rare = 'boss', great = 'boss', death = 'dead' }
 -- Milestones: every tenth level, and what this character did first, the last one first; each where it was.
 local function Stones()
 	local out = {}
 	local function Add(words, one, icon) out[#out + 1] = { t = one.t or 0, text = words, icon = icon or 'star', p = one.map and Marks.Where(one.map, one.x, one.y) } end
 	local mine = ns.Mine()
+	local firsts, placed = Firsts(), {}
+	-- (levels and deaths are kept where they were by Story.lua; inside a dungeon there is no such place)
 	for _, one in ipairs(type(mine.levels) == 'table' and mine.levels or {}) do
-		if one.level and one.level % 10 == 0 then Add(('Level %d'):format(one.level), one) end
+		if one.level and one.level % 10 == 0 then
+			placed['level' .. one.level] = true
+			Add(('Level %d'):format(one.level), one)
+		end
 	end
-	for what, one in pairs(Firsts()) do if type(one) == 'table' then Add(one.words, one, ICONS[what] or what:find('^land') and 'flag' or what:find('^quests') and 'done') end end
 	local death = type(mine.deaths) == 'table' and mine.deaths[1]
-	if death then Add('First Death', death, 'dead') end
+	if death and not (firsts.death and (firsts.death.t or 0) < (death.t or 0) - 90) then
+		placed.death = true
+		Add('First Death', death, 'dead')
+	end
+	for what, one in pairs(firsts) do if type(one) == 'table' and not placed[what] then Add(one.words, one, ICONS[what] or what:find('^land') and 'flag' or what:find('^quests') and 'done') end end
 	table.sort(out, function(a, b)
 		if a.t ~= b.t then return a.t > b.t end
 		return a.text < b.text
@@ -494,7 +539,7 @@ ns.Book.AddChapter({ key = 'days', tab = 'Your Days', title = 'Your Days', order
 		out[#out + 1] = { key = 'stones', text = 'Milestones', apart = #all == 1, right = tostring(#Stones()) }
 		return out
 	end,
-	Hide = function() ns.Book.DayMapOff() end,
+	Hide = function(used) ns.Book.DayMapOff(used) end,
 	Page = function(key, P, within) if within then ns.Book.QuestPage(within, P) elseif key == 'stones' then StonesPage(P) elseif key == 'week' then WeekPage(P) else DayPage(DayOf(key), P) end end })
 function ns.MilestonesOpen() ns.Book.OpenChapter('days', 'stones') end
 ns.FindPage('Milestones', 'first firsts memories achievements', function() return '' end, ns.MilestonesOpen)

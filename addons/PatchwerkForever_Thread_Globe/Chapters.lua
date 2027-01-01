@@ -74,6 +74,7 @@ function B.OpenChapter(key, pick)
 	if was ~= B.chapter then
 		B.Leaf()
 		B.side = pick ~= nil and 'page' or 'list'
+		if pick == nil then B.listed = true end
 	elseif pick ~= nil and B.side ~= 'page' then
 		B.Side('page')
 	end
@@ -218,12 +219,12 @@ local function Build()
 	R.back.text = R.back:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
 	R.back.text:SetPoint('LEFT', R.back, 'LEFT', 0, 0)
 	R.back:SetPoint('BOTTOMLEFT', R, 'TOPLEFT', 0, 2)
-	R.back:SetScript('OnClick', function() if not B.TurnBack() then B.Side('list') end end)
+	B.Presses(R.back, function() if not B.TurnBack() then B.Side('list') end end)
 	ns.Reach(R.back, 6)
 	local read = CreateFrame('Button', nil, R)
 	read.text = read:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
 	read.text:SetPoint('RIGHT', read, 'RIGHT', 0, 0)
-	read:SetScript('OnClick', function() ns.ReadAloud() end)
+	B.Presses(read, function() ns.ReadAloud() end)
 	read:SetScript('OnEnter', function(self)
 		ns.Tip(self, 'ANCHOR_LEFT', { name = 'Read Aloud', lines = { "The game's voice reads this page to you." }, does = { ns.Reading() and 'stop' or 'read it' } })
 	end)
@@ -237,7 +238,7 @@ local function Build()
 	R.texts, R.lines, R.buttons = {}, {}, {}
 	Scrolled(R)
 	function R.foot.Cut(top, foot)
-		for _, fs in ipairs(R.texts) do fs:SetAlpha((not fs.whole and (fs.high or 0) > Room(26) or B.Whole(fs, top, foot)) and 1 or 0) end
+		for _, fs in ipairs(R.texts) do fs:SetAlpha((not fs.whole and (fs.high or 0) > Room(26) and B.LinesSeen(fs, foot) or B.Whole(fs, top, foot)) and 1 or 0) end
 		for _, b in ipairs(R.lines) do b:SetAlpha(B.Whole(b, top, foot) and 1 or 0) end
 	end
 	B.pages.left, B.pages.right = L, R
@@ -369,13 +370,18 @@ local function DrawList(c)
 			Ink(r.note, B.PEN)
 			-- (as many of its words as one line holds)
 			local words, room = row.note, width - from - 8
-			r.note:SetWidth(0)
-			r.note:SetText(words)
-			while ns.TextWide(r.note) > room and words:find(' ') do
-				words = words:gsub('[%s%p]+%S+$', '')
-				r.note:SetText(words .. ' ...')
+			local cut = ('%s %d %s'):format(words, room, ns.TextScale())
+			if r.cut ~= cut then
+				r.cut = cut
+				if #words > 120 and words:sub(1, 120):find(' ') then words = words:sub(1, 120):gsub('[%s%p]*%S*$', '') .. ' ...' end
+				r.note:SetWidth(0)
+				r.note:SetText(words)
+				while ns.TextWide(r.note) > room and words:find(' ') do
+					words = words:gsub(' %.%.%.$', ''):gsub('[%s%p]+%S+$', '')
+					r.note:SetText(words .. ' ...')
+				end
+				r.note:SetWidth(room)
 			end
-			r.note:SetWidth(room)
 			high = high + Room(16)
 		end
 		r:SetSize(width, high)
@@ -416,6 +422,7 @@ local function Text(words, font, fallback, scale, ink, x, width)
 		fs:SetWordWrap(true)
 		R.texts[t] = fs
 	end
+	B.AllLines(fs)
 	Font(fs, font, fallback, scale)
 	Ink(fs, ink)
 	fs:SetWidth(width or Width())
@@ -553,6 +560,7 @@ function P.Frame(f, high)
 	f:SetPoint('TOPLEFT', R.scroll.child, 'TOPLEFT', 0, -y)
 	f:SetSize(Width(), high)
 	f:Show()
+	R.framed[f] = true
 	y = y + high + 6
 end
 -- One of two buttons at the page's foot.
@@ -562,7 +570,7 @@ function P.Button(words, click, does)
 	if not b then
 		b = CreateFrame('Button', nil, R, 'UIPanelButtonTemplate')
 		b:SetSize(100, BUTTON_H)
-		b:SetScript('OnClick', function(self) self.click() end)
+		B.Presses(b, function(self) self.click() end)
 		b:SetScript('OnEnter', function(self) ns.Tip(self, 'ANCHOR_TOP', { name = self:GetText(), lines = { self.does } }) end)
 		b:SetScript('OnLeave', ns.TipOff)
 		ns.GlobeFit(b, 'tab')
@@ -578,8 +586,7 @@ local function DrawPage(c)
 	local key, width = picks[c.key], Width()
 	local sub = subs[#subs]
 	local within = sub and sub[1]
-	R.noted = false
-	if c.Hide then c.Hide() end
+	R.noted, R.framed = false, {}
 	R.title:SetText('')
 	R.under:SetText('')
 	R.scroll.child:SetWidth(max(1, width))
@@ -588,6 +595,7 @@ local function DrawPage(c)
 	for i = n + 1, #R.lines do R.lines[i]:Hide() end
 	for i = buttons + 1, #R.buttons do R.buttons[i]:Hide() end
 	if B.notes and not R.noted then B.notes.Hide() end
+	if c.Hide then c.Hide(R.framed) end
 	Font(R.title, 'QuestTitleFont', 'GameFontNormalLarge', 1.15)
 	Ink(R.title, INK)
 	R.title:SetWidth(width)

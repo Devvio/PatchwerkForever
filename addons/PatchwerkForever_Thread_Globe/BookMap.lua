@@ -392,8 +392,6 @@ local facing = 0
 
 local function DrawPortrait(d)
 	local f, t = B.portrait, d.target
-	f.model:Hide()
-	f.wait = nil
 	if t and t.npc then
 		if f.npc ~= t.npc then
 			f.npc = t.npc
@@ -404,7 +402,8 @@ local function DrawPortrait(d)
 		Ask(f.model.SetFacing, f.model, facing)
 		f.model:Show()
 	else
-		f.npc = nil
+		f.model:Hide()
+		f.npc, f.wait = nil, nil
 	end
 	-- (until the model is there, or where there is none: a picture of what is asked for)
 	local icon = 'Interface\\Icons\\INV_Misc_QuestionMark'
@@ -513,7 +512,6 @@ end
 function B.BuildMap()
 	-- its overview
 	B.overview = CreateFrame('Button', nil, B.right)
-	if B.overview.RegisterForClicks then B.overview:RegisterForClicks('LeftButtonUp') end
 	B.MapPaper(B.overview)
 	B.overview.none = B.overview:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
 	B.overview.none:SetPoint('CENTER', B.overview, 'CENTER', 0, 0)
@@ -537,7 +535,7 @@ function B.BuildMap()
 	B.overview:SetScript('OnMouseWheel', Zoom)
 	B.overview.caption = B.right:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
 	B.overview.caption:SetPoint('TOPLEFT', B.overview, 'BOTTOMLEFT', 0, -3)
-	B.overview:SetScript('OnClick', function() if B.shown and B.ov.region then B.ShowQuest(B.shown.id) end end)
+	B.Presses(B.overview, function() if B.shown and B.ov.region then B.ShowQuest(B.shown.id) end end)
 	B.overview:SetScript('OnEnter', function(self)
 		local lines = { 'The wheel brings it nearer and further.' }
 		if B.ov.turnin then lines[2] = '|cffdb9e0d?|r  Where it is handed in' end
@@ -583,7 +581,7 @@ function B.BuildMap()
 	local press = CreateFrame('Button', nil, over)
 	press:SetPoint('TOPLEFT', B.portrait.ring, 'TOPLEFT', 0, 0)
 	press:SetPoint('BOTTOMRIGHT', B.portrait.name, 'BOTTOMRIGHT', 0, -2)
-	press:SetScript('OnClick', function() B.OpenThing(B.shown and B.shown.target) end)
+	B.Presses(press, function() B.OpenThing(B.shown and B.shown.target) end)
 	press:SetScript('OnEnter', function(self)
 		local t = B.shown and B.shown.target
 		if t then ns.Tip(self, 'ANCHOR_LEFT', { name = t.title or t.name, does = { t.taker and 'show it on the globe' or 'open its page: where it is, and who has it' } }) end
@@ -601,7 +599,7 @@ function B.BuildMap()
 		b.icon:SetRotation(-by * pi / 2)
 		b.icon:SetSize(18, 18)
 		b.icon:SetPoint('CENTER', b, 'CENTER', 0, 0)
-		b:SetScript('OnClick', function()
+		B.Presses(b, function()
 			B.Look(nil, by)
 			ns.TableSound('paper')
 		end)
@@ -614,7 +612,7 @@ function B.BuildMap()
 	-- (pressed, the book shuts and the globe turns to who takes it)
 	local b = CreateFrame('Button', nil, B.right)
 	b:SetAllPoints(B.portrait.turnin)
-	b:SetScript('OnClick', function()
+	B.Presses(b, function()
 		local d = B.shown
 		local p = d and d.turnin and Marks.Where(d.turnin[1], d.turnin[2], d.turnin[3])
 		if p then B.Out(d, p, function() ns.GoToPlace({ name = d.turnin.name, kind = 'Takes A Quest', p = p, reach = REACH }, true) end) end

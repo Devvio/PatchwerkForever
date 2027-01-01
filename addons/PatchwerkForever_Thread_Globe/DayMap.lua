@@ -187,8 +187,9 @@ function B.DayBars(list, width, high)
 	end
 	return bars
 end
-function B.DayMapOff()
-	if f then f:Hide() end
-	if bars then bars:Hide() end
+-- Away with both, but what is used.
+function B.DayMapOff(used)
+	if f and not (used and used[f]) then f:Hide() end
+	if bars and not (used and used[bars]) then bars:Hide() end
 end
 function B.BarsState() return bars end

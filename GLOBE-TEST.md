@@ -566,3 +566,7 @@ Cycles 201 to 250 (`GLOBE-CYCLES-5.md`), built and checked outside the game and 
 | 247 | Press Abandon on a quest's page, then Escape | The quest is kept and the book stays open |
 | 247 | In Your Days open a day, press a quest named there, then right-click one of its lines | Back on the day |
 | 248 | In the Show menu choose Easy To Read with the quest log open, then put it back | The pages turn plain and light, and back to parchment |
+| 249 | Open Your Days, then a quest, press Write A Note and write slowly | The writing stays open until you end it |
+| 249 | In the window as it comes, by gamepad, press Abandon and go right | Keep It and Abandon It, one after the other |
+| 249 | Drag the scroll bar of a long page | It follows, and the page with it |
+| 249 | Open Today on the day you update | What you did before the update under Before That |

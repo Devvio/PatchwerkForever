@@ -391,8 +391,11 @@ local function Pose()
 	-- (the two pages of your quests, or those the other chapters share)
 	local left, right = B.left, B.right
 	if B.pages.left then
-		for _, f in ipairs({ B.left, B.right, B.pages.left, B.pages.right }) do f:Hide() end
-		if B.chapter then left, right = B.pages.left, B.pages.right end
+		-- (only those that do not lie open are hidden: a page hidden, were it for a moment, loses the press and the writing on it)
+		local hideL, hideR = B.pages.left, B.pages.right
+		if B.chapter then left, right, hideL, hideR = hideL, hideR, left, right end
+		hideL:Hide()
+		hideR:Hide()
 	end
 	left:SetShown(l > 0 and not (one and not list))
 	right:SetShown(r > 0)
@@ -480,7 +483,7 @@ local function Build()
 	B.dim:EnableMouse(true)
 	if B.dim.EnableMouseWheel then B.dim:EnableMouseWheel(true) end
 	B.dim:SetScript('OnMouseWheel', function() end)         -- (the globe behind is not zoomed)
-	B.dim:SetScript('OnMouseUp', function() B.CloseBook() end)  -- (a click beside the book closes it)
+	B.dim:SetScript('OnMouseUp', function(_, mouse) if mouse ~= 'Button4' and mouse ~= 'Button5' then B.CloseBook() end end)  -- (a click beside the book closes it)
 	B.dim.shade = B.dim:CreateTexture(nil, 'BACKGROUND')
 	B.dim.shade:SetAllPoints(B.dim)
 	B.dim.shade:SetTexture(PLAIN)
@@ -665,6 +668,7 @@ end
 function B.Side(side)
 	if B.side == side then return end
 	B.side, B.asking = side, false
+	if side == 'list' then B.listed = true end
 	Light(nil)
 	ns.TipOff()
 	if B.one then B.Leaf() end
