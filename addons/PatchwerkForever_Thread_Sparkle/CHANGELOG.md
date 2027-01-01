@@ -17,6 +17,10 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 - **Your fishing bobber sparkles**, a kind of its own (Fishing Bobber, a ripple on the water) with its own look.
 - `/sparkle status` says all that the second line knows, and `/sparkle debug` the object's number.
 
+### Easier to read
+
+- **Name Backdrop** (Sparkle: Names, off): a soft dark patch behind the words, for snow and sand.
+
 ## 1.6.1
 
 - Ready for patch 1.60.2: the game no longer lists this addon as out of date there. It works on 1.60.1 as before.

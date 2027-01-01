@@ -382,6 +382,7 @@ local EFFECTS = {
 
 -- A mark comes in softly, not all at once: how bright it is so soon after it showed (0 to 1).
 local ARRIVE = 0.35           -- seconds
+local SHADE = 0.75            -- how dark the middle of the patch behind a name is
 local function Arrived(m)
 	return m.age < ARRIVE and m.age / ARRIVE or 1
 end
@@ -391,6 +392,7 @@ local function Arrive(m)
 	m.age, m.arriving = 0, true
 	m.name:SetAlpha(0)
 	m.detail:SetAlpha(0)
+	m.shade:SetAlpha(0)
 end
 
 ---------------------------------------------------------------------------
@@ -548,6 +550,11 @@ local function NewMark()
 	m:Hide()
 	m.pieces, m.time, m.effect, m.age, m.near, m.nearAt = {}, 0, nil, ARRIVE, 1, 0
 	m.name = m:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
+	m.shade = m:CreateTexture(nil, 'BORDER')                                   -- (Name Backdrop)
+	m.shade:SetTexture(MEDIA .. 'glow')
+	m.shade:SetBlendMode('BLEND')
+	m.shade:SetVertexColor(0, 0, 0)
+	m.shade:Hide()
 	m.detail = m:CreateFontString(nil, 'OVERLAY', 'GameFontNormalSmall')       -- (the line under the name)
 	m.detail:Hide()
 	m:SetScript('OnUpdate', function(self, elapsed)
@@ -574,6 +581,7 @@ local function NewMark()
 		if self.arriving then
 			self.name:SetAlpha(arrived)
 			self.detail:SetAlpha(arrived)
+			self.shade:SetAlpha(SHADE * arrived)
 			self.arriving = arrived < 1
 		end
 		if self.behind then Tuck(self) end
@@ -642,6 +650,20 @@ local function Icon(plate)
 	return nil
 end
 
+-- The patch behind the words: as wide as the wider line and a little over, and as high as both.
+local function Shade(m)
+	local fs, under = m.name, m.detail
+	if not (ns.Get('nameShade') and fs:IsShown() and fs.GetStringWidth) then return m.shade:Hide() end
+	local size = ns.Get('nameSize') or 13
+	local wide, high = fs:GetStringWidth(), size
+	if not Plain(wide) then return m.shade:Hide() end
+	if under:IsShown() then wide, high = math.max(wide, under:GetStringWidth()), size * 1.8 + 2 end
+	m.shade:SetSize(wide * 1.5 + size * 2, high * 2.6)
+	m.shade:ClearAllPoints()
+	m.shade:SetPoint('CENTER', fs, 'CENTER', 0, under:IsShown() and -size * 0.45 or 0)
+	m.shade:Show()
+end
+
 -- Writes the name on a mark, by the settings, standing by `anchor` (the nameplate, or the preview's
 -- stand-in for one). Below Icon: under the nameplate's middle. Above Icon: over the game's icon, or
 -- over the nameplate's middle when no icon shows.
@@ -650,7 +672,7 @@ local function Write(m, anchor, text, look, details)
 	if not (ns.Get('sparkleName') and type(text) == 'string') then
 		fs:Hide()
 		under:Hide()
-		return
+		return Shade(m)
 	end
 	local game = GameFontNormal and GameFontNormal.GetFont and GameFontNormal:GetFont()
 	local path = FONTS[ns.Get('nameFont')] or game
@@ -683,7 +705,7 @@ local function Write(m, anchor, text, look, details)
 	for i, one in ipairs(details or {}) do parts[i] = ('|c%s%s|r'):format(one.colour, one.text) end
 	if #parts == 0 then
 		under:Hide()
-		return
+		return Shade(m)
 	end
 	local small = math.max(8, floor(size * 0.8 + 0.5))
 	if not (path and under:SetFont(path, small, flags)) and game then under:SetFont(game, small, flags) end
@@ -691,6 +713,7 @@ local function Write(m, anchor, text, look, details)
 	under:SetPoint('TOP', fs, 'BOTTOM', 0, -2)
 	under:SetText(table.concat(parts, '  '))
 	under:Show()
+	Shade(m)
 end
 -- (for the waypoint's sparkle, Waypoint.lua, which is made and dressed as an object's is)
 ns.NewMark, ns.Dress, ns.WriteName, ns.Arrive, ns.Tuck = NewMark, Dress, Write, Arrive, Tuck

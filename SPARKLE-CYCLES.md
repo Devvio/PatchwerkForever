@@ -53,7 +53,7 @@ A name on grass, snow and sand.
 
 | Cycle | Name | What it is for | State |
 |---|---|---|---|
-| 11 | **A shade behind the words** | A soft dark patch behind the name, so it reads on snow | |
+| 11 | **A shade behind the words** | A soft dark patch behind the name, so it reads on snow | done |
 | 12 | **Long names** | A long name is cut short with dots, not run across the screen | |
 | 13 | **Letters your language has** | A font without your language's letters is not used | |
 | 14 | **Color by skill** | Names in the color of what a thing would teach you | |
@@ -208,6 +208,7 @@ Everything above, and someone who has just installed it.
 - **5.** One too hard to skin still sparkles: the line says why you leave it.
 - **6.** The list of picks and knives is the first game's. If you mine with something that is not on it, Sparkle sees that and never says so again.
 - **9.** On to begin with. It was an Other Object before, which shows only with Include All Interactable Objects.
+- **11.** Off to begin with: the outline is enough in most places.
 <!-- choices -->
 
 ## To look at in the game
@@ -220,4 +221,5 @@ None of it has been seen in the game. What to look at, by cycle:
 - **7.** A locked footlocker: is Locked said?
 - **8.** A quest object: is the count on it the right one?
 - **9.** Cast a line: does the bobber ripple, and at the right height?
+- **11.** Name Backdrop in Winterspring or Dun Morogh.
 <!-- look -->

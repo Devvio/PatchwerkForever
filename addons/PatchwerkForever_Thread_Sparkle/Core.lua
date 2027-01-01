@@ -100,6 +100,8 @@ ns.settings = {
 	{ page = 'Sparkle: Names', key = 'nameOutline', default = 'thin', name = 'Outline', parent = 'sparkleName',
 		choices = { { 'none', 'None' }, { 'thin', 'Thin' }, { 'thick', 'Thick' } },
 		desc = 'Outline around the text, for readability.' },
+	{ page = 'Sparkle: Names', key = 'nameShade', default = false, name = 'Name Backdrop', parent = 'sparkleName',
+		desc = 'A soft dark patch behind the name and its second line, so they read on snow, sand and bright grass.' },
 	{ page = 'Sparkle: Names', key = 'nameColour', default = 'kind', name = 'Color Mode', parent = 'sparkleName',
 		choices = COLOR_MODES,
 		desc = 'Color names by object type (green for herbs, orange for ore, and so on) or use a single color for all.' },

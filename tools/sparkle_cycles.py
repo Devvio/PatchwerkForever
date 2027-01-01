@@ -27,8 +27,15 @@ function CreateFrame(...)
         local Size, Alpha, Turn = tex.SetSize, tex.SetAlpha, tex.SetRotation
         function tex:SetSize(w, h) Size(self, w, h) self.w, self.h = w, h end
         function tex:SetAlpha(a) Alpha(self, a) self.alpha = a end
+        function tex:SetPoint(p, to, rel, x, y) self.at = { p, to, rel, x, y } end
         function tex:SetRotation(a) Turn(self, a) self.turn = a end
         return tex
+    end
+    local Font = frame.CreateFontString
+    function frame:CreateFontString(...)
+        local fs = Font(self, ...)
+        function fs:GetStringWidth() return #(self.text or '') * (self.size or 12) * 0.5 end
+        return fs
     end
     return frame
 end
@@ -343,6 +350,19 @@ def c10():
     assert "(number 1732)" in g.slash("debug")
     g.point("Battered Chest", 2843, "Cursor_LootAll")
     assert g.slash("status").endswith("Battered Chest (Chest): sparkling."), g.slash("status")
+
+
+def c11():
+    """Name Backdrop: a dark patch as wide as the wider line, coming in with the name; none when off or without a name"""
+    g = Game()
+    m = g.point("Tin Vein", 1732, MINE)
+    assert not m.shade.shown
+    g.ns.Set("nameShade", True)
+    g.run(1)
+    assert m.shade.shown and m.shade.w > m.name.GetStringWidth(m.name) and m.shade.w > m.detail.GetStringWidth(m.detail) and m.shade.alpha == 0.75
+    assert tuple(m.shade.colour.values()) == (0, 0, 0) and m.shade.blend == "BLEND"
+    g.ns.Set("sparkleName", False)
+    assert not m.shade.shown
 
 
 def main(only):
