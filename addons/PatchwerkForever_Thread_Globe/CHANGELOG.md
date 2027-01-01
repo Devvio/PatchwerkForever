@@ -61,6 +61,7 @@ What you would look up elsewhere.
 - The quest log's page says **What It Leads To**: the next quest, how many follow, and the last of them.
 - **Quests In** a zone: the line in What Is Here opens a list, the nearest first. A press shows who gives it and opens its page; those for later say what they wait for.
 - **Quests That Open Soon** (Find A Place: soon): what you can have at your next two levels, and what follows when you hand in what you carry.
+- **Worth A Detour**: the places where several quests for you start together, those first that give most for the way and the time.
 
 ### On the road
 

@@ -1434,6 +1434,37 @@ def c143():
     assert not g.problems(), g.problems()
 
 
+def c144():
+    """worth a detour: where several quests for you start together, by what they give for the time it takes, the way there counted"""
+    g = World(level=16, at=(1, -450, -2650))
+    here(g)
+    reading(g)
+    title, lines = g.take("detour", "List")
+    lines = g.whole()
+    assert title == "Worth A Detour" and len(lines) > 3, lines
+    hubs = list(g.ns.QuestHubs().values())
+    worth = [h.worth for h in hubs]
+    assert worth == sorted(worth, reverse=True) and all(len(h.list) >= 3 for h in hubs)
+    assert any("Crossroads" in l for l in lines[:3]) and "experience" in lines[0], lines
+    n = int(re.search(r"(\d+) quests", lines[0]).group(1))
+    name = lines[0].split(", ")[0]
+    g.press(name)
+    g.frames(40)
+    assert g.here()[0] == "Quests From " + name and len(g.whole()) == n + 1 and g.ns.CardState().name == name, g.here()
+    g.press("Back To Worth A Detour")
+    # from far away the same place is worth less
+    far = World(level=16, at=(1, 3000, 2000))
+    here(far)
+    reading(far)
+    a = {h.name: h.worth for h in hubs}
+    b = {h.name: h.worth for h in far.ns.QuestHubs().values()}
+    assert b["The Crossroads"] < a["The Crossroads"]
+    t = time.time()
+    g.ns.QuestHubs()
+    assert time.time() - t < 0.05, time.time() - t
+    assert not g.problems(), g.problems()
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

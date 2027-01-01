@@ -909,6 +909,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **143.** Soon is: nothing but the level is missing, and it is at most two away; or nothing but one quest, and it is in your log.
 
+**144.** Experience from QuestieDB's own table of it, less for quests more than five levels below you, as the game does it. Four minutes a quest is a guess that weighs all places alike.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

@@ -245,8 +245,9 @@ Less, lighter, clear.
 | 140 | done | The ten as one thing: What The Marks Mean names them, a place is kept by gamepad under the name it has in three presses, and the lists stay quick with five hundred of them | `72d8b12` |
 | 141 | done | Every quest has a page, yours or not: who gives and takes it, what it asks, what must come first, what it leads to and how long the chain goes on; found by name in Find A Place, and What It Leads To stands on the quest log's page as well | `092beb6` |
 | 142 | done | What Is Here's line of a zone's quests opens a list of them: those to pick up now with the nearest first, each shown at its giver with its page; those for later on a page of their own with the level or the quest each waits for | `ad0f106` |
-| 143 | done | In a zone's list, what opens with your next two levels and after the quests you have; Quests That Open Soon in Find A Place has the same for the whole world, the nearest first | (cycle 143) |
-| 144 to 200 | to do | | |
+| 143 | done | In a zone's list, what opens with your next two levels and after the quests you have; Quests That Open Soon in Find A Place has the same for the whole world, the nearest first | `951543e` |
+| 144 | done | Worth A Detour: the places on your continent where three or more quests for you start together, by the experience they give for the time they take with the way there counted; each shown with its quests | (cycle 144) |
+| 145 to 200 | to do | | |
 
 ## Choices taken
 
@@ -265,5 +266,6 @@ Less, lighter, clear.
 - **138.** The rule that nothing runs while the globe is closed is kept for everybody who does not ask for this. It is off for every place until asked for, a place marked Danger too.
 - **141.** A chain that branches is counted as a whole; the last quest is named only where there is one last quest.
 - **142.** The line in What Is Here opened the window of Routes (Thread) before, where that addon is installed. It opens the globe's own list now, for everybody and by gamepad too; Routes' window is a line at its foot, and Shift-click on a zone opens it as ever.
+- **144.** Group quests are not counted toward a detour: whoever goes there alone cannot do them.
 
 ## End

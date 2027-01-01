@@ -171,3 +171,86 @@ ns.FindPage('Quests That Open Soon', 'next level later new quests', function() r
 		return out
 	end)
 end)
+
+---------------------------------------------------------------------------
+-- Worth a detour
+---------------------------------------------------------------------------
+-- The experience a quest gives at its level, where QuestieDB knows it (it lessens for quests below you, as the game has it).
+local xps
+local function XP(id)
+	if not xps then
+		local data = db.Support and db.Support('QuestXP')
+		xps = type(data) == 'table' and type(data.db) == 'table' and data.db or {}
+	end
+	local one = xps[id]
+	local xp, level = type(one) == 'table' and tonumber(one[2]) or 0, Level(id) or ns.MyLevel() or 1
+	local off = (ns.MyLevel() or level) - level
+	return xp * (off <= 5 and 1 or math.max(0.1, 1 - 0.2 * (off - 5)))
+end
+ns.QuestXP = XP
+
+-- Where quests to take now start close together: { { name, area or zone, list, xp, p, yards }, ... } on your continent, those first that
+-- give most for the time: the way there, and about four minutes for each.
+local LEAST, EACH_ONE, SHOWN = 3, 4, 12
+function ns.QuestHubs()
+	local c, me = G.MyPlace()
+	local by, out = {}, {}
+	for _, one in ipairs(c and ns.QuestsAll() or {}) do
+		if one.now and one.kind ~= 'group' and G.continents[one.spot[1]] == c then
+			local p = P(one)
+			local _, zone, area = G.ZoneAt(p)
+			local key = area or zone
+			local hub = key and by[key]
+			if key and not hub then
+				hub = { name = area and ns.AreaName and ns.AreaName(area) or G.ZoneName(zone), zone = zone, list = {}, xp = 0 }
+				by[key], out[#out + 1] = hub, hub
+			end
+			if hub then
+				hub.list[#hub.list + 1] = one
+				hub.xp = hub.xp + XP(one.id)
+			end
+		end
+	end
+	for i = #out, 1, -1 do
+		local hub = out[i]
+		if #hub.list < LEAST then
+			table.remove(out, i)
+		else
+			hub.p = P(Near(hub.list)[1])
+			local _, yards = ns.AwayFrom(hub.p)
+			local _, _, riding = ns.Walk(yards or 0)
+			hub.worth = (hub.xp > 0 and hub.xp or #hub.list * 100) / ((riding or 0) / 60 + EACH_ONE * #hub.list)
+		end
+	end
+	table.sort(out, function(a, b)
+		if a.worth ~= b.worth then return a.worth > b.worth end
+		return a.name < b.name
+	end)
+	return out
+end
+local function Hubs() ns.HubsOpen() end
+local function Hub(hub)
+	Show('Quests From ' .. hub.name, function()
+		local out = { Back('Worth A Detour', Hubs) }
+		for _, one in ipairs(Near(hub.list)) do out[#out + 1] = Line(one) end
+		return out
+	end)
+end
+function ns.HubsOpen()
+	Show('Worth A Detour', function()
+		if not ns.QuestsAll() then return { READING } end
+		local out = {}
+		for i, hub in ipairs(ns.QuestHubs()) do
+			if i > SHOWN then break end
+			out[i] = { icon = 'bang', key = hub.name, text = hub.name .. GREY:format(', ' .. ns.Count(#hub.list, '1 quest', '%d quests') .. (hub.xp >= 100 and (', %s experience'):format(ns.Grouped(math.floor(hub.xp / 50 + 0.5) * 50)) or '')),
+				far = (ns.AwayFrom(hub.p)), does = 'show it on the globe, and list them', click = function()
+					ns.GoToPlace({ name = hub.name, kind = 'Place', p = hub.p, reach = REACH * 2 }, true)
+					Hub(hub)
+				end }
+		end
+		if #out == 0 then out[1] = { text = GREY:format('Nowhere on this continent do several quests for you start together.') } end
+		return out
+	end)
+end
+ns.FindPage('Worth A Detour', 'many quests together towns with quests hub', function() return ns.LoreKnown() and '' end, ns.HubsOpen)
+SECTIONS[8] = function(add) add({ icon = 'next', apart = true, text = 'Worth A Detour', does = 'list where several quests for you start together', click = ns.HubsOpen }) end

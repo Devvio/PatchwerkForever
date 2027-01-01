@@ -409,3 +409,4 @@ Cycles 101 to 200 (`GLOBE-CYCLES-4.md`), built and checked outside the game and 
 | 141 | Quest log: the page of a quest that is part of a chain | Under the rewards, What It Leads To with the next quest's name |
 | 142 | What Is Here of a zone: press the line of quests to pick up | The list opens, nearest first; a press goes to the giver; For Later says from which level or after which quest |
 | 143 | Find A Place: type 'soon' | The list of the next two levels; one level later those are among the quests to pick up |
+| 144 | Find A Place: type 'detour', or open a zone's quests and press Worth A Detour | A list of towns with how many quests, how much experience and how far; a press shows the town and its quests |
