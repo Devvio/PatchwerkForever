@@ -1058,6 +1058,20 @@ def c53():
     assert rows["Copper Vein"].endswith("30 yd") and rows["Battered Footlocker"].endswith(", locked"), rows
 
 
+def c54():
+    """told once when your skill reaches what you passed, with how many; not before, and not again"""
+    g = Game()
+    g.skills(ore=124)
+    passing(g, "Iron Deposit", 1735, 0.0, MINE)
+    passing(g, "Iron Deposit", 1735, 300.0, MINE)
+    passing(g, "Mithril Deposit", 2040, 600.0, MINE)
+    g.chat()
+    said = lambda rank: (g.chat(), g.skills(ore=rank), g.chat())[2]
+    assert said(124) == ""
+    assert "You can gather Iron Deposit now. You passed 2 of them" in said(125)
+    assert said(126) == "" and "You can gather Mithril Deposit now. You passed one" in said(175)
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

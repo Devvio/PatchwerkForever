@@ -252,3 +252,25 @@ function ns.PassedClear()
 	ns.Print(count == 0 and 'Nothing passed to forget.'
 		or (count == 1 and '1 passed object forgotten.' or ('%d passed objects forgotten.'):format(count)))
 end
+
+---------------------------------------------------------------------------
+-- Now you can
+---------------------------------------------------------------------------
+-- Your skill has reached what something you passed asks for: said once for each name, and it asks for nothing more.
+local function Able()
+	local can, order = {}, {}
+	for _, entry in ipairs(List()) do
+		local lacks = type(entry.lacks) == 'table' and entry.lacks
+		local need = lacks and tonumber(lacks.need)
+		local rank = need and ns.SkillOf(entry.kind)
+		if rank and rank >= need then
+			entry.lacks = nil
+			if not can[entry.name] then order[#order + 1] = entry.name end
+			can[entry.name] = (can[entry.name] or 0) + 1
+		end
+	end
+	for _, name in ipairs(order) do
+		ns.Print(('You can gather %s now. You passed %s: /sparkle passed.'):format(name, can[name] == 1 and 'one' or can[name] .. ' of them'))
+	end
+end
+pcall(ns.On, 'SKILL_LINES_CHANGED', function() ns.Try('what you passed', Able) end)

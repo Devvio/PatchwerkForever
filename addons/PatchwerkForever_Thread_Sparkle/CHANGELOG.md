@@ -70,6 +70,7 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 - What is far away is listed with its zone, in place of "on another map".
 - How long ago you passed it is said with it.
 - What you could not take says what it asks for: "needs Mining 125", "locked".
+- When your skill has grown enough for something you passed, you are told.
 
 ## 1.6.1
 
