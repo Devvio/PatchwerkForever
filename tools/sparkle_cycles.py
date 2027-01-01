@@ -856,6 +856,40 @@ def c40():
     assert g.mark()
 
 
+def tally(g):
+    """{ name: count } of the character played."""
+    return {k: v.n for k, v in g.ns.TallyOf().items()}
+
+
+def c41():
+    """counted once it is yours: not when broken off, once for a vein struck three times, a skin apart from the corpse's loot; each character its own; off, nothing"""
+    g = Game()
+    for serial in "12":
+        g.point("Peacebloom", 1618, serial=serial)
+        g.gather("Peacebloom", "INTERRUPTED")
+        g.gather("Peacebloom")
+    g.point("Copper Vein", 1731, MINE)
+    for _ in range(3):
+        g.gather("Copper Vein")
+        g.stub.Fire("LOOT_OPENED")
+        g.stub.Fire("LOOT_CLOSED")
+    g.skills(skin=300)
+    g.corpse(loot=True)
+    g.stub.Fire("LOOT_OPENED")
+    g.stub.Fire("LOOT_CLOSED")
+    g.corpse(skin=True)
+    g.gather("Mottled Boar")
+    g.corpse(loot=True)
+    g.stub.Fire("LOOT_OPENED")
+    assert tally(g) == {"Peacebloom": 2, "Copper Vein": 1, "Corpses": 1, "Skins": 1}, tally(g)
+    g.lua.execute("local was = UnitGUID function UnitGUID(u) if u == 'player' then return 'Player-1-2' end return was(u) end")
+    assert tally(g) == {}
+    g.ns.Set("tally", False)
+    g.point("Peacebloom", 1618, serial="9")
+    g.gather("Peacebloom")
+    assert tally(g) == {}
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

@@ -290,7 +290,7 @@ def main():
         if made.variable.startswith(SPARKLE + "_"):
             on_page[made.page] = on_page.get(made.page, 0) + 1
     assert on_page == {"Sparkle (Thread)": 17, "Sparkle (Thread) > Names": 11, "Sparkle (Thread) > Behind My Character": 7,
-                       "Sparkle (Thread) > Appearance": 78, "Sparkle (Thread) > Loot Wisps": 11, "Sparkle (Thread) > Alerts": 11, "Sparkle (Thread) > Passed": 2}, on_page
+                       "Sparkle (Thread) > Appearance": 78, "Sparkle (Thread) > Loot Wisps": 11, "Sparkle (Thread) > Alerts": 11, "Sparkle (Thread) > Passed": 2, "Sparkle (Thread) > Gathered": 1}, on_page
     headers = list(stub.headers.values())
     assert headers == ["Motion", "Herbs", "Ore", "Chests", "Quest Objects", "Quest Corpses", "Corpses With Loot", "Skinnable Corpses",
                        "Fishing Bobber", "Other Objects", "Waypoint", "Threat", "Fishing", "Defaults"], headers
@@ -1184,7 +1184,7 @@ def main():
     rows, nav = shown()
     names = [l.Text.text for l in nav]
     print("      left: " + " | ".join(names))
-    assert names == ["Patchwerk Forever", "Sparkle (Thread)", "Names", "Appearance", "Saved Looks", "Alerts", "Ignore List", "Passed",
+    assert names == ["Patchwerk Forever", "Sparkle (Thread)", "Names", "Appearance", "Saved Looks", "Alerts", "Ignore List", "Passed", "Gathered",
                      "Behind My Character", "Loot Wisps"], names
     assert [l.Fold.text for l in nav[:2]] == ["", "-"], [l.Fold.text for l in nav[:2]]
     assert rows[0].kind == "intro" and rows[0].Title.text == "Sparkle (Thread)" and rows[0].Voice.text, "the page has no intro"

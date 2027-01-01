@@ -21,6 +21,7 @@ Moments.lua
 Cue.lua
 Waypoint.lua
 Passed.lua
+Tally.lua
 Wisp.lua
 Threat.lua
 Fish.lua

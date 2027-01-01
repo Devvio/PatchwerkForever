@@ -1257,6 +1257,8 @@ local function Update()
 	else
 		wanted = Wanted(kind, known) and cannot ~= 'hide' and not ignored and not hidden
 	end
+	local guid = UnitGUID(UNIT)
+	was.guid = Plain(guid) and type(guid) == 'string' and guid or nil
 	was.known, was.plate, was.barred, was.ignored, was.cannot, was.why = known, plate ~= nil, barred, ignored, cannot, why
 	was.shown, was.hidden, was.time = not barred and wanted and plate ~= nil, hidden, GetTime()
 	last = was
@@ -1915,7 +1917,7 @@ for _, event in ipairs({ 'UNIT_SPELLCAST_STOP', 'UNIT_SPELLCAST_FAILED', 'UNIT_S
 	pcall(ns.On, event, function(unit)
 		if unit == 'player' and working then
 			ns.RingStop()
-			if event == 'UNIT_SPELLCAST_SUCCEEDED' then ns.Try('what you gathered', ns.Gathered, working.was); ns.Try('the burst', ns.Burst, working.was) end
+			if event == 'UNIT_SPELLCAST_SUCCEEDED' then ns.Try('what you gathered', ns.Gathered, working.was); ns.Try('the tally', ns.Tally, working.was); ns.Try('the burst', ns.Burst, working.was) end
 			working = nil
 			Refresh()
 		end
@@ -1923,6 +1925,7 @@ for _, event in ipairs({ 'UNIT_SPELLCAST_STOP', 'UNIT_SPELLCAST_FAILED', 'UNIT_S
 end
 pcall(ns.On, 'LOOT_OPENED', function()
 	looting = last and last.name and not last.lost and { name = last.name, at = GetTime() } or nil
+	if looting and last.corpse then ns.Try('the tally', ns.Tally, last) end
 	Refresh()
 end)
 ns.On('PLAYER_LOGIN', function()

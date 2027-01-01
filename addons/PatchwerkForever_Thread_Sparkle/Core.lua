@@ -268,6 +268,14 @@ do
 	add({ button = 'Forget', name = 'Forget Everything Passed', click = function() ns.PassedClear() end,
 		desc = 'Empty the list of what you passed.' })
 end
+-- what you gathered (Tally.lua)
+do
+	local page = 'Sparkle: Gathered'
+	local add = function(def) def.page = page; ns.settings[#ns.settings + 1] = def end
+	add({ voice = 'Patchwerk can count to many. Patchwerk has gathered many.' })
+	add({ key = 'tally', default = true, name = 'Count What I Gather',
+		desc = 'Count the herbs, ore, chests, quest objects, skins and corpses you take, for each of your characters. Nothing leaves your computer.' })
+end
 -- the sparkle fading where it comes over your character
 do
 	local page = 'Sparkle: Behind My Character'

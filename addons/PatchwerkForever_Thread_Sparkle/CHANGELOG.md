@@ -53,6 +53,10 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 - On a slow computer (under 25 frames a second) the effects are drawn half as often.
 - Less work in a crowd: another creature's nameplate coming or going no longer makes Sparkle look again.
 
+### What you gathered
+
+- **What you gather is counted**, for each character: herbs, ore, chests, quest objects, skins and corpses. **Sparkle: Gathered** has the switch.
+
 ## 1.6.1
 
 - Ready for patch 1.60.2: the game no longer lists this addon as out of date there. It works on 1.60.1 as before.

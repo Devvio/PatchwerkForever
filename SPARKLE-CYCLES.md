@@ -104,7 +104,7 @@ The bags know how much. Nobody knows how well.
 
 | Cycle | Name | What it is for | State |
 |---|---|---|---|
-| 41 | **A tally** | Each herb, vein, chest and corpse you took is counted, for this character | |
+| 41 | **A tally** | Each herb, vein, chest and corpse you took is counted, for this character | done |
 | 42 | **Today** | /sparkle today: what you gathered since you logged in | |
 | 43 | **A page for it** | Sparkle: Gathered, the most first | |
 | 44 | **By the hour** | How many an hour, leaving out the time you did something else | |
