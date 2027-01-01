@@ -1189,6 +1189,18 @@ def c61():
     assert not a.count.shown
 
 
+def c62():
+    """ten of one thing at once are one wisp that says x10; a quest item keeps its own, and so does what comes later"""
+    g = Game(before=LOOT)
+    linen = {"icon": 1, "name": "Linen Cloth", "n": 2}
+    one, = loot(g, *[linen] * 5)
+    assert one.n == 10 and one.count.text == "x10"
+    g.run(0.6)
+    assert len(loot(g, linen)) == 2
+    g.run(3)
+    assert len(loot(g, *[{"icon": 3, "name": "Large Candle", "quest": True}] * 2)) == 2
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

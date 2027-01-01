@@ -328,7 +328,7 @@ local function Launch(ax, ay, bx, by, kind, icon, item, colour)
 		w.start, w.long, w.size, w.grand = leave > GetTime() and leave or GetTime(), long, size, grand
 		w.showIcon = ns.Get('wispIcon') and icon ~= nil
 		if w.showIcon then w.icon:SetTexture(icon) end
-		w.n, w.what = item and item.n or 1, icon
+		w.n, w.what, w.quest = item and item.n or 1, icon, item and item.quest
 		w.count:SetText('x' .. w.n)
 		Tint(w, r, g, b)
 		w.flying = true
@@ -375,14 +375,29 @@ local function Took(icon)
 	return table.remove(list, 1)
 end
 
+-- More of what has only just set off: it joins that wisp (several corpses looted at once).
+local HEAP = 0.35             -- of its flight, in which a wisp can still be joined
+local function Joined(icon, item)
+	if icon == nil or item and item.quest then return false end
+	for _, w in ipairs(wisps) do
+		if w.flying and w.what == icon and not w.quest and GetTime() - w.start < w.long * HEAP then
+			w.n = w.n + (item and item.n or 1)
+			w.count:SetText('x' .. w.n)
+			return true
+		end
+	end
+	return false
+end
+
 -- An item has gone into a bag.
 local function Pushed(bag, icon)
 	if not Wanted() then return end
+	if not Plain(icon) then icon = nil end
+	local item = Took(icon)
+	if Joined(icon, item) then return end
 	local ax, ay, kind = Start()
 	-- (a few items from one loot window leave from about the same place, not one on top of another)
 	ax, ay = ax + (random() - 0.5) * 24, ay + (random() - 0.5) * 16
-	if not Plain(icon) then icon = nil end
-	local item = Took(icon)
 	local bx, by
 	-- (a quest item flies to its quest in the tracker, Quest Items Fly To The Tracker)
 	if item and item.quest and ns.Get('wispQuest') then bx, by = Tracker(item.questID) end
