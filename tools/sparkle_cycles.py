@@ -542,6 +542,23 @@ def c22():
     assert all(len({now[k][:4] for now in seen}) == 1 for k in "abcde")
 
 
+def c23():
+    """the ring of runes lies flat and turns in its own plane: its corners stay a square round the middle; the lights only rise"""
+    import math
+    g = Game()
+    seen = g.drawn("runes", 4)
+    assert all(abs(now["r"][3] / now["r"][2] - 0.36) < 1e-6 for now in seen)
+    at = list(g.mark().parts.r.coord.values())
+    corners = [(at[i] - 0.5, at[i + 1] - 0.5) for i in range(0, 8, 2)]
+    assert all(abs(math.hypot(x, y) - 0.5 ** 0.5) < 1e-6 for x, y in corners), corners
+    (ax, ay), (bx, by), (cx, cy), (dx, dy) = corners
+    assert abs(ax + dx) < 1e-6 and abs(by + cy) < 1e-6 and abs(ax * bx + ay * by) < 1e-6
+    before = math.atan2(ay, ax)
+    g.run(1)
+    now = list(g.mark().parts.r.coord.values())
+    assert abs(math.remainder(math.atan2(now[1] - 0.5, now[0] - 0.5) - before, 2 * math.pi)) > 0.3
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

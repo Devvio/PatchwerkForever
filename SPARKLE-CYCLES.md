@@ -72,7 +72,7 @@ Sixteen effects, and none for a fisher or a far-sighted eye.
 |---|---|---|---|
 | 21 | **Petals** | Blossoms opening and blown away: herbs | done |
 | 22 | **Crystals** | Shards that catch the light one after the other: ore | done |
-| 23 | **Runes** | A ring of signs turning on the ground: quest objects | |
+| 23 | **Runes** | A ring of signs turning on the ground: quest objects | done |
 | 24 | **Bubbles** | Bubbles that rise and burst: the bobber | |
 | 25 | **Arrow** | A bouncing arrow: the loudest and plainest of all | |
 | 26 | **Stardust** | A rising spiral of fine lights | |
@@ -224,4 +224,5 @@ None of it has been seen in the game. What to look at, by cycle:
 - **9.** Cast a line: does the bobber ripple, and at the right height?
 - **11.** Name Backdrop in Winterspring or Dun Morogh.
 - **21.** All six new effects, by Preview Sparkle: which are worth keeping?
+- **23.** Runes: does the ring lie flat, and turn the right way round (not mirrored)?
 <!-- look -->

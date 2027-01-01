@@ -415,6 +415,22 @@ local EFFECTS = {
 				if lit > 0 then Spot(p.f, m, x, y + size * 0.3, s * (0.08 + 0.16 * lit), a * lit) end
 			end
 		end },
+	-- A ring of signs turning on the ground, with lights rising from it. (Turned by its corners, not with
+	-- SetRotation: it has to lie flat while it turns.)
+	runes = { pieces = { { 'g', 'glow' }, { 'r', 'rune' }, { 'a', 'mote' }, { 'b', 'mote' }, { 'c', 'mote' }, { 'd', 'mote' } },
+		tick = function(m, p, t, s, a)
+			p.g:SetSize(s * 0.8, s * 0.8 * FLAT)
+			p.g:SetAlpha(Fade(a * (0.3 + 0.1 * sin(t * 1.6))))
+			p.r:SetSize(s * 1.1, s * 1.1 * FLAT)
+			p.r:SetAlpha(Fade(a * (0.8 + 0.15 * sin(t * 1.6 + 1))))
+			local c, d = cos(t * 0.4) * 0.5, sin(t * 0.4) * 0.5
+			p.r:SetTexCoord(0.5 - c + d, 0.5 - d - c, 0.5 - c - d, 0.5 - d + c, 0.5 + c + d, 0.5 + d - c, 0.5 + c - d, 0.5 + d + c)
+			for i = 1, 4 do
+				local n, u = Turn(t, 2.4 + 0.3 * i, i * 0.27)
+				local way = Chance(i, n) * 2 * PI
+				Spot(p[LETTERS[i]], m, cos(way) * s * 0.4, sin(way) * s * 0.4 * FLAT + u * s * 0.4, s * 0.08, a * 0.8 * sin(u * PI))
+			end
+		end },
 	none = { pieces = {}, tick = function() end },
 }
 
