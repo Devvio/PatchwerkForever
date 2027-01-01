@@ -38,6 +38,7 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 - **Stardust**: a spiral of fine lights, narrowing as it climbs.
 - **Dimmer At Night** (off): by night the sparkles are two thirds as bright.
 - **Sparkle: Saved Looks** keeps three whole sets of looks; `/sparkle look 1` brings one back.
+- **Share Your Looks** gives your looks as a line of text, and **Use Shared Looks** puts on somebody else's.
 
 ## 1.6.1
 

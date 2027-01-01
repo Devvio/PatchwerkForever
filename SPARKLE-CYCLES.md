@@ -78,7 +78,7 @@ Sixteen effects, and none for a fisher or a far-sighted eye.
 | 26 | **Stardust** | A rising spiral of fine lights | done |
 | 27 | **Softer at night** | By night the world is dark and a sparkle needs less light | done |
 | 28 | **Your own looks** | Three places to keep a whole set of looks and bring it back | done |
-| 29 | **A look to give away** | A set of looks as a line of text, to copy and to paste | |
+| 29 | **A look to give away** | A set of looks as a line of text, to copy and to paste | done |
 | 30 | **Looked over** | A third preset, Bright, and every effect drawn at every size | |
 
 ### D. How it comes and goes
@@ -225,4 +225,5 @@ None of it has been seen in the game. What to look at, by cycle:
 - **11.** Name Backdrop in Winterspring or Dun Morogh.
 - **21.** All six new effects, by Preview Sparkle: which are worth keeping?
 - **23.** Runes: does the ring lie flat, and turn the right way round (not mirrored)?
+- **29.** Share Your Looks: does the box open over the options window, and does Ctrl+C work in it?
 <!-- look -->

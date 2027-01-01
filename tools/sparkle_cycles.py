@@ -34,6 +34,10 @@ function CreateFrame(...)
         function tex:SetRotation(a) Turn(self, a) self.turn = a end
         return tex
     end
+    if frame.kind == 'EditBox' then
+        function frame:SetText(text) assert(type(text) == 'string') self.text = text end
+        for _, fn in ipairs({ 'HighlightText', 'SetFocus', 'SetFontObject' }) do frame[fn] = frame[fn] or function() end end
+    end
     local Font = frame.CreateFontString
     function frame:CreateFontString(...)
         local fs = Font(self, ...)
@@ -616,6 +620,31 @@ def c28():
     assert "what you have now" in g.slash("look 2")
     assert g.G.PatchwerkForever_Thread_SparkleDB.looks[2]["ore.size"] == 200
     assert "Type /sparkle look 1, 2 or 3" in g.slash("look 7") and "Type /sparkle look" in g.slash("look save")
+
+
+def c29():
+    """looks as text, there and back; nonsense, wrong numbers and unknown effects do no harm"""
+    g = Game({"look.herb.effect": "petals", "look.ore.size": 200, "look.loot.colour": "ff123456"})
+    g.press("Share Your Looks")
+    box = g.G.PatchwerkForeverSparkleLooks
+    text = box.edit.text
+    assert text.startswith("PFS1;herb=petals,73ff73,110,100,-40,100;ore=star,ff9e33,200,") and box.shown, text
+    other = Game()
+    other.press("Use Shared Looks")
+    box = other.G.PatchwerkForeverSparkleLooks
+    box.edit.text = " " + text + "\n"
+    box.edit.scripts.OnEnterPressed(box.edit)
+    assert "applied to 10 object types" in other.chat() and not box.shown
+    assert (other.ns.Get("look.herb.effect"), other.ns.Get("look.ore.size"), other.ns.Get("look.loot.colour")) == ("petals", 200, "ff123456")
+    assert other.ns.LookText() == text
+    for bad in ("", "hello", "PFS1;", "PFS1;dragon=star,ffffff", "PFS2;herb=star"):
+        assert other.ns.LookFrom(bad) is None, bad
+    other.press("Use Shared Looks")
+    box.edit.text = "PFS1;herb=dragon,zzzzzz,99999,nan,-1e9;ore=glow"
+    box.edit.scripts.OnEnterPressed(box.edit)
+    assert "applied to 2" in other.chat()
+    assert (other.ns.Get("look.herb.effect"), other.ns.Get("look.herb.colour"), other.ns.Get("look.herb.size"), other.ns.Get("look.herb.bright"), other.ns.Get("look.herb.height")) == ("petals", "ff73ff73", 260, 100, -160)
+    assert other.ns.Get("look.ore.effect") == "glow"
 
 
 def main(only):

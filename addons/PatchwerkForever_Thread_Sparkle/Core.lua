@@ -180,6 +180,10 @@ do
 		add({ button = 'Use', name = ('Use Look %d'):format(i), click = function() ns.LookUse(i) end,
 			desc = ('Give every object type the look kept as look %d. Alert sounds and Show settings stay as they are.'):format(i) })
 	end
+	add({ button = 'Share', name = 'Share Your Looks', click = function() ns.LookShare() end,
+		desc = 'Show the looks you have now as a line of text to copy and give to somebody else.' })
+	add({ button = 'Paste', name = 'Use Shared Looks', click = function() ns.LookPaste() end,
+		desc = 'Paste the line of text somebody gave you and wear their looks. Save your own first if you want them back.' })
 end
 
 -- alerts: rumble (the sounds are set for each kind on the Appearance page), threat (Threat.lua) and

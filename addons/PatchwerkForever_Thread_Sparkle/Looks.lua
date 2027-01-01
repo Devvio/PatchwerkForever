@@ -85,3 +85,122 @@ function ns.LookUse(slot)
 	local changed = Wear(set)
 	ns.Print(changed > 0 and ('Look %d applied.'):format(slot) or ('Look %d is what you have now.'):format(slot))
 end
+
+---------------------------------------------------------------------------
+-- A look to give away
+---------------------------------------------------------------------------
+-- As text: "PFS1;herb=star,73ff73,110,100,-40,100;ore=..." (the parts in the order of PARTS).
+local MARK = 'PFS1'
+local function Entries()
+	local out = {}
+	for _, def in ipairs(ns.settings) do if def.key then out[def.key] = def end end
+	return out
+end
+
+function ns.LookText()
+	local out = { MARK }
+	for _, kind in ipairs(ns.KINDS) do
+		local parts = {}
+		for i, part in ipairs(PARTS) do
+			local value = ns.Get('look.' .. kind[1] .. '.' .. part)
+			parts[i] = part == 'colour' and value:sub(-6) or tostring(value)
+		end
+		out[#out + 1] = kind[1] .. '=' .. table.concat(parts, ',')
+	end
+	return table.concat(out, ';')
+end
+
+-- A part as it came, made sure of: an effect there is, a color that is one, a number on its slider; else nothing.
+local function Sound(def, part, text)
+	if part == 'effect' then
+		for _, choice in ipairs(def.choices) do if choice[1] == text then return text end end
+	elseif part == 'colour' then
+		return text:match('^%x%x%x%x%x%x$') and 'ff' .. text:lower() or nil
+	else
+		local n = tonumber(text)
+		if not n or n ~= n then return nil end
+		n = math.min(def.max, math.max(def.min, n))
+		return def.min + math.floor((n - def.min) / def.step + 0.5) * def.step
+	end
+end
+
+-- The set in a text, and how many kinds are in it; nothing when it is not one.
+function ns.LookFrom(text)
+	if type(text) ~= 'string' or #text > 4000 then return nil end
+	text = text:gsub('%s', '')
+	local body = text:match('^' .. MARK .. ';(.+)$')
+	if not body then return nil end
+	local defs, set, kinds = Entries(), {}, 0
+	for kind, list in body:gmatch('(%a+)=([^;]+)') do
+		if defs['look.' .. kind .. '.effect'] then
+			local i = 0
+			for value in list:gmatch('[^,]+') do
+				i = i + 1
+				local part = PARTS[i]
+				if part then set[kind .. '.' .. part] = Sound(defs['look.' .. kind .. '.' .. part], part, value) end
+			end
+			kinds = kinds + 1
+		end
+	end
+	if kinds == 0 then return nil end
+	return set, kinds
+end
+
+-- The little window with the text in it: to copy from, or to paste into.
+local box
+local function Box()
+	if box then return box end
+	box = CreateFrame('Frame', 'PatchwerkForeverSparkleLooks', UIParent)
+	box:SetSize(460, 96)
+	box:SetPoint('CENTER', UIParent, 'CENTER', 0, 60)
+	box:SetFrameStrata('FULLSCREEN_DIALOG')
+	box:EnableMouse(true)
+	box:Hide()
+	local ground = box:CreateTexture(nil, 'BACKGROUND')
+	ground:SetAllPoints(box)
+	ground:SetColorTexture(0.05, 0.045, 0.04, 0.95)
+	box.words = box:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
+	box.words:SetPoint('TOP', box, 'TOP', 0, -14)
+	box.words:SetWidth(430)
+	local ok, edit = pcall(CreateFrame, 'EditBox', nil, box, 'InputBoxTemplate')
+	if not ok then
+		edit = CreateFrame('EditBox', nil, box)
+		pcall(edit.SetFontObject, edit, 'GameFontHighlight')
+	end
+	edit:SetSize(420, 24)
+	edit:SetPoint('BOTTOM', box, 'BOTTOM', 2, 16)
+	edit:SetAutoFocus(false)
+	edit:SetScript('OnEscapePressed', function() box:Hide() end)
+	edit:SetScript('OnEnterPressed', function() ns.Try('the shared look', box.Enter) end)
+	box.edit = edit
+	local special = rawget(_G, 'UISpecialFrames')
+	if type(special) == 'table' then table.insert(special, 'PatchwerkForeverSparkleLooks') end
+	return box
+end
+
+local function Open(words, text, enter)
+	local b = Box()
+	b.words:SetText(words)
+	b.Enter = enter
+	b.edit:SetText(text)
+	b:Show()
+	b.edit:SetFocus()
+	b.edit:HighlightText()
+end
+
+function ns.LookShare()
+	Open('Press Ctrl+C to copy your looks, then Escape.', ns.LookText(), function() box:Hide() end)
+end
+
+function ns.LookPaste()
+	Open('Press Ctrl+V to paste the looks, then Enter.', '', function()
+		local set, kinds = ns.LookFrom(box.edit:GetText())
+		if not set then
+			ns.Print('That is not a look from Sparkle. It begins with ' .. MARK .. '.')
+			return
+		end
+		box:Hide()
+		Wear(set)
+		ns.Print(('Shared looks applied to %d object types.'):format(kinds))
+	end)
+end
