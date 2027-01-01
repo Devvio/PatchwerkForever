@@ -48,6 +48,7 @@ local LEVEL_W = 30                    -- the room for a quest's level, before it
 local INDENT = 10                     -- a quest under its heading; its objectives further in
 local JOURNAL = 'fdj'                 -- Dungeon Journal (Stitch)'s reader, in the base's Guides
 local AHEAD = 30                      -- how many of the journal's stops are read after the first
+local FEW = 2                         -- room for no more quests than this: the log is nearly full
 local NEAR = 800                      -- yards: a quest near you
 local TURN_TO = G.VIEW * 2.4          -- a quest shown from further out than this is zoomed in on, to here
 
@@ -159,6 +160,27 @@ local function Named(names)
 	return #names > 1 and table.concat(names, ', ', 1, #names - 1) .. ' and ' .. names[#names] or names[1]
 end
 
+-- The quests that would be missed least, where the log is nearly full: the failed, then those far below you, then the
+-- lowest that is not for more than one; none that is done. Two at most.
+local function Least()
+	local all = {}
+	for _, one in ipairs(B.quests) do
+		if not one.done then all[#all + 1] = one end
+	end
+	local function Worth(one) return one.failed and -2 or one.level and ns.HowHard(one.level) == 'far below you' and -1 or #one.kinds end
+	table.sort(all, function(a, b)
+		if Worth(a) ~= Worth(b) then return Worth(a) < Worth(b) end
+		if a.level ~= b.level then return (a.level or 99) < (b.level or 99) end
+		return a.id < b.id
+	end)
+	return { all[1], all[2] }
+end
+-- How many more quests your log takes, where the game says.
+local function Free()
+	local most = tonumber(Ask(log.GetMaxNumQuestsCanAccept)) or 0
+	return most > 0 and max(0, most - #B.quests) or nil, most
+end
+
 -- Your quests in the game's order: { id, zone (its heading), text, level, done, failed, lines, and where it is
 -- to be gone on with, where the game says: map, x, y, yards, away (in words) }.
 local function Mine()
@@ -208,6 +230,15 @@ local function Read()
 			if a.yards ~= b.yards then return (a.yards or math.huge) < (b.yards or math.huge) end
 			return a.at < b.at
 		end)
+	end
+	-- (nearly full: that comes first)
+	local free = Free()
+	if free and free <= FEW then
+		local least = Least()
+		local names = {}
+		for i, one in ipairs(least) do names[i] = one.text end
+		out[1] = { kind = 'note', key = 'note', id = least[1] and least[1].id, text = (free == 0 and 'No room for another quest.' or ns.Count(free, 'Room for one more quest.', 'Room for %d more quests.'))
+			.. (names[1] and ' Worth least to you: ' .. Named(names) .. '.' or '') }
 	end
 	local heading
 	B.order = {}
@@ -411,6 +442,7 @@ local Leave = ns.TipOff
 local function Enter(self)
 	local row = self.row
 	if not row then return end
+	if row.kind == 'note' then return end
 	if row.kind == 'heading' then
 		local n = row.count or 0
 		return ns.Tip(self, 'ANCHOR_LEFT', { name = row.text, does = { B.folded[row.key] and 'unfold it' or 'fold it' },
@@ -563,8 +595,9 @@ local function DrawList()
 	end
 	local routed = ns.QuestPicked and ns.QuestPicked()
 	local following = FollowingList()
-	local most = Ask(log.GetMaxNumQuestsCanAccept)
-	B.countText:SetText(tonumber(most) and most > 0 and ('%d/%d'):format(count, most) or tostring(count))
+	local free, most = Free()
+	Ink(B.countText, free and free <= FEW and INK_RED or INK_SOFT)
+	B.countText:SetText(most > 0 and ('%d/%d'):format(count, most) or tostring(count))
 	local by = B.left.order
 	by.text:SetText((Order().name))
 	by:SetSize(ns.TextWide(by.text) + 4, Room(18))
@@ -579,7 +612,10 @@ local function DrawList()
 		local font, fallback, scale = 'GameFontNormal', 'GameFontNormal', 1.06
 		local level, from = '', 9
 		local heading = row.kind == 'heading'
-		if heading then
+		if row.kind == 'note' then
+			h, font, fallback, scale = Room(LINE), 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1
+			colour, from = INK_RED, 0
+		elseif heading then
 			h, font, fallback, scale = Room(HEAD), 'QuestTitleFont', 'GameFontNormalLarge', 0.8
 			if y > 0 then y = y + GAP end
 			colour, from = B.folded[row.key] and INK_SOFT or RUBRIC, 18

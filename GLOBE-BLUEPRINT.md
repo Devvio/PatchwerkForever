@@ -1061,6 +1061,8 @@ The queue and the choices are in `GLOBE-CYCLES-5.md`; here is how each was built
 
 **217.** `With(id)`: `C_QuestLog.IsUnitOnQuest` for the four of the party, read at each drawing of the open book (every 3 seconds). In a raid nobody is told of: quests are seldom done in one, and forty names are no help.
 
+**218.** `Free()` is the game's own number less yours, `Least()` the two that would be missed least: failed, then far below you, then the lowest that is not for a group; never one that is ready. A row of the list of its own kind (`note`).
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

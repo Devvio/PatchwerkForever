@@ -528,6 +528,32 @@ def c217():
     g.said()
 
 
+def c218():
+    """nearly full: with room for two more or fewer the count is red and the list begins with it, and with the quests that would be missed least; a press opens the first of them"""
+    g = Book()
+    g.lua.execute("C_QuestLog.GetMaxNumQuestsCanAccept = function() return STUB.most or 25 end")
+    g.frames(260)
+    assert g.s.count == "12/25" and g.rows()[0][0] == "heading", (g.s.count, g.rows()[0])
+    red = lambda: [round(x, 2) for x in g.s.left.rec and g.ns.Book.countText.rec.colour.values()][0] > 0.5
+    assert not red()
+    g.stub.most = 14
+    g.frames(260)
+    assert g.rows()[0][0] == "note" and g.rows()[0][1].startswith("Room for 2 more quests. Worth least to you: ") and red(), g.rows()[0]
+    least = g.rows()[0][1].split(": ")[1].split(" and ")[0]
+    levels = {re.sub(r"  .*", "", r[1]): i for i, r in enumerate(g.rows()) if r[0] == "quest"}
+    assert least in levels, (least, levels)
+    g.tidy()
+    g.stub.most = 12
+    g.frames(260)
+    assert g.rows()[0][1].startswith("No room for another quest."), g.rows()[0]
+    row = next(r.frame for r in g.s.rows.values())
+    row.scripts["OnEnter"](row)
+    row.scripts["OnClick"](row, "LeftButton")
+    g.frames(40)
+    assert g.s.title == least, (g.s.title, least)
+    g.said()
+
+
 def main(only=()):
     if not globe_world.REAL:
         print("Globe (Thread), the book: passed over, no checkout of QuestieDB (see globe_world.py).")

@@ -123,8 +123,9 @@ Looked at in the large picture, in the window as it comes, and with Text Size at
 | 214 | done | What is new in your log since you last had the book open says new, and an objective that went on says by how much: 7/12 +3. It stays while the book is open, and is gone the next time | `f58d3e0` |
 | 215 | done | A third order, By Level, the lowest first, under how hard they are for you: Easy, Right For You, Hard. A press leads from each to the next, and the order stays as you leave it | `81456c0` |
 | 216 | done | Shift-click on a quest does as in the game's own log: it goes into the quest tracker or out of it, and where you are writing in chat its link goes there. What is tracked has a stroke in the margin, and says so as you point at it, as does the quest your route leads to | `56ae649` |
-| 217 | done | In a group, a quest that others of it have too says with whom, beside its name; pointed at, and on its page, they are named | (cycle 217) |
-| 218 to 250 | to do | | |
+| 217 | done | In a group, a quest that others of it have too says with whom, beside its name; pointed at, and on its page, they are named | `ac21d99` |
+| 218 | done | With room for no more than two quests the count turns red and the list begins with it: Room for 2 more quests, and which two of yours are worth least to you; a press opens the first of them | (cycle 218) |
+| 219 to 250 | to do | | |
 
 ## Reserve
 
@@ -144,5 +145,6 @@ Looked at in the large picture, in the window as it comes, and with Text Size at
 - **214.** The first time the book is opened nothing is marked: all of it would be new.
 - **215.** A press to the next of three, no menu: a menu would be one press more, and a gamepad would have to step into it.
 - **216.** A stroke, not a tick: a tick in this list means done.
+- **218.** It only says so: nothing is abandoned for you, nor offered in one press.
 
 ## End

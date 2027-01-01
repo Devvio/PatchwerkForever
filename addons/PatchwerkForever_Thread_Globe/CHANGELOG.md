@@ -24,6 +24,7 @@ The quest log, and your journal in it.
 - A third order: **By Level**, the lowest first, beside By What To Do and By Zone.
 - Shift-click a quest to track it, or to link it where you are writing in chat. Tracked quests have a stroke in the margin.
 - In a group, each quest says who of your group has it too.
+- When your log is nearly full it says so first, with the quests worth least to you.
 
 ### A quest's page
 
