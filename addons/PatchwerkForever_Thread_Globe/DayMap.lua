@@ -17,7 +17,7 @@ local KINDS = { quest = 'done', level = 'star', death = 'dead' }
 local f
 
 local function Build()
-	f = CreateFrame('Button', nil, B.book)
+	f = CreateFrame('Button', nil, B.pages.right.scroll.child)
 	B.MapPaper(f)
 	f.tiles, f.lines, f.marks = { {}, {}, {} }, {}, {}
 	f.caption = f:CreateFontString(nil, 'OVERLAY', 'GameFontNormalSmall')

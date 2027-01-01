@@ -1103,6 +1103,8 @@ The queue and the choices are in `GLOBE-CYCLES-5.md`; here is how each was built
 
 **238.** `DayMap.lua`: `B.DayMap(day, width, high, go, Named)`; `B.InkGround(f, pools, map, box)` in `BookMap.lua` inks the ground for it and for the quest's overview; `B.MapPaper(f)` is the paper and line of both. What is told of a day keeps where it was (map, x, y).
 
+**239.** `Count(day)` in `Diary.lua` adds to `played` (seconds), `xp` and `money` at the day's looks, `PLAYER_XP_UPDATE`, `PLAYER_MONEY` and `PLAYER_LOGOUT`; `P.Figures` in `Chapters.lua` writes them, two to a row where four do not fit.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

@@ -555,3 +555,4 @@ Cycles 201 to 250 (`GLOBE-CYCLES-5.md`), built and checked outside the game and 
 | 236 | Press Show On Globe on a day | The book shuts and the way you went that day lies on the globe; Back To Its Page opens the book there again |
 | 237 | Play for a while, hand in a quest, then open Your Days and Today | The part of the day it is, where you were, what you reached, and the quest under it |
 | 238 | Play for a while, open Your Days and Today | A map with the way you went in red, a flag where you are, and marks that say what they are when pointed at |
+| 239 | Open Your Days and Today after a while of play | Time played, experience and money as figures under the map, near to what you remember; on a day before this version only the yards |

@@ -115,7 +115,7 @@ class Book(World):
             mine.days = {
                 Day(9, { zones = { 14 }, quests = { 786, 790 }, levels = { 6, 7 }, way = Way(-600, -4300, 20, 30, 20) }),
                 Day(2, { zones = { 17 }, deaths = 2, way = Way(-400, -2600, 6, -90, 30) }),
-                Day(1, { zones = { 17, 14, 1637 }, quests = { 844, 870, 877 }, levels = { 16 }, deaths = 1, dungeons = { 'Wailing Caverns' }, way = Way(-450, -2650, 40, -60, 35),
+                Day(1, { zones = { 17, 14, 1637 }, quests = { 844, 870, 877 }, levels = { 16 }, deaths = 1, played = 12300, xp = 14820, money = 12345, dungeons = { 'Wailing Caverns' }, way = Way(-450, -2650, 40, -60, 35),
                     tale = { { now - D - 18000, 'zone', 17 }, { now - D - 17000, 'quest', 844, 1, -1050, -2290 }, { now - D - 16500, 'quest', 870 }, { now - D - 16000, 'level', 16, 1, -1650, -1950 }, { now - D - 15000, 'zone', 14 }, { now - D - 14900, 'zone', 1637 },
                         { now - D + 9000, 'zone', 17 }, { now - D + 9600, 'dungeon', 'Wailing Caverns' }, { now - D + 11000, 'death', false, 1, -2250, -1600 }, { now - D + 11500, 'death' }, { now - D + 15000, 'quest', 877 } } }),
                 Day(0, { zones = { 17 }, quests = { 845 }, way = Way(-450, -2650, 8, 40, 70) }),
@@ -1229,7 +1229,7 @@ def c236():
             assert all(r[1] >= title[3] - 2 for r in at), (args, at, title)
         g.pick("Yesterday") if g.c.left.shown else None
         rows, page = g.chapter()
-        assert page[0] == "Yesterday" and "The Barrens" in page[3] and "Plainstrider Menace" in page, page
+        assert page[0] == "Yesterday" and "The Barrens" in page[7] and "Plainstrider Menace" in page, page
         assert "Wailing Caverns" in g.ns.QuestWords(True)[1]
         before = g.c.pick
         g.ns.QuestStep("down")
@@ -1261,19 +1261,19 @@ def c237():
         g.ns.DiaryOpen(g.ns.Mine().days[3].day)
         g.frames(60)
         page = g.chapter()[1]
-        assert page[2:] == ["In The Morning", "You were in The Barrens, reached level 16 and went on through Durotar and Orgrimmar.", "You handed in 2 quests:", "Plainstrider Menace", "The Forgotten Pools",
-                            "In The Afternoon", "You went to The Barrens, went into Wailing Caverns and died twice.", "In The Evening", "You handed in a quest:", "The Stagnant Oasis", "In all you went 3,000 yards."], page
+        assert page[2:] == ["3 h 25 min played", "14,820 experience", "12345c earned", "3,000 yards walked", "In The Morning", "You were in The Barrens, reached level 16 and went on through Durotar and Orgrimmar.", "You handed in 2 quests:", "Plainstrider Menace", "The Forgotten Pools",
+                            "In The Afternoon", "You went to The Barrens, went into Wailing Caverns and died twice.", "In The Evening", "You handed in a quest:", "The Stagnant Oasis"], page
         g.ns.Book.Pick(g.ns.Mine().days[1].day)
         g.frames(40)
         page = g.chapter()[1]
-        assert page[2] == "You went 1,000 yards, through Durotar. You reached levels 6 and 7." and page[3] == "2 Quests Handed In", page
+        assert page[2] == "1,000 yards walked" and page[3] == "You were in Durotar. You reached levels 6 and 7." and page[4] == "2 Quests Handed In", page
         # over an edge and back, all day long
         day = g.ns.Mine().days[3]
         day.tale = g.lua.eval("function(n) local out = {} for i = 1, 300 do out[i] = { n - 86400 + i * 60, i % 7 == 0 and 'quest' or 'zone', i % 7 == 0 and 840 + i % 40 or i % 2 == 0 and 17 or 14 } end return out end")(1_790_000_000)
         g.ns.Book.Pick(day.day)
         g.frames(40)
         page = g.chapter()[1]
-        assert page[3] == "You were in Durotar and The Barrens." and max(len(w) for w in page) < 90, page
+        assert page[7] == "You were in Durotar and The Barrens." and max(len(w) for w in page) < 90, page
         scroll = g.c.right.scroll
         seen = 0
         for _ in range(120):
@@ -1326,6 +1326,55 @@ def c238():
         g.frames(60)
         assert not f.shown and g.chapter()[1][0] == "Saturday"
         assert not g.problems(), (args, g.problems())
+
+
+def c239():
+    """more of a day: how long you played, what you learned and what you earned or spent, reckoned over levels, logins and loading screens, told as figures under the map; what the game hides or nothing came of is left out"""
+    g = Book(before="""XP, XPMAX, COINS = 100, 1000, 5000 UnitXP = function() return XP end UnitXPMax = function() return XPMAX end GetMoney = function() return COINS end
+        STUB.now = 1790000000 time = function() return STUB.now end date = function(how, t) return os.date('!' .. how, t) end""")
+    g.frames(5)
+    g.ns.Mine().days = None
+    g.event("PLAYER_ENTERING_WORLD")
+
+    def to(seconds, event, lua=""):
+        g.stub.now += seconds
+        g.lua.execute(lua)
+        g.event(event)
+
+    to(600, "PLAYER_XP_UPDATE", "XP = 400")
+    to(600, "PLAYER_XP_UPDATE", "XP = 50 XPMAX = 1400")
+    to(60, "PLAYER_MONEY", "COINS = 6250")
+    to(60, "PLAYER_MONEY", "COINS = 6000")
+    to(600, "PLAYER_ENTERING_WORLD")
+    to(1500, "PLAYER_LOGOUT")
+    day = g.ns.Mine().days[1]
+    assert (day.played, day.xp, day.money) == (3420, 950, 1000), dict(day)
+    g.ns.DiaryOpen(day.day)
+    g.frames(60)
+    page = g.chapter()[1]
+    assert page[2:5] == ["57 min played", "950 experience", "1000c earned"], page
+    words = {w.text.text if hasattr(w.text, "text") else w.text for w in g.c.right.texts.values() if w.shown}
+    assert {"played", "experience", "earned"} <= words, words
+    # no two figures over each other, in any size
+    for args in ({}, dict(full=False), dict(text=200), dict(full=False, text=200)):
+        g = Book(**args)
+        g.frames(60)
+        g.days()
+        g.ns.DiaryOpen(g.ns.Mine().days[3].day)
+        g.frames(60)
+        g.ns.QuestPull(-0.3)
+        g.frames(3)
+        words, cut = g.written()
+        boxes = [w for w in words if plain(w[0]) in ("played", "experience", "earned", "yards walked", "14,820", "3,000", "3 h 25 min")]
+        for i, a in enumerate(boxes):
+            for b in boxes[i + 1:]:
+                assert a[3] <= b[1] + 1 or b[3] <= a[1] + 1 or a[4] >= b[2] - 2 or b[4] >= a[2] - 2, (args, a, b)
+        assert not cut, (args, cut)
+    # hidden by the game: nothing is said of it
+    g = Book(before="UnitXP = function() return STUB.secret end UnitXPMax = UnitXP GetMoney = UnitXP")
+    g.ns.DiaryOpen(None)
+    g.frames(30)
+    assert not any("experience" in w or "earned" in w for w in g.chapter()[1]) and not g.problems(), g.problems()
 
 
 def main(only=()):

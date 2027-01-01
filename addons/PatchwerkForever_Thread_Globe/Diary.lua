@@ -12,7 +12,7 @@
 local _, ns = ...
 if not (ns.linked and ns.HereShow and ns.Book) then return end
 local G, Marks = ns.G, ns.Marks
-local floor, max = math.floor, math.max
+local floor, max, abs = math.floor, math.max, math.abs
 local GREY = ns.SOFT
 local DAYS = 7                        -- days kept
 local STRIDE = 120                    -- yards between two points of a day's way
@@ -46,6 +46,22 @@ local function Today()
 	end
 	return one
 end
+-- How long you played, what you learned and what you earned that day: reckoned from one look to the next while the game runs
+-- (after a login or a reload from what is there then).
+local seen, xp, whole, coins
+local function Count(day)
+	local now = Clock()
+	if day and now and seen and now > seen then day.played = (day.played or 0) + now - seen end
+	seen = now or seen
+	local has, of, money = ns.NumberOf(ns.Ask(UnitXP, 'player')), ns.NumberOf(ns.Ask(UnitXPMax, 'player')), ns.NumberOf(ns.Ask(rawget(_G, 'GetMoney')))
+	if day and has and xp and whole then
+		local more = has >= xp and of == whole and has - xp or has ~= xp and max(0, whole - xp + has) or 0
+		if more > 0 then day.xp = (day.xp or 0) + more end
+	end
+	xp, whole = has or xp, of or whole
+	if day and money and coins and money ~= coins then day.money = (day.money or 0) + money - coins end
+	coins = money or coins
+end
 local function Put(list, what)
 	for _, one in ipairs(list) do if one == what then return end end
 	list[#list + 1] = what
@@ -63,6 +79,7 @@ function ns.DayStep(map, x, y)
 	local c = G.continents[map]
 	local day = c and Today()
 	if not day then return end
+	Count(day)
 	local way = day.way
 	local last = way[#way]
 	local off = last and last[1] == map and ((last[2] - x) ^ 2 + (last[3] - y) ^ 2) ^ 0.5 or nil
@@ -99,6 +116,7 @@ function ns.First(what, words)
 	all[what] = { t = Clock(), map = G.continents[map or -1] and map or nil, x = x, y = y, words = words }
 end
 
+for _, event in ipairs({ 'PLAYER_XP_UPDATE', 'PLAYER_MONEY', 'PLAYER_LOGOUT' }) do Marks.On(event, function() Count(Today()) end) end
 Marks.On('QUEST_TURNED_IN', function(id)
 	local day = ns.NumberOf(id) and Today()
 	if not day then return end
@@ -122,6 +140,7 @@ Marks.On('PLAYER_MOUNT_DISPLAY_CHANGED', function()
 end)
 Marks.On('PLAYER_ENTERING_WORLD', function()
 	Firsts()
+	Count(seen and Today() or nil)
 	local ok, name, kind = pcall(rawget(_G, 'GetInstanceInfo') or error)
 	name, kind = ok and ns.TextOf(name), ok and ns.TextOf(kind)
 	if not (name and (kind == 'party' or kind == 'raid')) then return end
@@ -303,6 +322,7 @@ end
 local function DayPage(day, P)
 	P.Title(Name(day), LongDate(day.t))
 	local yards = floor(Yards(day.way) / 100 + 0.5) * 100
+	if day == Kept()[#Kept()] and Name(day) == 'Today' then Count(day) end
 	local told = Parts(day)
 	local function Globe() WayOut(function() Open(day) end) end
 	-- the way, on its map
@@ -311,11 +331,21 @@ local function DayPage(day, P)
 		return one[2] == 'level' and ('Level %s'):format(tostring(one[3])) or 'You died here'
 	end)
 	if map then P.Frame(map, map:GetHeight()) end
+	-- its figures
+	local figures = {}
+	local function Figure(value, words) figures[#figures + 1] = { value, words } end
+	local played = floor((day.played or 0) / 60)
+	if played >= 1 then Figure(played >= 60 and ('%d h %d min'):format(floor(played / 60), played % 60) or played .. ' min', 'played') end
+	if (day.xp or 0) > 0 then Figure(ns.Grouped(day.xp), 'experience') end
+	local money = day.money or 0
+	if abs(money) >= 1 then Figure(ns.Coins(abs(money)), money > 0 and 'earned' or 'spent') end
+	if yards >= 100 then Figure(ns.Grouped(yards), 'yards walked') end
+	P.Figures(figures)
 	if #told == 0 then
 		-- (a day noted before its order was)
 		local zones, says = {}, {}
 		for _, id in ipairs(day.zones) do zones[#zones + 1] = ZoneName(id) end
-		if #zones > 0 then says[1] = (yards >= 100 and ('You went %s yards, through '):format(ns.Grouped(yards)) or 'You were in ') .. And(zones) .. '.' end
+		if #zones > 0 then says[1] = 'You were in ' .. And(zones) .. '.' end
 		for _, name in ipairs(day.dungeons) do says[#says + 1] = ('You went into %s.'):format(name) end
 		if day.levels[1] then says[#says + 1] = (#day.levels > 1 and 'You reached levels %s.' or 'You reached level %s.'):format(And(day.levels)) end
 		if day.deaths > 0 then says[#says + 1] = ns.Count(day.deaths, 'You died once.', 'You died %d times.') end
@@ -330,7 +360,6 @@ local function DayPage(day, P)
 		if #p.quests > 0 then P.Say(ns.Count(#p.quests, 'You handed in a quest:', 'You handed in %d quests:'), 'soft', true) end
 		for _, id in ipairs(p.quests) do QuestLine(P, id) end
 	end
-	if #told > 0 and yards >= 100 then P.Gap(8) P.Say(('In all you went %s yards.'):format(ns.Grouped(yards)), 'soft', true) end
 	if #day.way > 1 then P.Button('Show On Globe', Globe, 'Closes the book: the way you went that day lies on the globe.') end
 end
 -- Milestones: every tenth level, and what this character did first, the last one first; each where it was.

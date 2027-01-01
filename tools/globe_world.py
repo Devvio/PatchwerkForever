@@ -2751,7 +2751,7 @@ def c178():
     assert rows[:2] == ["Today  1 zone", "Yesterday  1 quest"], rows
     g.ns.Book.Pick(days[1].day)
     rows, page = chapter(g)
-    assert page[0] == "Yesterday" and "You were in The Barrens, reached level 17 and died." in page and "Plainstrider Menace" in page and page[-1].startswith("In all you went 1,7"), page
+    assert page[0] == "Yesterday" and "You were in The Barrens, reached level 17 and died." in page and "Plainstrider Menace" in page and any(w.startswith("1,7") and w.endswith("yards walked") for w in page), page
     b = g.ns.ChapterState().right.buttons[1]
     b.scripts["OnClick"](b)
     g.frames(60)
@@ -3558,7 +3558,7 @@ def c199():
         g.frames(200)
     g.take("gamon", "Creature")
     g.take("your last days", "List")
-    assert chapter(g)[1][-1].startswith("In all you went"), chapter(g)
+    assert any(w.endswith("yards walked") for w in chapter(g)[1]), chapter(g)
     b = g.ns.ChapterState().right.buttons[1]
     b.scripts["OnClick"](b)
     g.frames(200)

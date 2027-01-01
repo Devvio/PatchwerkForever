@@ -424,6 +424,32 @@ function P.Line(words, right, click, does)
 	b.top, b.high = y, high
 	y = y + high
 end
+-- A row of figures: { { '12,400', 'experience' }, ... }, each over its word, two to a row where four do not fit.
+function P.Figures(list)
+	if #list == 0 then return end
+	local width, wide = Width(), 0
+	for _, one in ipairs(list) do
+		say[#say + 1] = one[1] .. ' ' .. one[2]
+		for i = 1, 2 do
+			local fs = Text(one[i], i == 1 and 'QuestTitleFont' or 'GameFontHighlightSmall', i == 1 and 'GameFontNormal' or 'GameFontHighlightSmall', i == 1 and 0.92 or 1.1, i == 1 and INK or INK_SOFT)
+			one[i + 2] = fs
+			wide = max(wide, ns.TextWide(fs) + 10)
+		end
+	end
+	local across = max(1, min(#list, floor(width / wide)))
+	if across == 3 and #list == 4 then across = 2 end
+	for i, one in ipairs(list) do
+		local col = (i - 1) % across
+		for n = 1, 2 do
+			local fs = one[n + 2]
+			fs:SetWidth(width / across - 6)
+			fs.high = ns.TextHigh(fs)
+			fs.top = y + (n == 2 and one[3].high + 1 or 0)
+			fs:SetPoint('TOPLEFT', R.scroll.child, 'TOPLEFT', col * width / across, -fs.top)
+		end
+		if col == across - 1 or i == #list then y = one[4].top + one[4].high + 6 end
+	end
+end
 -- A note of your own (BookNote.lua).
 function P.Note(kind, id)
 	B.notes = B.notes or B.Note(R.scroll.child, function() B.Refresh() end)
@@ -431,9 +457,8 @@ function P.Note(kind, id)
 	y = y + 4 + B.notes.Lay(kind, id, Width(), y + 4)
 	if ns.NoteOf(kind, id) then say[#say + 1] = 'Your note: ' .. ns.NoteOf(kind, id) end
 end
--- A frame of the chapter's own, so high, over the page's whole width.
+-- A frame of the chapter's own (made within B.pages.right.scroll.child), so high, over the page's whole width.
 function P.Frame(f, high)
-	f:SetParent(R.scroll.child)
 	f:ClearAllPoints()
 	f:SetPoint('TOPLEFT', R.scroll.child, 'TOPLEFT', 0, -y)
 	f:SetSize(Width(), high)
