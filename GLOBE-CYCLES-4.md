@@ -224,8 +224,9 @@ Less, lighter, clear.
 | 119 | done | The card of a spot of ground says who lives there, with their levels, and when they are too strong for you | `4945806` |
 | 120 | done | The ten as one thing: names of places step aside for the levels written on the land; the land costs next to nothing while you look (0.3 ms a frame turning about) | `68dde07` |
 | 121 | done | Herb And Ore Nodes no longer needs Routes: with QuestieDB, close in, it marks the veins and herbs of your own trades that you can gather and still learn by, each with the game's own picture | `0bd479c` |
-| 122 | done | The page of a vein or a herb says whether you can gather it, in words and in the color your skill gives it: Asks for 125: you have 74 | (cycle 122) |
-| 123 to 200 | to do | | |
+| 122 | done | The page of a vein or a herb says whether you can gather it, in words and in the color your skill gives it: Asks for 125: you have 74 | `917069e` |
+| 123 | done | What Grows Here, in What Is Here, lists a zone's ore, herbs, schools of fish, chests and locked boxes, each with its skill in the color yours gives it; a trade that is not yours is behind a line | (cycle 123) |
+| 124 to 200 | to do | | |
 
 ## Choices taken
 

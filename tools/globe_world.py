@@ -752,6 +752,28 @@ def c122():
     g.said()
 
 
+def c123():
+    """what grows in this zone: ore, herbs, fish, chests, each with the skill it asks for; a trade that is not yours behind a line"""
+    g = World(level=16)
+    assert any(l.startswith("What Grows Here") for l in here(g)[1])
+    title, lines = g.press("What Grows Here")
+    assert title == "What Grows In The Barrens" and lines[:2] == ["Ore  Mining", "Herbs  Herbalism"] and "Schools Of Fish" in lines, lines
+    title, lines = g.press("Ore")
+    assert lines[:5] == ["Back To All Of It", "Ore", "Copper Vein  1", "Tin Vein  65", "Silver Vein  75"], lines
+    g.press("Back To All")
+    trades(g, 74, 130)
+    g.frames(40)
+    lines = g.whole()
+    assert lines[0] == "Ore, Your Skill 74" and "Herbs, Your Skill 130" in lines and "Kingsblood  125" in lines and "Chests" in lines, lines
+    assert any(l.startswith("Battered Chest  ") for l in lines)
+    g.press("Mageroyal")
+    assert g.here()[0] == "Mageroyal" and g.here()[1][0] == "Back To What Grows In The Barrens"
+    g.ns.HereShow(None)
+    g.frames(3)
+    assert any(re.match(r"What Grows Here  \d+ for your skill", l) for l in g.here()[1]), g.here()
+    g.said()
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

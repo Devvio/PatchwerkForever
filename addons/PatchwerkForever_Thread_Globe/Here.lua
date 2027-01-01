@@ -143,7 +143,7 @@ local function Lines(zone, ui)
 		add({ icon = 'dot', tint = { 0.45, 0.85, 0.45 }, text = Count(#people, people[1] .. ' is here', '%d friends and guild members'), tip = people })
 	end
 	if ns.WildLine then
-		for _, Of in ipairs({ ns.WildLine, ns.AroundLine }) do
+		for _, Of in ipairs({ ns.WildLine, ns.AroundLine, ns.GrowLine }) do
 			local line = Of(zone)
 			if line then add(line) end
 		end

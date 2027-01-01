@@ -867,6 +867,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **122.** `ns.GrowSays(one)`: orange to 25 above, yellow to 50, green to 100, then gray, red while you can not. The numbers are the game's own, as Routes has them. Forever's own (Heavy Thorium, Starsilver, Demonsage, and the poor and wilted ones) have none told.
 
+**123.** `ns.GrowIn(zone)`, counted by QuestieDB's area; the list costs under 60 ms the first time, next to nothing after.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

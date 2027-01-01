@@ -135,6 +135,53 @@ local function Icon(one) return one.item and C_Item and Ask(C_Item.GetItemIconBy
 ns.GrowIcon = Icon
 
 ---------------------------------------------------------------------------
+-- What Grows Here
+---------------------------------------------------------------------------
+local page
+local function Line(one)
+	local colour, words = ns.GrowSays(one)
+	return { icon = 'place', file = Icon(one), text = colour:format(one.name), far = one.skill and tostring(one.skill) or ns.Grouped(one.n), key = one.name, tip = { words or ns.PlacesSaid(one.n), words and ns.PlacesSaid(one.n) or nil },
+		does = 'open its page', click = function() ns.LoreOpen('Object', one.ids, one.name) end }
+end
+-- Whether this character has learned that: what belongs to a trade that is not yours is behind a line.
+local function Yours(what) return what ~= 'ore' and what ~= 'herb' or ns.MySkill(what) ~= nil end
+
+function ns.GrowHere(zone, part)
+	page = { title = 'What Grows In ' .. G.ZoneName(zone), Lines = function()
+		local all, out = ns.GrowIn(zone) or {}, {}
+		if part then out[1] = { icon = 'point', turn = math.pi / 2, text = 'Back To All Of It', does = 'go back', click = function() ns.GrowHere(zone) end } end
+		for _, p in ipairs(PARTS) do
+			local some = {}
+			for _, one in ipairs(all) do if one.what == p[1] then some[#some + 1] = one end end
+			if #some > 0 and (not part or part == p[1]) then
+				if part or Yours(p[1]) then
+					local mine = p[3] and ns.MySkill(p[1])
+					out[#out + 1] = { head = true, text = mine and ('%s, Your Skill %d'):format(p[2], mine) or p[2] }
+					for _, one in ipairs(some) do out[#out + 1] = Line(one) end
+				else
+					out[#out + 1] = { icon = 'next', text = p[2], far = p[3], does = 'list them', click = function() ns.GrowHere(zone, p[1]) end }
+				end
+			end
+		end
+		if #out == 0 then out[1] = { text = GREY:format('Nothing that anybody has told of.') } end
+		return out
+	end }
+	ns.HereShow(page, ns.Using() ~= 'mouse' or nil)
+end
+
+-- The line of What Is Here that leads to it.
+function ns.GrowLine(zone)
+	local all = ns.GrowIn(zone)
+	if not all or #all == 0 then return nil end
+	local n = 0
+	for _, one in ipairs(all) do
+		local mine = one.skill and ns.MySkill(one.what)
+		if mine and mine >= one.skill then n = n + 1 end
+	end
+	return { icon = 'place', file = Icon({ item = 765 }), text = 'What Grows Here', far = n > 0 and ('%d for your skill'):format(n) or '', does = 'list the herbs, ore, fish and chests', click = function() ns.GrowHere(zone) end }
+end
+
+---------------------------------------------------------------------------
 -- On the land, close in
 ---------------------------------------------------------------------------
 -- Beside the spots Routes (Thread) has recorded (Travel.lua): what of your own trades you can gather now and still learn by.
