@@ -1039,6 +1039,36 @@ def c132():
     assert mine(g) == [("A Cave", "flag")], mine(g)
 
 
+def put(g, *places):
+    """Places of yours, as they are kept: (name, sign, land, x, y)."""
+    for p in places:
+        g.lua.eval("function(db, n, s, m, x, y) db.places = db.places or {} table.insert(db.places, { name = n, sign = s, map = m, x = x, y = y }) end")(g.ns.Kept(), *p)
+    g.ns.Marks.Changed("mine")
+    g.frames(3)
+
+
+SOME = (("Far Camp", "flag", 0, -9000, 100), ("The Tree", "note", 1, -1100, -2700), ("Raptor Nest", "dead", 1, -700, -2500), ("Old Chest", "chest", 1, 1500, -4400))
+
+
+def c133():
+    """all of them in one list, by zone, the zone you are in first and the nearest first in it; each opens its place"""
+    g = World(level=16, at=(1, -450, -2650))
+    here(g)
+    assert "Your Places" not in g.menu("goto")
+    put(g, *SOME)
+    g.menu("goto")["Your Places"].click()
+    g.frames(5)
+    title, lines = g.here()
+    names = [l.split("  ")[0] for l in lines]
+    assert title == "Your Places" and names[:3] == ["The Barrens", "Raptor Nest", "The Tree"] and names[3:5] == ["Orgrimmar", "Old Chest"] and names[-1] == "Far Camp", lines
+    assert "yards" in lines[1]
+    g.press("The Tree")
+    g.frames(40)
+    s = g.ns.CardState()
+    assert s.name == "The Tree" and "mine" in dict(s.buttons) and "keep" not in dict(s.buttons)
+    assert "Your Places" in g.find("marks", 5)[0]
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

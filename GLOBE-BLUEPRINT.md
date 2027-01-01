@@ -887,6 +887,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **132.** The signs are pictures the globe has already. `ns.PlaceMenu` holds what later files add to the menu.
 
+**133.** `ns.PlacesOfMine(zone)` gives them in order; the page is a plain list of What Is Here's panel. Go To has the line only once there is a place.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

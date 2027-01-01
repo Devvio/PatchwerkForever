@@ -234,8 +234,9 @@ Less, lighter, clear.
 | 129 | done | For one who skins, Leather lists the beasts of a zone with the skill each asks for in the color yours gives it, and the page of Skinning says up to what level you can skin and where such beasts are | `fd0225a` |
 | 130 | done | The ten as one thing: every one of these lists is found by name in Find A Place (herbs, rares, mining, leather ...), for the zone in view; without QuestieDB none of them is there | `9a43cb1` |
 | 131 | done | Every card of a place has Keep This Place: it takes a name, lies on the globe and its flat maps as a flag, for all your characters, and Undo takes it back | `9a21084` |
-| 132 | done | Its card's Change gives it another name or one of eight signs (a chest, danger, a bed ...), or takes it off; each can be taken back, and the card that is open follows | (cycle 132) |
-| 133 to 200 | to do | | |
+| 132 | done | Its card's Change gives it another name or one of eight signs (a chest, danger, a bed ...), or takes it off; each can be taken back, and the card that is open follows | `2e5e1aa` |
+| 133 | done | Your Places, a list by zone with the nearest first and how far each is; from Go To once there is one, and by name in Find A Place | (cycle 133) |
+| 134 to 200 | to do | | |
 
 ## Choices taken
 

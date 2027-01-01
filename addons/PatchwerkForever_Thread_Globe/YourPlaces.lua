@@ -109,3 +109,59 @@ function ns.ChangePlace(button, one)
 	end)
 end
 ns.PlaceMenu = {}                     -- what the files after this one add to it
+
+---------------------------------------------------------------------------
+-- All of them
+---------------------------------------------------------------------------
+local function ZoneOf(one)
+	local p = Marks.Where(one.map, one.x, one.y)
+	return p and select(2, G.ZoneAt(p)) or nil
+end
+local function Line(one)
+	local p = Marks.Where(one.map, one.x, one.y)
+	return { icon = SIGN[one.sign] and one.sign or 'flag', text = one.name, key = one, far = p and ns.AwayFrom(p) or '', does = 'show it on the globe', click = function()
+		if not p then return end
+		ns.GoToPlace({ name = one.name, kind = 'Your Place', p = p, reach = 0.004 }, true)
+	end }
+end
+-- Those of a zone (none: all), the nearest first.
+function ns.PlacesOfMine(zone)
+	local out, off = {}, {}
+	local _, me = G.MyPlace()
+	for _, one in ipairs(List()) do
+		if not zone or ZoneOf(one) == zone then
+			out[#out + 1] = one
+			local p = Marks.Where(one.map, one.x, one.y)
+			off[one] = me and p and -G.Dot(me, p) or 9
+		end
+	end
+	table.sort(out, function(a, b)
+		if off[a] ~= off[b] then return off[a] < off[b] end
+		return a.name < b.name
+	end)
+	return out
+end
+local LISTED = {}                     -- what the files after this one put at the foot of the list: functions of add
+local page = { title = 'Your Places', flat = false }
+function page.Lines()
+	local out, zones, by = {}, {}, {}
+	local function add(line) out[#out + 1] = line end
+	for _, one in ipairs(ns.PlacesOfMine()) do
+		local zone = ZoneOf(one) or 'sea'
+		if not by[zone] then
+			by[zone] = {}
+			zones[#zones + 1] = zone
+		end
+		table.insert(by[zone], one)
+	end
+	for _, zone in ipairs(zones) do
+		add({ head = true, text = zone ~= 'sea' and G.ZoneName(zone) or 'Elsewhere' })
+		for _, one in ipairs(by[zone]) do add(Line(one)) end
+	end
+	if #out == 0 then add({ text = GREY:format('None yet. Press a place on the globe, then Keep This Place.') }) end
+	for _, More in ipairs(LISTED) do More(add) end
+	return out
+end
+function ns.PlacesOpen() ns.HereShow(page, ns.Using() ~= 'mouse' or nil) end
+function ns.PlacesAny() return #List() > 0 end
+ns.FindPage('Your Places', 'marks flags notes kept', function() return ns.PlacesAny() and '' end, ns.PlacesOpen)
