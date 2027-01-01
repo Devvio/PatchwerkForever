@@ -505,6 +505,29 @@ def c216():
     g.said()
 
 
+def c217():
+    """your group: who has a quest too, beside its name, as it is pointed at and on its page; nobody told of in a raid or alone"""
+    g = Book()
+    g.lua.execute("""
+        STUB.group = { party1 = { name = 'Anna' }, party2 = { name = 'Borim' } }
+        C_QuestLog.IsUnitOnQuest = function(unit, id) return id == 845 or id == 855 and unit == 'party2' end""")
+    g.frames(260)
+    names = [r[1] for r in g.rows() if r[0] == "quest"]
+    assert "The Zhevra  (with 2 of your group)" in names and "Centaur Bracers  (with Borim)" in names and "Raptor Thieves  (easy)" in names, names
+    g.click("The Zhevra")
+    assert "Anna and Borim have it too." in list(g.s.texts.values()), list(g.s.texts.values())
+    g.tidy()
+    g.click("Centaur Bracers")
+    assert "Borim has it too." in list(g.s.texts.values())
+    g.lua.execute("IsInRaid = function() return true end")
+    g.frames(260)
+    assert not any("with" in r[1] for r in g.rows())
+    g.lua.execute("IsInRaid = function() return false end STUB.group = {}")
+    g.frames(260)
+    assert not any("with" in r[1] for r in g.rows())
+    g.said()
+
+
 def main(only=()):
     if not globe_world.REAL:
         print("Globe (Thread), the book: passed over, no checkout of QuestieDB (see globe_world.py).")

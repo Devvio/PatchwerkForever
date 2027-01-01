@@ -23,6 +23,7 @@ The quest log, and your journal in it.
 - Quests taken since you last looked say **new**, and objectives say how far they came: Raptor Head: 7/12 +3.
 - A third order: **By Level**, the lowest first, beside By What To Do and By Zone.
 - Shift-click a quest to track it, or to link it where you are writing in chat. Tracked quests have a stroke in the margin.
+- In a group, each quest says who of your group has it too.
 
 ### A quest's page
 

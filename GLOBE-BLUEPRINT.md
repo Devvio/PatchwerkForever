@@ -1059,6 +1059,8 @@ The queue and the choices are in `GLOBE-CYCLES-5.md`; here is how each was built
 
 **216.** `Link(id)` asks `ChatFrameUtil.InsertLink`, which says whether a line of chat was open to take it; only then is nothing tracked. `Track(id)` is one function for the row, the menu and the page's button.
 
+**217.** `With(id)`: `C_QuestLog.IsUnitOnQuest` for the four of the party, read at each drawing of the open book (every 3 seconds). In a raid nobody is told of: quests are seldom done in one, and forty names are no help.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

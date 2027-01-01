@@ -143,6 +143,22 @@ local function Kinds(id, info)
 	return out
 end
 
+-- Who of your group has a quest too: their names (a raid's are too many to be told).
+local function With(id)
+	local out = {}
+	if not Ask(rawget(_G, 'IsInGroup')) or Ask(rawget(_G, 'IsInRaid')) then return out end
+	for i = 1, 4 do
+		local unit = 'party' .. i
+		if Ask(rawget(_G, 'UnitExists'), unit) and ns.Ask(log.IsUnitOnQuest, unit, id) == true then
+			out[#out + 1] = ns.TextOf(ns.Ask(UnitName, unit))
+		end
+	end
+	return out
+end
+local function Named(names)
+	return #names > 1 and table.concat(names, ', ', 1, #names - 1) .. ' and ' .. names[#names] or names[1]
+end
+
 -- Your quests in the game's order: { id, zone (its heading), text, level, done, failed, lines, and where it is
 -- to be gone on with, where the game says: map, x, y, yards, away (in words) }.
 local function Mine()
@@ -155,7 +171,7 @@ local function Mine()
 			local id = info.questID
 			local one = { kind = 'quest', id = id, key = id, zone = zone, level = Level(info), done = Done(id),
 				text = type(info.title) == 'string' and info.title or Ask(log.GetTitleForQuestID, id) or ('Quest ' .. tostring(id)),
-				failed = Ask(log.IsFailed, id) and true or false, lines = Objectives(id), kinds = Kinds(id, info) }
+				failed = Ask(log.IsFailed, id) and true or false, lines = Objectives(id), kinds = Kinds(id, info), with = With(id) }
 			if Guides and Guides.QuestPlace then one.map, one.x, one.y = Guides.QuestPlace(id) end
 			if one.map then one.away, one.yards, one.near = ns.Away(one.map, one.x, one.y) end
 			out[#out + 1] = one
@@ -406,6 +422,7 @@ local function Enter(self)
 		lines[#lines + 1] = ns.LineSays(line)
 	end
 	if quest.kinds and quest.kinds[1] then table.insert(lines, 1, (quest.kinds[1]:gsub('^%l', string.upper)) .. (quest.kinds[2] and ', ' .. quest.kinds[2] or '')) end
+	if quest.with and quest.with[1] then lines[#lines + 1] = Named(quest.with) .. (quest.with[2] and ' have' or ' has') .. ' it too' end
 	if quest.kind == 'quest' and Watched(quest.id) then lines[#lines + 1] = 'In your quest tracker' end
 	if quest.kind == 'quest' and ns.QuestPicked and ns.QuestPicked() == quest.id then lines[#lines + 1] = 'Your route leads to it' end
 	if quest.kind == 'quest' and quest.done then lines[#lines + 1] = 'Ready to hand in' end
@@ -575,6 +592,7 @@ local function DrawList()
 				level, from = Coloured(LevelInk(row.level), ('[%d]'):format(row.level)), 9 + Room(LEVEL_W)
 				about[#about + 1] = ns.HowHard(row.level)
 			end
+			if #row.with > 0 then about[#about + 1] = 'with ' .. (row.with[2] and #row.with .. ' of your group' or row.with[1]) end
 			if row.new then text = text .. Coloured(RUBRIC, '  new') end
 			if #about > 0 then text = text .. Coloured(INK_SOFT, '  (' .. table.concat(about, ', ') .. ')') end
 			if row.failed then
@@ -892,4 +910,4 @@ end
 
 -- For the other parts of the book.
 B.AddStop, B.BuildLines, B.Done, B.DrawList, B.Leave, B.Level, B.Objectives = AddStop, BuildLines, Done, DrawList, Leave, Level, Objectives
-B.Read, B.Share, B.ShowQuest, B.Taker, B.Track, B.Watched = Read, Share, ShowQuest, Taker, Track, Watched
+B.Named, B.Read, B.Share, B.ShowQuest, B.Taker, B.Track, B.Watched = Named, Read, Share, ShowQuest, Taker, Track, Watched

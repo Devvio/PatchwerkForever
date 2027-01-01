@@ -410,6 +410,9 @@ local function DrawDetails()
 		local done = line.done or d.done
 		Put(done and line.text or '- ' .. line.text, 'QuestFontNormalSmall', 'GameFontHighlightSmall', INK_SOFT, 2, { text = line.text, done = done, middle = y + Room(7) })
 	end
+	if mine and mine.with[1] then
+		Put(B.Named(mine.with) .. (mine.with[2] and ' have' or ' has') .. ' it too.', 'QuestFontNormalSmall', 'GameFontHighlightSmall', INK_GREEN, 2)
+	end
 	if others then Put('Close by, worth doing with it: ' .. others, 'QuestFontNormalSmall', 'GameFontHighlightSmall', INK_GREEN, 2) end
 	if d.cost > 0 then
 		Put(Word('REQUIRED_MONEY', 'Required Money:') .. ' ' .. Money(d.cost), 'QuestFontNormalSmall', 'GameFontHighlightSmall',

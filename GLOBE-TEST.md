@@ -523,3 +523,4 @@ Cycles 201 to 250 (`GLOBE-CYCLES-5.md`), built and checked outside the game and 
 | 215 | Press By What To Do beside the title, three times | By Zone, By Level, and back; each time the headings change with it |
 | 216 | Shift-click a quest | It goes into the game's quest tracker, and a thin stroke stands before its level; again, and it is out |
 | 216 | Press Enter to write in chat, then Shift-click a quest | Its link is in your line of chat, and the tracker stays as it was |
+| 217 | In a group with a quest in common, open the book | (with Anna) or (with 2 of your group) beside its name; on its page: Anna and Borim have it too |
