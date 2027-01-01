@@ -117,6 +117,18 @@ function ns.SkinNeed(level)
 	return level <= 20 and (level - 10) * 10 or level * 5
 end
 
+-- What a profession is called: by the character's own, else by the spell it gathers with, which the game has in its language
+-- (in English that spell is called something else: there the word is known).
+local SPELLS = { herb = 2366, ore = 2575, skin = 8613 }
+local function CraftName(kind)
+	local locale, spells = rawget(_G, 'GetLocale') and GetLocale() or 'enUS', rawget(_G, 'C_Spell')
+	if locale ~= 'enUS' and locale ~= 'enGB' and type(spells) == 'table' and spells.GetSpellName then
+		local ok, name = pcall(spells.GetSpellName, SPELLS[kind])
+		if ok and ns.Plain(name) and type(name) == 'string' and name ~= '' then return name end
+	end
+	return ns.CRAFTS[kind][1]
+end
+
 -- The record of the thing pointed at, with what is known of it written in.
 function ns.Facts(was)
 	local craft = ns.CRAFTS[was.kind]
@@ -124,7 +136,7 @@ function ns.Facts(was)
 	if craft then
 		local _, need = ns.KnownAs(was.number, was.name)
 		was.rank, was.craft = ns.SkillOf(was.kind)
-		was.need, was.craft = was.need or need, was.craft or craft[1]
+		was.need, was.craft = was.need or need, was.craft or CraftName(was.kind)
 		was.lacks = (was.kind == 'herb' or was.kind == 'ore') and ns.HasCraft(was.kind) == false
 		was.low = was.need ~= nil and was.rank ~= nil and was.rank < was.need
 		was.gray = was.need ~= nil and was.rank ~= nil and was.rank >= was.need + 100

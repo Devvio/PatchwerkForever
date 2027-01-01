@@ -1720,6 +1720,28 @@ def c95():
     assert greeted("{ greeted = true }") is False and greeted("{ settings = { nameSize = 14 } }") is False and greeted("{ passed = {} }") is False
 
 
+def c96():
+    """a German game: kinds by number, professions, tools and locks in German, passed and counted by their German names"""
+    g = Game(before="""
+        STUB.locale = 'deDE'
+        LOCKED = 'Verschlossen'
+        C_Spell = C_Spell or {}
+        C_Spell.GetSpellName = function(id) return ({ [2366] = 'Kraeutersammeln', [2575] = 'Bergbau', [8613] = 'Kuerschnerei' })[id] end
+        C_Item.GetItemNameByID = function(id) return ({ [2901] = 'Spitzhacke', [7005] = 'Kuerschnermesser' })[id] end
+    """)
+    g.stub.bag[2901] = None
+    g.point("Friedensblume", 1618, None)
+    assert g.mark().kind == "herb" and g.words() == ("Friedensblume", "|cffff6a5cKraeutersammeln 1|r"), g.words()
+    g.lua.execute("GetProfessionInfo = function() return 'Bergbau', 1, 40, 300, 2, 0, 186, 0 end function GetProfessions() return 1 end")
+    g.stub.Fire("SKILL_LINES_CHANGED")
+    g.point("Zinnader", 1732, None)
+    assert "Bergbau 65 (you have 40)" in g.words()[1] and "No Spitzhacke" in g.words()[1], g.words()
+    g.point("Ramponierte Schliesskiste", 179486, "Cursor_LootAll", tips=[{"leftText": "Ramponierte Schliesskiste"}, {"leftText": "Verschlossen"}])
+    assert "Verschlossen" in g.words()[1]
+    passing(g, "Eisenvorkommen", 1735, 0.0, None)
+    assert "Eisenvorkommen (Ore), 0 yd, needs Bergbau 125" in g.slash("passed"), g.slash("passed")
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

@@ -194,7 +194,7 @@ Everything above, and someone who has just installed it.
 | 93 | **Two more keys** | Add the nearest passed chest to My Route; say what is in front of you | done |
 | 94 | **Why does nothing sparkle?** | /sparkle check goes through everything that can be wrong | done |
 | 95 | **The first time** | One line in chat at the first login, and never again | done |
-| 96 | **In other languages** | Everything above with German names and no English word to go by | |
+| 96 | **In other languages** | Everything above with German names and no English word to go by | done |
 | 97 | **By gamepad** | Every key in the binding list, every page reachable | |
 | 98 | **An evening** | Speed and memory over four hours | |
 | 99 | **The words** | README, commands and options say what is so | |
@@ -214,6 +214,7 @@ Everything above, and someone who has just installed it.
 - **34.** Off to begin with, since the game has a cast bar.
 - **47.** "The first in your tally", not "your first ever": Sparkle has only counted since 1.7.0.
 - **91.** A waypoint look set on 1.60.1 stays in the saved file; it is only not shown.
+- **96.** Sparkle's own words stay English, as the other Patchwerk addons' do.
 <!-- choices -->
 
 ## To look at in the game
