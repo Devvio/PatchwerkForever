@@ -1307,6 +1307,20 @@ def c70():
                 assert not any(p.shown for p in (w.glow, w.core, w.land, w.icon, w.count, w.words, *w.tail.values())), (tail, mix)
 
 
+def c71():
+    """every sound offered is one the game has: each plays its number, or the one the game's own table gives"""
+    g = Game()
+    g.stub.sounds = g.lua.table()
+    offered = [s[1] for s in g.ns.SOUNDS.values()]
+    assert len(offered) == 11
+    for key in offered[1:]:
+        assert g.ns.CuePlay(key), key
+    assert list(g.stub.sounds.values()) == [3175, 3081, 120, 875, 1212, 8960, 8959, 878, 12889, 18019]
+    g.lua.execute("SOUNDKIT = { READY_CHECK = 5 }")
+    g.ns.CuePlay("ready")
+    assert list(g.stub.sounds.values())[-1] == 5 and not g.ns.CuePlay("none") and not g.ns.CuePlay("bagpipes")
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

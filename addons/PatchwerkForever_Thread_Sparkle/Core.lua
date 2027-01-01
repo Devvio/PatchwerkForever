@@ -55,6 +55,8 @@ local COLOR_MODES = { { 'kind', 'By Object Type' }, { 'fixed', 'Single Color' } 
 ns.SOUNDS = {
 	{ 'none', 'None' }, { 'ping', 'Map Ping' }, { 'chime', 'Whisper Chime' }, { 'coins', 'Coins' },
 	{ 'page', 'Page Turn' }, { 'chain', 'Chain' },
+	{ 'ready', 'Ready Check' }, { 'warning', 'Raid Warning' }, { 'quest', 'Quest Complete' }, { 'clock', 'Alarm Clock' },
+	{ 'toast', 'Notification' },
 }
 -- Whether the base can put a list on a page (base 2.9.0, its API 6): without it the lists are left out
 -- and the chat commands do their work.

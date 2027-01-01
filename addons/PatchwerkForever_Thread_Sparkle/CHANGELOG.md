@@ -89,6 +89,10 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 - **Fly Straight** (off); and with Reduce Motion nothing flies, only the bag glows.
 - **Land At**: the bag's button, or a corner of the screen, for an interface without a bag bar.
 
+### Alerts
+
+- Five more alert sounds: Ready Check, Raid Warning, Quest Complete, Alarm Clock and Notification.
+
 ## 1.6.1
 
 - Ready for patch 1.60.2: the game no longer lists this addon as out of date there. It works on 1.60.1 as before.

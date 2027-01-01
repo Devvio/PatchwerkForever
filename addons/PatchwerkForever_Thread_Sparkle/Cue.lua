@@ -16,7 +16,9 @@ local AGAIN = 30              -- seconds before the same object alerts again
 local RUMBLE = 0.18           -- seconds the gamepad rumbles
 -- the game's name for each sound (SOUNDKIT), and its number where the game has no such table
 local KITS = { ping = { 'MAP_PING', 3175 }, chime = { 'TELL_MESSAGE', 3081 }, coins = { 'LOOT_WINDOW_COIN_SOUND', 120 },
-	page = { 'IG_QUEST_LIST_OPEN', 875 }, chain = { 'PUT_DOWN_SMALL_CHAIN', 1212 } }
+	page = { 'IG_QUEST_LIST_OPEN', 875 }, chain = { 'PUT_DOWN_SMALL_CHAIN', 1212 },
+	ready = { 'READY_CHECK', 8960 }, warning = { 'RAID_WARNING', 8959 }, quest = { 'IG_QUEST_LIST_COMPLETE', 878 },
+	clock = { 'ALARM_CLOCK_WARNING_3', 12889 }, toast = { 'UI_BNET_TOAST', 18019 } }
 
 local heard = {}              -- [name] = when it last alerted
 
