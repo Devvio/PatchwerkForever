@@ -31,6 +31,7 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 ### New looks
 
 - **Blossom**: petals that open round a light and are blown away.
+- **Crystals**: shards that catch the light one after the other.
 
 ## 1.6.1
 

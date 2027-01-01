@@ -529,6 +529,19 @@ def c21():
     assert min(sum(now[k][4] for k in "abcde") for now in seen) < 0.1
 
 
+def c22():
+    """crystals stand still and light up one after the other, all five in turn, never two at once"""
+    seen = Game().drawn("crystals", 10)
+    order = []
+    for now in seen:
+        lit = [k for k in "abcde" if now[k][4] > 0.6]
+        assert len(lit) <= 1, lit
+        if lit and (not order or order[-1] != lit[0]):
+            order.append(lit[0])
+    assert "abcde" in "".join(order), order
+    assert all(len({now[k][:4] for now in seen}) == 1 for k in "abcde")
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

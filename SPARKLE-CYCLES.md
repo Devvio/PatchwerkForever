@@ -71,7 +71,7 @@ Sixteen effects, and none for a fisher or a far-sighted eye.
 | Cycle | Name | What it is for | State |
 |---|---|---|---|
 | 21 | **Petals** | Blossoms opening and blown away: herbs | done |
-| 22 | **Crystals** | Shards that catch the light one after the other: ore | |
+| 22 | **Crystals** | Shards that catch the light one after the other: ore | done |
 | 23 | **Runes** | A ring of signs turning on the ground: quest objects | |
 | 24 | **Bubbles** | Bubbles that rise and burst: the bobber | |
 | 25 | **Arrow** | A bouncing arrow: the loudest and plainest of all | |

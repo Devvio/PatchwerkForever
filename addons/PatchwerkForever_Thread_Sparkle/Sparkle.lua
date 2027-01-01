@@ -400,6 +400,21 @@ local EFFECTS = {
 				piece:SetRotation(way - PI / 2 + gone * 3)
 			end
 		end },
+	-- Crystals standing in a half ring; a light goes from one to the next.
+	crystals = { pieces = { { 'g', 'glow' }, { 'a', 'shard' }, { 'b', 'shard' }, { 'c', 'shard' }, { 'd', 'shard' }, { 'e', 'shard' }, { 'f', 'glint' } }, white = { f = true },
+		tick = function(m, p, t, s, a)
+			p.g:SetSize(s * 0.9, s * 0.9 * FLAT)
+			p.g:SetAlpha(Fade(a * 0.3))
+			local n, u = Turn(t, 0.9, 0)
+			for i = 1, 5 do
+				local lit = (n % 5) + 1 == i and sin(u * PI) or 0
+				local size = s * (i == 3 and 0.44 or i % 2 == 0 and 0.34 or 0.24)
+				local x, y = (i - 3) * s * 0.13, size * 0.4 - s * (0.10 - 0.03 * math.abs(i - 3))
+				Spot(p[LETTERS[i]], m, x, y, size, a * (0.5 + 0.45 * lit))
+				p[LETTERS[i]]:SetRotation((3 - i) * 0.16)      -- (leaning outward)
+				if lit > 0 then Spot(p.f, m, x, y + size * 0.3, s * (0.08 + 0.16 * lit), a * lit) end
+			end
+		end },
 	none = { pieces = {}, tick = function() end },
 }
 
