@@ -11,6 +11,8 @@
 -- stays on you, again if it leaves you and comes back, and several turning at once (a pack) alert once.
 --   Alert For: In A Group, Not As A Tank (where pulling threat is a warning; a tank is the one whose
 --   role the group's finder or leader set to Tank), or Always (solo too: each enemy that comes for you).
+-- 1.7.0: a light rumble before it turns, its name on the screen, a red light at the edges, the same for a tank who
+-- loses one, and none of it for enemies far below you.
 local ADDON, ns = ...
 if not ns.linked then return end
 

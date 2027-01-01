@@ -181,7 +181,7 @@ Two alerts that knew one thing each.
 | 87 | **A red edge** | Threat seen at the screen's edge | done |
 | 88 | **Not for the weak** | No threat alert for enemies far below your level | done |
 | 89 | **Voices too** | Speech is turned down with the music while you fish | done |
-| 90 | **Looked over** | A fight and an hour's fishing, played through | |
+| 90 | **Looked over** | A fight and an hour's fishing, played through | done |
 
 ### J. The whole
 

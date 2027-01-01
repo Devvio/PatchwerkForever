@@ -12,6 +12,8 @@
 --     mid-cast is mended at the next login.
 --   Rumble When The Bobber Lands (off): the game hands the bobber to the interact key a moment after
 --     the cast (within a fifth of a second, in the probe); the gamepad rumbles once then.
+--   Lure Reminder (1.7.0): a line as you cast when the lure is about to run out, or has. And what the line
+--     brings in is counted (Tally.lua).
 local ADDON, ns = ...
 if not ns.linked then return end
 

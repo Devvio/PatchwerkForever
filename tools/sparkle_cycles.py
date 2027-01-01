@@ -1624,6 +1624,29 @@ def c89():
         assert g.G.CV.Sound_DialogVolume == "0.9" and g.G.CV.Sound_MusicVolume == "0.8"
 
 
+def c90():
+    """an hour's fishing and a fight in between: every cast counted, the volumes as they were, one alert for a pack, and no problem said"""
+    g = Game({"fishLoud": True, "threatSound": "ping", "threatName": True, "threatFlash": True, "threatSoon": True}, before=FISHING + THREAT)
+    g.stub.pad = True
+    for i in range(150):
+        g.stub.lure = (600 - (i * 24) % 620) * 1000 if (i * 24) % 620 < 600 else None
+        g.cast([{"icon": 1, "name": "Raw Smallfish"}] if i % 3 else None, 20)
+        g.stub.time += 4
+        g.afters()
+        if i == 70:
+            g.stub.sounds = g.lua.table()
+            for n in range(1, 9):
+                threat(g, n, 1)
+                threat(g, n, 3)
+            assert felt(g)[1] == 1
+            for n in range(1, 9):
+                threat(g, n, None)
+            g.stub.Fire("PLAYER_REGEN_ENABLED")
+    said = g.slash("today")
+    assert "100 fished up" in said and "150 casts, 100 with a catch" in said, said
+    assert len(list(g.G.PatchwerkForever_Thread_SparkleDB.fishWas.values())) == 0
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:
