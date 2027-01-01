@@ -45,8 +45,10 @@ end
 
 local function List(value) return type(value) == 'table' and value or {} end
 
-local function Has(mask, bits)
-	return not (bit and bit.band) or bit.band(mask, bits) ~= 0
+-- Whether one (a race or a class as its bit) is among those a mask names. Counted, not asked of bit.band,
+-- which looks at 32 bits only: the Skyborne's are the 33rd and the 34th.
+local function Has(mask, one)
+	return math.floor(mask / one) % 2 == 1
 end
 
 ---------------------------------------------------------------------------

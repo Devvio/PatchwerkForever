@@ -270,6 +270,9 @@ end
 function ns.Plain(v) return v ~= nil and not (issecretvalue and issecretvalue(v)) end
 -- What a function of the game's gives, nil where there is none, it fails, or it is not for an addon to look at; and
 -- something it gave as words (none: nil) or as a number, nil for anything else.
+-- Whether a race or a class (as its bit) is among those a mask names. Counted, not asked of bit.band, which looks at 32 bits
+-- only: the Skyborne's are the 33rd and the 34th.
+function ns.Fits(mask, one) return math.floor(mask / one) % 2 == 1 end
 -- QuestieDB's own interface, or nil: the base's way to it, and with a base before 2.15.0 the old one.
 function ns.QuestieLib()
 	local db = ns.Base and ns.Base.QuestDB

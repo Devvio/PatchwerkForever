@@ -415,9 +415,12 @@ local function AllDone(list)
 	return true;
 end
 
-local function Band(a, b)
-	return bit and bit.band and bit.band(a, b) or 0;
+-- Whether one (a race or a class as its bit) is among those a mask names. Counted, not asked of the
+-- game's bit.band: that looks at 32 bits only, and the Skyborne's are the 33rd and the 34th.
+local function Fits(mask, one)
+	return math.floor(mask / one) % 2 == 1;
 end
+QuestDB.Fits = Fits;
 
 -- Questie's own check, where Questie runs (it knows hidden quests and reputations); else ours.
 local function QuestieDoable()
@@ -449,9 +452,9 @@ local function Takeable(id, level, race, class, doable)
 		return ok and yes and true or false;
 	end
 	local races = Get('Quest', id, 'requiredRaces');
-	if ( type(races) == 'number' and races > 0 and race and Band(races, race) == 0 ) then return false end;
+	if ( type(races) == 'number' and races > 0 and race and not Fits(races, race) ) then return false end;
 	local classes = Get('Quest', id, 'requiredClasses');
-	if ( type(classes) == 'number' and classes > 0 and class and Band(classes, class) == 0 ) then return false end;
+	if ( type(classes) == 'number' and classes > 0 and class and not Fits(classes, class) ) then return false end;
 	-- (skills and reputations cannot be told here cheaply: such quests are left out)
 	if ( Get('Quest', id, 'requiredSkill') or Get('Quest', id, 'requiredMinRep') or Get('Quest', id, 'requiredMaxRep') ) then return false end;
 	local single = Get('Quest', id, 'preQuestSingle');

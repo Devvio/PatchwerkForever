@@ -104,9 +104,9 @@ end
 local function Left(id, me)
 	if Done(id) or InLog(id) then return nil end
 	local races = db.Get('Quest', id, 'requiredRaces')
-	if type(races) == 'number' and races > 0 and me.race and Band(races, me.race) == 0 then return nil end
+	if type(races) == 'number' and races > 0 and me.race and not ns.Fits(races, me.race) then return nil end
 	local classes = db.Get('Quest', id, 'requiredClasses')
-	if type(classes) == 'number' and classes > 0 and me.class and Band(classes, me.class) == 0 then return nil end
+	if type(classes) == 'number' and classes > 0 and me.class and not ns.Fits(classes, me.class) then return nil end
 	if (Band(db.Get('Quest', id, 'specialFlags'), 1) or 0) ~= 0 then return nil end
 	if (Band(db.Get('Quest', id, 'questFlags'), FLAG_AGAIN) or 0) ~= 0 then return nil end
 	if SORT_HOLIDAY[db.Get('Quest', id, 'zoneOrSort') or 0] then return nil end

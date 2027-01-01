@@ -2,6 +2,7 @@
 
 ## 1.7.2
 
+- **Skyborne see their quests** in the Zone Quests window and its route; nearly all were missing.
 - QuestieDB is asked the way its authors now ask for (with Patchwerk Forever 2.15.0). Nothing else is changed. The three map data addons stay at 1.7.1.
 
 ## 1.7.1
