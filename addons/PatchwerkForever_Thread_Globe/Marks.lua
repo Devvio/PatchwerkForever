@@ -849,8 +849,9 @@ local function Paint(r)
 	elseif fan then
 		fan = nil
 	end
-	-- (the room they take, for the names and words laid after them)
+	-- (the room they take, for the names and words laid after them; and what lies over the picture)
 	Room.Clear()
+	if ns.EachOver then ns.EachOver(Room.Take) end
 	for _, m in ipairs(placed) do
 		if not (m.under or m.glow or m.minor) then
 			local half = m.shown / 2

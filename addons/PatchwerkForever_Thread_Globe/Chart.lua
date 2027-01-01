@@ -496,6 +496,21 @@ function ns.CornerBox()
 	end
 	return w, h
 end
+-- What lies over the picture and hides what is under it: the scroll, the scale and its words, the panels. fn is given each
+-- one's box (left, right, bottom, top; points from the globe's middle), as they were last laid.
+function ns.EachOver(fn)
+	local _, _, canvas = G.Frames()
+	local mx, my = canvas:GetCenter()
+	if not mx then return end
+	local function One(f, high, wide)
+		if not (f and f:IsShown()) then return end
+		local l, t, b = f:GetLeft(), f:GetTop(), f:GetBottom()
+		if l and t and b then fn(l - mx, l + (wide or f:GetWidth()) - mx, b - my, (high and b + high or t) - my) end
+	end
+	One(frame)
+	One(bar, 24 * ns.TextScale(), bar and bar.said and state.bar and max(state.bar.length, bar.said[4]) + 4)
+	ns.EachPanel(One)
+end
 -- How far down the picture the scroll reaches (points), or nil with none.
 function ns.CartoucheHigh() return frame and frame:IsShown() and 6 + (frame:GetHeight() or 0) or nil end
 -- The same with a flat map's buttons under it: where the corner is free again.

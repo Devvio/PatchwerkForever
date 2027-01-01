@@ -2832,6 +2832,30 @@ def c182():
         assert not list(g.problems()), list(g.problems())
 
 
+def c183():
+    """nothing is written and no arrow stands under the scroll, the scale or a panel, at either text size"""
+    for name in ("zone", "long", "here", "townpage"):
+        g = globe_shot.Game(1920, 1080, globe_shot._before(globe_shot.SHOTS[name][0]))
+        globe_shot.SHOTS[name][0](g)
+        g.frames(40)
+        over = []
+        g.ns.EachOver(lambda l, r, b, t: over.append((l, r, b, t)))
+        assert len(over) >= 2, (name, over)
+        under = lambda l, r, b, t: [o for o in over if min(r, o[1]) - max(l, o[0]) > 1 and min(t, o[3]) - max(b, o[2]) > 1]
+        for n in g.ns.TownsState().values():
+            assert not under(n.x - n.w, n.x + n.w, n.y - n.h, n.y + n.h), (name, n.name, n.x, n.y, over)
+        for l in g.ns.G.Labels().values():
+            if l.kind == "zone" and l.shown:
+                assert not under(l.x - l.wide, l.x + l.wide, l.y - l.high, l.y + l.high), (name, l.text)
+        seen = 0
+        for p in g.ns.NextState().pointers.values():
+            if not p.IsShown(p):
+                continue
+            seen += 1
+            assert not under(p.x - 12, p.x + 12, p.y - 12, p.y + 12), (name, p.name, p.x, p.y, over)
+        assert not list(g.problems()), list(g.problems())
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

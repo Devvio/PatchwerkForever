@@ -202,6 +202,30 @@ end
 local laidOut = {}                    -- the room the words of this drawing's pointers take: { left, right, low, high }
 local drawing = 0                     -- and the drawing's number
 
+-- A pointer that would lie under the scroll, the scale or a panel is moved to beside it, the shortest way that stays in the
+-- picture: its place, and whether it was moved aside.
+local HALF = 17                       -- half a pointer, and a little
+local cx, cy, moved
+local function Clear(l, r, b, t)
+	if cx + HALF <= l or cx - HALF >= r or cy + HALF <= b or cy - HALF >= t then return end
+	local xm, low, high = G.Edges()
+	local best, nx, ny, aside
+	local function Try(x, y, side)
+		local far = abs(x - cx) + abs(y - cy)
+		if abs(x) <= xm - HALF and y >= low + HALF and y <= high - HALF and (not best or far < best) then best, nx, ny, aside = far, x, y, side end
+	end
+	Try(r + HALF, cy, true)
+	Try(l - HALF, cy, true)
+	Try(cx, b - HALF)
+	Try(cx, t + HALF)
+	if best then cx, cy, moved = nx, ny, aside or moved end
+end
+local function Beside(x, y)
+	cx, cy, moved = x, y, false
+	if ns.EachOver then for _ = 1, 2 do ns.EachOver(Clear) end end
+	return cx, cy, moved
+end
+
 -- The pointer `id` set toward a place, if it is out of view. colour: { r, g, b }; go: what a press on it does, if not to
 -- turn the globe there.
 local function Point(id, p, name, words, colour, go)
@@ -228,9 +252,11 @@ local function Point(id, p, name, words, colour, go)
 	local reach = flat and 1e5 or max(20, G.look.r * G.EYE / sqrt(G.EYE * G.EYE - 1) - 22)
 	if dx ~= 0 then reach = min(reach, (xm - INSET) / abs(dx)) end
 	if dy > 0 then reach = min(reach, (high - INSET) / dy) elseif dy < 0 then reach = min(reach, (low + INSET) / dy) end
-	local x, y = dx * reach, dy * reach
+	local x, y, aside = Beside(dx * reach, dy * reach)
+	aside = aside or abs(dx) > 0.7        -- (its words beside it: toward the picture's middle)
+	local left = x > 0
 	local _, _, canvas = G.Frames()
-	b.p, b.name, b.go = p, name, go
+	b.p, b.name, b.go, b.x, b.y = p, name, go, x, y
 	b:ClearAllPoints()
 	b:SetPoint('CENTER', canvas, 'CENTER', x, y)
 	b.tex:SetRotation(atan2(dy, dx) - math.pi / 2)
@@ -248,9 +274,9 @@ local function Point(id, p, name, words, colour, go)
 	end
 	b.text:ClearAllPoints()
 	-- (its words on the side toward the picture's middle)
-	if abs(dx) > 0.7 then
-		b.text:SetPoint(dx > 0 and 'RIGHT' or 'LEFT', b, dx > 0 and 'LEFT' or 'RIGHT', dx > 0 and -4 or 4, 0)
-		b.text:SetJustifyH(dx > 0 and 'RIGHT' or 'LEFT')
+	if aside then
+		b.text:SetPoint(left and 'RIGHT' or 'LEFT', b, left and 'LEFT' or 'RIGHT', left and -4 or 4, 0)
+		b.text:SetJustifyH(left and 'RIGHT' or 'LEFT')
 	else
 		b.text:SetPoint(dy > 0 and 'TOP' or 'BOTTOM', b, dy > 0 and 'BOTTOM' or 'TOP', 0, dy > 0 and -2 or 2)
 		b.text:SetJustifyH('CENTER')
@@ -259,8 +285,8 @@ local function Point(id, p, name, words, colour, go)
 	-- (the names keep off it and its words)
 	local wide, high = b.wide, b.high
 	local l, r, low2, high2
-	if abs(dx) > 0.7 then
-		l, r, low2, high2 = dx > 0 and x - 15 - wide or x + 15, dx > 0 and x - 15 or x + 15 + wide, y - high / 2, y + high / 2
+	if aside then
+		l, r, low2, high2 = left and x - 15 - wide or x + 15, left and x - 15 or x + 15 + wide, y - high / 2, y + high / 2
 	else
 		l, r, low2, high2 = x - wide / 2, x + wide / 2, dy > 0 and y - 15 - high or y + 15, dy > 0 and y - 15 or y + 15 + high
 	end

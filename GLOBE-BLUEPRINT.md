@@ -987,6 +987,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **182.** Small signs (minor) now take their room in Marks.Room as the others do. Counted in three views: 26 names before, 26 after.
 
+**183.** `ns.EachOver(fn)` in Chart.lua gives the boxes of all that lies over the picture; Marks.Room takes them first at each drawing, and Next.lua moves its arrows by them.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

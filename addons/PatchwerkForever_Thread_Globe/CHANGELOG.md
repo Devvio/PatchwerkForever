@@ -106,6 +106,7 @@ What you would look up elsewhere.
 - **Your Last Days** (Find A Place): what you did each day, and the way you went, drawn on the globe.
 - **Milestones** (Find A Place): what this character did first, when and where.
 - Names of mines and caves stand beside their signs, not across them.
+- Names and arrows at the edge keep clear of the scroll, the scale and open panels.
 
 ### For everybody
 

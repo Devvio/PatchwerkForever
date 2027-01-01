@@ -451,3 +451,4 @@ Cycles 101 to 200 (`GLOBE-CYCLES-4.md`), built and checked outside the game and 
 | 179 | Type milestones in Find A Place | What was noted since this version, the last first; the oldest day is named at the end |
 | 180 | Today In The World from top to bottom | Holidays, Coming Up, Starts Over, The Sky, World Bosses, each only where there is something |
 | 182 | Zoom in to Elwynn Forest with mines shown | Jasperlode Mine and Fargodeep Mine are read beside their signs |
+| 183 | Text Size at its largest, a zone with a neighbour to the north-west | Its arrow stands to the right of the scroll, readable |

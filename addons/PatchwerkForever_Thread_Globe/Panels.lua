@@ -242,6 +242,9 @@ function ns.Rail(panel, by)
 	return rail
 end
 
+-- Each of the panels in the picture, there or not.
+function ns.EachPanel(fn) for _, p in ipairs(panels) do fn(p.frame) end end
+
 function ns.GlobePanel(frame, id, how)
 	local p = { frame = frame, id = id, side = how.side, rank = how.rank or 1, corner = how.corner, name = how.name }
 	panels[#panels + 1] = p
