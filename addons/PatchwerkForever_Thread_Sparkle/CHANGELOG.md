@@ -50,6 +50,7 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 - **Reduce Motion** (off): every sparkle at rest, light without movement.
 - **Hide While Mounted** (off).
 - **Scale With Camera** (off): smaller from far out, larger close by.
+- On a slow computer (under 25 frames a second) the effects are drawn half as often.
 
 ## 1.6.1
 

@@ -637,6 +637,19 @@ end
 ns.Nearness = Nearness
 
 local CLOSE, FAR = 0.5, 1.5    -- Scale With Camera: the least and the most of its size
+-- Where the game runs slowly the effects are drawn every second frame. (Asked for once a second.)
+local SLOW = 25               -- frames a second
+local slow, slowAt = false, nil
+local function Slow()
+	local now = GetTime()
+	if not slowAt or now - slowAt >= 1 then
+		slowAt = now
+		local ok, rate = pcall(rawget(_G, 'GetFramerate') or error)
+		slow = ok and Plain(rate) and type(rate) == 'number' and rate > 0 and rate < SLOW
+	end
+	return slow
+end
+
 -- Reduce Motion: the moment at which the most of an effect is lit, found by trying once for each effect.
 local rest = {}
 local function Rest(m, look)
@@ -671,6 +684,14 @@ local function NewMark()
 	m:SetScript('OnUpdate', function(self, elapsed)
 		local look = self.look
 		if not look then return end
+		if Slow() then
+			-- (every second time, with the time of both)
+			self.owed = (self.owed or 0) + elapsed
+			self.skip = not self.skip
+			if self.skip then return end
+			elapsed = self.owed
+		end
+		self.owed = 0
 		-- (at rest, Reduce Motion: always the same moment of it)
 		self.time = ns.Get('sparkleStill') and Rest(self, look) or self.time + elapsed * look.speed
 		self.age = self.age + elapsed

@@ -797,6 +797,21 @@ def c37():
     assert size(30) == 1.0
 
 
+def c38():
+    """under 25 frames a second an effect is drawn every second frame, and runs as fast as ever; over it, every frame"""
+    def drawn(fps):
+        g = Game(before="STUB.fps = %d" % fps)
+        m = g.point("Peacebloom", 1618)
+        g.run(1.5)
+        g.lua.execute("DRAWN = 0")
+        g.lua.eval("function(d) local was = d.tick d.tick = function(...) DRAWN = DRAWN + 1 return was(...) end end")(m.look["def"])
+        before = m.time
+        g.run(2)
+        return g.G.DRAWN, round(m.time - before, 1)
+    assert drawn(60) == (40, 2.0)
+    assert drawn(15) == (20, 2.0), drawn(15)
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:
