@@ -15,6 +15,7 @@ local Guides = ns.Base and ns.Base.Guides
 
 local cos, sin, asin, atan2, max, min = math.cos, math.sin, math.asin, math.atan2 or math.atan, math.max, math.min
 local MOST = 10                       -- places listed at once
+local LISTED = 60                     -- and found at most: Down, or the mouse wheel, goes on past the last row
 local FOUND_FOR = 30                  -- seconds the ring stays where a found place is
 local VIEWS = 4
 local SPOT = 0.012                    -- how much is fitted round a place that is a spot (as a zone's reach)
@@ -199,7 +200,7 @@ local function Matching(list, text)
 	end
 	-- (nothing by that name: a slip in the spelling is forgiven)
 	local offered = ns.ServicesFor and #want >= 2 and ns.ServicesFor(want) or {}
-	local lore = ns.LoreFor(want, MOST)   -- (creatures, items and things: Lore.lua)
+	local lore = ns.LoreFor(want, LISTED / 3)   -- (creatures, items and things: Lore.lua)
 	if #found == 0 and #offered == 0 and #lore == 0 and #want >= 4 then
 		for _, one in ipairs(list) do
 			local slips = Slips(one.low, want)
@@ -213,7 +214,7 @@ local function Matching(list, text)
 	end)
 	-- (a name that is or begins with what was typed, then who offers it, then the rest; and of each of these places first)
 	local out = {}
-	local function Put(one) if #out < MOST then out[#out + 1] = one end end
+	local function Put(one) if #out < LISTED then out[#out + 1] = one end end
 	for _, f in ipairs(found) do if f.rank <= 1 then Put(f.one) end end
 	for _, one in ipairs(offered) do Put(one) end
 	for _, one in ipairs(lore) do if one.rank <= 1 then Put(one) end end
@@ -250,7 +251,8 @@ local function Remember(one)
 	table.insert(last, 1, { name = one.name, kind = one.kind, p = p and { p[1], p[2], p[3] }, reach = one.reach, dungeon = one.dungeon, city = one.city, lore = one.lore })
 end
 local function Go(one, plain)
-	-- (an item is no place: its page tells where it is had, LorePage.lua)
+	-- (an item is no place, and of some creatures nobody knows the place: their page tells what there is, LorePage.lua)
+	if one.lore and ns.LoreKnown() then ns.LoreFill(one) end
 	if one.lore and not one.p then
 		Remember(one)
 		if ns.LoreOpen then ns.LoreOpen(one.lore.kind, one.lore.ids, one.name, nil, true) end
@@ -272,6 +274,11 @@ ns.GoToPlace, ns.LastPlaces = Go, Last
 
 -- What a listed one is, and how far from you.
 local function About(one)
+	-- (one looked up: Lore.lua; worked out as it is shown, and again when you may have moved)
+	if one.lore then
+		if not one.filled or GetTime() - one.filled > 20 then ns.LoreFill(one) end
+		return one.about or one.kind
+	end
 	if one.kind == 'Zone' or not one.p then return one.kind end
 	local far = ns.AwayFrom(one.p)
 	return far ~= '' and (one.kind .. ', ' .. far) or one.kind
@@ -306,7 +313,7 @@ local function Box()
 	ns.PanelWords(box.hint, 'small', 'stone')
 	box.hint:SetPoint('LEFT', edit, 'LEFT', 4, 0)
 	box.rows = {}
-	for i = 1, MOST do
+	for i = 1, MOST + 1 do                -- (the last tells how many more there are)
 		local row = CreateFrame('Button', nil, box)
 		row.text = row:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
 		ns.PanelWords(row.text, 'line', 'stone')
@@ -343,11 +350,32 @@ local function Box()
 	box.abc = abc
 	-- (the one Enter goes to: Up and Down move it)
 	local function Choose(n)
-		box.at = max(1, min(n, max(1, box.rowsShown or #box.list)))
+		box.at = max(1, min(n, max(1, #box.list)))
+		-- (past the last row, or before the first: the list moves under them)
+		local most = box.rowsShown or MOST
+		box.from = max(1, min(box.at, max(box.from or 1, box.at - most + 1)))
 		for i, row in ipairs(box.rows) do
-			ns.RowLit(row, i == box.at and row.one and 'lit' or nil)
+			local one = i <= most and box.list[box.from + i - 1] or nil
+			local left = #box.list - (box.from + most - 1)
+			row.one = one
+			if one then
+				row.text:SetText(('%s  ' .. ns.SOFT):format(one.name, one.about and not one.lore and one.about or About(one)))
+			elseif i == most + 1 and (left > 0 or box.from > 1) then
+				row.text:SetText(ns.SOFT:format(left > 0 and ('and %d more: Down, or the mouse wheel'):format(left) or 'the end of the list'))
+			else
+				row.text:SetText('')
+			end
+			row:SetShown(row.text:GetText() ~= '')
+			row:EnableMouse(one ~= nil)
+			ns.RowLit(row, one and one == box.list[box.at] and 'lit' or nil)
 		end
 	end
+	box:EnableMouseWheel(true)
+	box:SetScript('OnMouseWheel', function(_, by)
+		local most = box.rowsShown or MOST
+		box.from = max(1, min((box.from or 1) - by * 3, #box.list - most + 1))
+		Choose(max(box.from, min(box.at, box.from + most - 1)))
+	end)
 	-- (a name asked for: what is written, or its usual one; then those offered that begin with it)
 	local function Names(ask, text)
 		text = (text or ''):match('^%s*(.-)%s*$')
@@ -376,20 +404,14 @@ local function Box()
 		local _, vh = G.Size()
 		local room = max(2, math.floor((vh - 24 - down) / step))
 		for i, row in ipairs(box.rows) do
-			local one = i <= room and box.list[i] or nil
-			row.one = one
 			row:SetSize(280 * s - 13, step)
 			row:ClearAllPoints()
 			row:SetPoint('TOPLEFT', box, 'TOPLEFT', 5, -down - (i - 1) * step)
-			if one then
-				row.text:SetText(('%s  ' .. ns.SOFT):format(one.name, one.about or About(one)))
-				row:Show()
-			else
-				row:Hide()
-			end
 		end
-		back:SetPoint('BOTTOMRIGHT', box, 'BOTTOMRIGHT', 6, -(down - 26) - 6 - min(room, #box.list) * step)
-		box.rowsShown = min(room, #box.list)
+		-- (and a line for how many more there are)
+		room = min(room - (#box.list > min(room, MOST) and 1 or 0), MOST)
+		box.rowsShown, box.from = min(room, #box.list), 1
+		back:SetPoint('BOTTOMRIGHT', box, 'BOTTOMRIGHT', 6, -(down - 26) - 6 - (box.rowsShown + (#box.list > room and 1 or 0)) * step)
 		Choose(1)
 	end
 	box.List, box.Choose = List, Choose

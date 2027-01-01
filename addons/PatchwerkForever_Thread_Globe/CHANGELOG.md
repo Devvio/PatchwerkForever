@@ -14,6 +14,8 @@ What you would look up elsewhere.
 - An item's page also tells what it is for, the level it needs, how many you have (your bank's too) and which of your quests ask for it.
 - Show Them All on a page marks every place on the globe at once: all the copper of Durotar, all of a creature's haunts, where an item is had. They stay, over closing the globe too, until you press Show Them No Longer.
 - Drop an item from your bags on the globe, or Shift-click it with Find A Place open, and its page opens: where more of it is had. The item stays yours, in its bag.
+- The list of Find A Place goes on past its ten rows: Down, or the mouse wheel. The closest names are first.
+- Bosses and everything else inside dungeons and raids are found too, and what they drop says where: press it for the dungeon's door.
 
 ### What lives and grows there
 

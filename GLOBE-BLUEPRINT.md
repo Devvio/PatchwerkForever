@@ -839,6 +839,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **108.** LoreBag.lua. `GetCursorInfo` and `ClearCursor` for what hangs on the pointer; a hook after the game's own `InsertLink`, which does nothing unless Find A Place has the keyboard. Built by the API's documentation: whether the game calls `InsertLink` at all with no chat open is to be seen in the game.
 
+**109.** QuestieDB puts what is in a dungeon at -1, -1 of the dungeon's own area: `ns.LoreInside` turns that area into the game's name for it and `ns.InsideNamed` into the map this addon has of it. Where one stands and how far is worked out as a row is shown (`ns.LoreFill`), not for all that is found. The find list keeps `box.from`, the first row shown.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

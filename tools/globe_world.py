@@ -45,6 +45,14 @@ GetLibQuestieDB = function(contract, who, ...)
     SHOT.asked[#SHOT.asked + 1] = tostring(contract) .. ' ' .. tostring(who)
     return get(contract, who, ...)
 end
+-- the names of areas, as the game tells them by number (here out of QuestieDB's own names for them)
+do
+    local names = {}
+    for name, id in pairs(get(5, 'checks').Enum.zoneIDs) do
+        names[id] = names[id] or name:lower():gsub('_', ' '):gsub('%f[%a]%a', string.upper)
+    end
+    C_Map.GetAreaInfo = function(id) return id == 17 and 'The Barrens' or names[id] end
+end
 -- the quests in the log of globe_shot.py, by the numbers they really have
 STUB.questIds = {}
 for _, name in ipairs({ 'Raptor Thieves', 'Plainstrider Menace', 'The Zhevra', 'Prowlers of the Barrens', 'Centaur Bracers', 'Kolkar Leaders', 'Stolen Booty',
@@ -118,6 +126,10 @@ class World(Maps):
         box.Take(next(one for one in box.list.values() if one.kind == kind))
         self.frames(6)
         return self.here()
+
+    def whole(self):
+        """Every line of the panel, those scrolled out of it too."""
+        return [plain(one.text or "") + ("  " + plain(one.far) if one.far else "") for one in self.ns.HereState().all.values()]
 
     def middle(self):
         """The zone in the middle of the picture."""
@@ -209,7 +221,7 @@ def c103():
     g = World(level=16)
     title, lines = g.take("copper ore", "Item")
     assert title == "Copper Ore" and lines[1] == "Gathered Or Found In" and lines[2].startswith("Copper Vein  ") and "yards" in lines[2], lines
-    assert "Now And Then Dropped By" in lines and any(re.match(r"and \d{3} more", l) for l in lines), lines
+    assert "Now And Then Dropped By" in lines and any(re.match(r"and \d{3} more", l) for l in g.whole()), lines
     title, lines = g.take("strider meat", "Item")
     assert lines[1] == "Dropped By" and re.match(r"Greater Plainstrider, level 11-12, 33%  \d+ yards", lines[2]), lines
     title, lines = g.take("refreshing spring", "Item")
@@ -224,7 +236,7 @@ def c103():
     g.press("Battered Chest")
     g.frames(60)
     assert g.ns.CardState().name == "Battered Chest"
-    assert any(l.startswith("Linen Cloth  Item") for l in g.find("")), g.find("")
+    assert any(l.startswith("Linen Cloth  item, ") for l in g.find("")), g.find("")
     g.ns.FindBox().Hide(g.ns.FindBox())
     assert any("Linen Cloth" in k for k in g.menu("goto")), list(g.menu("goto"))
     skyborne()
@@ -357,6 +369,41 @@ ChatFrameUtil = { InsertLink = function(link) return false end }
     assert g.ns.LoreDrop() is False
     g.lua.execute("STUB.cursor = 99999999")
     assert g.ns.LoreDrop() is False and g.stub.cleared == 3
+    g.said()
+
+
+def c109():
+    """found in order: the closest names first whatever they are, a list that goes on past its last row, and those in dungeons"""
+    g = World(level=16)
+    got = g.find("copper")
+    assert got[0].startswith("Miner Cromwell") or got[0].startswith("Copper"), got
+    names = [l.split("  ")[0] for l in got[:-1]]
+    first = [n for n in names if n.startswith("Copper")]
+    assert first == sorted(first, key=len) and {"Copper Ore", "Copper Vein", "Copper Bar"} <= set(first), first
+    more = int(re.match(r"and (\d+) more: ", got[-1]).group(1))
+    box = g.ns.FindBox()
+    shown = lambda: [r.one.name for r in box.rows.values() if r.one]
+    was = shown()
+    for _ in range(12):
+        box.edit.scripts["OnArrowPressed"](box.edit, "DOWN")
+    assert box.at == 13 and shown()[-1] == box.list[13].name and shown() != was, (box.at, shown())
+    for _ in range(40):
+        box.scripts["OnMouseWheel"](box, -1)
+    assert shown()[-1] == box.list[len(list(box.list.values()))].name and len(shown()) == len(was), shown()
+    for _ in range(40):
+        box.scripts["OnMouseWheel"](box, 1)
+    assert shown() == was and more + len(was) == len(list(box.list.values()))
+    # Enter takes the one lit, wherever the list has gone
+    # a boss: in its dungeon, and gone to by its door; what it drops says so
+    got = g.find("edwin van")
+    assert got[0] == "Edwin VanCleef  level 21 boss, in The Deadmines" or re.match(r"Edwin VanCleef  level \d+ \w+( \w+)?, in The Deadmines", got[0]), got
+    title, lines = g.take("cruel barb", "Item")
+    assert any(re.match(r"Edwin VanCleef, level .*  in The Deadmines", l) for l in lines) and "Show Them All" not in lines, lines
+    title, lines = g.take("edwin van", "Creature")
+    assert any(l.startswith("Inside The Deadmines") for l in lines), lines
+    g.press("Inside The Deadmines")
+    g.frames(30)
+    assert g.ns.FlatOn() or g.ns.CardState(), "neither its map nor its door"
     g.said()
 
 

@@ -64,11 +64,15 @@ local function Nearest(kind, list, Right)
 		end
 	end
 	for i = #out, 1, -1 do
-		out[i].spot, out[i].yards = ns.LoreNearest(kind, out[i].ids)
-		if not out[i].spot then table.remove(out, i) end
+		local one = out[i]
+		one.spot, one.yards = ns.LoreNearest(kind, one.ids)
+		one.inside = not one.spot and ns.LoreInside(kind, one.ids) or nil
+		if not (one.spot or one.inside) then table.remove(out, i) end
 	end
+	-- (the nearest first; then those on the other continent, and those in a dungeon)
+	local function Off(one) return one.yards or one.spot and 1e6 or 1e7 end
 	table.sort(out, function(a, b)
-		if (a.yards or 1e9) ~= (b.yards or 1e9) then return (a.yards or 1e9) < (b.yards or 1e9) end
+		if Off(a) ~= Off(b) then return Off(a) < Off(b) end
 		return a.name < b.name
 	end)
 	return out
@@ -76,12 +80,21 @@ end
 
 -- Where a found one is, in words: how far, or in which zone.
 local function Far(one)
+	if one.inside then
+		one.p = one.inside.p
+		return 'in ' .. one.inside.name
+	end
 	one.p = one.p or Marks.Where(one.spot[1], one.spot[2], one.spot[3])
 	if one.yards then return (ns.AwayFrom(one.p)) end
 	local _, zone = G.ZoneAt(one.p)
 	return zone and 'in ' .. G.ZoneName(zone) or ''
 end
-local function Show(one, kind) return function() ns.GoToPlace({ name = one.name, kind = kind, p = one.p, reach = REACH }) end end
+local function Show(one, kind)
+	return function()
+		if one.p then return ns.GoToPlace({ name = one.name, kind = kind, p = one.p, reach = REACH, dungeon = one.inside and one.inside.dungeon }) end
+		if one.inside and one.inside.dungeon then ns.InsideOpen(one.inside.dungeon) end
+	end
+end
 
 local function Line(one, kind, icon, words)
 	local far = Far(one)
@@ -213,6 +226,7 @@ local function Marked(id)
 	for _, one in ipairs(db.ItemDrops(id)) do if one.rate and one.rate >= 5 then drop[#drop + 1] = one.npc end end
 	if #drop == 0 and #groups == 0 and #(Get('Item', id, 'npcDrops') or {}) <= OFTEN then drop = Get('Item', id, 'npcDrops') or {} end
 	if #drop > 0 then groups[#groups + 1] = { kind = 'Npc', ids = drop } end
+	for i = #groups, 1, -1 do if not ns.LoreNearest(groups[i].kind, groups[i].ids) then table.remove(groups, i) end end
 	return groups
 end
 
@@ -267,7 +281,17 @@ end
 
 local function Places(page, add)
 	local spot, yards = ns.LoreNearest(page.kind, page.ids)
-	if not spot then return end
+	local inside = ns.LoreInside(page.kind, page.ids)
+	local function Inside()
+		if not inside then return end
+		add({ icon = 'door', text = 'Inside ' .. inside.name, far = inside.p and (ns.AwayFrom(inside.p)) or '', does = inside.p and 'show its door on the globe' or inside.dungeon and 'open its map' or nil,
+			click = (inside.p or inside.dungeon) and Show({ name = inside.name, p = inside.p, inside = inside }, 'Dungeon') or nil })
+	end
+	if not spot then
+		Inside()
+		if not inside then add({ text = GREY:format('Nobody has told where it stands.') }) end
+		return
+	end
 	local near = { name = page.name, spot = spot, yards = yards }
 	local far = Far(near)
 	add({ icon = 'pin', text = 'The Nearest', far = far, does = 'show it on the globe', click = Show(near, page.kind == 'Npc' and 'Creature' or 'Thing') })
@@ -281,6 +305,7 @@ local function Places(page, add)
 			end })
 		end
 	end
+	Inside()
 end
 
 -- Your quests that want it: one of these numbers killed, used or carrying what is asked for.

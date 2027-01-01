@@ -371,3 +371,5 @@ Cycles 101 to 200 (`GLOBE-CYCLES-4.md`), built and checked outside the game and 
 | 107 | Close the globe and open it again | They are still there; What Is Here's first line tells of them |
 | 108 | Drag an item from a bag onto the globe | Its page opens, and the item is back in the bag |
 | 108 | Open Find A Place, then Shift-click an item in a bag | Its page opens; nothing is written into the chat |
+| 109 | Type copper and press Down past the last row | The list moves on; the last line says how many more there are |
+| 109 | Look up a sword a dungeon's boss drops | Dropped By names the boss, 'in' its dungeon; pressed, the globe shows the door |

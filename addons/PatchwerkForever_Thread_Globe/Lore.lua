@@ -34,10 +34,10 @@ function ns.CreatureRank(id) return RANKS[Get('Npc', id, 'rank') or 0] end
 
 local function Any(t) return type(t) == 'table' and next(t) ~= nil end
 
--- What a creature is, in a few words: its trade, or its levels and whether it is more than one can take on.
+-- What a creature is, in a few words: its trade if you can go to it for that, or its levels and whether it is more than one can take on.
 function ns.CreatureWords(id)
 	local trade = Get('Npc', id, 'subName')
-	if type(trade) == 'string' and trade ~= '' then return trade end
+	if type(trade) == 'string' and trade ~= '' and (Get('Npc', id, 'npcFlags') or 0) > 0 then return trade end
 	local low, high = Get('Npc', id, 'minLevel'), Get('Npc', id, 'maxLevel')
 	local words = low and high and (low < high and ('level %d-%d'):format(low, high) or ('level %d'):format(low)) or 'creature'
 	return RANKS[Get('Npc', id, 'rank') or 0] and words .. ' ' .. RANKS[Get('Npc', id, 'rank')] or words
@@ -92,6 +92,22 @@ function ns.LoreNearest(kind, ids)
 		end
 	end
 	return best or any, far and sqrt(far) or nil
+end
+-- The dungeon or raid they are in, of those with no place on the land: { name, dungeon (its map's number, where there is one),
+-- p (its door, where somebody says) }, or nil.
+function ns.LoreInside(kind, ids)
+	for _, id in ipairs(ids) do
+		for area, spots in pairs(type(Get(kind, id, 'spawns')) == 'table' and Get(kind, id, 'spawns') or {}) do
+			-- (there a place is told as less than nothing)
+			local within = type(spots) == 'table' and type(spots[1]) == 'table' and (spots[1][1] or 0) < 0
+			local name = within and C_Map and ns.TextOf(ns.Ask(C_Map.GetAreaInfo, area))
+			if name then
+				local dungeon = ns.InsideNamed and ns.InsideNamed(name)
+				local door = dungeon and ns.DungeonDoor(dungeon)
+				return { name = name, dungeon = dungeon, p = door and door.p }
+			end
+		end
+	end
 end
 
 -- Whether a quest is one your race and class may have, whatever your level.
@@ -172,25 +188,33 @@ local function Named(k, want)
 	return out
 end
 
--- What a found one is, as it is listed; nil where it is nowhere.
+-- What a found one is, as it is listed; nil where it is nowhere. Where it is and how far is worked out as it is shown
+-- (LoreFill): of the many found only a few are.
 local function Listed(k, found)
 	local ids = {}
 	for _, id in ipairs(found.ids) do if k.There(id) then ids[#ids + 1] = id end end
 	if #ids == 0 then return nil end
-	local spot, yards
-	if k.kind ~= 'Item' then
-		spot, yards = ns.LoreNearest(k.kind, ids)
-		if not spot then return nil end
+	return { name = Get(k.kind, ids[1], 'name'), kind = k.name, rank = found.rank, lore = { kind = k.kind, ids = ids }, reach = SPOT }
+end
+-- Of one listed (or kept from another day): the nearest place of it, and what it is in words.
+function ns.LoreFill(one)
+	local lore = one.lore
+	local Words
+	for _, k in ipairs(KINDS) do if k.kind == lore.kind then Words = k.Words end end
+	if not (Words and db:Ready() and Get(lore.kind, lore.ids[1], 'name')) then return end
+	local words = Words(lore.ids[1])
+	if lore.kind ~= 'Item' then
+		local spot, yards = ns.LoreNearest(lore.kind, lore.ids)
+		if spot then
+			one.p = Marks.Where(spot[1], spot[2], spot[3])
+			local _, zone = G.ZoneAt(one.p)
+			words = ('%s, %s'):format(words, yards and ns.AwayFrom(one.p) or zone and 'in ' .. G.ZoneName(zone) or 'far away')
+		else
+			local inside = ns.LoreInside(lore.kind, lore.ids)
+			if inside then one.p, one.dungeon, words = inside.p, inside.dungeon, ('%s, in %s'):format(words, inside.name) end
+		end
 	end
-	local one = { name = Get(k.kind, ids[1], 'name'), kind = k.name, rank = found.rank, lore = { kind = k.kind, ids = ids }, reach = SPOT, yards = yards }
-	local words = k.Words(ids[1], ids)
-	if spot then
-		one.p = Marks.Where(spot[1], spot[2], spot[3])
-		local _, zone = G.ZoneAt(one.p)
-		words = ('%s, %s'):format(words, yards and ns.AwayFrom(one.p) or zone and 'in ' .. G.ZoneName(zone) or 'far away')
-	end
-	one.about = words
-	return one
+	one.about, one.filled = words, GetTime()
 end
 
 local kept = {}                       -- the last thing typed, and what was found
@@ -212,6 +236,14 @@ function ns.LoreFor(want, most)
 			end
 		end
 	end
+	-- (of all kinds together: the name itself, those that begin so, the rest; the shorter first)
+	local place = {}
+	for i, one in ipairs(out) do place[one] = i end
+	table.sort(out, function(a, b)
+		if a.rank ~= b.rank then return a.rank < b.rank end
+		if #a.name ~= #b.name then return #a.name < #b.name end
+		return place[a] < place[b]
+	end)
 	kept = { want = want, done = done, at = GetTime(), out = out }
 	return out
 end
@@ -251,6 +283,9 @@ function ns.LoreTarget()
 	if ns.Ask(UnitIsPlayer, 'target') then return nil end
 	local id = tonumber(((ns.TextOf(ns.Ask(UnitGUID, 'target')) or ''):match('^Creature%-%d+%-%d+%-%d+%-%d+%-(%d+)')))
 	local one = id and ns.LoreOf('Npc', id)
-	if one then one.about = 'your target, ' .. one.about end
+	if one then
+		ns.LoreFill(one)
+		one.about = 'your target, ' .. one.about
+	end
 	return one
 end
