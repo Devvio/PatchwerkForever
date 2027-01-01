@@ -99,6 +99,7 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 - **No Alerts In Combat** (off).
 - **Only For What I Can Take** (off).
 - **Rare Find Sound** (None): Black Lotus, Ghost Mushroom, Silver, Gold and Truesilver get a sound of their own, always.
+- **Flash The Screen Edge** (off): an alert for who plays without sound.
 
 ## 1.6.1
 

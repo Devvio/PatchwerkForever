@@ -30,6 +30,7 @@ function CreateFrame(...)
         local File, Coord = tex.SetTexture, tex.SetTexCoord
         function tex:SetTexture(path, ...) File(self, path, ...) self.path = path end
         function tex:SetTexCoord(...) if Coord then Coord(self, ...) end self.coord = { ... } end
+        function tex:SetAllPoints() end
         function tex:GetAlpha() return self.alpha or 1 end
         function tex:SetPoint(p, to, rel, x, y) self.at = { p, to, rel, x, y } end
         function tex:SetRotation(a) Turn(self, a) self.turn = a end
@@ -1413,6 +1414,23 @@ def c78():
         g.point()
         g.stub.time += 5
     assert list(g.stub.sounds.values()) == [8960] * 3, list(g.stub.sounds.values())
+
+
+def c79():
+    """the edge of the screen lights up once in the type's color, rises and falls, and never blinks"""
+    g = Game({"cueFlash": "all"})
+    g.point("Tin Vein", 1732, MINE)
+    f = g.ns.ScreenFlash
+    assert f.shown and round(f.light.colour[2], 2) == 0.62
+    seen = []
+    for _ in range(25):
+        g.run(0.04, 0.04)
+        seen.append(f.alpha if f.shown else 0)
+    top = seen.index(max(seen))
+    assert 0.6 < max(seen) < 0.8 and seen[:top] == sorted(seen[:top]) and seen[top:] == sorted(seen[top:], reverse=True) and not f.shown
+    g.ns.Set("cueFlash", "alert")
+    g.point("Peacebloom", 1618)
+    assert not f.shown
 
 
 def main(only):

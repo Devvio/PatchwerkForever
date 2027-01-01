@@ -163,7 +163,7 @@ One beep for everything.
 | 76 | **Not in a fight** | Alerts can rest while you fight | done |
 | 77 | **Only what you can take** | No alert for what you cannot gather | done |
 | 78 | **Rare finds** | Black Lotus is always worth a sound | done |
-| 79 | **Seen, not heard** | A soft flash at the screen's edge | |
+| 79 | **Seen, not heard** | A soft flash at the screen's edge | done |
 | 80 | **Looked over** | Alerts that come together, and none twice | |
 
 ### I. Fishing and threat
@@ -232,4 +232,5 @@ None of it has been seen in the game. What to look at, by cycle:
 - **33.** Burst When Gathered: does it come at the right moment and place?
 - **58.** Go back to a chest that was opened: does it come off the list, and never one that is still there?
 - **73.** Say The Name: does a voice speak, and is it fast and loud enough?
+- **79.** Flash The Screen Edge: soft enough, and behind the interface?
 <!-- look -->

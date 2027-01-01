@@ -31,6 +31,7 @@ out from a formula in this file: none is copied from anywhere.
     rune      a circle with eight signs in it (Sparkle's Runes; laid flat by squashing it)
     bubble    a thin round skin with a light on it (Sparkle's Bubbles)
     arrow     a plump arrow pointing down (Sparkle's Bouncing Arrow)
+    edge      light at the four edges, nothing in the middle (Sparkle's Flash The Screen Edge)
 """
 import math
 import os
@@ -249,6 +250,12 @@ def arrow(x, y):
     return clamp(d / 0.07 + 0.3) * (0.72 + 0.28 * math.exp(-(x / 0.12) ** 2)) if d > -0.03 else 0.0
 
 
+def edge(x, y):
+    """Bright along the edges and brighter in the corners, gone a fifth of the way in."""
+    out = 1 - (1 - clamp((abs(x) - 0.8) / 0.2) ** 2) * (1 - clamp((abs(y) - 0.8) / 0.2) ** 2)
+    return clamp(out)
+
+
 SHAPES = {"star": (star, 128, 128), "glow": (glow, 128, 128), "ring": (ring, 128, 128), "beam": (beam, 64, 256),
           "arcs": (arcs, 128, 128), "bracket": (bracket, 64, 64), "dot": (dot, 32, 32),
           "glint": (glint, 64, 64), "mote": (mote, 32, 32),
@@ -257,7 +264,7 @@ SHAPES = {"star": (star, 128, 128), "glow": (glow, 128, 128), "ring": (ring, 128
           "edgeglow": (edgeglow, 128, 128),
           "leaf": (leaf, 64, 64), "ember": (ember, 32, 64), "coin": (coin, 64, 64), "rays": (rays, 128, 128),
           "petal": (petal, 64, 64), "shard": (shard, 64, 64), "rune": (rune, 256, 256), "bubble": (bubble, 64, 64),
-          "arrow": (arrow, 64, 64)}
+          "arrow": (arrow, 64, 64), "edge": (edge, 256, 256)}
 
 
 def draw(shape, width, height):

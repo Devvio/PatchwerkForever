@@ -84,6 +84,33 @@ function ns.RumbleFor(kind)
 	return true
 end
 
+-- A soft light at the edges of the screen, once: no blinking.
+local FLASH = 0.9             -- seconds
+local flash
+function ns.Flash(r, g, b)
+	if not flash then
+		flash = CreateFrame('Frame', nil, UIParent)
+		flash:SetAllPoints(UIParent)
+		flash:SetFrameStrata('BACKGROUND')
+		flash:EnableMouse(false)
+		flash.light = flash:CreateTexture(nil, 'BACKGROUND')
+		flash.light:SetTexture('Interface\\AddOns\\' .. ADDON .. '\\Media\\edge')
+		flash.light:SetBlendMode('ADD')
+		flash.light:SetAllPoints(flash)
+		flash:SetScript('OnUpdate', function(self, elapsed)
+			self.age = self.age + elapsed
+			if self.age >= FLASH then return self:Hide() end
+			self:SetAlpha(ns.Fade(0.75 * math.sin(self.age / FLASH * math.pi)))
+		end)
+		ns.ScreenFlash = flash                            -- (for the checks)
+	end
+	flash.light:SetVertexColor(r, g, b)
+	-- (one while another is still there goes on from where it is)
+	flash.age = flash:IsShown() and flash.age and math.min(flash.age, FLASH / 2) or 0
+	if flash.age == 0 then flash:SetAlpha(0) end
+	flash:Show()
+end
+
 -- Says a few words with the game's text to speech: in the voice chosen in the game's options, else the first there is.
 function ns.Speak(words)
 	local chat, tts, enum = rawget(_G, 'C_VoiceChat'), rawget(_G, 'C_TTSSettings'), rawget(_G, 'Enum')
@@ -118,11 +145,13 @@ function ns.Cue(kind, name, look, was)
 	local sound = look and look.sound or 'none'
 	local rumble = ns.Get('cueRumble') and (ns.Get('cueRumbleFor') == 'all' or sound ~= 'none')
 	local speak = name and (ns.Get('cueSpeak') == 'all' or ns.Get('cueSpeak') == 'alert' and sound ~= 'none')
-	if sound == 'none' and not rumble and not speak then return end
+	local light = ns.Get('cueFlash') == 'all' or ns.Get('cueFlash') == 'alert' and sound ~= 'none'
+	if sound == 'none' and not (rumble or speak or light) then return end
 	heard[key] = now
 	if sound ~= 'none' then ns.CuePlay(sound) end
 	if rumble then ns.RumbleFor(kind) end
 	if speak then ns.Speak(name) end
+	if light and look then ns.Flash(look.r, look.g, look.b) end
 end
 
 -- The Preview Rumble button.
