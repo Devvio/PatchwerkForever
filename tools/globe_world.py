@@ -1889,6 +1889,35 @@ def c155():
         assert not x.problems(), x.problems()
 
 
+def c156():
+    """worth the walk: where the nearest who help stand in different places, the nearest town that has all of it is offered; not where one town has them already"""
+    def at(x, y, **k):
+        g = World(level=16, at=(1, x, y), before=NEED)
+        here(g)
+        return g, needs(g, wear={5: 10}, free=0, **k)
+    g, said = at(-450, -2650)          # (the middle of the Crossroads: all is there)
+    assert not any("All Of It" in l for l in said), said
+    spots, found = [(-1100, -2900), (-1800, -2300), (300, -3900), (-200, -3300), (-900, -2300), (200, -2700), (-2000, -3200), (700, -4000)], []
+    for x, y in spots:
+        g, said = at(x, y)
+        line = next((l for l in said if "All Of It In " in l), None)
+        all_ = list(g.ns.Needs().values())
+        town = lambda p: (lambda a: a[0] if isinstance(a, tuple) else a)(g.ns.AreaAt(p))
+        two = {town(n.who.p) for n in all_ if n.who}
+        if line:
+            found.append(line)
+            t = g.ns.AllInOne(g.lua.table_from(all_))
+            assert len(two) > 1 and len(t.who) == len(all_) and {town(w.p) for w in t.who.values()} == {t.name}, (line, two)
+            g.press("All Of It In")
+            g.frames(10)
+            assert g.ns.CardState().name == t.name
+        t = time.time()
+        g.ns.AllInOne(g.lua.table_from(all_))
+        assert time.time() - t < 0.03, time.time() - t
+        assert not g.problems(), g.problems()
+    assert found, "no place where it is worth it"
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

@@ -247,6 +247,39 @@ function ns.Needs()
 	end
 	return out
 end
+-- The town nearest to you that has someone for everything needed, where the nearest of each are not in one town already:
+-- { name, p, kind, who = those there }; nil where there is none within reach, or nothing to gain.
+local AROUND, LOOK = 2500, 60         -- yards to walk at most; so many of the nearest looked through for each thing
+local function TownOf(p)
+	local area, _, zone = ns.AreaAt(p)
+	return area or zone and not ns.MapLevels(ns.MapOfZone(zone)) and G.ZoneName(zone) or nil
+end
+function ns.AllInOne(all)
+	if #all < 2 then return nil end
+	local towns, first, apart = {}, nil, false
+	for i, one in ipairs(all) do
+		if not one.who then return nil end
+		local seen = {}
+		for _, who in ipairs(one.Who(LOOK)) do
+			local town = (who.yards or 0) <= AROUND and TownOf(who.p)
+			if town and not seen[town] then
+				seen[town] = true
+				local t = towns[town] or { name = town, n = 0, far = 0, who = {} }
+				towns[town] = t
+				t.n, t.far, t.who[t.n + 1] = t.n + 1, math.max(t.far, who.yards), who
+			end
+		end
+		local town = TownOf(one.who.p) or i
+		first = first or town
+		apart = apart or town ~= first
+	end
+	local best
+	for _, t in pairs(towns) do if t.n == #all and (not best or t.far < best.far) then best = t end end
+	if not (apart and best) then return nil end
+	best.kind, best.p = 'Town', best.who[1].p
+	return best
+end
+
 -- As lines of What Is Here.
 function ns.NeedLines(add)
 	if ns.DeadLines and ns.DeadLines(add) then return 0 end      -- (Graves.lua)
@@ -256,6 +289,12 @@ function ns.NeedLines(add)
 		local who = one.who
 		add({ icon = one.icon, tint = { 1.00, 0.62, 0.36 }, key = one.key, text = one.text, far = who and (ns.AwayFrom(who.p)) or '', tip = who and { who.name .. ', ' .. who.kind } or one.tip,
 			does = who and 'show the nearest who can help' or nil, click = who and function() ns.GoToPlace(who, true) end or nil })
+	end
+	local town = ns.AllInOne(all)
+	if town then
+		local tip = {}
+		for i, who in ipairs(town.who) do tip[i] = who.name .. ', ' .. who.kind end
+		add({ icon = 'place', key = 'all', text = 'All Of It In ' .. town.name, far = (ns.AwayFrom(town.p)), tip = tip, does = 'show the town', click = function() ns.GoToPlace({ name = town.name, kind = 'Town', p = town.p, reach = CLOSE }, true) end })
 	end
 	return #all
 end

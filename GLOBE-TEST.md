@@ -422,3 +422,4 @@ Cycles 101 to 200 (`GLOBE-CYCLES-4.md`), built and checked outside the game and 
 | 154 | Press open ground with foes on it | The card ends with the graveyard and the time back |
 | 154 | Find A Place: type 'graveyards' | All of your continent, nearest first |
 | 155 | Find A Place: type 'who sells' | Food and water for your level, your class's reagents, each with the nearest seller |
+| 156 | With worn armor and full bags somewhere between towns | A third line names the town that has both, when the nearest two are not in the same one |

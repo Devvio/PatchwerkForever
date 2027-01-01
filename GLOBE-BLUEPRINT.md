@@ -933,6 +933,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **155.** What is sold where is QuestieDB's; which things they are is a list of the game's numbers by level. `Mine().had` keeps which reagents you have carried.
 
+**156.** Of the 60 nearest for each thing, grouped by the ground they stand on; the town whose furthest one is nearest wins.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

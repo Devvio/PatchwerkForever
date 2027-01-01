@@ -76,6 +76,7 @@ What you would look up elsewhere.
 - **When you are dead** the globe leads you to your body, says how long the run is and who stands around it.
 - **If you fall**: Around You and the card of open ground say which graveyard is nearest and how long the run back is. Graveyards lists them all.
 - **Who Sells It** (Find A Place: food, arrows, reagents): what you use at your level, with the nearest who sells it.
+- **All Of It In** one town: with two or more things needed, the nearest town that has somebody for each.
 
 ### Days and looks
 
