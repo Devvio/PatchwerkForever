@@ -126,8 +126,9 @@ Looked at in the large picture, in the window as it comes, and with Text Size at
 | 217 | done | In a group, a quest that others of it have too says with whom, beside its name; pointed at, and on its page, they are named | `ac21d99` |
 | 218 | done | With room for no more than two quests the count turns red and the list begins with it: Room for 2 more quests, and which two of yours are worth least to you; a press opens the first of them | `48359b2` |
 | 219 | done | The right-click on a quest lists all that can be done with it, in the order of the page's buttons: details, the globe, the route, tracking, sharing, its link in chat, and Abandon, which is asked on its page first. A gamepad has the same along the page's buttons | `1a10499` |
-| 220 | done | The list looked over with a full log of 25, with one quest and with none: whole at each place it is scrolled to. An empty log says so, and that quests to pick up are marked on the globe | (cycle 220) |
-| 221 to 250 | to do | | |
+| 220 | done | The list looked over with a full log of 25, with one quest and with none: whole at each place it is scrolled to. An empty log says so, and that quests to pick up are marked on the globe | `a306a26` |
+| 221 | done | The line under a quest's name says what to do now and how far it is, with an arrow that lies the way it is on a map; both follow you as you walk. On another land its zone is named in place of the distance | (cycle 221) |
+| 222 to 250 | to do | | |
 
 ## Reserve
 
@@ -148,5 +149,6 @@ Looked at in the large picture, in the window as it comes, and with Text Size at
 - **215.** A press to the next of three, no menu: a menu would be one press more, and a gamepad would have to step into it.
 - **216.** A stroke, not a tick: a tick in this list means done.
 - **218.** It only says so: nothing is abandoned for you, nor offered in one press.
+- **221.** The arrow lies as on a map, not as you face: the map is right below it.
 
 ## End

@@ -528,3 +528,5 @@ Cycles 201 to 250 (`GLOBE-CYCLES-5.md`), built and checked outside the game and 
 | 219 | Right-click a quest, Link In Chat, with no line of chat open | A line of chat opens with the link in it |
 | 219 | Right-click a quest, Abandon Quest | Its page opens with the question; nothing is abandoned until you say so there |
 | 220 | A character with no quests: open the book | Your log is empty, and where to find quests; the right page is blank |
+| 221 | Open a quest near you, and walk with the book open | The distance under the name counts down, and the arrow turns as you pass the place; north is up |
+| 221 | Open a quest of the other continent | In Durotar, or the like, and no arrow |

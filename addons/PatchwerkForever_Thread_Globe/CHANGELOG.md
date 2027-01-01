@@ -31,6 +31,7 @@ The quest log, and your journal in it.
 ### A quest's page
 
 - Nothing is written over anything else: a long name takes two lines, and with large text the map and the portrait make room for the words.
+- The first line says what to do now, with an arrow that points the way and follows you as you walk.
 
 ## 1.17.0
 

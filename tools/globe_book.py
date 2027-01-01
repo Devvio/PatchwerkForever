@@ -639,6 +639,36 @@ def c220():
     g.said()
 
 
+def c221():
+    """what to do now: one line under the name, with an arrow the way it lies; both follow you as you walk, without the page drawn anew; none where it is here or on another land, whose zone is named"""
+    import math
+    g = Book()
+    g.click("The Zhevra")
+    s = g.s
+    arrow = s.right.arrow
+    assert re.fullmatch(r"Zhevra Hooves: 1/4, \d+ yards [a-z-]+", s.now) and arrow.shown, s.now
+    one = s.right.mine
+    def way():
+        # (the arrow's tip at no turn is up; north is up)
+        t = arrow.rec.turn + math.pi / 2
+        return math.cos(t), math.sin(t)
+    for off, (ex, ey) in (((300, 0), (0, -1)), ((-300, 0), (0, 1)), ((0, 300), (1, 0)), ((0, -300), (-1, 0))):
+        g.walk(one.x + off[0], one.y + off[1])
+        g.ns.Book.since = -10                                       # (not drawn anew)
+        g.frames(50)
+        x, y = way()
+        assert abs(x - ex) < 0.02 and abs(y - ey) < 0.02, (off, x, y, g.s.now)
+        assert "300 yards " + {(0, -1): "south", (0, 1): "north", (1, 0): "east", (-1, 0): "west"}[(ex, ey)] in g.s.now, g.s.now
+    g.walk(one.x + 5, one.y)
+    g.frames(60)
+    assert not arrow.shown and g.s.now == "Zhevra Hooves: 1/4, you are here", g.s.now
+    g.tidy()
+    far = Book(at=(0, -8900, -100))
+    far.click("The Zhevra")
+    assert far.s.now == "Zhevra Hooves: 1/4, in The Barrens" and not far.s.right.arrow.shown, far.s.now
+    g.said()
+
+
 def main(only=()):
     if not globe_world.REAL:
         print("Globe (Thread), the book: passed over, no checkout of QuestieDB (see globe_world.py).")

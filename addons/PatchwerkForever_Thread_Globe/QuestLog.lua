@@ -30,7 +30,7 @@
 -- Most of the game's details are read from the quest selected in its own quest log: the quest is selected
 -- for the reading only, and what was selected before is selected again. Nothing of the game's own quest log
 -- is opened or moved. With Reduce Motion the book is simply there, and its pages do not turn.
-local _, ns = ...
+local ADDON, ns = ...
 if not ns.Book then return end
 local G, Marks = ns.G, ns.Marks
 local Guides, Choice, MyRoute = ns.Base.Guides, ns.Base.Choice, ns.Base.MyRoute
@@ -800,6 +800,8 @@ local function BuildLines()
 	B.right.now = B.right:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
 	B.right.now:SetJustifyH('LEFT')
 	B.right.now:SetWordWrap(true)
+	B.right.arrow = B.right:CreateTexture(nil, 'OVERLAY')
+	B.right.arrow:SetTexture('Interface\\AddOns\\' .. ADDON .. '\\Media\\mark_point')
 end
 
 -- A quest selected for the right page: the page turns to it (the book opens, at it, when it is shut). stay: where one page
@@ -942,4 +944,4 @@ end
 
 -- For the other parts of the book.
 B.AddStop, B.BuildLines, B.Done, B.DrawList, B.Leave, B.Level, B.Objectives = AddStop, BuildLines, Done, DrawList, Leave, Level, Objectives
-B.Named, B.Read, B.Share, B.ShowQuest, B.Taker, B.Track, B.Watched = Named, Read, Share, ShowQuest, Taker, Track, Watched
+B.Elsewhere, B.Named, B.Read, B.Share, B.ShowQuest, B.Taker, B.Track, B.Watched = Elsewhere, Named, Read, Share, ShowQuest, Taker, Track, Watched

@@ -680,6 +680,7 @@ ns.GlobeOn('frame', function(elapsed)
 		return
 	end
 	B.PortraitFrame(elapsed)
+	B.NowFrame(elapsed)
 	B.since = B.since + elapsed
 	if B.dirty or B.since >= EVERY then ns.Try('the quest log', Draw) end
 end)

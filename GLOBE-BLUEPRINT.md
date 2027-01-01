@@ -1067,6 +1067,8 @@ The queue and the choices are in `GLOBE-CYCLES-5.md`; here is how each was built
 
 **220.** What the list says of itself (nearly full, empty) is a `note` row; the empty list's own drawing is gone. A full log is read and drawn in under 30 milliseconds in the stand-in.
 
+**221.** `SayNow()` twice a second while the page is seen: words and arrow from where you stand, and the page laid anew only where the arrow comes or goes. The arrow is the lists' own `mark_point`.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

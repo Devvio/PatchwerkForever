@@ -18,6 +18,8 @@ local RUBRIC = B.RUBRIC
 local TOGETHER = 300                  -- yards: two quests worth doing in one go
 local WORDS = 84                      -- the room the words of a page have under its map at least
 local PART = 14                       -- between one part of a page and the next, over its heading
+local CLOSE = 20                      -- yards: nearer than this nothing points the way
+local SAY_EVERY = 0.5                 -- how far it is, said anew this often (seconds)
 local SMALL = 46                      -- a portrait's ring is not drawn smaller, nor a map lower
 local BUTTON_H = 24                   -- the buttons' height
 local ICON = 26                       -- a reward's picture
@@ -281,10 +283,34 @@ local function Now(d, mine)
 		to = nil
 		for _, line in ipairs(d.lines) do if not line.done then to = to or line.text end end
 	end
-	local yards = mine and mine.yards
-	local away = yards and mine.away or mine and mine.map and 'on another continent' or nil
+	local away
+	if mine and mine.map then
+		local far, yards = ns.Away(mine.map, mine.x, mine.y)
+		local zone = not yards and B.Elsewhere({ mine.map, mine.x, mine.y })
+		away = yards and far or zone and 'in ' .. zone or 'on another continent'
+	end
 	if to and away then return to .. ', ' .. away end
 	return to or away or ''
+end
+-- That line and its arrow, which lies the way it is as on a map (north is up).
+local function SayNow()
+	local d, mine, arrow = B.shown, B.right.mine, B.right.arrow
+	local words = Now(d, mine)
+	if B.right.now:GetText() ~= words then B.right.now:SetText(words) end
+	local map, x, y = ns.UnitGround('player')
+	local on = mine ~= nil and mine.map ~= nil and mine.map == map and (mine.x - x) ^ 2 + (mine.y - y) ^ 2 > CLOSE ^ 2
+	if on then arrow:SetRotation(math.atan2(mine.x - x, y - mine.y) - math.pi / 2) end
+	if arrow:IsShown() ~= on then
+		arrow:SetShown(on)
+		return true                    -- (the words begin elsewhere)
+	end
+end
+-- (as you go, without the page drawn anew)
+function B.NowFrame(elapsed)
+	B.right.since = (B.right.since or 0) + elapsed
+	if B.right.since < SAY_EVERY or not B.shown or not B.right:IsVisible() then return end
+	B.right.since = 0
+	if SayNow() then B.Refresh() end
 end
 
 -- The head of the page laid out for what is written in it, each part under the one before: the name on as many lines as it
@@ -296,8 +322,12 @@ local function Place()
 	B.kinds:SetPoint('TOPLEFT', B.right, 'TOPLEFT', 0, -y)
 	B.right.read:SetPoint('TOPRIGHT', B.right, 'TOPRIGHT', -2, 2 - y)
 	y = y + Room(17)
-	B.right.now:SetPoint('TOPLEFT', B.right, 'TOPLEFT', 0, -y)
-	y = y + ns.TextHigh(B.right.now, nil, lw) + 8
+	local from = B.right.arrow:IsShown() and Room(18) or 0
+	B.right.arrow:SetSize(Room(16), Room(16))
+	B.right.arrow:SetPoint('CENTER', B.right, 'TOPLEFT', Room(7), -y - Room(7))
+	B.right.now:SetPoint('TOPLEFT', B.right, 'TOPLEFT', from, -y)
+	B.right.now:SetWidth(lw - from)
+	y = y + ns.TextHigh(B.right.now, nil, lw - from) + 8
 	B.overview:SetPoint('TOPLEFT', B.right, 'TOPLEFT', 0, -y)
 	-- (the map gives way until a few lines of the words below it are seen)
 	local p, map = B.portrait, floor(max(0, min(at.map, lh - y - 2 * BUTTON_H - 26 - ns.PageFootHigh() - Room(18) - Room(WORDS))))
@@ -351,7 +381,8 @@ local function DrawDetails()
 	local status = d.failed and ('  |cff8c140f' .. Word('FAILED', 'Failed') .. '|r') or d.done and ('  |cff1f6114' .. Word('COMPLETE', 'Complete') .. '|r') or ''
 	B.kinds:SetText(d.kinds .. status)
 	local mine, others = About(d)
-	B.right.now:SetText(Now(d, mine))
+	B.right.mine = mine
+	SayNow()
 	DrawPortrait(d)
 	Place()
 	DrawOverview(d)
@@ -601,7 +632,7 @@ function B.BuildRight()
 	end
 	BuildButtons()
 	B.BuildLines()
-	B.DETAIL_PARTS = { B.head, B.kinds, B.right.now, B.overview, B.overview.caption, B.portrait, B.portrait.turnin, B.dscroll, B.routeButton, B.mineButton, B.showButton,
+	B.DETAIL_PARTS = { B.head, B.kinds, B.right.now, B.right.arrow, B.overview, B.overview.caption, B.portrait, B.portrait.turnin, B.dscroll, B.routeButton, B.mineButton, B.showButton,
 		B.abandonButton, B.trackButton, B.shareButton, B.buttonRule }
 end
 
@@ -649,7 +680,7 @@ local function Inks()
 	Font(B.portrait.turnin, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1)
 	Font(B.countText, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1)
 	Font(B.left.order.text, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1)
-	Font(B.right.now, 'GameFontNormal', 'GameFontNormal', 1.0)
+	Font(B.right.now, 'GameFontNormal', 'GameFontNormal', 1.08)
 	Ink(B.left.order.text, RUBRIC)
 	Font(B.right.read.text, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1)
 	Ink(B.right.read.text, RUBRIC)
