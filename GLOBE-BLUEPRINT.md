@@ -971,6 +971,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **174.** By the spots of Silas Darkmoon in QuestieDB. Which camp has it this month neither the calendar nor the data says, so both are named.
 
+**175.** Names, levels and places from QuestieDB by their numbers; `RaresMet.lua` notes those the game calls worldboss too.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

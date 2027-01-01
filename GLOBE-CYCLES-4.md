@@ -276,8 +276,9 @@ Less, lighter, clear.
 | 171 | done | Today In The World (Find A Place): the holidays of today by the game's own calendar, each with how long it goes on and a page of its own: where it is held, and its quests that are yours to do now, the nearest first; What Is Here names the holiday in the zone you are in | `369ad63` |
 | 172 | done | Coming up: under today's holidays those of the next thirty days, each once, with the weekday and in how many days, over the end of a month or a year | `e42e4e4` |
 | 173 | done | Starts Over: the dungeons and raids you are saved to, with how many bosses have fallen and when each is new again, the soonest first, a press opens its map; at level 60 also when the day's quests and the week of the raids begin anew | `c2fbfe1` |
-| 174 | done | The fair: the page of the Darkmoon Faire says both camps it may stand in, Mulgore and Elwynn Forest, the one on your continent first, with how far; a press goes there, and its card says the quickest way | (cycle 174) |
-| 175 to 200 | to do | | |
+| 174 | done | The fair: the page of the Darkmoon Faire says both camps it may stand in, Mulgore and Elwynn Forest, the one on your continent first, with how far; a press goes there, and its card says the quickest way | `14200a9` |
+| 175 | done | World Bosses (Find A Place, and the page of the days from level 50): the six of the open lands with level, zone and the nearest of the places each may be at, the nearest first; those you slew are ticked, with the day | (cycle 175) |
+| 176 to 200 | to do | | |
 
 ## Choices taken
 
@@ -311,5 +312,6 @@ Less, lighter, clear.
 - **171.** No new button: a line in What Is Here only while there is a holiday.
 - **173.** Below level 60 the day and the week are left out: nothing of theirs is open to you yet.
 - **174.** Both camps are named rather than one guessed.
+- **175.** Nothing says whether one is alive: the game does not tell it.
 
 ## End

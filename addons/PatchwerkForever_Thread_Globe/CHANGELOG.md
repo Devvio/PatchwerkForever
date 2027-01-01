@@ -100,6 +100,7 @@ What you would look up elsewhere.
 - Coming Up: the holidays of the next thirty days, on the same page.
 - Starts Over, on the same page: the raids you are saved to, how far you were, and when they are new again.
 - The Darkmoon Faire's page: its two camps, how far each is, and its quests.
+- **World Bosses** (Find A Place): where the six of the open lands stand, and which you have slain.
 
 ### For everybody
 
