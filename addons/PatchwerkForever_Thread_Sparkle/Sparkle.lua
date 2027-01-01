@@ -60,6 +60,7 @@ local FONTS = { friz = 'Fonts\\FRIZQT__.TTF', arial = 'Fonts\\ARIALN.TTF', morph
 	skurri = 'Fonts\\SKURRI.TTF' }
 local OUTLINES = { none = '', thin = 'OUTLINE', thick = 'THICKOUTLINE' }
 local TEST_SECONDS = 6        -- how long a preview sparkle stays after the last change
+local LONG = 32               -- letters of a name shown; the rest is dots
 local LINGER = 10             -- how long the fade area's oval stays after the last change, or after the options close
 local REMEMBER = 20           -- seconds an object still counts as targeted after the game lets go of it (time to type)
 local DIM = 0.3               -- how bright a dimmed sparkle and name are (Herbs And Ore I Cannot Gather), against 1
@@ -650,6 +651,18 @@ local function Icon(plate)
 	return nil
 end
 
+-- A long text cut short with dots: no more letters than `most` (a letter of any language counts one).
+local function Short(text, most)
+	local letters, at = 0, 1
+	while at <= #text do
+		local byte = text:byte(at)
+		letters = letters + 1
+		if letters > most then return text:sub(1, at - 1):gsub('%s+$', '') .. '...' end
+		at = at + (byte >= 240 and 4 or byte >= 224 and 3 or byte >= 192 and 2 or 1)
+	end
+	return text
+end
+
 -- The patch behind the words: as wide as the wider line and a little over, and as high as both.
 local function Shade(m)
 	local fs, under = m.name, m.detail
@@ -698,11 +711,11 @@ local function Write(m, anchor, text, look, details)
 	else
 		fs:SetPoint('TOP', anchor, 'CENTER', 0, -far)
 	end
-	fs:SetText(text)
+	fs:SetText(Short(text, LONG))
 	fs:Show()
 	-- the second line, smaller, each part in its own color
 	local parts = {}
-	for i, one in ipairs(details or {}) do parts[i] = ('|c%s%s|r'):format(one.colour, one.text) end
+	for i, one in ipairs(details or {}) do parts[i] = ('|c%s%s|r'):format(one.colour, Short(one.text, LONG + 8)) end
 	if #parts == 0 then
 		under:Hide()
 		return Shade(m)

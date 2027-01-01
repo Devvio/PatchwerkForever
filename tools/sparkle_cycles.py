@@ -365,6 +365,18 @@ def c11():
     assert not m.shade.shown
 
 
+def c12():
+    """a name over 32 letters is cut with dots, by letters and not by bytes; one of 32 is whole"""
+    g = Game()
+    g.point("A" * 32, 9, "Cursor_LootAll")
+    assert g.words()[0] == "A" * 32
+    g.point("Sar'theris Striker Fishing Location Of The North", 9, "Cursor_LootAll")
+    assert g.words()[0] == "Sar'theris Striker Fishing Locat...", g.words()
+    g.lua.execute("LONGNAME = ('\\195\\132'):rep(40)")
+    m = g.point(g.G.LONGNAME, 9, "Cursor_LootAll")
+    assert g.lua.eval("function(s) return #s end")(m.name.text) == 32 * 2 + 3
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

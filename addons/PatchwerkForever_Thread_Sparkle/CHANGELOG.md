@@ -20,6 +20,7 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 ### Easier to read
 
 - **Name Backdrop** (Sparkle: Names, off): a soft dark patch behind the words, for snow and sand.
+- A very long name is cut short with dots.
 
 ## 1.6.1
 

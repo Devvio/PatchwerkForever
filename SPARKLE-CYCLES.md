@@ -54,7 +54,7 @@ A name on grass, snow and sand.
 | Cycle | Name | What it is for | State |
 |---|---|---|---|
 | 11 | **A shade behind the words** | A soft dark patch behind the name, so it reads on snow | done |
-| 12 | **Long names** | A long name is cut short with dots, not run across the screen | |
+| 12 | **Long names** | A long name is cut short with dots, not run across the screen | done |
 | 13 | **Letters your language has** | A font without your language's letters is not used | |
 | 14 | **Color by skill** | Names in the color of what a thing would teach you | |
 | 15 | **Colors for color blindness** | One button: nine colors that stay apart for color blind eyes | |
