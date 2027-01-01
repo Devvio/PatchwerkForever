@@ -97,6 +97,7 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 - **Different Rumble For Each Type** (off): herbs, ore, chests and quests feel different in the hand.
 - **Alert Again After**: 10 seconds to 5 minutes.
 - **No Alerts In Combat** (off).
+- **Only For What I Can Take** (off).
 
 ## 1.6.1
 

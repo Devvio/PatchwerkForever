@@ -1389,6 +1389,20 @@ def c76():
     assert list(g.stub.sounds.values()) == [3175]
 
 
+def c77():
+    """no ring for what you cannot take: no profession, too little skill, a lock; the rest rings"""
+    g = Game({"cueTake": True, "look.herb.sound": "ping", "look.ore.sound": "ping", "look.loot.sound": "ping"})
+    g.skills(ore=70)
+    g.stub.sounds = g.lua.table()
+    def rings(*thing):
+        before = len(list(g.stub.sounds.values()))
+        g.point()
+        g.point(*thing)
+        return len(list(g.stub.sounds.values())) - before
+    assert [rings("Peacebloom", 1618), rings("Iron Deposit", 1735, MINE), rings("Battered Footlocker", 179486, "Cursor_PickLock"),
+            rings("Tin Vein", 1732, MINE), rings("Battered Chest", 2843, "Cursor_LootAll")] == [0, 0, 0, 1, 1]
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

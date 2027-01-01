@@ -1314,7 +1314,7 @@ local function Update()
 	live.dim = ((cannot == 'dim' or Gray(was)) and DIM or 1) * (Gathering(name) and ns.Get('sparkleGathering') and GATHER_FADE or 1)
 	live.behind = ns.Get('sparkleBehind') and true or false
 	live.zooms = ns.Get('sparkleZoom') and true or false
-	if fresh and ns.Cue then ns.Cue(kind, name, look) end
+	if fresh and ns.Cue then ns.Cue(kind, name, look, was) end
 	if live.behind then
 		Tuck(live)
 	else

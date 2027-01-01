@@ -101,11 +101,12 @@ function ns.Speak(words)
 end
 
 -- A sparkle has just appeared on an object (Sparkle.lua): alert, unless this one did a moment ago.
-function ns.Cue(kind, name, look)
+function ns.Cue(kind, name, look, was)
 	local now = GetTime()
 	local key = (name or '?') .. ':' .. tostring(kind)
 	if heard[key] and now - heard[key] < (tonumber(ns.Get('cueAgain')) or AGAIN) then return end
 	if ns.Get('cueCombat') and InCombatLockdown and InCombatLockdown() then return end
+	if ns.Get('cueTake') and was and (was.low or was.lacks or was.locked) then return end
 	local sound = look and look.sound or 'none'
 	local rumble = ns.Get('cueRumble') and (ns.Get('cueRumbleFor') == 'all' or sound ~= 'none')
 	local speak = name and (ns.Get('cueSpeak') == 'all' or ns.Get('cueSpeak') == 'alert' and sound ~= 'none')
