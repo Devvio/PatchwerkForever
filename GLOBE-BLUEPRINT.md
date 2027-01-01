@@ -1035,6 +1035,8 @@ The queue and the choices are in `GLOBE-CYCLES-5.md`; here is how each was built
 
 **204.** `Place` (BookPage.lua) lays the head at each drawing, each part under the one before by its real height (`ns.TextHigh`). The map takes what is left when a few lines of words have theirs (`WORDS`); the portrait's ring what its own words leave beside the map, and under 46 points it is not drawn and the map has the whole width. The checks have `Book.tidy()`: every line on the open pages, where it is and how wide it is drawn; none over another, none cut short, none off the page.
 
+**205.** A row of the list is as high as its words: `DrawList` measures them (`ns.TextHigh`) at the width that is left beside the word at the right, which is measured too instead of a fixed 92 points. Level, distance, tick and bar hang from the row's first line (`Down`).
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

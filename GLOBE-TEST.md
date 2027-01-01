@@ -509,3 +509,4 @@ Cycles 201 to 250 (`GLOBE-CYCLES-5.md`), built and checked outside the game and 
 | 203 | The same by gamepad or keys: down a few quests, the first button, then Back twice | The list stays while you go through it; the button opens the page; Back goes to the list, then shuts the book |
 | 203 | Drag the window larger with the book open, or go to full screen | It opens to two pages once each has room |
 | 204 | Open quests with long names and with several things asked, with Text Size at 100, 150 and 200 | Every line stands by itself; some lines of the quest's words are always seen under the map |
+| 205 | Look down your list in a small window, and with Text Size 150 | Every name whole; level and distance beside the first line of each |

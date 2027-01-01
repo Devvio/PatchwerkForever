@@ -192,6 +192,31 @@ def c204():
         g.said()
 
 
+def c205():
+    """no name is cut in the list: one too long for its line goes on below, its distance and level beside its first line; so do long objectives"""
+    for full, text in ((True, 100), (True, 150), (False, 100), (False, 150), (True, 200)):
+        g = Book(full=full, text=text)
+        g.stub.quests[845].title = "The Long And Weary Search For The Hooves Of The Zhevra"
+        g.lua.eval("function(id) STUB.quests[id].objectives[1].text = 'The Hooves Of As Many Zhevras As There Are Between Here And The Sea: 1/4' end")(845)
+        g.stub.Fire("QUEST_LOG_UPDATE")
+        if g.s.one:
+            g.s.back.scripts["OnClick"](g.s.back)
+        g.frames(60)
+        g.tidy()
+        rows = list(g.s.rows.values())
+        assert not any("..." in plain(r.words) for r in rows)
+        long = g.row("Long And Weary").rec.h
+        short = g.row("Echeyakee").rec.h
+        assert long >= short, (full, text, long, short)
+        if not full:
+            assert long > short * 1.3, ("a small window has the long name on one line", text, long, short)
+        # (the rows follow each other without a gap or an overlap)
+        tops = [(r.frame.top, r.frame.high, r.kind) for r in rows]
+        for (t, h, _), (t2, _, kind) in zip(tops, tops[1:]):
+            assert 0 <= t2 - t - h <= (12 if kind == "heading" else 0.01), (t, h, t2)
+        g.said()
+
+
 def main(only=()):
     if not globe_world.REAL:
         print("Globe (Thread), the book: passed over, no checkout of QuestieDB (see globe_world.py).")

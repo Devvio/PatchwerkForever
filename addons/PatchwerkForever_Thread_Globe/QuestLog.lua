@@ -46,7 +46,6 @@ local ROW, LINE = 22, 16              -- a quest's or stop's row, and an objecti
 local HEAD, GAP = 28, 8               -- a zone's heading, and the room left above it after the zone before
 local LEVEL_W = 30                    -- the room for a quest's level, before its name
 local INDENT = 10                     -- a quest under its heading; its objectives further in
-local RIGHT_ROOM = 92                 -- kept free at a row's right for its word there (Complete, Failed, Next, or how far)
 local JOURNAL = 'fdj'                 -- Dungeon Journal (Stitch)'s reader, in the base's Guides
 local AHEAD = 30                      -- how many of the journal's stops are read after the first
 local NEAR = 800                      -- yards: a quest near you
@@ -349,18 +348,15 @@ local function Row(i)
 	r.dot = r:CreateTexture(nil, 'ARTWORK')
 	r.dot:SetSize(6, 6)
 	r.dot:SetColorTexture(RUBRIC[1], RUBRIC[2], RUBRIC[3], 1)
-	r.dot:SetPoint('LEFT', r, 'LEFT', 1, 0)
 	r.dot:Hide()
 	r.level = r:CreateFontString(nil, 'OVERLAY', 'GameFontNormalSmall')
-	r.level:SetPoint('LEFT', r, 'LEFT', 9, 0)
 	r.level:SetWidth(LEVEL_W)
 	r.level:SetJustifyH('LEFT')
 	r.level:SetWordWrap(false)
 	r.text = r:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
-	r.text:SetPoint('LEFT', r, 'LEFT', 9, 0)
-	r.text:SetPoint('RIGHT', r, 'RIGHT', -RIGHT_ROOM, 0)
 	r.text:SetJustifyH('LEFT')
-	r.text:SetWordWrap(false)
+	r.text:SetWordWrap(true)
+	if r.text.SetMaxLines then r.text:SetMaxLines(3) end
 	-- a zone's heading: the game's collapse button, the name, a double rule under it with a diamond at each end
 	r.fold = r:CreateTexture(nil, 'ARTWORK')
 	r.fold:SetSize(14, 14)
@@ -385,7 +381,6 @@ local function Row(i)
 		r.rules[#r.rules + 1] = t
 	end
 	r.right = r:CreateFontString(nil, 'OVERLAY', 'GameFontNormalSmall')
-	r.right:SetPoint('RIGHT', r, 'RIGHT', -2, 0)
 	r.right:SetJustifyH('RIGHT')
 	r.right:SetWordWrap(false)
 	r:SetScript('OnClick', Click)
@@ -393,6 +388,12 @@ local function Row(i)
 	r:SetScript('OnLeave', Leave)
 	B.rows[i] = r
 	return r
+end
+
+-- How far down a line of words begins that stands in the middle of `h`.
+local function Down(fs, h)
+	local _, size = fs:GetFont()
+	return max(0, floor((h - (size or 12) * 1.15) / 2 + 0.5))
 end
 
 local function DrawList()
@@ -416,7 +417,7 @@ local function DrawList()
 	local by = B.left.order
 	by.text:SetText(ByZone() and 'By Zone' or 'By What To Do')
 	by:SetSize(ns.TextWide(by.text) + 4, Room(18))
-	local y, quest = 0, nil
+	local y, quest, width = 0, nil, B.child:GetWidth()
 	for i, row in ipairs(out) do
 		local r = Row(i)
 		r.row = row
@@ -464,16 +465,22 @@ local function DrawList()
 		Font(r.level, 'GameFontNormalSmall', 'GameFontNormalSmall', 1.08)
 		r.level:SetWidth(Room(LEVEL_W))
 		r.level:SetText(level)
-		r.tab:SetSize(7, h)
 		Ink(r.level, INK_SOFT)
-		r.right:SetText(word)
-		-- (room at the right only for a line that has a word there: a title runs on to the edge otherwise)
-		r.text:ClearAllPoints()
-		r.text:SetPoint('LEFT', r, 'LEFT', from, heading and 3 or 0)
-		local bar = ns.LineMarks(r.text, r, row.kind == 'line' and { text = row.text, done = row.done, middle = h / 2 } or nil, 2)
-		r.text:SetPoint('RIGHT', r, 'RIGHT', word ~= '' and -Room(RIGHT_ROOM) or bar and -ns.LineRoom() or -2, 0)
-		r.roomy = word == ''
 		Font(r.right, 'GameFontNormalSmall', 'GameFontNormalSmall', 1.08)
+		r.right:SetText(word)
+		-- (room at the right only for a line that has a word there, and as much as the word takes; a name longer than what is
+		-- left goes on below, and all else stands beside its first line)
+		for _, part in ipairs({ r.text, r.level, r.right, r.dot }) do part:ClearAllPoints() end
+		local lift = heading and 3 or 0
+		r.text:SetPoint('TOPLEFT', r, 'TOPLEFT', from, lift - Down(r.text, h))
+		r.level:SetPoint('TOPLEFT', r, 'TOPLEFT', 9, -Down(r.level, h))
+		r.right:SetPoint('TOPRIGHT', r, 'TOPRIGHT', -2, lift - Down(r.right, h))
+		r.dot:SetPoint('CENTER', r, 'TOPLEFT', 4, -h / 2)
+		local bar = ns.LineMarks(r.text, r, row.kind == 'line' and { text = row.text, done = row.done, middle = h / 2 } or nil, 2)
+		r.text:SetWidth(max(40, width - indent - 8 - from - (word ~= '' and ns.TextWide(r.right) + 12 or bar and ns.LineRoom() or 2)))
+		r.roomy = word == ''
+		h = max(h, floor(ns.TextHigh(r.text, nil, r.text:GetWidth()) + 2 * Down(r.text, h) + 0.5))
+		r.tab:SetSize(7, h)
 		Ink(r.right, rightColour)
 		r.fold:SetTexture(B.folded[row.key] and 'Interface\\Buttons\\UI-PlusButton-Up' or 'Interface\\Buttons\\UI-MinusButton-Up')
 		Showing(r.fold, heading)
@@ -510,7 +517,9 @@ local function DrawList()
 		r.text:SetText('No quests.')
 		Ink(r.text, INK_FADED)
 		r.right:SetText('')
-		r.text:SetPoint('RIGHT', r, 'RIGHT', -2, 0)
+		r.text:ClearAllPoints()
+		r.text:SetPoint('LEFT', r, 'LEFT', 9, 0)
+		r.text:SetWidth(max(40, B.child:GetWidth() - 20))
 		r.back:Hide()
 		r.tab:Hide()
 		r.dot:Hide()

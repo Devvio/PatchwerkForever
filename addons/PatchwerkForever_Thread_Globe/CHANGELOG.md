@@ -11,6 +11,8 @@ The quest log, and your journal in it.
 
 ### The list
 
+- Long quest names and objectives are written out on a second line, not cut short.
+
 ### A quest's page
 
 - Nothing is written over anything else: a long name takes two lines, and with large text the map and the portrait make room for the words.
