@@ -96,7 +96,7 @@ ns.settings = {
 	{ page = 'Sparkle: Names', key = 'nameFont', default = 'game', name = 'Font', parent = 'sparkleName',
 		choices = { { 'game', 'Default' }, { 'friz', 'Friz Quadrata' }, { 'arial', 'Arial Narrow' },
 			{ 'morpheus', 'Morpheus' }, { 'skurri', 'Skurri' } },
-		desc = 'Font of the name.' },
+		desc = 'Font of the name. In Russian, Korean and Chinese the game\'s own font is used, since these have no letters for them.' },
 	{ page = 'Sparkle: Names', key = 'nameOutline', default = 'thin', name = 'Outline', parent = 'sparkleName',
 		choices = { { 'none', 'None' }, { 'thin', 'Thin' }, { 'thick', 'Thick' } },
 		desc = 'Outline around the text, for readability.' },

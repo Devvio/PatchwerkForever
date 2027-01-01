@@ -58,6 +58,8 @@ local NODE_SLACK = 8          -- yards a remembered spot may lie past the reach 
 local GATHER_FADE = 0.25      -- how bright the sparkle and name are while you gather from the object (Fade While Gathering)
 local FONTS = { friz = 'Fonts\\FRIZQT__.TTF', arial = 'Fonts\\ARIALN.TTF', morpheus = 'Fonts\\MORPHEUS.TTF',
 	skurri = 'Fonts\\SKURRI.TTF' }
+-- (the game's languages those files have no letters for: there its own font is used, whatever is picked)
+local OTHER = { ruRU = true, koKR = true, zhCN = true, zhTW = true }
 local OUTLINES = { none = '', thin = 'OUTLINE', thick = 'THICKOUTLINE' }
 local TEST_SECONDS = 6        -- how long a preview sparkle stays after the last change
 local LONG = 32               -- letters of a name shown; the rest is dots
@@ -688,7 +690,7 @@ local function Write(m, anchor, text, look, details)
 		return Shade(m)
 	end
 	local game = GameFontNormal and GameFontNormal.GetFont and GameFontNormal:GetFont()
-	local path = FONTS[ns.Get('nameFont')] or game
+	local path = not OTHER[rawget(_G, 'GetLocale') and GetLocale() or ''] and FONTS[ns.Get('nameFont')] or game
 	local flags = OUTLINES[ns.Get('nameOutline')] or 'OUTLINE'
 	local size = ns.Get('nameSize') or 13
 	if not (path and fs:SetFont(path, size, flags)) and game then

@@ -21,6 +21,7 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 
 - **Name Backdrop** (Sparkle: Names, off): a soft dark patch behind the words, for snow and sand.
 - A very long name is cut short with dots.
+- In Russian, Korean and Chinese the name always uses the game's own font: the others have no letters for it and showed boxes.
 
 ## 1.6.1
 

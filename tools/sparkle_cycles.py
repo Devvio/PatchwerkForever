@@ -377,6 +377,14 @@ def c12():
     assert g.lua.eval("function(s) return #s end")(m.name.text) == 32 * 2 + 3
 
 
+def c13():
+    """a font without the language's letters is not used; in others the one picked is"""
+    for locale, want in (("enUS", "MORPHEUS"), ("deDE", "MORPHEUS"), ("ruRU", None), ("koKR", None)):
+        g = Game({"nameFont": "morpheus"}, before="STUB.locale = '%s'" % locale)
+        m = g.point("Tin Vein", 1732, MINE)
+        assert ("MORPHEUS" in m.name.font) == bool(want) and m.name.font == m.detail.font, (locale, m.name.font)
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

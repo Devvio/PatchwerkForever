@@ -55,7 +55,7 @@ A name on grass, snow and sand.
 |---|---|---|---|
 | 11 | **A shade behind the words** | A soft dark patch behind the name, so it reads on snow | done |
 | 12 | **Long names** | A long name is cut short with dots, not run across the screen | done |
-| 13 | **Letters your language has** | A font without your language's letters is not used | |
+| 13 | **Letters your language has** | A font without your language's letters is not used | done |
 | 14 | **Color by skill** | Names in the color of what a thing would teach you | |
 | 15 | **Colors for color blindness** | One button: nine colors that stay apart for color blind eyes | |
 | 16 | **What kind it is, in words** | Herb, Ore, Chest under the name, for who cannot go by color | |
