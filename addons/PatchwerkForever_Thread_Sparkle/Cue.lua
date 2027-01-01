@@ -64,6 +64,23 @@ function ns.Rumble(strength, long)
 	return true
 end
 
+-- Says a few words with the game's text to speech: in the voice chosen in the game's options, else the first there is.
+function ns.Speak(words)
+	local chat, tts, enum = rawget(_G, 'C_VoiceChat'), rawget(_G, 'C_TTSSettings'), rawget(_G, 'Enum')
+	if type(chat) ~= 'table' or type(chat.SpeakText) ~= 'function' then return false end
+	local voice
+	if type(tts) == 'table' and tts.GetVoiceOptionID and type(enum) == 'table' and enum.TtsVoiceType then
+		local ok, id = pcall(tts.GetVoiceOptionID, enum.TtsVoiceType.Standard)
+		voice = ok and type(id) == 'number' and id or nil
+	end
+	if not voice and chat.GetTtsVoices then
+		local ok, voices = pcall(chat.GetTtsVoices)
+		voice = ok and type(voices) == 'table' and voices[1] and voices[1].voiceID
+	end
+	if not voice then return false end
+	return (pcall(chat.SpeakText, voice, words, 0, tonumber(ns.Get('cueVolume')) or 100, false))
+end
+
 -- A sparkle has just appeared on an object (Sparkle.lua): alert, unless this one did a moment ago.
 function ns.Cue(kind, name, look)
 	local now = GetTime()
@@ -71,10 +88,12 @@ function ns.Cue(kind, name, look)
 	if heard[key] and now - heard[key] < AGAIN then return end
 	local sound = look and look.sound or 'none'
 	local rumble = ns.Get('cueRumble') and (ns.Get('cueRumbleFor') == 'all' or sound ~= 'none')
-	if sound == 'none' and not rumble then return end
+	local speak = name and (ns.Get('cueSpeak') == 'all' or ns.Get('cueSpeak') == 'alert' and sound ~= 'none')
+	if sound == 'none' and not rumble and not speak then return end
 	heard[key] = now
 	if sound ~= 'none' then ns.CuePlay(sound) end
 	if rumble then ns.Rumble() end
+	if speak then ns.Speak(name) end
 end
 
 -- The Preview Rumble button.

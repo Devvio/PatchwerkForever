@@ -157,7 +157,7 @@ One beep for everything.
 |---|---|---|---|
 | 71 | **More sounds** | Five more of the game's own | done |
 | 72 | **As loud as you like** | Alert Volume | done |
-| 73 | **Say its name** | The name spoken aloud, by the game's own text to speech | |
+| 73 | **Say its name** | The name spoken aloud, by the game's own text to speech | done |
 | 74 | **A rumble for each kind** | Herbs, ore, chests and quests feel different in the hand | |
 | 75 | **How soon again** | How long the same thing keeps quiet | |
 | 76 | **Not in a fight** | Alerts can rest while you fight | |
@@ -231,4 +231,5 @@ None of it has been seen in the game. What to look at, by cycle:
 - **29.** Share Your Looks: does the box open over the options window, and does Ctrl+C work in it?
 - **33.** Burst When Gathered: does it come at the right moment and place?
 - **58.** Go back to a chest that was opened: does it come off the list, and never one that is still there?
+- **73.** Say The Name: does a voice speak, and is it fast and loud enough?
 <!-- look -->

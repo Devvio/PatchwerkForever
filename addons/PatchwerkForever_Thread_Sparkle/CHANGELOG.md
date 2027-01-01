@@ -93,6 +93,7 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 
 - Five more alert sounds: Ready Check, Raid Warning, Quest Complete, Alarm Clock and Notification.
 - **Alert Volume**.
+- **Say The Name** (off): the game's text to speech says what has appeared.
 
 ## 1.6.1
 

@@ -1332,6 +1332,22 @@ def c72():
     assert g.G.HEARD[1] == 3175 and abs(g.G.HEARD[6] - 0.4) < 1e-9 and g.G.HEARD[2] is None
 
 
+def c73():
+    """the name is spoken, once an object, for the types you chose; a game without voices says nothing and nothing breaks"""
+    g = Game({"cueSpeak": "alert", "look.ore.sound": "ping"})
+    g.point("Peacebloom", 1618)
+    g.point("Tin Vein", 1732, MINE)
+    g.point()
+    g.point("Tin Vein", 1732, MINE)
+    assert list(g.stub.spoken.values()) == ["Tin Vein"]
+    g.ns.Set("cueSpeak", "all")
+    g.stub.time += 60
+    g.point("Peacebloom", 1618)
+    assert list(g.stub.spoken.values()) == ["Tin Vein", "Peacebloom"]
+    g.lua.execute("C_VoiceChat.GetTtsVoices = function() return {} end")
+    assert g.ns.Speak("x") is False
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:
