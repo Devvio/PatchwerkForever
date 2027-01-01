@@ -2189,7 +2189,12 @@ def c81():
         near(600 * 12, n + i, w)
         for t in state():
             x, y = t.x, t.y
+            # (but one that comes to the scroll, the scale or a panel makes way for it)
+            at = []
             if t.name in tried:
+                u, v = tried[t.name]
+                g.ns.EachOver(lambda l, r, b, h: at.append(u + t.w > l - 6 and u - t.w < r + 6 and v + t.h > b - 6 and v - t.h < h + 6))
+            if t.name in tried and not any(at):
                 assert abs(x - tried[t.name][0]) < 6 and abs(y - tried[t.name][1]) < 6, (t.name, x, y, tried[t.name])
             tried[t.name] = (x, y)
     g.set("globeNames", False)

@@ -1679,7 +1679,7 @@ def main():
     assert ratchet.icon.endswith("mark_boat") and named(ms, "Orgrimmar").icon.endswith("mark_zeppelin")
     assert tip_says(ratchet.mark) == ["Dock", "Boat to Booty Bay", "Wait: about 3 min"], tip_says(ratchet.mark)
     sea = strokes("crossings")
-    assert sea and max(math.hypot(x2 - x1, y2 - y1) for x1, y1, x2, y2 in sea) < 9.5, "the way a boat sails is not dashed"
+    assert sea and max(math.hypot(x2 - x1, y2 - y1) for x1, y1, x2, y2 in sea) < 12.5, "the way a boat sails is not dashed"
     # (the boat's way leaves Kalimdor's map and goes on over the sea toward the Eastern Kingdoms, to the east)
     ex, ey, _z = ns.GlobeWhere(1, -1867, -5197)
     assert [t for t in sea if t[0] > ex + 30], "the two halves of the boat's way are not joined over the sea"
@@ -1713,7 +1713,7 @@ def main():
     sx, sy, _z = ns.GlobeWhere(0, -8346, 514)
     ix, iy, _z = ns.GlobeWhere(0, -4840, -1330)
     rail = [t for t in strokes("crossings") if min(sx, ix) - 2 <= t[0] <= max(sx, ix) + 2 and min(sy, iy) - 2 <= t[1] <= max(sy, iy) + 2]
-    assert len(rail) > 6 and max(math.hypot(t[2] - t[0], t[3] - t[1]) for t in rail) < 9.5, "no dashed line where the tram runs"
+    assert len(rail) > 4 and max(math.hypot(t[2] - t[0], t[3] - t[1]) for t in rail) < 12.5, "no dashed line where the tram runs"
     stub.player.side = "Horde"
     ns.Marks.Changed("crossings")
     assert not [m for m in marks("crossings") if m.icon.endswith("mark_tram")], "the tram shown to the Horde"

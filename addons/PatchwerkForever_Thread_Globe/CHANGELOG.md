@@ -112,6 +112,7 @@ What you would look up elsewhere.
 - The next step's words no longer run across its area's outline.
 - Ships' courses lie more quietly on the sea.
 - Signs of their own for day and night, the weather, a level reached and how long something takes.
+- A faint line leads the eye across wide lists.
 
 ### For everybody
 

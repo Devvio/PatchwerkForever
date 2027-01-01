@@ -999,6 +999,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **188.** Drawn by tools/globe_marks.py as all our signs are; they stand in lists only, so the page of what the signs on the map mean does not have them.
 
+**189.** One texture a row in Here.lua (`row.lead`), fixed between the two texts; shown where more than 30 points lie between them.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

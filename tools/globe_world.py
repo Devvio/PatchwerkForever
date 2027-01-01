@@ -2944,6 +2944,23 @@ def c188():
     assert not g.problems(), g.problems()
 
 
+def c189():
+    """the lists are set like a book's: a faint line leads from a line's words to what stands far at its right, none where they are close, nor at a heading"""
+    g = World(level=60, at=(1, -450, -2650))
+    here(g)
+    calendar(g, (2026, 11, 30, 15), span("Darkmoon Faire", (2026, 11, 29), 7))
+    g.ns.DaysOpen()
+    g.frames(5)
+    g.press("Darkmoon Faire")
+    g.frames(40)
+    st = g.ns.HereState()
+    led = {plain(l.text): bool(l.row.lead.IsShown(l.row.lead)) for l in st.lines.values()}
+    assert led["Held in Mulgore"] and not led["Its Quests"] and not led["5 more days"], led
+    longest = max(st.lines.values(), key=lambda l: l.row.full)
+    assert not longest.row.lead.IsShown(longest.row.lead), plain(longest.text)
+    assert not g.problems(), g.problems()
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

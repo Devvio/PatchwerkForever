@@ -254,6 +254,7 @@ end
 local panel
 local shown                           -- what it was last laid for: { what, lines, at, made, stale, from (the first line in it), rows (how many) }
 local sel                             -- the line stepped to by a gamepad or keys (its number), or nil
+local LED = 30                        -- points between a line's words and what is at its right from which a faint line joins them
 local MOST_ROWS = 16                  -- lines in the panel at once, where the picture is high enough
 local want                            -- what is wanted in it at the last drawing: the zone in the picture, false for the zones for your level, or another list
 
@@ -282,6 +283,12 @@ local function Row(i)
 	row.rule:SetPoint('LEFT', row.text, 'RIGHT', 8, 0)
 	row.rule:SetPoint('RIGHT', row, 'RIGHT', 0, 0)
 	row.rule:SetColorTexture(0.72, 0.56, 0.26, 1)
+	-- (a faint line from a line's words to what stands at its right, as in a book's list of chapters)
+	row.lead = row:CreateTexture(nil, 'BACKGROUND')
+	row.lead:SetHeight(1)
+	row.lead:SetPoint('LEFT', row.text, 'RIGHT', 8, -4)
+	row.lead:SetPoint('RIGHT', row.far, 'LEFT', -8, -4)
+	row.lead:SetColorTexture(0.86, 0.81, 0.71, 0.22)
 	row:SetScript('OnClick', function(self)
 		local line = self.line
 		ns.TipOff()
@@ -399,7 +406,9 @@ local function Draw(from)
 		row.rule:SetShown(line.head or false)
 		local far = line.far or line.p and ns.AwayFrom(line.p) or ''
 		row.far:SetText(far)
-		wide = max(wide, icon + (line.inset and 14 or 6) + (line.under and IN or 0) + ns.TextWide(row.text) + (far ~= '' and ns.TextWide(row.far) + 14 or 0))
+		row.full = icon + (line.inset and 14 or 6) + (line.under and IN or 0) + ns.TextWide(row.text) + (far ~= '' and ns.TextWide(row.far) + 14 or 0)
+		row.led = far ~= '' and not line.head
+		wide = max(wide, row.full)
 		local high = max(floor(LOW * s), icon + GAP, ceil(ns.TextHigh(row.text)) + GAP)
 		-- (a heading stands further from what is over it than from its own lines; what follows them stands apart)
 		if (line.head or line.apart) and i > 1 then y = y + ABOVE end
@@ -412,6 +421,7 @@ local function Draw(from)
 	for i, row in ipairs(p.rows) do
 		if i <= rows then
 			row:SetSize(wide, row.high)
+			row.lead:SetShown(row.led and wide - row.full > LED)
 			row:ClearAllPoints()
 			row:SetPoint('TOPLEFT', p, 'TOPLEFT', PAD, -row.y)
 		else

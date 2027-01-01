@@ -457,3 +457,4 @@ Cycles 101 to 200 (`GLOBE-CYCLES-4.md`), built and checked outside the game and 
 | 186 | The globe with Boats, Zeppelins And Trams on | The courses are seen, and the land is seen first |
 | 187 | Type snow in Find A Place | Dun Morogh, Winterspring and the Alterac Mountains, those near your level first |
 | 188 | Today In The World | A sun or a moon before the day, a cloud before the weather, a clock before what starts over |
+| 189 | Open What Is Here in a zone with many things | Each line's distance is joined to its name by a faint line |
