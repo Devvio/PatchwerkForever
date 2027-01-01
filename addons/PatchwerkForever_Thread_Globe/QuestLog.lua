@@ -578,6 +578,15 @@ local function BuildLines()
 	b:SetScript('OnLeave', ns.TipOff)
 	B.left.order = b
 	ns.Reach(b, 4)
+	-- (a page alone: the way back to the list, over its head)
+	b = CreateFrame('Button', nil, B.right)
+	b.text = b:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
+	b.text:SetPoint('LEFT', b, 'LEFT', 0, 0)
+	b.text:SetText('< All Quests')
+	b:SetPoint('BOTTOMLEFT', B.right, 'TOPLEFT', 0, 2)
+	b:SetScript('OnClick', function() B.Side('list') end)
+	B.right.back = b
+	ns.Reach(b, 6)
 	b = CreateFrame('Button', nil, B.right)
 	b.text = b:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
 	b.text:SetPoint('RIGHT', b, 'RIGHT', 0, 0)
@@ -593,17 +602,23 @@ local function BuildLines()
 	B.right.now:SetWordWrap(false)
 end
 
--- A quest selected for the right page: the page turns to it (the book opens, at it, when it is shut).
-B.Select = function(id)
+-- A quest selected for the right page: the page turns to it (the book opens, at it, when it is shut). stay: where one page
+-- lies open at a time, the list stays.
+B.Select = function(id, stay)
 	if type(id) ~= 'number' or not Ask(log.GetLogIndexForQuestID, id) then return false end
 	if B.picked ~= id then
 		B.picked = id
 		Marks.Changed('quests')
 		-- (one after another in haste: the page is there at once, not turning anew each time)
-		if Open() then B.turn = (B.turn >= 1 and B.phase >= 1 and not Still()) and 0 or 1 end
+		if Open() and not stay then B.turn = (B.turn >= 1 and B.phase >= 1 and not Still()) and 0 or 1 end
 		if B.dscroll then B.dscroll:SetVerticalScroll(0) end
 	end
 	B.asking = false
+	if Open() then
+		if not stay and B.side ~= 'page' then B.Side('page') end
+	else
+		B.side = 'page'
+	end
 	if ns.Get('globeQuestLog') then Apply() else ns.Set('globeQuestLog', true) end      -- (either lays it anew)
 	return true
 end
@@ -633,7 +648,7 @@ local function Turn(by, stop, far)
 	end
 	local id = ids[(to - 1) % #ids + 1]
 	if not Open() then return ShowQuest(id) end
-	B.Select(id)
+	B.Select(id, B.one and B.side == 'list')
 	-- (its line in view in the list)
 	for _, r in ipairs(B.rows) do
 		if r:IsShown() and r.row and r.row.id == id and r.top then
@@ -650,7 +665,19 @@ function ns.QuestStep(what, held, far)
 		Turn(far and far[1] or what == 'down' and 1 or -1, held, far and far[2])
 		return true
 	end
+	-- (the list alone: across is its order, a press opens the page)
+	if B.one and B.side == 'list' then
+		if what ~= 'press' then
+			Light(B.book.lit ~= B.left.order and B.left.order or nil)
+		elseif B.book.lit == B.left.order then
+			B.left.order:GetScript('OnClick')(B.left.order)
+		elseif B.picked then
+			B.Side('page')
+		end
+		return true
+	end
 	local all = B.asking and { B.noButton, B.yesButton } or B.shown and { B.showButton, B.routeButton, B.mineButton, B.trackButton, B.shareButton, B.abandonButton, B.left.order } or { B.left.order }
+	if B.one then all[#all] = B.right.back end
 	if B.shown and not B.asking and B.right.read:IsShown() then table.insert(all, #all, B.right.read) end
 	local at
 	for i, b in ipairs(all) do if b == B.book.lit then at = i end end
@@ -669,12 +696,14 @@ function ns.QuestStep(what, held, far)
 end
 -- What the first button (Enter) presses in the open book: the lit button's words.
 function ns.QuestLit()
+	if B.one and B.side == 'list' and B.book.lit ~= B.left.order then return B.picked and 'Read it' or nil end
 	local b = B.book.lit or B.asking and B.noButton or B.shown and B.showButton or B.left.order
-	return b == B.left.order and 'Change the order' or b == B.right.read and b.text:GetText() or b.GetText and b:GetText() or nil
+	return b == B.left.order and 'Change the order' or (b == B.right.read or b == B.right.back) and b.text:GetText() or b.GetText and b:GetText() or nil
 end
 -- The page scrolled while a stick or key is held (Globe.lua's Update): up by so many seconds of it.
 function ns.QuestPull(z)
-	if B.dscroll then B.dscroll:SetVerticalScroll(max(0, min(B.dscroll:GetVerticalScrollRange(), B.dscroll:GetVerticalScroll() - z * PULL))) end
+	local s = B.one and B.side == 'list' and B.scroll or B.dscroll
+	if s then s:SetVerticalScroll(max(0, min(s:GetVerticalScrollRange(), s:GetVerticalScroll() - z * PULL))) end
 end
 
 -- Keys: open or shut the book; the next quest.
@@ -696,7 +725,7 @@ function ns.QuestLogState()
 		detail = Open() and B.shown and B.shown.id or nil, asking = B.asking or false, texts = {}, prizes = {},
 		title = B.head and B.head:IsShown() and B.head.text or nil, order = B.left and B.left.order, now = B.right and B.right.now:IsShown() and B.right.now.text or nil, kinds = B.kinds and B.kinds:IsShown() and B.kinds.text or nil,
 		empty = B.emptyText and B.emptyText:IsShown() or false, ask = B.askText and B.askText:IsShown() and B.askText.text or nil,
-		size = { B.laid.W, B.laid.H }, feet = B.left and { B.left.foot, B.right.foot }, dscroll = B.dscroll, depth = B.depth, cover = B.cover, sheet = B.sheet, left = B.left, right = B.right, boardL = B.boardL, pageL = B.pageL,
+		size = { B.laid.W, B.laid.H }, one = B.one, side = B.side, back = B.right and B.right.back, feet = B.left and { B.left.foot, B.right.foot }, dscroll = B.dscroll, depth = B.depth, cover = B.cover, sheet = B.sheet, left = B.left, right = B.right, boardL = B.boardL, pageL = B.pageL,
 		overview = { frame = B.overview, zone = B.ov.zone, you = B.ov.you, turnin = B.ov.turnin, counts = B.ov.counts, region = B.ov.region,
 			box = B.ov.box, none = B.overview and B.overview.none:IsShown() or false },
 		portrait = B.portrait and { frame = B.portrait, shown = B.portrait:IsShown(), name = B.portrait.name.text, under = B.portrait.under.text,

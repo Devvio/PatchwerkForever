@@ -1031,6 +1031,8 @@ The queue and the choices are in `GLOBE-CYCLES-5.md`; here is how each was built
 
 **202.** The pictures are drawn on flat magenta. They were cut by a threshold, and made smaller with the magenta of the clear pixels still counted in. `globe_journal.cut_magenta` now reckons for each pixel near the edge how much of it is magenta (what red and blue have over green: nothing in the book is purple) and takes that out of its colour; `kept` weighs each pixel by how much of it shows when it makes the picture smaller, and lets the colour of the edge run on into the clear pixels, as the game blends neighbours too. `globe_table.tab` uses the same two.
 
+**203.** `Layout` (Book.lua) reckons the width the words would have on one of two pages; under 300 points at Text Size 100 (`NARROW`) it lays one page instead, up to 1.12 as wide as high (`B.one`). `B.side` is the page that lies open; `B.Side(side)` turns to the other, a leaf lifted off the new page or laid down with the list on it (`Pose`). `B.Select(id, stay)` opens the page unless it is told to stay, which stepping through the list does. Back (Escape.lua's list) asks `ns.QuestLogBack`, which goes to the list only if that is where the page was opened from (`B.listed`): opened from the globe, Back shuts the book. Escape shuts it whole.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

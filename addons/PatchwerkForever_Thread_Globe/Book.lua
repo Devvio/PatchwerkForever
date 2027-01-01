@@ -9,7 +9,9 @@ local Choice, Following = ns.Base.Choice, ns.Base.Following
 local min, max, abs, floor, sin, cos, pi = math.min, math.max, math.abs, math.floor, math.sin, math.cos, math.pi
 
 -- How it stands now, and its frames, for the files that write in it.
-local B = { rows = {}, list = {}, quests = {}, folded = {}, laid = {}, phase = 0, target = 0, turn = 1, dirty = true, since = 0 }
+-- (Where two pages would be too narrow to be read it shows one at a time, as large as the picture allows: B.one. B.side is
+-- then the page that lies open, 'list' or 'page'.)
+local B = { side = 'list', rows = {}, list = {}, quests = {}, folded = {}, laid = {}, phase = 0, target = 0, turn = 1, dirty = true, since = 0 }
 --   dim, book, lid       the shade over the globe, the book, and its turning leaves
 --   left, right          the two pages' words
 --   rows, list           the left page's rows, used again for each drawing; what they show now, in order
@@ -27,6 +29,8 @@ local ART = 'Interface\\AddOns\\' .. ADDON .. '\\Art\\Journal\\'
 local PLAIN = 'Interface\\Buttons\\WHITE8x8'
 local ASPECT = 1.5                    -- the open book, its width to its height
 local FILLS = 0.95                    -- of the picture the open book takes at most
+local NARROW = 300                    -- a page whose words have less room than this (at Text Size 100) is shown alone
+local WIDEST = 1.12                   -- a page alone, its width to its height at most
 local RIM = 0.024                     -- the boards round the pages (parts of the book's width)
 local OPEN, CLOSE, TURN = 0.6, 0.3, 0.3   -- seconds: the book opening, shutting, and a page turning
 local DIM = 0.5                       -- how dark the globe is behind the open book
@@ -285,24 +289,24 @@ end
 -- The shadows laid out for the book's size (Layout's).
 local function DepthLayout(W, rim, pw, ph, ring)
 	B.depth.foldL:SetSize(pw * 0.2, ph)
-	B.depth.foldL:SetPoint('TOPRIGHT', B.book, 'TOPLEFT', W / 2, -rim)
+	B.depth.foldL:SetPoint('TOPRIGHT', B.pageL, 'TOPRIGHT', 0, 0)
 	B.depth.foldR:SetSize(pw * 0.2, ph)
-	B.depth.foldR:SetPoint('TOPLEFT', B.book, 'TOPLEFT', W / 2, -rim)
+	B.depth.foldR:SetPoint('TOPLEFT', B.pageR, 'TOPLEFT', 0, 0)
 	B.depth.cornersL:SetAllPoints(B.pageL)
 	B.depth.cornersR:SetAllPoints(B.pageR)
 	B.depth.ring:SetSize(ring * 1.12, ring * 1.12)
 	B.depth.well:SetSize(ring, ring)
 end
 
--- The shadows as the book stands (Pose's): land, the cover's lying on the left; theta and turn, the leaves'.
-local function DepthPose(W, H, rim, land, theta)
-	B.depth.foldL:SetVertexColor(0, 0, 0, 0.38 * land)
-	B.depth.foldR:SetVertexColor(0, 0, 0, 0.38)
-	B.depth.cornersL:SetVertexColor(0, 0, 0, 0.22 * land)
-	B.depth.cornersR:SetVertexColor(0, 0, 0, 0.22)
-	B.depth.ribbon:SetShown(land > 0.5)
-	if land < 1 and theta > 0 then Cast(B.depth.castCover, theta, W / 2, 0, W / 2, H) else B.depth.castCover:Hide() end
-	if B.turn < 1 then
+-- The shadows as the book stands (Pose's): l and r, how much of the left and the right page is there; theta, the cover's.
+local function DepthPose(W, H, rim, l, r, theta)
+	B.depth.foldL:SetVertexColor(0, 0, 0, 0.38 * l)
+	B.depth.foldR:SetVertexColor(0, 0, 0, 0.38 * r)
+	B.depth.cornersL:SetVertexColor(0, 0, 0, 0.22 * l)
+	B.depth.cornersR:SetVertexColor(0, 0, 0, 0.22 * r)
+	B.depth.ribbon:SetShown(B.ribbon:IsShown())
+	if l < 1 and not B.one and theta > 0 then Cast(B.depth.castCover, theta, W / 2, 0, W / 2, H) else B.depth.castCover:Hide() end
+	if B.turn < 1 and not B.one then
 		Cast(B.depth.castSheet, pi * Smooth(B.turn), W / 2, rim, W / 2 - rim, H - 2 * rim)
 	else
 		B.depth.castSheet:Hide()
@@ -320,54 +324,78 @@ local function Pose()
 	local land = Smooth((p - 0.68) / 0.1)
 	-- (shut, the cover is in the middle of the picture; it slides left as it opens, as a book opened in the hand)
 	B.book:ClearAllPoints()
-	B.book:SetPoint('CENTER', B.dim, 'CENTER', -(W / 4) * (1 - Smooth(theta / pi)), 0)
+	B.book:SetPoint('CENTER', B.dim, 'CENTER', B.one and 0 or -(W / 4) * (1 - Smooth(theta / pi)), 0)
 	B.book:SetAlpha(fade)
 	B.dim.shade:SetVertexColor(0, 0, 0, DIM * fade)
 	-- the cover swinging over, its inside landing where the left board and page lie
-	if land < 1 then
+	local one, list = B.one, B.side == 'list'
+	if one and theta < pi / 2 then                          -- (a page alone: the cover is as wide as the book, and gone once it stands)
+		Swing(B.cover, theta, ART .. 'cover', ART .. 'cover_in', 0, 0, W, H)
+		Tint(B.cover, B.cover.shade or 1, 1)
+	elseif land < 1 and not one then
 		Swing(B.cover, theta, ART .. 'cover', ART .. 'cover_in', W / 2, 0, W / 2, H)
 		Tint(B.cover, B.cover.shade or 1, 1 - land)
 	else
 		B.cover:Hide()
 	end
-	Tint(B.boardL, 1, land)
-	Tint(B.pageL, 1, land)
-	B.left:SetAlpha(Smooth((p - 0.72) / 0.2))
-	B.ribbon:SetShown(land > 0.5)
+	local l, r = one and (list and 1 or 0) or land, one and list and 0 or 1
+	Tint(B.boardL, 1, one and 0 or land)
+	Tint(B.pageL, 1, l)
+	Tint(B.pageR, 1, r)
+	B.left:SetShown(l > 0 and not (one and not list))
+	B.right:SetShown(r > 0)
+	B.ribbon:SetShown(one and not list or not one and land > 0.5)
 	-- the right page: its words come as the cover lifts, and again as a page turns over them
 	local words = Smooth((p - 0.4) / 0.3)
-	if B.turn < 1 then
+	if B.turn < 1 and one then
+		-- (the leaf lifts off the page that comes; going back to the list it is laid down, and the list is on it)
+		local up = pi / 2 * (list and 1 - Smooth(B.turn) or Smooth(B.turn))
+		Swing(B.sheet, up, ART .. 'page_r', ART .. 'page_l', rim, rim, W - 2 * rim, H - 2 * rim)
+		Tint(B.sheet, B.sheet.shade or 1, 1)
+		words = words * Smooth((B.turn - (list and 0.7 or 0.15)) / (list and 0.3 or 0.5))
+	elseif B.turn < 1 then
 		Swing(B.sheet, pi * Smooth(B.turn), ART .. 'page_r', ART .. 'page_l', W / 2, rim, W / 2 - rim, H - 2 * rim)
 		Tint(B.sheet, B.sheet.shade or 1, 1)
 		words = words * Smooth((B.turn - 0.15) / 0.5)
 	else
 		B.sheet:Hide()
 	end
+	B.left:SetAlpha(one and words or Smooth((p - 0.72) / 0.2))
 	B.right:SetAlpha(words)
 	B.closeButton:SetShown(p > 0.9)
-	DepthPose(W, H, rim, land, theta)
+	DepthPose(W, H, rim, l, r, theta)
 end
 
--- The book laid out for the picture's size now: as large as fits, two pages of 3:4. True when it changed.
+-- The book laid out for the picture's size now: as large as fits, two pages of 3:4, or one page where those would be too
+-- narrow. True when it changed.
 local function Layout()
 	local _, view = G.Frames()
 	local vw, vh = view:GetWidth(), view:GetHeight()
 	local W = floor(min(vw * FILLS, vh * FILLS * ASPECT))
 	local H = floor(W / ASPECT)
-	if B.laid.W == W and B.laid.H == H then return false end
-	B.laid.W, B.laid.H = W, H
-	local rim = W * RIM
-	local pw, ph = W / 2 - rim, H - 2 * rim
+	-- (the words have 0.83 of a page's width)
+	local one = (W / 2 - W * RIM) * 0.83 < NARROW * ns.TextScale()
+	if one then
+		H = floor(vh * FILLS)
+		W = floor(min(vw * FILLS, H * WIDEST))
+		H = floor(min(H, W * 1.5))
+	end
+	if B.laid.W == W and B.laid.H == H and B.one == one then return false end
+	B.laid.W, B.laid.H, B.one = W, H, one
+	local rim = W * (one and 2 or 1) * RIM
+	local pw, ph = (one and W - rim or W / 2) - rim, H - 2 * rim
+	local pageAt = one and rim or W / 2                      -- (where the right page begins)
 	B.book:SetSize(W, H)
 	B.shadow:ClearAllPoints()
 	B.shadow:SetPoint('TOPLEFT', B.book, 'TOPLEFT', -W * 0.02, H * 0.01)
 	B.shadow:SetPoint('BOTTOMRIGHT', B.book, 'BOTTOMRIGHT', W * 0.035, -H * 0.05)
 	B.boardL:SetSize(W / 2, H)
-	B.boardR:SetSize(W / 2, H)
+	B.boardR:SetSize(one and W or W / 2, H)
+	B.boardR:SetTexCoord(one and 0 or 0.5, 1, 0, 1)
 	B.pageL:SetSize(pw, ph)
 	B.pageR:SetSize(pw, ph)
 	B.pageL:SetPoint('TOPLEFT', B.book, 'TOPLEFT', rim, -rim)
-	B.pageR:SetPoint('TOPLEFT', B.book, 'TOPLEFT', W / 2, -rim)
+	B.pageR:SetPoint('TOPLEFT', B.book, 'TOPLEFT', pageAt, -rim)
 	-- (the words keep off the pages' edges, and further off the spine, where the page curves down)
 	local outer, spine, top, foot = pw * 0.09, pw * 0.08, ph * 0.065, ph * 0.06
 	local lw, lh = pw - outer - spine, ph - top - foot
@@ -375,14 +403,16 @@ local function Layout()
 	B.left:SetPoint('TOPLEFT', B.book, 'TOPLEFT', rim + outer, -rim - top)
 	B.left:SetSize(lw, lh)
 	B.right:ClearAllPoints()
-	B.right:SetPoint('TOPLEFT', B.book, 'TOPLEFT', W / 2 + spine, -rim - top)
-	B.right:SetSize(lw, lh)
+	local up = one and Room(20) or 0                         -- (the way back to the list, over the page)
+	B.right:SetPoint('TOPLEFT', B.book, 'TOPLEFT', pageAt + spine, -rim - top - up)
+	B.right:SetSize(lw, lh - up)
+	B.right.back:SetShown(one)
 	-- (the ribbon lies in the fold of the right page, in the margin by the spine, clear of what is written)
 	B.ribbon:ClearAllPoints()
-	B.ribbon:SetSize(max(10, min(spine * 0.55, W * 0.02)), H * 0.3)
-	B.ribbon:SetPoint('TOP', B.book, 'TOPLEFT', W / 2 + spine * 0.45, rim * 0.6)
+	B.ribbon:SetSize(max(10, min(spine * 0.55, W * (one and 0.04 or 0.02))), H * 0.3)
+	B.ribbon:SetPoint('TOP', B.book, 'TOPLEFT', pageAt + spine * 0.45, rim * 0.6)
 	B.LayoutLeft(lw, lh)
-	local ring = B.LayoutRight(lw, lh)
+	local ring = B.LayoutRight(lw, lh - up)
 	DepthLayout(W, rim, pw, ph, ring)
 	return true
 end
@@ -406,7 +436,7 @@ local function Build()
 	-- (anything done to it while it opens or a page turns: it is there at once)
 	local function Hurry() if B.target == 1 then B.phase, B.turn = 1, 1 end end
 	B.book:SetScript('OnMouseWheel', Hurry)
-	B.book:SetScript('OnMouseUp', function(_, mouse) if mouse == 'RightButton' then B.CloseBook() else Hurry() end end)
+	B.book:SetScript('OnMouseUp', function(_, mouse) if mouse == 'RightButton' then ns.QuestLogBack() else Hurry() end end)
 	B.shadow = B.book:CreateTexture(nil, 'BACKGROUND', nil, -2)
 	B.shadow:SetTexture(ART .. 'shadow')
 	B.boardL = B.book:CreateTexture(nil, 'BACKGROUND', nil, 0)
@@ -484,6 +514,7 @@ local function Apply()
 	if on then
 		if not B.dim:IsShown() then
 			B.phase, B.turn = 0, 1
+			B.listed = B.side == 'list'
 			-- (opened with nothing selected: the quest picked out on the globe, or the first of the list)
 			if B.picked == nil or (type(B.picked) == 'number' and not Ask(log.GetLogIndexForQuestID, B.picked)) then
 				B.picked = ns.QuestPicked and ns.QuestPicked() or nil
@@ -516,6 +547,7 @@ local function Apply()
 		if Still() then
 			B.phase = 0
 			B.dim:Hide()
+			B.side = 'list'
 		end
 		Marks.Changed('quests')
 	end
@@ -525,12 +557,30 @@ B.CloseBook = function()
 	if ns.Get('globeQuestLog') then ns.Set('globeQuestLog', false) end
 end
 
+-- Where one page lies open at a time: the other, 'list' or 'page'; its leaf turns.
+function B.Side(side)
+	if B.side == side then return end
+	B.side, B.asking = side, false
+	Light(nil)
+	ns.TipOff()
+	if Open() and B.one then B.turn = Still() and 1 or 0 end
+	B.Refresh()
+end
+
 -- Step Out (Globe.lua): the book shuts first; false when it was not open.
 function ns.QuestLogClose()
 	if not Open() then return false end
 	B.CloseBook()
 	return true
 end
+-- One step back: from a page that lies alone to the list, if that is where it was opened; else the book shuts.
+local function ToList() return B.one and B.side == 'page' and B.listed end
+function ns.QuestLogBack()
+	if not Open() then return false end
+	if ToList() then B.Side('list') else B.CloseBook() end
+	return true
+end
+function ns.QuestBackSays() return ToList() and 'Back to the list' or 'Close the book' end
 
 ---------------------------------------------------------------------------
 -- When it is drawn again
@@ -546,6 +596,7 @@ ns.GlobeOn('hide', function()
 	if B.dim then
 		B.phase, B.target = 0, 0
 		B.dim:Hide()
+		B.side = 'list'
 	end
 end)
 ns.OnSetting(function(key)
@@ -567,6 +618,7 @@ ns.GlobeOn('frame', function(elapsed)
 	Pose()
 	if B.phase <= 0 and B.target == 0 then
 		B.dim:Hide()
+		B.side = 'list'
 		return
 	end
 	B.PortraitFrame(elapsed)

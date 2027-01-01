@@ -101,6 +101,46 @@ def c202():
             assert outer[..., 3].mean() < 40, (name, "the torn corner is filled")
 
 
+def c203():
+    """one page at a time: in a small window the list, then the quest picked, each whole; back by its words, Back, and a right-click; keys and gamepad the same; two pages where there is room"""
+    g = Book(full=False)
+    s = g.s
+    assert s.one and s.side == "list" and s.left.shown and not s.right.shown, "a small window has two narrow pages"
+    assert s.size[1] > 0.8 * g.ns.GlobeState().w * 0.95 or s.size[2] > 0.9 * g.ns.GlobeState().h, "the page does not take the room there is"
+    assert s.picked == 869, "nothing is picked"
+    # down the list: it stays; a press opens the page
+    g.ns.QuestStep("down")
+    g.frames(40)
+    assert g.s.side == "list" and g.s.picked != 869 and g.ns.QuestLit() == "Read it", (g.s.side, g.ns.QuestLit())
+    picked = g.s.picked
+    g.ns.QuestStep("press")
+    g.frames(40)
+    s = g.s
+    assert s.side == "page" and s.detail == picked and s.right.shown and not s.left.shown and s.right.alpha == 1, (s.side, s.detail)
+    assert s.title and s.back.shown and g.ns.BackSays(False) == "Back to the list", g.ns.BackSays(False)
+    assert g.ns.GlobeBackOver() and g.s.side == "list" and g.s.open, "Back did not go to the list"
+    g.frames(40)
+    assert g.ns.BackSays(False) == "Close the book"
+    g.click("The Zhevra")
+    assert g.s.side == "page" and g.s.title == "The Zhevra"
+    b = g.s.back
+    b.scripts["OnClick"](b)
+    g.frames(40)
+    assert g.s.side == "list" and g.s.left.shown and g.s.left.alpha == 1
+    g.ns.GlobeBackOver()
+    g.frames(60)
+    assert not g.s.shown, "Back on the list did not shut the book"
+    # opened at a quest from the globe: its page, and Back shuts it
+    g.ns.QuestDetails(855)
+    g.frames(90)
+    assert g.s.side == "page" and g.s.title == "Centaur Bracers" and g.ns.BackSays(False) == "Close the book", (g.s.side, g.ns.BackSays(False))
+    g.ns.GlobeFull(True)
+    g.frames(5)
+    s = g.s
+    assert not s.one and s.left.shown and s.right.shown and not s.back.shown and abs(s.size[1] / s.size[2] - 1.5) < 0.02, "full screen, the book is not open with both its pages"
+    g.said()
+
+
 def main(only=()):
     if not globe_world.REAL:
         print("Globe (Thread), the book: passed over, no checkout of QuestieDB (see globe_world.py).")

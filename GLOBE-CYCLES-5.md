@@ -108,8 +108,9 @@ Looked at in the large picture, in the window as it comes, and with Text Size at
 | Cycle | State | What it does now | Commit |
 |---|---|---|---|
 | 201 | done | The book is four files that share one table, `ns.Book`: the book itself, the list, a quest's page, its map. Not a point of it looks different: the pictures before and after are the same in three sizes | `5c0eb24` |
-| 202 | done | The pink round the leather, the ribbon, the ring and the gold buttons is gone, and where the paper is torn at a corner the book's own gold and leather show | (cycle 202) |
-| 203 to 250 | to do | | |
+| 202 | done | The pink round the leather, the ribbon, the ring and the gold buttons is gone, and where the paper is torn at a corner the book's own gold and leather show | `d72d72e` |
+| 203 | done | Where two pages would be too narrow to read (the window as it comes, large text), the book shows one page, as large as the picture allows: the list, and the quest when it is picked. < All Quests, Back or a right-click leads back to the list. By keys and gamepad up and down go through the list and a press opens the page | (cycle 203) |
+| 204 to 250 | to do | | |
 
 ## Reserve
 
@@ -119,5 +120,7 @@ Looked at in the large picture, in the window as it comes, and with Text Size at
 
 - **201.** The split came first, before anything to see: every later cycle needs room in these files.
 - **202.** Other pictures of the table keep a little of the same fringe (the corner scenes, the frame): they are not the book, and are noted under Reserve.
+- **203.** The limit is the room for the words, not the window's size: with Text Size 200 the full screen shows one page too.
+- **203.** The older checks of the two-page book now use a window 140 points wider.
 
 ## End

@@ -505,3 +505,6 @@ Cycles 201 to 250 (`GLOBE-CYCLES-5.md`), built and checked outside the game and 
 |---|---|---|
 | 201 | Open the quest log, turn a few pages, shut it | It is as it was in 1.17.0: this cycle only made room for the next ones |
 | 202 | Open the quest log in full screen and look along the edge of the leather, of the ribbon and of the buttons | No pink or purple line anywhere; the paper's torn corners show gold and leather |
+| 203 | In the window as it comes, open the quest log, press a quest, then < All Quests | One large page each time, nothing cut; the leaf lifts as the quest opens and is laid down as you go back |
+| 203 | The same by gamepad or keys: down a few quests, the first button, then Back twice | The list stays while you go through it; the button opens the page; Back goes to the list, then shuts the book |
+| 203 | Drag the window larger with the book open, or go to full screen | It opens to two pages once each has room |

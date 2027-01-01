@@ -2094,8 +2094,8 @@ def main():
     """)
     stub.Fire("QUEST_LOG_UPDATE")
     before = (window.width, window.height)
-    st = size(700, 660)
-    assert st.w == 680 and not ns.Get("globeQuestLog"), "the quest log is not off as it comes"
+    st = size(840, 660)
+    assert st.w == 820 and not ns.Get("globeQuestLog"), "the quest log is not off as it comes"
     ql = ns.QuestLogState()
     assert ql.button and ql.button.text == "Quest Log" and not ql.shown, "no Quest Log button, or the book shown while off"
     assert not ns.GlobeCovered(), "the globe is covered with the book shut"
@@ -2106,7 +2106,7 @@ def main():
     same = lua.eval("function(a, b) return rawequal(a, b) end")
     # (the book comes up over the picture, shut, and its cover swings open; the picture keeps its size)
     assert ns.Get("globeQuestLog") and ql.shown and ql.open and ns.GlobeCovered(), "the button did not open the book"
-    assert st.w == 680 and window.width == 700 and ns.GlobeSideWidth() == 0, ("the picture made room for the book", st.w, window.width)
+    assert st.w == 820 and window.width == 840 and ns.GlobeSideWidth() == 0, ("the picture made room for the book", st.w, window.width)
     assert ql.size[1] <= st.w * 0.95 + 1 and ql.size[2] <= st.h * 0.95 + 1, ("the book is not over the picture", ql.size[1], ql.size[2])
     assert abs(ql.size[1] / ql.size[2] - 1.5) < 0.02, "the open book is not three wide for two high"
     assert 0 < ql.phase < 0.2 and ql.cover.shown and ql.cover.icon.endswith("cover") and not ql.buttons.close.shown, "the book is not shut as it comes"
@@ -2299,7 +2299,7 @@ def main():
     ns.GlobeKey("questlog")
     assert not ns.Get("globeQuestLog") and ns.QuestLogState().shown and not ns.QuestLogState().open, "the key did not shut the book"
     frames(40)
-    assert not ns.QuestLogState().shown and ns.GlobeState().w == 680, "the book did not go"
+    assert not ns.QuestLogState().shown and ns.GlobeState().w == 820, "the book did not go"
     assert named([m for m in marks("quests") if m.name], "Disrupt the Attacks").size == 18, "shut, the book's pick stayed on the globe"
     st = size(400, 500)
     assert st.w == 380
@@ -6959,6 +6959,9 @@ def newer():
         turn("up")
         assert two != one, "the book cannot be paged"
         p = at()
+        if b.ns.QuestLogState().one:            # (a small window shows the list alone: a press opens the page)
+            (lambda: pad("PAD1") if hands == "gamepad" else key("fit"))()
+            b.frames(40)
         lit = []
         for _ in range(8):
             turn("right")

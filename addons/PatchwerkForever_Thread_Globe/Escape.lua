@@ -17,7 +17,7 @@ if not (ns.linked and ns.G) then return end
 --   says    what Back does, in words
 -- Back goes by the order here, Escape by what was opened last (`at`; of two at the same moment, the first here).
 local things = {
-	{ is = ns.GlobeCovered, close = ns.QuestLogClose, says = 'Close the book' },
+	{ is = ns.GlobeCovered, close = ns.QuestLogClose, back = ns.QuestLogBack, says = ns.QuestBackSays },
 	{ is = ns.FindShown, close = function() ns.FindBox():Hide() end,
 		back = function() if ns.LettersOn() then ns.LettersStep('back') else ns.FindBox():Hide() end end,
 		says = function() return ns.LettersOn() and select(2, ns.LettersSay()) or 'Close' end },
