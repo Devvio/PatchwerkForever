@@ -74,9 +74,7 @@ local function Quests(add, zone)
 	if left and left.now + left.later > 0 then
 		local text = Count(left.now, '1 quest to pick up', '%d quests to pick up')
 		if left.later > 0 then text = text .. GREY:format((', %d later'):format(left.later)) end
-		local open = rawget(_G, 'PatchwerkForever_Thread_Routes_ZoneOpen')
-		local ui = open and ns.MapOfZone(zone)
-		add({ icon = 'bang', text = text, does = 'list them', click = ui and function() ns.Try('the zone quests', open, ui) end or nil })
+		add({ icon = 'bang', text = text, does = 'list them', click = ns.QuestsHere and function() ns.QuestsHere(zone) end or nil })      -- (QuestLists.lua)
 	end
 end
 

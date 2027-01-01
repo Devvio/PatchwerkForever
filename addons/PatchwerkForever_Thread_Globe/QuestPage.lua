@@ -111,7 +111,6 @@ local function Line(id)
 	return { icon = done and 'done' or db.InLog(id) and 'badge' or 'bang', key = id, text = Name(id) .. (done and GREY:format(', done') or db.InLog(id) and GREY:format(', yours') or ''), far = level and ('level %d'):format(level) or '',
 		does = 'open its page', click = function() ns.QuestOpen(id) end }
 end
-ns.QuestPageLine = Line
 local function Some(add, title, ids)
 	if #ids == 0 then return end
 	add({ head = true, text = title })

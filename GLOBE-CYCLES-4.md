@@ -243,8 +243,9 @@ Less, lighter, clear.
 | 138 | done | Tell Me When I Am Near, in a place's Change menu: called out once with a soft sound as you come within 80 yards, the globe closed too, and again only after you have been 200 yards away | `3d31988` |
 | 139 | done | More than fourteen places are listed by zone with their number, each zone with a page and Take All Off (with Undo); with more than forty they make room for other marks; Your Places in the Show menu hides them all | `7863fa3` |
 | 140 | done | The ten as one thing: What The Marks Mean names them, a place is kept by gamepad under the name it has in three presses, and the lists stay quick with five hundred of them | `72d8b12` |
-| 141 | done | Every quest has a page, yours or not: who gives and takes it, what it asks, what must come first, what it leads to and how long the chain goes on; found by name in Find A Place, and What It Leads To stands on the quest log's page as well | (cycle 141) |
-| 142 to 200 | to do | | |
+| 141 | done | Every quest has a page, yours or not: who gives and takes it, what it asks, what must come first, what it leads to and how long the chain goes on; found by name in Find A Place, and What It Leads To stands on the quest log's page as well | `092beb6` |
+| 142 | done | What Is Here's line of a zone's quests opens a list of them: those to pick up now with the nearest first, each shown at its giver with its page; those for later on a page of their own with the level or the quest each waits for | (cycle 142) |
+| 143 to 200 | to do | | |
 
 ## Choices taken
 
@@ -262,5 +263,6 @@ Less, lighter, clear.
 - **136.** A line of text and not a code: it can be read, mended by hand, and used by those who do not have the globe. A player with a gamepad in hand is not offered it, since letters are copied and put in with a keyboard.
 - **138.** The rule that nothing runs while the globe is closed is kept for everybody who does not ask for this. It is off for every place until asked for, a place marked Danger too.
 - **141.** A chain that branches is counted as a whole; the last quest is named only where there is one last quest.
+- **142.** The line in What Is Here opened the window of Routes (Thread) before, where that addon is installed. It opens the globe's own list now, for everybody and by gamepad too; Routes' window is a line at its foot, and Shift-click on a zone opens it as ever.
 
 ## End

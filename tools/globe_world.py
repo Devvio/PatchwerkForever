@@ -1360,6 +1360,38 @@ def c141():
     assert not g.problems(), g.problems()
 
 
+def c142():
+    """quests to pick up: What Is Here's line opens a list of its own, the nearest first, each with its giver on the globe and its page, and those for later with what they wait for; never one that is not there to take"""
+    g = World(level=16, at=(1, -450, -2650))
+    here(g)
+    reading(g)
+    g.ns.HereStale()
+    g.frames(30)
+    line = next(l for l in g.whole() if "to pick up" in l)
+    g.press(line.split(",")[0])
+    title, lines = g.here()
+    whole = g.whole()
+    now = [l for l in whole if ", level" in l]
+    assert title == "Quests In The Barrens" and whole[0] == "To Pick Up Now" and len(now) == int(line.split()[0]), (line, len(now))
+    yards = [int(l.split("  ")[1].split()[0].replace(",", "")) for l in now if "yards" in l]
+    assert yards == sorted(yards) and len(yards) > 10, yards
+    name = now[3].split(", level")[0]
+    g.press(name)
+    g.frames(30)
+    assert g.here()[0] == name and g.ns.CardState().what.startswith("Gives " + name), (g.here()[0], g.ns.CardState().what)
+    g.press("Back To Quests In The Barrens")
+    assert g.here()[0] == title
+    g.ns.HereScroll(99)
+    g.frames(4)
+    g.press(next(l for l in g.here()[1] if "For Later" in l))
+    later = g.whole()
+    assert g.here()[0] == "For Later In The Barrens" and len(later) - 1 == int(line.split(", ")[1].split()[0]), (len(later), line)
+    assert all("from level" in l or ", after " in l for l in later[1:]), [l for l in later[1:] if "from level" not in l and ", after " not in l][:5]
+    # found by name, for the zone in the picture
+    assert any(r.startswith("Quests To Pick Up") for r in g.find("new quests", 5))
+    assert not g.problems(), g.problems()
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")
