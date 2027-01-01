@@ -102,6 +102,7 @@ What you would look up elsewhere.
 - The Darkmoon Faire's page: its two camps, how far each is, and its quests.
 - **World Bosses** (Find A Place): where the six of the open lands stand, and which you have slain.
 - When night falls, or the sun rises: on the page of the days.
+- The Weather: where it rains or snows, and, once learned, how long it usually lasts.
 
 ### For everybody
 

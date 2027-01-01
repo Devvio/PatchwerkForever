@@ -2644,6 +2644,47 @@ def c176():
     assert not g.problems(), g.problems()
 
 
+def c177():
+    """what the weather does: the zones with weather, yours first, on the page of the days; how long it usually lasts, learned where one saw it begin and end, and how long still"""
+    g = World(level=30, at=(1, -450, -2650))
+    here(g)
+    calendar(g, (2026, 11, 10, 15), {})
+    wet = lambda kind, much=0.5: (g.lua.execute("STUB.weather = { type = %d, intensity = %s }" % (kind, much)), g.event("WEATHER_CHANGED"), g.frames(2))
+    on = lambda n: g.lua.execute("STUB.time = STUB.time + %d" % n)
+    wet(0)
+    wet(1)
+    on(700)
+    wet(0)
+    on(300)
+    wet(1)
+    on(200)
+    wet(1)
+    on(300)
+    wet(0)
+    lasts = g.ns.Kept().lasts[1]
+    assert lasts[1] == 2 and 590 < lasts[2] / 2 < 620, dict(lasts)
+    on(100)
+    wet(1)
+    on(120)
+    g.ns.Kept().weather[331] = g.lua.table(kind=2, much=0.9, at=g.stub.time - 320, by="Anna")
+    g.ns.DaysOpen()
+    g.frames(5)
+    lines = g.here()[1]
+    i = lines.index("The Weather")
+    assert lines[i + 1] == "Rain in The Barrens  about 8 min more" and lines[i + 2] == "Heavy Snow in Ashenvale", lines
+    row = g.ns.HereState().all[i + 3]
+    assert list(row.tip.values())[0] == "Seen by Anna 5 min ago.", list(row.tip.values())
+    # weather one came into says nothing of how long it lasts
+    p = g.stub.player
+    p.x, p.y = 2700, -500
+    g.event("ZONE_CHANGED_NEW_AREA")
+    g.frames(5)
+    on(900)
+    wet(0)
+    assert g.ns.Kept().lasts[1][1] == 2
+    assert not g.problems(), g.problems()
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

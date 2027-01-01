@@ -975,6 +975,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **176.** `ns.SunTurns()` in Weather.lua, on `Kept().sun`.
 
+**177.** `Kept().lasts[kind] = { times, seconds }`, for all your characters; only weather seen from its beginning to its end in one zone counts.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

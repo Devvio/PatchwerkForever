@@ -294,6 +294,16 @@ ns.FindPage(BOSSES.title, 'outdoor raid boss dragons', function() return ns.Lore
 PARTS[4] = function(add)
 	if ns.LoreKnown() and (ns.MyLevel() or 0) >= FROM then add({ icon = 'boss', apart = true, text = 'World Bosses', does = 'list them, and where they stand', click = BossesOpen }) end
 end
+-- The weather: where it rains, snows or blows, as you or your guild saw it in the last half hour, and how long such weather
+-- usually lasts (Weather.lua).
+PARTS[6] = function(add)
+	for i, one in ipairs(ns.WeatherList and ns.WeatherList() or {}) do
+		if i == 1 then add({ head = true, text = 'The Weather' }) end
+		local usual = one.lasts and ('usually lasts %s'):format(ns.Took(one.lasts)) or nil
+		add({ icon = 'place', key = one.id, text = ('%s in %s'):format(one.words, one.name), far = one.on and one.lasts and one.lasts > one.on and ('about %s more'):format(ns.Took(one.lasts - one.on)) or usual,
+			tip = { one.ago, usual and 'It ' .. usual .. '.' or nil }, does = 'show that zone', click = function() ns.GoToPlace({ name = one.name, kind = 'Zone', p = one.p, reach = 0.06 }, true) end })
+	end
+end
 function PAGE.Lines()
 	local out = {}
 	for i = 1, 9 do if PARTS[i] then PARTS[i](function(line) out[#out + 1] = line end) end end

@@ -446,3 +446,4 @@ Cycles 101 to 200 (`GLOBE-CYCLES-4.md`), built and checked outside the game and 
 | 174 | While the fair is on, press Held in Mulgore, then The Way There | The steps to the camp; if it stands in the other one this month, tell me which month it was |
 | 175 | Type world bosses in Find A Place | Azuregos, Lord Kazzak and the four dragons; one pressed is shown, and its page opens |
 | 176 | Today In The World, last line | It is day, night falls in so long (known once a dawn and a dusk were seen) |
+| 177 | Stay in a zone until rain begins and ends, then again in the next rain | Today In The World: Rain in ..., about so many min more |

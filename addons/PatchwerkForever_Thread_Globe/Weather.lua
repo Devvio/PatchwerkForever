@@ -284,6 +284,21 @@ local function Tell(zone, kind, much)
 	if IsInGuild and IsInGuild() then pcall(chat.SendAddonMessage, PREFIX, text, 'GUILD') end
 end
 
+-- How long a kind of weather lasts, learned where you saw it begin and end without leaving the zone: Kept().lasts[kind] =
+-- { how often, seconds in all }.
+local spell                           -- the weather you are in: { zone, kind, at }; kind 0: clear, so what comes next begins
+local function Spell(zone, kind)
+	if spell and spell.zone == zone and spell.kind == kind then return end
+	local was = spell and spell.zone == zone and spell or nil
+	if was and was.kind ~= 0 and was.whole then
+		local db = ns.Kept()
+		if type(db.lasts) ~= 'table' then db.lasts = {} end
+		local one = db.lasts[was.kind] or { 0, 0 }
+		db.lasts[was.kind] = { one[1] + 1, one[2] + GetTime() - was.at }
+	end
+	spell = { zone = zone, kind = kind, at = GetTime(), whole = was ~= nil }
+end
+
 -- A look at the weather where you are: kept for the zone you are in, and told when it has changed, or
 -- now and then while it lasts. Clear weather is told only where it puts something right: weather you
 -- told of here, or were told of.
@@ -299,7 +314,7 @@ local function Look()
 	end
 	unsettled = false
 	if not zone then
-		here, lastZone, outside.kind = nil, nil, nil
+		here, lastZone, outside.kind, spell = nil, nil, nil, nil
 		return
 	end
 	local seen, id = Seen(), zone.id
@@ -320,6 +335,7 @@ local function Look()
 	if not known or blind then return end
 	local n = kind and kind.id or 0
 	local was = seen[id]
+	Spell(id, n)
 	seen[id] = { kind = n, much = much, at = Now() }
 	if not On('globeWeatherShare') or GetTime() - told.at < TELL_EVERY then return end
 	if n == 0 then
@@ -387,6 +403,30 @@ Marks.Source('weather', {
 		end
 	end,
 })
+
+-- For a list (Days.lua): the zones with weather now, yours first, then the last seen first: { { id, name, words, yours, ago,
+-- lasts (seconds such weather usually takes, or nil), on (seconds it has gone on here, or nil), p }, ... }.
+function ns.WeatherList()
+	local out, now, lasts = {}, Now(), ns.Kept().lasts
+	local function Lasts(kind)
+		local one = type(lasts) == 'table' and lasts[kind]
+		return type(one) == 'table' and one[1] > 0 and one[2] / one[1] or nil
+	end
+	for id, w in pairs(Seen()) do
+		local hit = type(w) == 'table' and type(w.at) == 'number' and KINDS[w.kind] and math.abs(now - w.at) <= STALE and Zone(id)
+		if hit then
+			G.Outline(hit.c, hit.zone)
+			out[#out + 1] = { id = id, name = G.ZoneName(hit.zone), words = Words(KINDS[w.kind], w.much or 0), yours = id == here, at = w.at, ago = Ago(w, now), lasts = Lasts(w.kind),
+				on = id == here and spell and spell.zone == id and spell.whole and GetTime() - spell.at or nil, p = hit.zone.mid }
+		end
+	end
+	table.sort(out, function(a, b)
+		if a.yours ~= b.yours then return a.yours end
+		if a.at ~= b.at then return a.at > b.at end
+		return a.name < b.name
+	end)
+	return out
+end
 
 local function Changed()
 	ns.Try('weather', Look)
