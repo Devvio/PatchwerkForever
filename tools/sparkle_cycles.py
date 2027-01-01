@@ -571,6 +571,14 @@ def c24():
     assert g.ns.Get("look.bobber.effect") == "bubbles"
 
 
+def c25():
+    """the arrow bounces over the thing, always in sight, and its tip never goes below the middle"""
+    seen = [now["a"] for now in Game().drawn("arrow", 6)]
+    ys = [a[1] for a in seen]
+    assert max(ys) - min(ys) > 0.15 and min(a[4] for a in seen) > 0.99
+    assert min(a[1] - a[3] / 2 for a in seen) > 0
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

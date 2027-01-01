@@ -34,6 +34,7 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 - **Crystals**: shards that catch the light one after the other.
 - **Runes**: a ring of signs turning on the ground.
 - **Bubbles** that rise and burst; the Themed preset puts them on the fishing bobber.
+- **Bouncing Arrow**: the plainest of all, for who keeps missing things.
 
 ## 1.6.1
 

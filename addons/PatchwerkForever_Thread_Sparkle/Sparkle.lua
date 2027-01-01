@@ -442,6 +442,20 @@ local EFFECTS = {
 					-s * 0.2 + u * s * (0.4 + 0.2 * Chance(i + 6, n)), size, a * 0.9 * Fade(u * 6) * (1 - burst))
 			end
 		end },
+	-- An arrow bouncing over the thing, a ring going out on the ground each time it lands: the plainest of all.
+	arrow = { pieces = { { 'b', 'ring' }, { 'a', 'arrow' } },
+		tick = function(m, p, t, s, a)
+			local _, u = Turn(t, 0.9, 0)
+			local up = 4 * u * (1 - u)                          -- (0 as it lands, 1 at the top)
+			local flat = up < 0.2 and 1 - up / 0.2 or 0            -- (pressed a little as it lands)
+			p.a:SetSize(s * 0.5 * (1 + 0.12 * flat), s * 0.5 * (1 - 0.15 * flat))
+			p.a:SetAlpha(Fade(a))
+			p.a:ClearAllPoints()
+			p.a:SetPoint('CENTER', m, 'CENTER', 0, s * (0.28 + 0.2 * up))
+			local w = s * (0.2 + 0.6 * u)
+			p.b:SetSize(w, w * FLAT)
+			p.b:SetAlpha(Fade(a * 0.7 * (1 - u)))
+		end },
 	none = { pieces = {}, tick = function() end },
 }
 
