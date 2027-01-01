@@ -1764,6 +1764,53 @@ def c97():
     assert not box.shown
 
 
+def c98():
+    """an evening: a thousand things come upon and a quarter gathered; the memory it holds grows by little, and a frame of any effect makes no garbage to speak of"""
+    g = Game({"wispName": True, "look.herb.effect": "stardust", "sparkleRing": True}, before=LOOT + "collectgarbage('collect')")
+    held = lambda: g.lua.eval("(function() collectgarbage('collect') collectgarbage('collect') return collectgarbage('count') end)()")
+    def hour(n, first):
+        for i in range(n):
+            g.stub.player.x, g.stub.player.y, g.stub.player.map = float((first + i) % 97) * 50, 0.0, 1
+            name, entry, cursor = (("Peacebloom", 1618, HERBS), ("Tin Vein", 1732, MINE), ("Battered Chest", 2843, "Cursor_LootAll"))[i % 3]
+            g.point(name, entry, cursor, serial=str(first + i))
+            g.stub.time += 2
+            if i % 4 == 0:
+                g.gather(name)
+                loot(g, {"icon": i % 9, "name": "Thing"})
+                g.run(0.3, 0.1)
+            g.point()
+            g.stub.time += 10
+        g.afters()
+        g.lua.execute("STUB.messages, STUB.spoken, STUB.sounds = {}, {}, {}")
+        g.said = 0
+    start = time.time()
+    hour(500, 0)
+    before = held()
+    hour(500, 500)
+    grown = held() - before
+    assert grown < 60, "%d KB more after the second half" % grown
+    assert time.time() - start < 20
+    for effect in list(g.ns.EFFECTS.keys()):
+        g.ns.Set("look.herb.effect", effect)
+        g.point("Peacebloom", 1618)
+        used = g.lua.eval("""function(m)
+            -- (the pictures' own functions here write down what they are told; the game's do not)
+            for _, p in pairs(m.parts) do
+                for _, fn in ipairs({ 'SetPoint', 'ClearAllPoints', 'SetTexCoord', 'SetSize', 'SetAlpha', 'SetRotation', 'SetVertexColor', 'Show', 'Hide' }) do
+                    if p[fn] then p[fn] = function() end end
+                end
+            end
+            m.scripts.OnUpdate(m, 0.016)
+            collectgarbage('collect') collectgarbage('stop')
+            local was = collectgarbage('count')
+            for i = 1, 200 do m.scripts.OnUpdate(m, 0.016) end
+            local used = collectgarbage('count') - was
+            collectgarbage('restart')
+            return used
+        end""")(g.mark())
+        assert used < 8, "%s: %.0f KB of garbage in 200 frames" % (effect, used)
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:
