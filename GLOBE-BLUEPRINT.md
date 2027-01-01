@@ -981,6 +981,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **179.** `Mine().firsts`; levels and the first death come from what Story.lua has kept since the first versions.
 
+**180.** Found from pictures. A tip with a hole in its list lost its later lines: mended for the bosses.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

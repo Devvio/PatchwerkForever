@@ -50,7 +50,7 @@ end
 local function Took(secs)
 	if secs < 60 then return ('%d sec'):format(max(1, floor(secs + 0.5))) end
 	if secs < 5400 then return ('%d min'):format(floor(secs / 60 + 0.5)) end
-	return ('%.1f hours'):format(secs / 3600)
+	return (('%.1f hours'):format(secs / 3600):gsub('%.0 ', ' '))
 end
 
 ns.Took = Took

@@ -2410,7 +2410,7 @@ def c170():
     first = {}
     for name in os.listdir(os.path.join(HERE, "..", "addons", "PatchwerkForever_Thread_Globe")):
         if name.endswith(".lua"):
-            for fn in re.findall(r"^(?:function )?ns\.(\w+)(?:\(| = (?!ns\.\1 or))", open(os.path.join(HERE, "..", "addons", "PatchwerkForever_Thread_Globe", name), encoding="utf-8").read(), re.M):
+            for fn in re.findall(r"^(?:function (?=ns\.\w+\()|(?=ns\.\w+ = (?!ns\.\w+ or)))ns\.(\w+)", open(os.path.join(HERE, "..", "addons", "PatchwerkForever_Thread_Globe", name), encoding="utf-8").read(), re.M):
                 assert first.setdefault(fn, name) == name or fn in wraps, (fn, name, first[fn])
     assert len(first) > 300, len(first)
     assert not g.problems(), g.problems()
@@ -2670,7 +2670,7 @@ def c177():
     g.ns.DaysOpen()
     g.frames(5)
     lines = g.here()[1]
-    i = lines.index("The Weather")
+    i = lines.index("The Sky") + 1
     assert lines[i + 1] == "Rain in The Barrens  about 8 min more" and lines[i + 2] == "Heavy Snow in Ashenvale", lines
     row = g.ns.HereState().all[i + 3]
     assert list(row.tip.values())[0] == "Seen by Anna 5 min ago.", list(row.tip.values())
@@ -2742,7 +2742,7 @@ def c179():
     g.event("PLAYER_ENTERING_WORLD")
     g.ns.MilestonesOpen()
     g.frames(3)
-    assert g.here()[0] == "Milestones" and "None yet." in g.here()[1][0], g.here()
+    assert g.here()[0] == "Milestones" and "None yet." in g.here()[1][1], g.here()
     g.lua.execute("IsMounted = function() return true end")
     g.event("PLAYER_MOUNT_DISPLAY_CHANGED")
     for i, level in enumerate((20, 21)):
@@ -2760,7 +2760,7 @@ def c179():
     g.frames(3)
     lines = g.here()[1]
     words = [l.split("  ")[0] for l in lines]
-    assert words[:4] == ["First Dungeon: Wailing Caverns", "First Death", "Level 20", "First Ride"] or set(words[:5]) >= {"First Death", "Level 20", "First Ride", "First Dungeon: Wailing Caverns"}, lines
+    assert words[1:5] == ["First Dungeon: Wailing Caverns", "First Death", "Level 20", "First Ride"] or set(words[1:6]) >= {"First Death", "Level 20", "First Ride", "First Dungeon: Wailing Caverns"}, lines
     assert "Level 21" not in words and words[-1].startswith("Noted since 21 September 2026"), lines
     g.press("First Death")
     g.frames(40)
@@ -2768,6 +2768,38 @@ def c179():
     pictures(g)
     title, lines = g.take("milestones", "List")
     assert title == "Milestones"
+    assert not g.problems(), g.problems()
+
+
+def c180():
+    """the days reviewed: no hour told as 9.0, the sky's lines together, each page has its way back, what trades tickets is one line, a boss with one place says when you slew it"""
+    g = World(level=60, at=(1, -450, -2650))
+    here(g)
+    calendar(g, (2026, 11, 30, 15), span("Darkmoon Faire", (2026, 11, 29), 7))
+    g.ns.Kept().sun = g.lua.table(dawn=5.5, dusk=21.0)
+    g.lua.execute("STUB.day = true GetGameTime = function() return 15, 0 end")
+    g.ns.DaysOpen()
+    g.frames(5)
+    lines = g.here()[1]
+    i = lines.index("The Sky")
+    assert lines[i + 1] == "It is day  night falls in 6 hours" and lines[-1] == "World Bosses", lines
+    title, lines = g.press("Darkmoon Faire")
+    g.frames(40)
+    lines = [plain(l.text) for l in g.ns.HereState().all.values()]
+    assert not any("Tickets -" in l for l in lines) and any(re.match(r"And \d+ prizes for tickets", l) for l in lines), lines
+    g.ns.Mine().rares = g.ns.Mine().rares or g.lua.table()
+    g.lua.execute("UnitClassification = function() return 'worldboss' end UnitGUID = function(u) return u == 'target' and 'Creature-0-1-1-1-6109-0001' or nil end UnitIsTapDenied = function() return false end")
+    g.event("PLAYER_TARGET_CHANGED")
+    g.event("PLAYER_TARGET_DIED")
+    g.ns.DaysOpen()
+    g.frames(5)
+    g.press("World Bosses")
+    row = next(l for l in g.ns.HereState().all.values() if "Azuregos" in l.text)
+    tip = [x for x in row.tip.values()]
+    assert len(tip) == 1 and "slew" in tip[0].lower() or "slain" in tip[0].lower(), tip
+    g.ns.MilestonesOpen()
+    g.frames(5)
+    assert g.here()[1][0] == "Back To Your Last Days", g.here()
     assert not g.problems(), g.problems()
 
 

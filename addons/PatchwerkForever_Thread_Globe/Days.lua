@@ -162,6 +162,7 @@ local function Quests(one)
 end
 
 -- A holiday's page.
+local TICKETS = '^%d+ Tickets'         -- the fair's quests that only trade tickets for a prize: counted, not listed
 local function Page(title)
 	local one = Known(title)
 	Show(title, function()
@@ -183,10 +184,12 @@ local function Page(title)
 		local list = Quests(one)
 		if not ns.LoreKnown() then add({ text = GREY:format('With QuestieDB its quests are listed here.') }) return out end
 		if not list then add({ text = GREY:format('Its quests are being read ...') }) return out end
-		local now, later, mine = {}, 0, ns.MyLevel() or 60
+		local now, later, prizes, mine = {}, 0, 0, ns.MyLevel() or 60
 		for _, id in ipairs(list) do
 			local need = ns.NumberOf(db.Get('Quest', id, 'requiredLevel')) or 0
-			if need > mine then
+			if (ns.TextOf(db.Get('Quest', id, 'name')) or ''):find(TICKETS) then
+				prizes = prizes + 1
+			elseif need > mine then
 				later = later + 1
 			elseif #ns.QuestNeeds(id) == 0 then
 				local spot, yards = ns.LoreNearest('Quest', { id })
@@ -196,6 +199,7 @@ local function Page(title)
 		table.sort(now, function(a, b) return a.yards ~= b.yards and a.yards < b.yards or a.yards == b.yards and a.id < b.id end)
 		if #now > 0 then add({ head = true, text = 'Its Quests' }) end
 		for _, quest in ipairs(now) do add(ns.OfferLine(quest)) end
+		if prizes > 0 then add({ inset = true, text = GREY:format(ns.Count(prizes, 'And 1 prize for tickets', 'And %d prizes for tickets')) }) end
 		if later > 0 then add({ inset = true, text = GREY:format(ns.Count(later, '1 more when you are higher', '%d more when you are higher')) }) end
 		return out
 	end)
@@ -206,13 +210,6 @@ end
 ---------------------------------------------------------------------------
 local PARTS = {}                      -- its parts, in this order: functions of add
 local function Day(one) return { icon = 'flag', key = one.title, text = one.title, far = When(one), does = 'list what belongs to it', click = function() Page(one.title) end } end
--- The sun: day or night now, and how long still.
-PARTS[5] = function(add)
-	if not ns.SunTurns then return end
-	local what, secs = ns.SunTurns()
-	add({ icon = 'you', text = what == 'dusk' and 'It is day' or 'It is night', far = secs and ('%s in %s'):format(what == 'dusk' and 'night falls' or 'the sun rises', ns.Took(math.max(60, secs))) or nil,
-		tip = not secs and { 'How long still is known once the globe has seen a dawn and a dusk.' } or nil })
-end
 PARTS[1] = function(add)
 	local list = ns.Holidays()
 	local n = 0
@@ -281,8 +278,10 @@ function BOSSES.Lines()
 	for _, one in ipairs(Great()) do
 		local level = ns.NumberOf(db.Get('Npc', one.id, 'maxLevel'))
 		local met = ns.RareMet and ns.RareMet({ one.id })
+		local tip = { ns.RareMetSays and ns.RareMetSays({ one.id }) or nil }
+		if one.n > 1 then table.insert(tip, 1, ('It may be at any of %d places; this is the nearest.'):format(one.n)) end
 		out[#out + 1] = { icon = met == 'slain' and 'done' or 'boss', key = one.id, text = one.name .. GREY:format((level and ', level ' .. level or '') .. ', ' .. one.zone), far = one.yards and (ns.AwayFrom(one.p)) or 'on another continent',
-			tip = { one.n > 1 and ('It may be at any of %d places; this is the nearest.'):format(one.n) or nil, ns.RareMetSays and ns.RareMetSays({ one.id }) or nil }, does = 'show where, and open its page', click = function()
+			tip = tip, does = 'show where, and open its page', click = function()
 				ns.GoToPlace({ name = one.name, kind = 'World Boss', p = one.p }, true)
 				ns.LoreOpen('Npc', { one.id }, one.name)
 			end }
@@ -291,14 +290,18 @@ function BOSSES.Lines()
 end
 local function BossesOpen() ns.HereShow(BOSSES, light()) end
 ns.FindPage(BOSSES.title, 'outdoor raid boss dragons', function() return ns.LoreKnown() and '' or nil end, BossesOpen)
-PARTS[4] = function(add)
+PARTS[5] = function(add)
 	if ns.LoreKnown() and (ns.MyLevel() or 0) >= FROM then add({ icon = 'boss', apart = true, text = 'World Bosses', does = 'list them, and where they stand', click = BossesOpen }) end
 end
--- The weather: where it rains, snows or blows, as you or your guild saw it in the last half hour, and how long such weather
--- usually lasts (Weather.lua).
-PARTS[6] = function(add)
-	for i, one in ipairs(ns.WeatherList and ns.WeatherList() or {}) do
-		if i == 1 then add({ head = true, text = 'The Weather' }) end
+-- The Sky: day or night now and how long still; then where it rains, snows or blows, as you or your guild saw it in the last
+-- half hour, and how long such weather usually lasts (Weather.lua).
+PARTS[4] = function(add)
+	if not ns.SunTurns then return end
+	add({ head = true, text = 'The Sky' })
+	local what, secs = ns.SunTurns()
+	add({ icon = 'you', text = what == 'dusk' and 'It is day' or 'It is night', far = secs and ('%s in %s'):format(what == 'dusk' and 'night falls' or 'the sun rises', ns.Took(math.max(60, secs))) or nil,
+		tip = not secs and { 'How long still is known once the globe has seen a dawn and a dusk.' } or nil })
+	for _, one in ipairs(ns.WeatherList()) do
 		local usual = one.lasts and ('usually lasts %s'):format(ns.Took(one.lasts)) or nil
 		add({ icon = 'place', key = one.id, text = ('%s in %s'):format(one.words, one.name), far = one.on and one.lasts and one.lasts > one.on and ('about %s more'):format(ns.Took(one.lasts - one.on)) or usual,
 			tip = { one.ago, usual and 'It ' .. usual .. '.' or nil }, does = 'show that zone', click = function() ns.GoToPlace({ name = one.name, kind = 'Zone', p = one.p, reach = 0.06 }, true) end })
@@ -306,7 +309,7 @@ PARTS[6] = function(add)
 end
 function PAGE.Lines()
 	local out = {}
-	for i = 1, 9 do if PARTS[i] then PARTS[i](function(line) out[#out + 1] = line end) end end
+	for i = 1, #PARTS do PARTS[i](function(line) out[#out + 1] = line end) end
 	return out
 end
 function ns.DaysOpen() ns.HereShow(PAGE, light()) end

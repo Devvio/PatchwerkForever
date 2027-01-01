@@ -132,6 +132,7 @@ end
 
 local DAY = { flat = false }          -- day: whose page it is
 local LIST = { title = 'Your Last Days', flat = false }
+local function Back() return { icon = 'point', turn = math.pi / 2, text = 'Back To ' .. LIST.title, does = 'go back', click = function() ns.DiaryOpen() end } end
 local function Yards(way)
 	local yards = 0
 	for i = 2, #way do
@@ -141,7 +142,7 @@ local function Yards(way)
 end
 function DAY.Lines()
 	local day = DAY.day
-	local out = { { icon = 'point', turn = math.pi / 2, text = 'Back To ' .. LIST.title, does = 'go back', click = function() ns.DiaryOpen() end } }
+	local out = { Back() }
 	local function add(line) out[#out + 1] = line end
 	local yards = Yards(day.way)
 	if yards >= 100 then add({ icon = 'you', text = ns.Grouped(floor(yards / 100 + 0.5) * 100) .. ' yards gone', tip = { 'The dotted line on the globe is the way you went.' } }) end
@@ -189,7 +190,8 @@ function STONES.Lines()
 		local p = one.map and Marks.Where(one.map, one.x, one.y)
 		local _, zone = nil, nil
 		if p then _, zone = G.ZoneAt(p) end
-		out[#out + 1] = { icon = icon, key = words, t = one.t or 0, text = words, far = one.t and (Date('%d %B', one.t) or ''):gsub('^0', '') or '', tip = { zone and G.ZoneName(zone) or nil, one.t and Date('%d %B %Y', one.t) or nil },
+		local day = one.t and (Date('%d %B %Y', one.t) or ''):gsub('^0', '') or ''
+		out[#out + 1] = { icon = icon, key = words, t = one.t or 0, text = words, far = (day:gsub(' %d+$', '')), tip = { zone and ('%s, %s'):format(day, G.ZoneName(zone)) or day },
 			does = p and 'show where it was' or nil, click = p and function() ns.GoToPlace({ name = words, kind = 'Milestone', p = p }, true) end or nil }
 	end
 	local mine = ns.Mine()
@@ -204,6 +206,7 @@ function STONES.Lines()
 		return a.text < b.text
 	end)
 	if #out == 0 then out[1] = { text = GREY:format('None yet.') } end
+	table.insert(out, 1, Back())
 	local since = Firsts().since
 	if since then out[#out + 1] = { inset = true, text = GREY:format('Noted since ' .. (Date('%d %B %Y', since) or ''):gsub('^0', '')) } end
 	return out
