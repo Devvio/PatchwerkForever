@@ -71,6 +71,8 @@ What you would look up elsewhere.
 
 ### On the road
 
+- **You Need**: worn armor, full bags and a hunter's last arrows are said over What Is Here, with the nearest who can help. Gone once it is seen to.
+
 ### Days and looks
 
 ### For everybody

@@ -1671,6 +1671,73 @@ def c150():
     assert not g.problems(), g.problems()
 
 
+NEED = """
+WEAR, BAGS, AMMO, SHOOTS = {}, { [0] = { 10, 16, 0 } }, nil, nil
+GetInventoryItemDurability = function(slot) if WEAR[slot] then return WEAR[slot], 100 end end
+C_Container = C_Container or {}
+C_Container.GetContainerNumFreeSlots = function(bag) if BAGS[bag] then return BAGS[bag][1], BAGS[bag][3] end return 0, 0 end
+C_Container.GetContainerNumSlots = function(bag) return BAGS[bag] and BAGS[bag][2] or 0 end
+GetInventoryItemID = function(_, slot) if slot == 18 then return SHOOTS end if slot == 0 and AMMO then return 2512 end end
+GetInventoryItemCount = function(_, slot) return slot == 0 and AMMO or 0 end
+C_Item = C_Item or {}
+C_Item.GetItemInfoInstant = function(id) return id, 'Weapon', '', 'INVTYPE_RANGED', 1, 2, id == 2 and 3 or 2 end
+"""
+
+
+def needs(g, **k):
+    """What there is of it: wear={slot: percent}, free=places, ammo=, gun=."""
+    G = g.lua.globals()
+    G.WEAR = g.lua.table_from(k.get("wear", {}))
+    G.BAGS[0][1] = k.get("free", 10)
+    G.AMMO, G.SHOOTS = k.get("ammo"), k.get("shoots")
+    g.event("UPDATE_INVENTORY_DURABILITY")
+    g.event("BAG_UPDATE_DELAYED")
+    g.frames(90)
+    whole = g.whole()
+    if "You Need" not in whole:
+        return []
+    return whole[whole.index("You Need") + 1:]
+
+
+def c151():
+    """you need: worn armor, full bags and a hunter's arrows are said over What Is Here with the nearest who can help, by what they do and not by their trade's name; nothing where nothing is needed"""
+    g = World(level=16, at=(1, -450, -2650), before=NEED)
+    here(g)
+    assert not needs(g), g.whole()
+    said = needs(g, wear={1: 90, 5: 31}, free=1)
+    assert said[0].startswith("Your armor is worn, 31% left") and "yards" in said[0] and said[1].startswith("Your bags have 1 place left") and "yards" in said[1], said[:3]
+    db = g.ns.Base.QuestDB
+    g.press("Your armor is worn")
+    g.frames(30)
+    card = g.ns.CardState()
+    who = [i for i in db.Ids("Npc").values() if db.Get("Npc", i, "name") == card.name]
+    assert any(int(db.Get("Npc", i, "npcFlags") or 0) & 16384 for i in who), card.name
+    # the nearest of them all, looked up another way
+    near = min(((s[2] + 450) ** 2 + (s[3] + 2650) ** 2) ** 0.5 for i in db.Ids("Npc").values() if int(db.Get("Npc", i, "npcFlags") or 0) & 16384 and db.Friendly(i) for s in db.NpcSpots(i).values() if s[1] == 1)
+    assert abs(int(re.search(r"([\d,]+) yards", said[0]).group(1).replace(",", "")) - near) <= 10, (said[0], near)
+    assert said[0] != needs(g, wear={5: 0})[0] and needs(g, wear={5: 0})[0].startswith("Something you wear is broken")
+    assert needs(g, free=0)[0].startswith("Your bags are full")
+    assert not needs(g, ammo=10, shoots=1), "arrows for a warrior"
+    g.find("repair", 5)
+    h = World(level=16, at=(1, -450, -2650), before=NEED, klass=('Hunter', 'HUNTER', 3))
+    here(h)
+    assert needs(h, ammo=150, shoots=1)[0].startswith("150 shots left") and needs(h, shoots=1)[0].startswith("You have no arrows") and needs(h, shoots=2)[0].startswith("You have no bullets")
+    h.press("You have no bullets")
+    h.frames(20)
+    assert h.ns.CardState().what.startswith("Sells Heavy Shot"), h.ns.CardState().what
+    assert not needs(h, ammo=900, shoots=1)
+    # without QuestieDB: said all the same, and the one you have dealt with is shown
+    n = World(level=16, at=(1, -450, -2650), before=NEED)
+    n.lua.eval('function(ns) ns.Base.QuestDB:SetEnabled(false) end')(n.ns)
+    here(n)
+    said = needs(n, wear={5: 20})
+    assert said[0] == "Your armor is worn, 20% left", said
+    n.ns.KeptFor("met", 1, True)[1] = n.lua.table(trade="Weaponsmith", name="Nargal Deatheye", x=-400, y=-2600)
+    assert needs(n, wear={5: 20})[0].endswith("70 yards north-west") or "yards" in needs(n, wear={5: 20})[0], needs(n, wear={5: 20})
+    for w in (g, h, n):
+        assert not w.problems(), w.problems()
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

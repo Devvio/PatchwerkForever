@@ -111,6 +111,7 @@ local function Lines(zone, ui)
 	-- (what is marked all over the land: LoreShown.lua)
 	local shows, n = nil, 0
 	if ns.LoreShows then shows, n = ns.LoreShows() end
+	if ns.NeedLines then ns.NeedLines(add) end                -- (Needs.lua)
 	if shows then add({ icon = 'ring', tint = { 1.00, 0.62, 0.16 }, text = shows .. GREY:format(', ' .. ns.PlacesSaid(n)), click = ns.LoreShowsAgain, does = 'open its page' }) end
 	Quests(add, zone)
 	local function Near(list, each)
