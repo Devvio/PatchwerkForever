@@ -365,6 +365,25 @@ def c210():
         g.said()
 
 
+def c211():
+    """said once: under a quest that is ready stands who takes it, and the zone where it is not yours; what was asked only where nobody knows who, and when it is pointed at"""
+    g = Book()
+    rows = g.rows()
+    for name in ("Plainstrider Menace", "Stolen Booty"):
+        i = next(i for i, r in enumerate(rows) if name in r[1])
+        assert rows[i + 1][0] == "line" and rows[i + 1][1].startswith("Hand in to ") and rows[i + 2][0] != "line", rows[i:i + 3]
+    assert any(r[1] == "- Raptor Head: 4/12" for r in rows)
+    spot = g.ns.Book.Taker(844)
+    assert spot and spot.name == "Sergra Darkthorn", spot and spot.name
+    assert ("line", "Hand in to Sergra Darkthorn", "") in rows, rows[:5]
+    there = Book(at=(1, 1500, -4400))               # (from Durotar: the zone is said)
+    assert any(r[1] == "Hand in to Sergra Darkthorn, The Barrens" for r in there.rows()), there.rows()[:5]
+    g.lua.eval("function(ns) ns.Base.QuestDB:SetEnabled(false) end")(g.ns)
+    g.frames(260)
+    assert any("Plainstrider Beak" in r[1] for r in g.rows()), g.rows()[:5]
+    g.said()
+
+
 def main(only=()):
     if not globe_world.REAL:
         print("Globe (Thread), the book: passed over, no checkout of QuestieDB (see globe_world.py).")

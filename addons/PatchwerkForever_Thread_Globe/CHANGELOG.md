@@ -17,6 +17,7 @@ The quest log, and your journal in it.
 ### The list
 
 - Long quest names and objectives are written out on a second line, not cut short.
+- A quest that is ready says who takes it, and in which zone if it is another one, in place of what it asked for.
 
 ### A quest's page
 

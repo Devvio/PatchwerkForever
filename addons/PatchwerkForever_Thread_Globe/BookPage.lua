@@ -152,8 +152,7 @@ local function Gather(id)
 	end)
 	-- what QuestieDB adds: what to slay, and where the quest is turned in
 	d.target = Target(id, d.lines)
-	local ends = type(db) == 'table' and Ask(db.Ready, db) and Ask(db.Spots, id, 'turnin')
-	if type(ends) == 'table' and ends[1] then d.turnin = ends[1] end
+	d.turnin = B.Taker(id)
 	return d
 end
 

@@ -72,6 +72,24 @@ local function Objectives(id)
 	return out
 end
 
+-- Who takes a quest, where QuestieDB knows: the nearest of them, { map, x, y, name = }.
+local function Taker(id)
+	local db = ns.Base.QuestDB
+	if not (type(db) == 'table' and db.Nearest and Ask(db.Ready, db)) then return nil end
+	local ok, _, _, _, spot = pcall(db.Nearest, (Ask(db.Spots, id, 'turnin')))
+	return ok and type(spot) == 'table' and spot.name and spot or nil
+end
+-- Whose zone a spot is in, where it is not the one you are in.
+local function Elsewhere(spot)
+	local map, x, y = ns.UnitGround('player')
+	local function Of(...)
+		local p = Marks.Where(...)
+		if p then return select(2, G.ZoneAt(p)) end
+	end
+	local there, here = spot[1] and Of(spot[1], spot[2], spot[3]), map and Of(map, x, y)
+	return there and there ~= here and G.ZoneName(there) or nil
+end
+
 -- The first line of a journal stop, without its colors.
 local function StopWords(step)
 	for _, line in ipairs(type(step.lines) == 'table' and step.lines or {}) do
@@ -147,7 +165,13 @@ local function Read()
 		if heading then heading.count = heading.count + 1 end
 		if not (heading and B.folded[heading.key]) then
 			out[#out + 1] = one
-			for _, line in ipairs(one.lines) do
+			-- (ready, who takes it: what it asked for is behind you)
+			local to = one.done and not one.failed and Taker(one.id)
+			if to then
+				local zone = Elsewhere(to)
+				out[#out + 1] = { kind = 'line', id = one.id, key = one.id, text = 'Hand in to ' .. to.name .. (zone and ', ' .. zone or ''), plain = true }
+			end
+			for _, line in ipairs(to and {} or one.lines) do
 				out[#out + 1] = { kind = 'line', id = one.id, key = one.id, text = line.text, done = line.done or one.done }
 			end
 		end
@@ -470,7 +494,7 @@ local function DrawList()
 		elseif row.kind == 'line' then
 			h, indent, font, fallback, scale = Room(LINE), INDENT * 2 + Room(LEVEL_W), 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1
 			colour = INK_SOFT
-			text = row.done and row.text or '- ' .. row.text
+			text = (row.done or row.plain) and row.text or '- ' .. row.text
 			if row.done then from = from + ns.TickRoom() end
 		else
 			indent = INDENT
@@ -773,4 +797,4 @@ end
 
 -- For the other parts of the book.
 B.AddStop, B.BuildLines, B.Done, B.DrawList, B.Leave, B.Level, B.Objectives = AddStop, BuildLines, Done, DrawList, Leave, Level, Objectives
-B.Read, B.Share, B.ShowQuest, B.Watched = Read, Share, ShowQuest, Watched
+B.Read, B.Share, B.ShowQuest, B.Taker, B.Watched = Read, Share, ShowQuest, Taker, Watched

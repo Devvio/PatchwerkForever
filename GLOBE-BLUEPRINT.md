@@ -1047,6 +1047,8 @@ The queue and the choices are in `GLOBE-CYCLES-5.md`; here is how each was built
 
 **210.** `ns.PageFoot` tells its page what part of it is in view (`Cut(top, foot)`) as that changes, and the page gives the lines the edge cuts through alpha 0; a paragraph of more than a line or two stays. `Anew()` after each drawing.
 
+**211.** `Taker(id)` is the nearest of QuestieDB's spots for handing in, `Elsewhere(spot)` the name of its zone unless you are in it. Without QuestieDB, or where it knows nobody, the objectives are listed as before.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.
