@@ -1015,6 +1015,26 @@ def c50():
     assert "1000 herbs" in g.slash("today")
 
 
+def passing(g, name, entry, x, cursor=HERBS, seconds=2, **more):
+    """Walks up to a thing at x, and away again without taking it."""
+    g.stub.player.x, g.stub.player.y, g.stub.player.map = x, 0.0, 1
+    g.point(name, entry, cursor, **more)
+    g.stub.time += seconds
+    g.point()
+
+
+def c51():
+    """near, in yards; over a thousand yards or on another continent, the zone; an old entry without one as before"""
+    g = Game(saved="{ passed = { { name = 'Old Chest', kind = 'loot', map = 0, x = 1, y = 1, at = 1799999990 } } }")
+    passing(g, "Silverleaf", 1617, 0.0)
+    said = g.slash("passed")
+    assert "Silverleaf (Herb), 0 yd" in said and "Old Chest (Chest), on another map" in said, said
+    g.stub.player.x = 1500.0
+    assert "Silverleaf (Herb), The Barrens" in g.slash("passed")
+    g.stub.player.map = 0
+    assert "Silverleaf (Herb), The Barrens" in g.slash("passed")
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

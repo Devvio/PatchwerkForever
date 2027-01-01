@@ -121,7 +121,7 @@ A list with names and yards, and no reasons.
 
 | Cycle | Name | What it is for | State |
 |---|---|---|---|
-| 51 | **Where it is** | The zone, for what is too far to give in yards | |
+| 51 | **Where it is** | The zone, for what is too far to give in yards | done |
 | 52 | **How long ago** | 2 h ago, 3 days ago | |
 | 53 | **Why you left it** | What you could not take then says what it asked for | |
 | 54 | **Now you can** | Your skill has reached what you passed: told once | |

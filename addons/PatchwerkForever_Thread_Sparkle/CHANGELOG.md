@@ -65,6 +65,10 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 - Each line says where you found the most of it.
 - **Bags full** is said on the thing, before you gather it.
 
+### What you passed
+
+- What is far away is listed with its zone, in place of "on another map".
+
 ## 1.6.1
 
 - Ready for patch 1.60.2: the game no longer lists this addon as out of date there. It works on 1.60.1 as before.

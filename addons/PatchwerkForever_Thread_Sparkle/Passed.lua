@@ -23,6 +23,7 @@ local SAME = 20               -- yards within which two of one name are the same
 local GLANCE = 1              -- seconds an object must be in reach to count as passed (not a flicker)
 local KEEP_DAYS = 7           -- days an entry is kept
 local MOST = 80               -- entries kept at most; the oldest go first
+local NEARBY = 1000           -- yards within which the distance is said, and not the zone
 local LISTED = 8              -- entries /sparkle passed lists
 
 local current                 -- the object in reach: { name =, kind =, map =, x =, y =, x2 =, y2 =, since =, taken = }
@@ -88,6 +89,8 @@ local function Passed(seen)
 		entry = { name = seen.name, kind = seen.kind, map = seen.map, x = x, y = y, at = Now() }
 		table.insert(List(), entry)
 	end
+	local ok, zone = pcall(rawget(_G, 'GetRealZoneText') or error)
+	entry.zone = ok and ns.Plain(zone) and type(zone) == 'string' and zone ~= '' and zone or entry.zone
 	Tidy()
 	Share(entry)
 end
@@ -145,7 +148,9 @@ end
 
 local function Said(item)
 	local entry = item.entry
-	local far = item.yards and ('%d yd'):format(math.floor(item.yards + 0.5)) or 'on another map'
+	-- (near: in yards; farther, or on another continent: the zone it is in, where that was known)
+	local far = item.yards and (item.yards <= NEARBY or not entry.zone) and ('%d yd'):format(math.floor(item.yards + 0.5))
+		or entry.zone or 'on another map'
 	return ('%s (%s), %s'):format(entry.name, KINDS[entry.kind] or entry.kind, far)
 end
 
