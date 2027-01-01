@@ -252,6 +252,8 @@ do
 		desc = 'One light rumble when you have more threat on an enemy than the one it is attacking, and are about to pull it. Only in a group, and not as a tank.' })
 	add({ key = 'threatName', default = false, name = 'Show The Enemy\'s Name',
 		desc = 'Say on the screen which enemy has turned on you, for a moment.' })
+	add({ key = 'threatLost', default = false, name = 'Alert When I Lose Threat As A Tank',
+		desc = 'The same alert the other way round: while your group role is Tank, when an enemy that was attacking you turns to somebody else.' })
 	add({ button = 'Test', name = 'Preview Threat Alert', click = function() ns.ThreatTest() end,
 		desc = 'Play the threat alert once: the sound, and the rumble.' })
 	add({ header = true, name = 'Fishing' })

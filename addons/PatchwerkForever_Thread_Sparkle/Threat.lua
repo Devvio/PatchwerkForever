@@ -59,10 +59,10 @@ local function Wanted()
 end
 
 -- The alert: the sound, and two short rumbles. `test`: whatever the settings say.
-local function Alert(test, unit)
+local function Alert(test, unit, words)
 	if ns.Get('threatName') then
 		local name = unit and Ask(rawget(_G, 'UnitName'), unit)
-		ns.Shout((Plain(name) and type(name) == 'string' and name or 'An enemy') .. ' attacks you', 1, 0.42, 0.36)
+		ns.Shout((Plain(name) and type(name) == 'string' and name or 'An enemy') .. (words or ' attacks you'), 1, 0.42, 0.36)
 	end
 	local sound = ns.Get('threatSound') or 'none'
 	if sound ~= 'none' then ns.CuePlay(sound) end
@@ -91,6 +91,11 @@ local function Check(unit)
 		near[guid] = nil
 	end
 	if not mine then
+		-- (still fighting, and no longer with you; a dead one has no threat at all)
+		if on[guid] and type(status) == 'number' and ns.Get('threatLost') and Grouped() and Tank() and GetTime() - last >= GAP then
+			last = GetTime()
+			Alert(false, unit, ' has turned from you')
+		end
 		on[guid] = nil
 	elseif not on[guid] then
 		on[guid] = true

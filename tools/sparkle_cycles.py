@@ -1572,6 +1572,21 @@ def c85():
     assert s.words.text == "An enemy attacks you" and felt(g) == (0, 0)
 
 
+def c86():
+    """a tank is told when an enemy turns to another; not when it dies, and nobody else is"""
+    def lose(role, status):
+        g = Game({"threatLost": True, "threatSound": "ping", "threatName": True}, before=THREAT)
+        g.stub.role = role
+        g.stub.sounds = g.lua.table()
+        threat(g, 1, 3)
+        g.stub.time += 5
+        g.stub.sounds = g.lua.table()
+        threat(g, 1, status)
+        return felt(g)[1], g.ns.ScreenShout and g.ns.ScreenShout.words.text
+    assert lose("TANK", 0) == (1, "Kobold Vermin has turned from you") and lose("TANK", 1)[0] == 1
+    assert lose("TANK", None)[0] == 0 and lose("DAMAGER", 0)[0] == 0
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:
