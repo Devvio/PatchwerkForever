@@ -56,7 +56,7 @@ local INK_SOFT = { 0.27, 0.18, 0.09 }
 local INK_FADED = { 0.42, 0.33, 0.23 }
 local INK_RED = { 0.55, 0.08, 0.06 }
 local INK_GREEN = { 0.08, 0.32, 0.05 }
-local RUBRIC = { 0.45, 0.10, 0.04 }   -- headings, red-brown as a scribe's
+local RUBRIC = { 0.42, 0.09, 0.04 }   -- headings, red-brown as a scribe's
 
 local function Room(n) return floor(n * max(1, ns.TextScale()) + 0.5) end     -- room for words, with larger text more of it (Text Size)
 

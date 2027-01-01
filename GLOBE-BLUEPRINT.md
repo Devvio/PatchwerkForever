@@ -1051,6 +1051,8 @@ The queue and the choices are in `GLOBE-CYCLES-5.md`; here is how each was built
 
 **212.** `Fold(r, shown, folded, y)`: two strokes, as the arrows at a page's foot, in place of the game's plus and minus buttons, which were blue-grey squares on the paper.
 
+**213.** `Kinds(id, info)`: the tag's number in words of our own (`TAGS`), else the game's word; a group with the players the game suggests; daily or weekly by `frequency`.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

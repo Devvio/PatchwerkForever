@@ -105,6 +105,20 @@ end
 local function ByZone() return ns.Kept().questsByZone == true end
 local WHAT = { 'Ready To Hand In', 'Near You', 'Further Away', 'On Another Continent', 'No Place On The Map', 'Failed' }
 
+-- What kind of quest it is, where it is not one to do alone at any time, in small words: the game's own numbers for
+-- them, else the game's own word.
+local TAGS = { [1] = 'group', [21] = 'class', [41] = 'against players', [62] = 'raid', [81] = 'dungeon', [85] = 'dungeon', [88] = 'raid', [89] = 'raid' }
+local function Kinds(id, info)
+	local out = {}
+	local tag = Ask(log.GetQuestTagInfo, id)
+	local name = type(tag) == 'table' and (TAGS[tag.tagID] or ns.TextOf(tag.tagName)) or nil
+	local group = ns.NumberOf(info.suggestedGroup) or ns.NumberOf(Ask(log.GetSuggestedGroupSize, id)) or 0
+	if group > 1 and (not name or name == 'group') then name = 'group of ' .. group end
+	if name and name ~= '' then out[1] = name end
+	if info.frequency == 1 then out[#out + 1] = 'daily' elseif info.frequency == 2 then out[#out + 1] = 'weekly' end
+	return out
+end
+
 -- Your quests in the game's order: { id, zone (its heading), text, level, done, failed, lines, and where it is
 -- to be gone on with, where the game says: map, x, y, yards, away (in words) }.
 local function Mine()
@@ -117,7 +131,7 @@ local function Mine()
 			local id = info.questID
 			local one = { kind = 'quest', id = id, key = id, zone = zone, level = Level(info), done = Done(id),
 				text = type(info.title) == 'string' and info.title or Ask(log.GetTitleForQuestID, id) or ('Quest ' .. tostring(id)),
-				failed = Ask(log.IsFailed, id) and true or false, lines = Objectives(id) }
+				failed = Ask(log.IsFailed, id) and true or false, lines = Objectives(id), kinds = Kinds(id, info) }
 			if Guides and Guides.QuestPlace then one.map, one.x, one.y = Guides.QuestPlace(id) end
 			if one.map then one.away, one.yards, one.near = ns.Away(one.map, one.x, one.y) end
 			out[#out + 1] = one
@@ -345,6 +359,7 @@ local function Enter(self)
 	for _, line in ipairs(quest.kind == 'quest' and quest.lines or {}) do
 		lines[#lines + 1] = ns.LineSays(line)
 	end
+	if quest.kinds and quest.kinds[1] then table.insert(lines, 1, (quest.kinds[1]:gsub('^%l', string.upper)) .. (quest.kinds[2] and ', ' .. quest.kinds[2] or '')) end
 	if quest.kind == 'quest' and quest.done then lines[#lines + 1] = 'Ready to hand in' end
 	ns.Tip(self, 'ANCHOR_LEFT', { name = quest.text, lines = lines, what = quest.kind ~= 'quest' and 'Dungeon Journal' or quest.level and ('Quest, level %d, %s'):format(quest.level, ns.HowHard(quest.level) or 'right for you') or 'Quest',
 		does = quest.kind == 'quest' and { 'read it', right = 'what you can do with it' } or { 'show it on the globe', right = 'follow this list' } })
@@ -500,12 +515,13 @@ local function DrawList()
 			word = tostring(row.count or 0)
 		elseif row.kind == 'quest' then
 			indent = INDENT
+			-- (what kind, and how hard where it is not as it should be: in words, not by the number's colour alone)
+			local about = { unpack(row.kinds) }
 			if row.level then
 				level, from = Coloured(LevelInk(row.level), ('[%d]'):format(row.level)), 9 + Room(LEVEL_W)
-				-- (how hard, where it is not as it should be: not by the number's colour alone)
-				local hard = ns.HowHard(row.level)
-				if hard then text = text .. Coloured(INK_SOFT, '  (' .. hard .. ')') end
+				about[#about + 1] = ns.HowHard(row.level)
 			end
+			if #about > 0 then text = text .. Coloured(INK_SOFT, '  (' .. table.concat(about, ', ') .. ')') end
 			if row.failed then
 				word, colour, rightColour = 'Failed', INK_RED, INK_RED
 			elseif row.done and ByZone() then

@@ -404,6 +404,24 @@ def c212():
         g.said()
 
 
+def c213():
+    """what kind: a dungeon's, a raid's, a class's, a group's, a daily one says so beside its name, in words, with how hard it is; the game's own word where it is none of these"""
+    g = Book()
+    g.lua.execute("""
+        local tags = { [869] = { tagID = 81, tagName = 'Dungeon' }, [845] = { tagID = 1, tagName = 'Group' }, [855] = { tagID = 999, tagName = 'Skyborne' } }
+        C_QuestLog.GetQuestTagInfo = function(id) return tags[id] end
+        C_QuestLog.GetSuggestedGroupSize = function(id) return id == 845 and 3 or 0 end
+        local info = C_QuestLog.GetInfo
+        C_QuestLog.GetInfo = function(i) local out = info(i) if out and out.questID == 855 then out.frequency = 1 end return out end""")
+    g.frames(260)
+    names = [r[1] for r in g.rows() if r[0] == "quest"]
+    assert "Raptor Thieves  (dungeon, easy)" in names and "The Zhevra  (group of 3)" in names and "Centaur Bracers  (Skyborne, daily)" in names, names
+    row = g.row("Centaur Bracers")
+    row.scripts["OnEnter"](row)
+    g.tidy()
+    g.said()
+
+
 def main(only=()):
     if not globe_world.REAL:
         print("Globe (Thread), the book: passed over, no checkout of QuestieDB (see globe_world.py).")

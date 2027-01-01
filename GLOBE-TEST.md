@@ -518,3 +518,4 @@ Cycles 201 to 250 (`GLOBE-CYCLES-5.md`), built and checked outside the game and 
 | 210 | Scroll the list slowly | Lines come and go whole at the top and the foot |
 | 211 | Look under Ready To Hand In | One line under each quest: Hand in to, and a name; the ticked-off list of what it asked is gone, and back as you point at it |
 | 212 | Click a heading, and again | The arrow turns from down to right and back; the number stays |
+| 213 | Look at a dungeon or group quest in the list | (dungeon) or (group) beside its name; group of 3 where the game suggests how many |
