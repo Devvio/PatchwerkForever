@@ -833,6 +833,29 @@ def c39():
     assert g.mark()
 
 
+def c40():
+    """one walk: up to an herb, gathered, gone; a second one, left; on a mount; in a fight: never two sparkles for one thing, and nothing left behind"""
+    g = Game({"sparkleRing": True, "sparkleMounted": True, "sparkleCombat": True})
+    for name, entry, taken in (("Peacebloom", 1618, True), ("Silverleaf", 1617, False), ("Earthroot", 1619, True)):
+        m = g.point(name, entry)
+        m.cx, m.cy = 640, 400
+        g.run(0.6)
+        if taken:
+            g.gather(name, seconds=1)
+            g.stub.Fire("LOOT_OPENED")
+            g.stub.Fire("LOOT_CLOSED")
+        g.point()
+        moments = g.ns.Moments
+        assert g.mark() is None and not (moments.ring and moments.ring.shown)
+        g.run(1)
+        assert not moments.ghost.shown and not (moments.burst and moments.burst.shown)
+    g.point("Peacebloom", 1618)
+    g.stub.Fire("PLAYER_REGEN_DISABLED")
+    assert g.mark() is None
+    g.stub.Fire("PLAYER_REGEN_ENABLED")
+    assert g.mark()
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

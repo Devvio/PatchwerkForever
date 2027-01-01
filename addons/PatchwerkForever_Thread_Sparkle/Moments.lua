@@ -1,4 +1,5 @@
--- Sparkle (Thread): the moments of a sparkle (1.7.0): how it leaves.
+-- Sparkle (Thread): the moments of a sparkle (1.7.0): how it leaves, the burst when you have gathered a
+-- thing, and the ring that closes while you gather.
 --
 -- The sparkle hangs from the object's nameplate, and is gone with it at once. What is seen in these moments is
 -- drawn by marks of their own, standing where the object was last seen on screen (ns.spot, in pixels).
@@ -9,7 +10,7 @@ if not ns.linked then return end
 local LEAVE = 0.25            -- seconds a sparkle takes to fade out
 local FRESH = 1               -- seconds: a place seen longer ago than this is not where the object is
 
-local marks = {}              -- { ghost = }
+local marks = {}              -- { ghost =, burst =, ring = }
 ns.Moments = marks            -- (for the checks)
 
 -- A mark of its own by its name, standing at the object's last place; nothing where that is not known.
