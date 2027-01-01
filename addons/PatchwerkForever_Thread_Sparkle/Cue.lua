@@ -21,6 +21,8 @@ local KITS = { ping = { 'MAP_PING', 3175 }, chime = { 'TELL_MESSAGE', 3081 }, co
 	clock = { 'ALARM_CLOCK_WARNING_3', 12889 }, toast = { 'UI_BNET_TOAST', 18019 } }
 
 local rang                    -- when the Rare Find Sound was last played
+local GAP = 0.6               -- seconds in which a second object does not alert again
+local latest                  -- when the last alert was
 local heard = {}              -- [name] = when it last alerted
 
 -- Plays one of the sounds by its key ('none' plays nothing). True when the game took it.
@@ -139,6 +141,8 @@ function ns.Cue(kind, name, look, was)
 		return
 	end
 	local key = (name or '?') .. ':' .. tostring(kind)
+	-- (two things at once are one alert: the second may ring when it is next come upon)
+	if latest and now > latest and now - latest < GAP then return end
 	if heard[key] and now - heard[key] < (tonumber(ns.Get('cueAgain')) or AGAIN) then return end
 	if ns.Get('cueCombat') and InCombatLockdown and InCombatLockdown() then return end
 	if ns.Get('cueTake') and was and (was.low or was.lacks or was.locked) then return end
@@ -147,7 +151,7 @@ function ns.Cue(kind, name, look, was)
 	local speak = name and (ns.Get('cueSpeak') == 'all' or ns.Get('cueSpeak') == 'alert' and sound ~= 'none')
 	local light = ns.Get('cueFlash') == 'all' or ns.Get('cueFlash') == 'alert' and sound ~= 'none'
 	if sound == 'none' and not (rumble or speak or light) then return end
-	heard[key] = now
+	heard[key], latest = now, now
 	if sound ~= 'none' then ns.CuePlay(sound) end
 	if rumble then ns.RumbleFor(kind) end
 	if speak then ns.Speak(name) end

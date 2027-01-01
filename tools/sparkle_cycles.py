@@ -1433,6 +1433,23 @@ def c79():
     assert not f.shown
 
 
+def c80():
+    """everything at once: one thing, one alert of each sort; a second thing a moment later keeps quiet, and may ring afterwards"""
+    g = Game({"cueFlash": "all", "cueSpeak": "all", "cueRumble": True, "cueRumbleFor": "all", "look.herb.sound": "ping", "look.ore.sound": "chime"})
+    g.stub.pad = True
+    g.stub.sounds = g.lua.table()
+    felt = lambda: (len(list(g.stub.sounds.values())), len(list(g.stub.spoken.values())), sum(1 for k in g.stub.rumbles.keys() if isinstance(k, int)))
+    g.point("Peacebloom", 1618)
+    assert felt() == (1, 1, 1)
+    g.run(0.2)
+    g.point("Tin Vein", 1732, MINE)
+    assert felt() == (1, 1, 1)
+    g.run(1)
+    g.point("Peacebloom", 1618)
+    g.point("Tin Vein", 1732, MINE)
+    assert felt() == (2, 2, 2), felt()
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

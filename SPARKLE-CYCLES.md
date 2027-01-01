@@ -164,7 +164,7 @@ One beep for everything.
 | 77 | **Only what you can take** | No alert for what you cannot gather | done |
 | 78 | **Rare finds** | Black Lotus is always worth a sound | done |
 | 79 | **Seen, not heard** | A soft flash at the screen's edge | done |
-| 80 | **Looked over** | Alerts that come together, and none twice | |
+| 80 | **Looked over** | Alerts that come together, and none twice | done |
 
 ### I. Fishing and threat
 
