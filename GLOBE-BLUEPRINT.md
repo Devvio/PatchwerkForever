@@ -1013,6 +1013,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **195.** `NearTo` in Inside.lua: squares of 400 yards, each knowing the houses that come within 40 yards of it. Checked against all houses. QuestieDB's caches are shared with Questie and are not dropped.
 
+**196.** `Slowly.lua`: `ns.Slowly(fn, Done)` runs fn as a coroutine from the globe's frame, `ns.Breathe(n)` within it rests after 900 things read; outside it does nothing.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

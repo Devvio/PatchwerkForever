@@ -123,6 +123,7 @@ What you would look up elsewhere.
 - QuestieDB is asked the way its authors now want it. It was about to tell you to update this addon.
 - Read To Me reads the new pages whole, headings and plain facts too.
 - Searching by name no longer makes the picture stutter.
+- Pages that take long to work out are filled in as they are read, and the picture goes on meanwhile.
 
 ## 1.16.0
 

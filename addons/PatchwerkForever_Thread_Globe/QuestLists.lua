@@ -309,31 +309,36 @@ ns.FindPage('Zones By Quests Done', 'how far complete quests loremaster', functi
 -- Your class
 ---------------------------------------------------------------------------
 -- The quests only your class has: what is to be had, what waits, and what is done. Which ones they are is looked up once.
-local classes
-local function OfClass()
-	if classes then return classes end
+local classes, asked
+local function ReadClass()
 	local _, class = db.Me()
-	classes = {}
+	local out = {}
 	for _, id in ipairs(class and db.Ids('Quest') or {}) do
+		ns.Breathe()
 		local mask = Get('Quest', id, 'requiredClasses')
 		-- (one that other classes may have too is not its own)
-		if mask == class and ns.QuestForMe(id) then classes[#classes + 1] = id end
+		if mask == class and ns.QuestForMe(id) then out[#out + 1] = id end
 	end
+	classes = out
+end
+-- (nil while they are read: a part at a time, Slowly.lua)
+local function OfClass()
+	if not classes and not asked then asked = true ns.Slowly(ReadClass, ns.HereStale) end
 	return classes
 end
 ns.FindPage('Quests Of Your Class', 'class quests ' .. ((UnitClass and UnitClass('player')) or ''), function() return ns.LoreKnown() and '' end, function()
 	Show('Quests Of Your Class', function()
-		local all = ns.QuestsAll()
-		if not all then return { READING } end
+		local all, mine = ns.QuestsAll(), OfClass()
+		if not (all and mine) then return { READING } end
 		local left, out, later, done = {}, {}, {}, {}
 		for _, one in ipairs(all) do left[one.id] = one end
 		local now = {}
-		for _, id in ipairs(OfClass()) do
+		for _, id in ipairs(mine) do
 			if db.Done(id) then done[#done + 1] = id elseif left[id] then table.insert(left[id].now and now or later, left[id]) end
 		end
 		local function add(line) out[#out + 1] = line end
 		for _, one in ipairs(ns.QuestPlaces()) do
-			for _, id in ipairs(OfClass()) do if id == one.id then add(ns.QuestLine(one)) end end
+			for _, id in ipairs(mine) do if id == one.id then add(ns.QuestLine(one)) end end
 		end
 		Head(add, 'To Pick Up Now', Near(now))
 		table.sort(later, function(a, b)

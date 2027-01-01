@@ -70,6 +70,7 @@ Hearth.lua
 Towns.lua
 Quarters.lua
 Measure.lua
+Slowly.lua
 Services.lua
 Lore.lua
 Lands.lua

@@ -33,8 +33,24 @@ local function Next(one)
 	return one.rank >= one.most - EARLY or one.most - EARLY
 end
 
+-- All who train somebody in something, with what they say they are: read once, a part at a time (Slowly.lua).
+local trainers, asked
+local function ReadTrainers()
+	local out = {}
+	for _, id in ipairs(db.Ids('Npc')) do
+		ns.Breathe()
+		local says = ns.LoreRaw('Npc', id, 'subName')
+		if type(says) == 'string' and floor((Get('Npc', id, 'npcFlags') or 0) / TRAINS) % 2 == 1 then out[#out + 1] = { id = id, says = says:lower() } end
+	end
+	trainers = out
+end
 local teachers = {}                   -- by skill line and step: the numbers of those who teach it
+-- (nil while they are read)
 local function Teachers(one)
+	if not trainers then
+		if not asked then asked = true ns.Slowly(ReadTrainers, ns.HereStale) end
+		return nil
+	end
 	local t = TEACH[one.line]
 	local key = one.line .. ' ' .. one.most
 	if teachers[key] then return teachers[key] end
@@ -46,10 +62,7 @@ local function Teachers(one)
 		for i, word in ipairs({ 'journeyman', 'expert', 'artisan' }) do if i >= from then is[word .. ' ' .. t.craft] = true end end
 	end
 	local out = {}
-	for _, id in ipairs(db.Ids('Npc')) do
-		local says = ns.LoreRaw('Npc', id, 'subName')
-		if type(says) == 'string' and is[says:lower()] and floor((Get('Npc', id, 'npcFlags') or 0) / TRAINS) % 2 == 1 and db.Friendly(id) then out[#out + 1] = id end
-	end
+	for _, who in ipairs(trainers) do if is[who.says] and db.Friendly(who.id) then out[#out + 1] = who.id end end
 	teachers[key] = out
 	return out
 end
@@ -75,6 +88,7 @@ local function Learn(add, one)
 	end
 	if t.quest and t.quest[one.most] then return end
 	local ids = Teachers(one)
+	if not ids then return add({ text = ns.SOFT:format('Who teaches it is being looked up ...') }) end
 	local near = {}
 	for _, id in ipairs(ids) do
 		local spot, yards = ns.LoreNearest('Npc', { id })

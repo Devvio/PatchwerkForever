@@ -3221,6 +3221,45 @@ def c195():
     assert not g.problems(), g.problems()
 
 
+def c196():
+    """slow machines: no page that is opened costs a frame more than three drawings: who sells it, what grows here, the quests of your class and who teaches a trade are read a part at a time, and say so until they are there; closed in the middle of it the globe goes on when it is open again; an error within ends that one and not the next"""
+    g = World(level=60, at=(1, -450, -2650))
+    here(g)
+    ns = g.ns
+    g.frames(40)
+    g.lua.execute(OPS_TOO)
+    ns.Base.QuestDB.Get("Item", 117, "name")
+    drawing = g.stub.Ops(lambda: (ns.G.Changed(), g.frames(1)))
+    pages = {p.name: p.Open for p in ns.FindPages().values()}
+    told = 0
+    for name, Open in pages.items():
+        ns.HereShow(None)
+        g.frames(3)
+        costs = [g.stub.Ops(Open)]
+        waits = False
+        for _ in range(70):
+            costs.append(g.stub.Ops(lambda: g.frames(1)))
+            waits = waits or "..." in " ".join(l.text for l in ns.HereState().all.values())
+        assert max(costs) < 3 * drawing, (name, [round(c) for c in costs], drawing)
+        told += waits
+        assert not [l.text for l in ns.HereState().all.values() if "..." in l.text], (name, g.whole())
+    assert told >= 2 and ns.SlowlyLeft() == 0, told
+    # closed and opened again
+    g.lua.execute("DONE = {}")
+    g.lua.eval("function(ns) ns.Slowly(function() for i = 1, 5000 do ns.Breathe() DONE.n = i end end, function() DONE.all = true end) ns.Slowly(function() error('a fault') end) ns.Slowly(function() DONE.last = true end) end")(ns)
+    g.frames(2)
+    done = g.lua.globals().DONE
+    at = done.n
+    assert 0 < at < 5000
+    ns.Toggle(False)
+    g.frames(10)
+    assert done.n == at
+    ns.Toggle(True)
+    g.frames(12)
+    assert done.n == 5000 and done.all and done.last
+    assert "a fault" in str(g.problems())
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

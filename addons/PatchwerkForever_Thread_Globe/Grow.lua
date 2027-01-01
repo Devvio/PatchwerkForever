@@ -82,21 +82,21 @@ end
 ---------------------------------------------------------------------------
 -- What there is, and where
 ---------------------------------------------------------------------------
+local reading = false                 -- it is being read (Slowly.lua)
 local kinds, byId                     -- { { name, what, skill, item, ids, at = { [area] = how many } }, ... }; the same by number
-local function Kinds()
-	if kinds or not ns.LoreKnown() then return kinds end
-	local byName = {}
-	kinds, byId = {}, {}
-	for what, list in pairs(KINDS) do
-		for _, k in ipairs(list) do byName[k[1]] = { name = k[1], what = what, skill = k[2], item = k[3], ids = {}, at = {} } end
+local function ReadKinds()
+	local byName, list, by = {}, {}, {}
+	for what, those in pairs(KINDS) do
+		for _, k in ipairs(those) do byName[k[1]] = { name = k[1], what = what, skill = k[2], item = k[3], ids = {}, at = {} } end
 	end
 	for _, id in ipairs(db.Ids('Object')) do
+		ns.Breathe()
 		local name = ns.LoreRaw('Object', id, 'name')
 		local one = name and byName[name]
 		if one then
-			one.ids[#one.ids + 1], byId[id] = id, one
+			one.ids[#one.ids + 1], by[id] = id, one
 			if #one.ids == 1 then
-				kinds[#kinds + 1] = one
+				list[#list + 1] = one
 				one.name = Get('Object', id, 'name') or name
 			end
 			for area, spots in pairs(Get('Object', id, 'spawns') or {}) do
@@ -104,9 +104,15 @@ local function Kinds()
 			end
 		end
 	end
-	return kinds
+	kinds, byId = list, by
+end
+local function Kinds()
+	if kinds or reading or not ns.LoreKnown() then return kinds end
+	reading = true
+	ns.Slowly(ReadKinds, Anew)
 end
 function ns.GrowOf(ids) return Kinds() and byId[ids[1]] or nil end
+function ns.GrowReading() return reading and not kinds end
 
 local places = {}                     -- [kind] = its spots: worked out for what is shown
 
@@ -216,7 +222,7 @@ function ns.GrowHere(zone, part)
 				end
 			end
 		end
-		if #out == 0 then out[1] = { text = GREY:format('Nothing that anybody has told of.') } end
+		if #out == 0 then out[1] = { text = GREY:format(ns.GrowReading() and 'It is being read ...' or 'Nothing that anybody has told of.') } end
 		-- (where to go and who teaches, and a round of them: Trades.lua)
 		if not part then
 			local round, trades = ns.RoundLine(zone), ns.TradesLine()

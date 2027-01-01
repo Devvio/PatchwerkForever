@@ -200,8 +200,30 @@ local function Wares()
 	return out
 end
 local SIGNS = { Food = 'inn', Water = 'inn' }
+-- (some hundreds sell food: where they stand is worked out a part at a time before the list asks for the nearest)
+local placed = false
+local function Placed()
+	if placed == false then
+		placed = nil
+		ns.Slowly(function()
+			for _, ware in ipairs(Wares()) do
+				for _, item in ipairs(ware[2] or {}) do
+					for _, npc in ipairs(ns.Base.QuestDB.Get('Item', item, 'vendors') or {}) do
+						ns.Base.QuestDB.NpcSpots(npc)
+						ns.Breathe(40)
+					end
+				end
+			end
+		end, function()
+			placed = true
+			ns.HereStale()
+		end)
+	end
+	return placed
+end
 ns.FindPage('Who Sells It', 'food water drink arrows bullets reagents bags vendor shopping supplies', function() return ns.LoreKnown() and '' end, function()
 	ns.HereShow({ title = 'Who Sells It', Lines = function()
+		if not Placed() then return { { text = ns.SOFT:format('Who sells what is being looked up ...') } } end
 		local out = {}
 		for i, ware in ipairs(Wares()) do
 			local who = Sellers(ware[2] or {}, 'Sells ' .. (ware[1] == 'A Bag' and 'Bags' or ware[1]), 1)[1]
