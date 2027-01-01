@@ -96,6 +96,8 @@ What you would look up elsewhere.
 
 ### Days and looks
 
+- **Today In The World** (Find A Place, and a line in What Is Here): the holidays of the game's calendar, where they are held, and their quests that are yours to do.
+
 ### For everybody
 
 - QuestieDB is asked the way its authors now want it. It was about to tell you to update this addon.

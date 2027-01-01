@@ -2416,6 +2416,93 @@ def c170():
     assert not g.problems(), g.problems()
 
 
+def calendar(g, now, days, shown=None):
+    """The game's calendar: now = (year, month, day, hour); days = {(year, month, day): [titles]}; shown: the month it was left at."""
+    import datetime
+    d = datetime.date(*now[:3])
+    L = g.lua.table
+    time_ = lambda t, h=0, m=0: L(year=t.year, month=t.month, monthDay=t.day, weekday=t.isoweekday() % 7 + 1, hour=h, minute=m)
+    y, m = shown or now[:2]
+
+    def month(off):
+        n = y * 12 + m - 1 + off
+        a = datetime.date(n // 12, n % 12 + 1, 1)
+        b = datetime.date((n + 1) // 12, (n + 1) % 12 + 1, 1)
+        return a, (b - a).days
+
+    def info(off):
+        a, n = month(int(off))
+        return L(year=a.year, month=a.month, numDays=n, firstWeekday=a.isoweekday() % 7 + 1)
+
+    def on(off, day):
+        a, n = month(int(off))
+        assert 1 <= day <= n, (a, day)
+        return days.get((a.year, a.month, int(day)), [])
+
+    def event(off, day, i):
+        title = on(off, day)[int(i) - 1]
+        kind = "HOLIDAY"
+        if isinstance(title, tuple):
+            title, kind = title
+        return L(title=title, calendarType=kind)
+
+    c = g.lua.globals()
+    lua = g.lua.eval("function(fn) return function(...) return fn(...) end end")
+    c.C_DateAndTime.GetCurrentCalendarTime = lua(lambda: time_(d, *now[3:]))
+    c.C_Calendar.GetMonthInfo = lua(info)
+    c.C_Calendar.GetNumDayEvents = lua(lambda off, day: len(on(off, day)))
+    c.C_Calendar.GetDayEvent = lua(event)
+    g.event("CALENDAR_UPDATE_EVENT_LIST")
+
+
+def span(title, start, n, into=None):
+    """A holiday of n days from a date on, as calendar() takes it."""
+    import datetime
+    out = into if into is not None else {}
+    for i in range(n):
+        t = datetime.date(*start) + datetime.timedelta(i)
+        out.setdefault((t.year, t.month, t.day), []).append(title)
+    return out
+
+
+def c171():
+    """today in the world: what the calendar has today, how long still, and a page for each with its quests; What Is Here names it; without a calendar it says so"""
+    g = World(level=60, at=(1, -450, -2650))
+    here(g)
+    days = span("Hallow's End", (2026, 10, 18), 14)
+    span(("Raid Night", "PLAYER"), (2026, 10, 27), 1, days)
+    calendar(g, (2026, 10, 27, 15), days, shown=(2026, 3))
+    title, lines = here(g)
+    assert any(l.startswith("Hallow's End  4 more days") for l in lines), lines
+    title, lines = g.press("Hallow's End")
+    g.frames(40)
+    title, lines = g.here()
+    assert title == "Hallow's End" and "4 more days" in lines, lines
+    i = lines.index("Its Quests")
+    assert len(lines) > i + 2 and not any("Winter" in l for l in lines), lines
+    title, lines = g.press("Back To Today")
+    assert title == "Today In The World" and len([l for l in lines if "more days" in l]) == 1 and not any("Raid Night" in l for l in lines), lines
+    # the fair: where it is held
+    calendar(g, (2026, 11, 30, 15), span("Darkmoon Faire", (2026, 11, 29), 7))
+    g.ns.DaysOpen()
+    g.frames(5)
+    title, lines = g.press("Darkmoon Faire")
+    g.frames(40)
+    title, lines = g.here()
+    assert any(l.startswith("Held in ") for l in lines) and any(l.startswith("or in ") for l in lines) and "Its Quests" in lines, lines
+    calendar(g, (2026, 11, 10, 15), {})
+    g.ns.DaysOpen()
+    g.frames(5)
+    assert g.here()[1][0] == "No holiday today.", g.here()
+    g.lua.execute("C_Calendar = nil")
+    g.event("CALENDAR_UPDATE_EVENT_LIST")
+    g.ns.DaysOpen()
+    g.frames(5)
+    assert g.here()[1][0] == "This game client has no calendar.", g.here()
+    pictures(g)
+    assert not g.problems(), g.problems()
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

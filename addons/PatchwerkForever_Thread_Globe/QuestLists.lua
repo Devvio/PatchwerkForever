@@ -46,6 +46,7 @@ local function Line(one, says)
 			ns.QuestOpen(one.id)
 		end }
 end
+ns.QuestLine = Line
 -- The nearest first.
 local function Near(list)
 	local _, me = G.MyPlace()

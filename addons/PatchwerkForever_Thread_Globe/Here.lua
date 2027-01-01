@@ -158,6 +158,7 @@ local function Lines(zone, ui)
 	-- (you are in it: how to get on from here)
 	local _, me = G.MyPlace()
 	if ns.WaysFromHere and me and select(2, G.ZoneAt(me)) == zone then
+		out[#out + 1] = ns.DayLine and ns.DayLine() or nil      -- (a holiday: Days.lua)
 		out[#out + 1] = { icon = 'flight', text = 'Ways From Here', click = ns.WaysFromHere, does = 'list the flights, ships and your hearthstone' }
 	end
 	return out

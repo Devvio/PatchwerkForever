@@ -272,8 +272,9 @@ Less, lighter, clear.
 | 167 | done | How long now: under the ring of where you go next, and at the arrow when it is out of the picture, how long it takes by the quickest way stands beside how far it is, over the sea too; it is asked again every three seconds and gets less as you go | `0acff09` |
 | 168 | done | When you are there: a pin set for a place by name carries that name on the globe and as what is next, and once it has led you there (25 yards) it goes by itself, which is said and can be taken back; pins of the bare map and those set where you stand stay | `95228a8` |
 | 169 | done | Meet In The Middle (the Group menu and Find A Place): the eight towns your party is soonest at, by the time of whoever takes longest, with each one's own time when pointed at; who the game does not place is named; the other side's towns are left out | `1af26d9` |
-| 170 | done | Review of 161 to 169: the card's times agree (a walk is taken as straight everywhere), a way that saves less than a tenth is not offered; docks are named as docks; Meet In The Middle offers towns with a flight point or an inn of your side and no keeps; a check finds two functions given one name | (cycle 170) |
-| 171 to 200 | to do | | |
+| 170 | done | Review of 161 to 169: the card's times agree (a walk is taken as straight everywhere), a way that saves less than a tenth is not offered; docks are named as docks; Meet In The Middle offers towns with a flight point or an inn of your side and no keeps; a check finds two functions given one name | `ef2df09` |
+| 171 | done | Today In The World (Find A Place): the holidays of today by the game's own calendar, each with how long it goes on and a page of its own: where it is held, and its quests that are yours to do now, the nearest first; What Is Here names the holiday in the zone you are in | (cycle 171) |
+| 172 to 200 | to do | | |
 
 ## Choices taken
 
@@ -304,5 +305,6 @@ Less, lighter, clear.
 - **165.** It warns and leaves the way as it is: a road often goes round what the straight line crosses.
 - **168.** Only pins the globe itself set for a named place are put away on arriving.
 - **169.** In a raid it is your own party.
+- **171.** No new button: a line in What Is Here only while there is a holiday.
 
 ## End

@@ -963,6 +963,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **170.** 161's fifth longer for the bends of a walk is gone: it made the card say 16 min on foot and 19 min as the quickest. 169's first name for its function was one that already existed, which c170 now finds for the whole addon.
 
+**171.** `Days.lua`. `ns.Holidays()` reads the calendar 30 days ahead, whatever month its own window was left at, and keeps it ten minutes. Which quests are a holiday's: by QuestieDB's sort, and where five holidays share one sort, by their numbers.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.
