@@ -4,7 +4,7 @@
 
 Patchwerk walks past herbs. Patchwerk walks past ore. Patchwerk once walked past a whole chest. One eye is not what it was, and the other is newer and still settling in.
 
-So Patchwerk sewed a little light onto things. Come up to an herb, a vein, a chest or a quest object and it sparkles, with its name written over it. Sixteen kinds of sparkle: loud ones, quiet ones, ones that barely whisper, and some with leaves in.
+So Patchwerk sewed a little light onto things. Come up to an herb, a vein, a chest or a quest object and it sparkles, with its name written over it. Twenty-two kinds of sparkle: loud ones, quiet ones, ones that barely whisper, and some with leaves in.
 
 Every kind of thing gets a color of its own. Patchwerk chose green for herbs. Patchwerk is told that is traditional.
 
@@ -22,9 +22,12 @@ It follows the object the game's own interact key would use: one at a time, the 
 
 ## What you can change
 
-- **Sixteen effects**: Star, Soft Glow, Pulsing Ring, Light Beam, Swirl, Brackets, five subtle ones (Glints, Fireflies, Faint Shimmer, Ground Ripple, Wisp), four themed ones (Falling Leaves, Embers, Coin Glints, Sun Rays), or the name alone.
-- **Each kind of object has its own look**: herbs, ore, chests, quest objects, quest corpses, corpses with loot, skinnable corpses, other objects and the waypoint each have a Show tick box (corpses have theirs on the first page), an effect, color, size, brightness, height, speed and alert sound, with a Preview Sparkle button and **Use This Look For All**. While the options are open, the preview follows the settings as you change them, beside the options window when there is room. **Preview All Types** shows every kind side by side.
-- **Apply Subtle Preset** gives every kind a subtle effect at once, and **Apply Themed Preset** the one drawn for it (leaves on herbs, embers on ore, coins on chests), keeping your colors and sizes.
+- **Twenty-two effects**: Star, Soft Glow, Pulsing Ring, Light Beam, Swirl, Brackets, Bouncing Arrow, Stardust, five subtle ones (Glints, Fireflies, Faint Shimmer, Ground Ripple, Wisp), eight themed ones (Falling Leaves, Embers, Coin Glints, Sun Rays, Blossom, Crystals, Runes, Bubbles), or the name alone.
+- **A second line under the name** says what the object asks of you: the skill an herb or a vein needs, in the color of what it would teach you, the Skinning a corpse needs, a missing pick or knife, a lock, or what a quest object counts toward ("Large Candle: 3/8").
+- **Each kind of object has its own look**: herbs, ore, chests, quest objects, quest corpses, corpses with loot, skinnable corpses, the fishing bobber, other objects and the waypoint each have a Show tick box (corpses have theirs on the first page), an effect, color, size, brightness, height, speed and alert sound, with a Preview Sparkle button and **Use This Look For All**. While the options are open, the preview follows the settings as you change them, beside the options window when there is room. **Preview All Types** shows every kind side by side.
+- **Apply Subtle Preset** gives every kind a subtle effect at once, and **Apply Themed Preset** the one drawn for it (leaves on herbs, embers on ore, coins on chests), keeping your colors and sizes. **Color Blind Friendly Colors** gives every type a color that stays apart from the others; pressed again, yours are back.
+- **Sparkle: Saved Looks** keeps three whole sets of looks, and gives yours to a friend as a line of text.
+- **Motion** (all off but the burst): a burst as you finish gathering, a ring that closes with the cast, sparkles that stand still, that keep their size as you zoom, that are dimmer at night, or that are dimmed where nothing is left to learn.
 - **Sparkle Distance** and **Brighter When Near**: see below.
 - **Fade While Gathering**: the sparkle fades while you gather from, open or loot the object.
 - **Mailboxes, doors, anvils and the like** sparkle too with **Include All Interactable Objects** (off by default).
@@ -33,9 +36,9 @@ It follows the object the game's own interact key would use: one at a time, the 
 - **The name**: size, font, outline, color and position (below the nameplate, or above the game's own icon), with a Preview Name button.
 - **Hiding**: in combat, in dungeons and raids, or on objects and corpses you choose to ignore.
 - **Behind your character** (optional): the sparkle fades where it would be drawn over your character. An addon cannot draw behind your character, so this stands in for it. **Preview Area** shows the area as an oval while you set it, and a second height is used while you are mounted.
-- **Alerts**: an Alert Sound for each kind (None to begin with), and Rumble On Gamepad on **Sparkle: Alerts**. Once for each object; the same one again only after half a minute.
-- **Threat** (off by default, on **Sparkle: Alerts**): **Rumble When I Pull Threat** rumbles the gamepad twice when an enemy turns to attack you, and **Threat Alert Sound** plays a sound then. **Alert For Threat** keeps it to groups where you are not the tank, or makes it always.
-- **Fishing** (off by default, on **Sparkle: Alerts**): **Louder Splash While Fishing** turns sound effects up and music and ambience down while you fish, so you hear the bite, and puts them back after. **Rumble When The Bobber Lands** rumbles the gamepad once when the line is out. The game does not tell addons when a fish bites, so the bite itself cannot be rumbled.
+- **Alerts**: an Alert Sound for each kind (None to begin with), and on **Sparkle: Alerts**, all off to begin with, Rumble On Gamepad (also a different one for each type), the name said aloud, a flash at the edge of the screen, and a sound of its own for a rare find. Once for each object; the same one again after half a minute, or as long as you say. They can keep quiet in combat and for what you cannot take.
+- **Threat** (off by default, on **Sparkle: Alerts**): **Rumble When I Pull Threat** rumbles the gamepad twice when an enemy turns to attack you, and **Threat Alert Sound** plays a sound then. **Alert For Threat** keeps it to groups where you are not the tank, or makes it always. A light rumble before you pull, the enemy's name on the screen, a red flash, the same alert for a tank who loses an enemy, and silence about weak enemies can each be turned on.
+- **Fishing** (on **Sparkle: Alerts**; off by default but for the **Lure Reminder**, which says in chat when your lure is about to run out): **Louder Splash While Fishing** turns sound effects up and music and ambience down while you fish, so you hear the bite, and puts them back after. **Rumble When The Bobber Lands** rumbles the gamepad once when the line is out. The game does not tell addons when a fish bites, so the bite itself cannot be rumbled.
 
 ## From further away
 
@@ -45,7 +48,7 @@ It follows the object the game's own interact key would use: one at a time, the 
 
 ## The waypoint
 
-**On patch 1.60.2 this does not work:** from that patch the game no longer tells addons where its waypoint marker is on screen, so there is nowhere to put the beam. The game's own marker still shows. What follows is for 1.60.1.
+**On patch 1.60.2 this does not work:** from that patch the game no longer tells addons where its waypoint marker is on screen, so there is nowhere to put the beam. The game's own marker still shows, and the waypoint's settings are not in the options. What follows is for 1.60.1.
 
 The **Waypoint** kind hangs a light beam on the game's own waypoint marker. Besides the object in front of you, that marker is the one place in the world whose spot on screen the game tells an addon.
 
@@ -61,9 +64,9 @@ Sparkle follows what the game's interact key points at, so a corpse the game doe
 
 ## Herbs and ore you cannot gather
 
-**Herbs And Ore I Cannot Gather** sets what happens to an herb when your character does not have Herbalism, and to ore when it does not have Mining: **Show** (the default, as before), **Dim** (a much fainter sparkle and name) or **Hide**. Just after login, until the game has said what your professions are, everything shows.
+**Herbs And Ore I Cannot Gather** sets what happens to an herb or a vein that needs a profession your character does not have, or more skill than it has: **Show** (the default, as before), **Dim** (a much fainter sparkle and name) or **Hide**. Just after login, until the game has said what your professions are, everything shows.
 
-Skill level is not looked at: a node that needs more skill than you have sparkles like any other, because the game does not tell an addon that plainly. `/sparkle status` says when an object is dimmed or hidden for this reason.
+The skill each herb and vein needs comes from a list in the addon, by the object's number, so it works in every language. One that is not in the list sparkles like any other. `/sparkle status` says when an object is dimmed or hidden, and what it needs.
 
 ## Loot wisps
 
@@ -71,13 +74,17 @@ When an item goes into your bags, a small wisp of light carries it there: it lea
 
 Only what you loot, gather or pick up is carried, not what you buy, take from the mail or the bank, trade for or are given for a quest, unless you set **Show For** to Every Item. Without a bag bar the wisp flies to your open bags, or to the lower right corner. Options on **Sparkle: Loot Wisps**; `/sparkle wisp` sends one to your backpack.
 
-**Color Mode** can also be **By Item Quality** (quest items in the Quest Objects color). A Rare item or better flies with a bigger wisp and the bag flares (**Celebrate Rare Loot**); looted money flies to the backpack as a gold wisp (**Coins Fly To Your Bag**); and a quest item flies to its quest in the tracker, Tracker (Thread)'s or the game's, where the line lights up as its count goes up (**Quest Items Fly To The Tracker**).
+**Color Mode** can also be **By Item Quality** (quest items in the Quest Objects color). A Rare item or better flies with a bigger wisp and the bag flares (**Celebrate Rare Loot**); looted money flies to the backpack as a gold wisp (**Coins Fly To Your Bag**); and a quest item flies to its quest in the tracker, Tracker (Thread)'s or the game's, where the line lights up as its count goes up (**Quest Items Fly To The Tracker**). Several of a thing fly as one wisp with a number. The item's name over the bag, a tail, a straight path, a sound for rare items and another place to land can be set; the bag's wisp turns red when your bags are nearly full (**Warn When Bags Are Nearly Full**).
 
 ## What you passed
 
 A chest, an herb or a vein that sparkled and that you walked away from without opening or gathering it is remembered, with where you were as you passed (**Remember What I Pass**, on; nothing leaves your computer). **Sparkle: Passed** lists them nearest first, each with **Add To Route**, which puts it on My Route for Routes (Thread) to lead you along, and **Forget**. `/sparkle passed` lists them in chat, and `/sparkle passed route` puts the nearest chest on My Route. Gathering or opening one later takes it off.
 
 With **Share Herb And Ore Spots With Routes** (on), the herbs and ore you pass show on Routes (Thread)'s maps with the ones you gathered, and a gathering run can go to them. The spot is where you stood, a few yards from the node.
+
+## What you gathered
+
+**Sparkle: Gathered** counts what you gather, open, skin and fish up, for each character, with where, and `/sparkle today` says what it came to since you logged in: how many of each, skill gained, and casts with and without a catch. The first of a kind is said in chat. Nothing leaves your computer, and **Count What I Gather** turns it off.
 
 ## The game's own settings
 
@@ -89,22 +96,27 @@ With **Patchwerk Forever: Routes (Thread)** installed too, an herb or a vein is 
 
 ## Options
 
-**Sparkle (Thread)** in Patchwerk Forever's options window, `/sparkle config`; its further pages fold under it. The name has the page **Sparkle: Names**; how each kind of object sparkles is on **Sparkle: Appearance**, a heading for each kind; **Sparkle: Behind My Character** has the fading; **Sparkle: Alerts** the rumble, threat and fishing; **Sparkle: Ignore List** the ignored objects, each with a Remove button; **Sparkle: Passed** what you passed; and **Sparkle: Loot Wisps** has the wisps. The two lists need Patchwerk Forever 2.9.0.
+**Sparkle (Thread)** in Patchwerk Forever's options window, `/sparkle config`; its further pages fold under it. The name has the page **Sparkle: Names**; how each kind of object sparkles is on **Sparkle: Appearance**, a heading for each kind; **Sparkle: Behind My Character** has the fading; **Sparkle: Alerts** the rumble, threat and fishing; **Sparkle: Ignore List** the ignored objects, each with a Remove button; **Sparkle: Passed** what you passed; **Sparkle: Gathered** what you gathered; **Sparkle: Saved Looks** your sets of looks; and **Sparkle: Loot Wisps** has the wisps. The lists need Patchwerk Forever 2.9.0.
 
 ## Commands
 
 | Command | Does |
 |---|---|
 | `/sparkle` | lists the commands (`/pfs` is the same) |
+| `/sparkle on` / `off` | turns sparkles on or off |
+| `/sparkle check` | nothing sparkles? Goes through everything that could be in the way, and says what to do |
 | `/sparkle status` | says what object or corpse the game is pointing at, and why it does or does not sparkle (or is dimmed) |
 | `/sparkle ignore` | never sparkle again on the object or corpse you are pointing at |
 | `/sparkle undo` / `list` / `clear` | takes the last ignore back; lists the objects ignored; forgets them all |
 | `/sparkle wisp` | sends a loot wisp to your backpack, and says whether they are shown |
 | `/sparkle passed` / `passed route` / `passed clear` | lists what you passed, nearest first; puts the nearest chest on My Route; forgets them all |
+| `/sparkle passed all` | puts everything you passed nearby on My Route |
+| `/sparkle today` | says what you gathered, opened, skinned and fished up since you logged in |
+| `/sparkle look 1` / `look save 1` | uses a saved set of looks (1 to 3); saves the looks you have now as one |
 | `/sparkle debug` | lists the game settings and professions Sparkle reads, and what the tooltip of the object you point at says, for a bug report |
 | `/sparkle config` | opens the options |
 
-Bind this under Options → Keybindings → Patchwerk Forever, or in Console Port's binding list: **Ignore / Unignore Sparkle Object**. It ignores the object you are pointing at; pressed again on the same object, it takes the ignore back. The ignore list is on **Sparkle: Ignore List**, each object with a Remove button; **Clear Ignore List** there asks before it empties the list.
+Bind these under Options → Keybindings → Patchwerk Forever, or in Console Port's binding list: **Ignore / Unignore Sparkle Object**, **Turn Sparkles On Or Off**, **Nearest Passed Chest To My Route** and **Say What Is In Front Of Me** (in chat and aloud). The first ignores the object you are pointing at; pressed again on the same object, it takes the ignore back. The ignore list is on **Sparkle: Ignore List**, each object with a Remove button; **Clear Ignore List** there asks before it empties the list.
 
 Something wrong? Report it as a comment on the addon's CurseForge page.
 

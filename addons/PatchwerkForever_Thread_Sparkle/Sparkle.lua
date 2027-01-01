@@ -20,9 +20,9 @@
 -- tooltip (the game's own word, UNIT_SKINNABLE_LEATHER). A living creature or a person never sparkles.
 --
 -- An herb for a character without Herbalism, or a vein for one without Mining, can be dimmed or hidden
--- (Herbs And Ore I Cannot Gather). The professions are asked of the game's profession book; until the
--- game says what they are, everything shows. Skill level is not looked at: nothing tells an addon
--- plainly that a node needs more skill than the character has.
+-- (Herbs And Ore I Cannot Gather), and so can one that needs more skill than the character has (1.7.0, by
+-- Known.lua). The professions are asked of the game's profession book; until the game says what they
+-- are, everything shows.
 --
 -- 1.5.0 added: a Show tick box for each kind; Sparkle Distance (the game's reach, SoftTargetInteractRange,
 -- only ever raised and put back as the other settings are); Brighter When Near (how far the node is,
@@ -58,8 +58,12 @@ local NODE_SLACK = 8          -- yards a remembered spot may lie past the reach 
 local GATHER_FADE = 0.25      -- how bright the sparkle and name are while you gather from the object (Fade While Gathering)
 local FONTS = { friz = 'Fonts\\FRIZQT__.TTF', arial = 'Fonts\\ARIALN.TTF', morpheus = 'Fonts\\MORPHEUS.TTF',
 	skurri = 'Fonts\\SKURRI.TTF' }
+-- (the game's languages those files have no letters for: there its own font is used, whatever is picked)
+local OTHER = { ruRU = true, koKR = true, zhCN = true, zhTW = true }
 local OUTLINES = { none = '', thin = 'OUTLINE', thick = 'THICKOUTLINE' }
 local TEST_SECONDS = 6        -- how long a preview sparkle stays after the last change
+local LONG = 32               -- letters of a name shown; the rest is dots
+local BLINK = 0.3             -- seconds the game may let go of a thing without its sparkle starting over
 local LINGER = 10             -- how long the fade area's oval stays after the last change, or after the options close
 local REMEMBER = 20           -- seconds an object still counts as targeted after the game lets go of it (time to type)
 local DIM = 0.3               -- how bright a dimmed sparkle and name are (Herbs And Ore I Cannot Gather), against 1
@@ -67,17 +71,19 @@ local KEEP = 10               -- seconds the character's professions are kept be
 local LOOTED = 0.5            -- seconds after the loot window closes that a corpse is looked at once more
 -- The names the preview writes: a real object of each kind, so the preview reads as the real thing does.
 local PREVIEW_NAMES = { herb = 'Peacebloom', ore = 'Copper Vein', loot = 'Battered Chest', quest = 'Quest Object',
-	questcorpse = 'Bristleback Quilboar', corpse = 'Kobold Vermin', skin = 'Mottled Boar', other = 'Mailbox', waypoint = 'Waypoint (120 yd)' }
+	questcorpse = 'Bristleback Quilboar', corpse = 'Kobold Vermin', skin = 'Mottled Boar', bobber = 'Fishing Bobber', other = 'Mailbox', waypoint = 'Waypoint (120 yd)' }
 ns.PREVIEW_NAMES = PREVIEW_NAMES
 -- How /sparkle status names each kind. ('dead': a corpse with nothing for you, which never sparkles.)
 local TYPES = { herb = 'Herb', ore = 'Ore', loot = 'Chest', quest = 'Quest Object', other = 'Other Object',
-	questcorpse = 'Quest Corpse', corpse = 'Corpse With Loot', skin = 'Skinnable Corpse', dead = 'Corpse', waypoint = 'Waypoint' }
+	questcorpse = 'Quest Corpse', corpse = 'Corpse With Loot', skin = 'Skinnable Corpse', bobber = 'Fishing Bobber', dead = 'Corpse', waypoint = 'Waypoint' }
+ns.TYPES = TYPES
+ns.Detail(0, function(was) return ns.Get('nameKind') and TYPES[was.kind] or nil end)
 -- Each kind's heading on the Appearance page, for the reasons /sparkle status gives.
 local HEADINGS = {}
 for _, kind in ipairs(ns.KINDS) do HEADINGS[kind[1]] = kind[2] end
 -- The professions that matter here: the game's name for each (in Enum.Profession, and as it is said),
 -- and its skill line where the game cannot be asked for it.
-local CRAFTS = { herb = { 'Herbalism', 182 }, ore = { 'Mining', 186 }, skin = { 'Skinning', 393 } }
+local CRAFTS = ns.CRAFTS
 -- Words in a cursor's name, and what they mean. The first found wins, so "questinteract" is a quest
 -- before it is a plain interaction. ("Unable..." forms, for a thing out of reach or not yet yours to
 -- use, hold the same words.)
@@ -143,19 +149,29 @@ local function FromWords(name)
 end
 
 -- 'herb', 'ore', 'quest', 'loot' or 'other'; whether that is known (true) or only assumed (false);
--- and the cursor's name, for /sparkle debug.
+-- the cursor's name, for /sparkle debug; and the thing's number. (By what Routes remembers of it, by its
+-- number, and by the cursor; a quest's herb is the quest's, whatever its number says.)
 local function Kind()
 	local cursor = Cursor()
 	local name = UnitName(UNIT)
+	local number = ns.NumberOf(UnitGUID(UNIT))
 	if type(name) == 'string' and Plain(name) then
 		-- (Routes (Thread), when it is installed, remembers what was gathered from nodes of this name)
 		local routes = rawget(_G, 'PatchwerkForever_Thread_RoutesDB')
 		local known = type(routes) == 'table' and routes.nodeKinds and routes.nodeKinds[name]
-		if known then return known.kind == 'h' and 'herb' or 'ore', true, cursor end
+		if known then return known.kind == 'h' and 'herb' or 'ore', true, cursor, number end
+	else
+		name = nil
 	end
 	local kind = FromWords(cursor)
-	if kind then return kind, true, cursor end
-	return 'other', false, cursor
+	if kind == 'quest' then return kind, true, cursor, number end
+	local is = ns.KnownAs(number, name)
+	if is then return is, true, cursor, number end
+	if kind then
+		ns.LearnAs(number, kind)
+		return kind, true, cursor, number
+	end
+	return 'other', false, cursor, number
 end
 
 ---------------------------------------------------------------------------
@@ -367,11 +383,99 @@ local EFFECTS = {
 			Put(p.a, m, s * 1.1, a * (0.45 + 0.15 * sin(t * 1.3)), t * 0.15)
 			Put(p.c, m, s * 0.8, a * (0.35 + 0.15 * sin(t * 1.7 + 1)), -t * 0.22)
 		end },
+	-- A blossom that opens, stands a moment, and is blown away petal by petal.
+	petals = { pieces = { { 'a', 'petal' }, { 'b', 'petal' }, { 'c', 'petal' }, { 'd', 'petal' }, { 'e', 'petal' }, { 'g', 'glow' } }, white = { g = true },
+		tick = function(m, p, t, s, a)
+			local n, u = Turn(t, 5, 0)
+			local open = Fade(u / 0.3)
+			open = open * (2 - open)                          -- (fast, then slower)
+			Put(p.g, m, s * 0.22, a * 0.5 * open * (1 - Fade((u - 0.5) / 0.2)))
+			for i = 1, 5 do
+				local piece = p[LETTERS[i]]
+				local way = i * 2 * PI / 5 + n * 0.7
+				local gone = Fade((u - 0.5 - i * 0.05) / 0.25)
+				local out = s * (0.04 + 0.10 * open)
+				Spot(piece, m, cos(way) * out + gone * s * (0.35 + 0.1 * Chance(i, n)),
+					sin(way) * out - gone * gone * s * 0.22 + sin(gone * PI) * s * 0.08,
+					s * 0.26 * (0.3 + 0.7 * open) * (1 - 0.3 * gone), a * 0.85 * open * (1 - gone))
+				piece:SetRotation(way - PI / 2 + gone * 3)
+			end
+		end },
+	-- Crystals standing in a half ring; a light goes from one to the next.
+	crystals = { pieces = { { 'g', 'glow' }, { 'a', 'shard' }, { 'b', 'shard' }, { 'c', 'shard' }, { 'd', 'shard' }, { 'e', 'shard' }, { 'f', 'glint' } }, white = { f = true },
+		tick = function(m, p, t, s, a)
+			p.g:SetSize(s * 0.9, s * 0.9 * FLAT)
+			p.g:SetAlpha(Fade(a * 0.3))
+			local n, u = Turn(t, 0.9, 0)
+			for i = 1, 5 do
+				local lit = (n % 5) + 1 == i and sin(u * PI) or 0
+				local size = s * (i == 3 and 0.44 or i % 2 == 0 and 0.34 or 0.24)
+				local x, y = (i - 3) * s * 0.13, size * 0.4 - s * (0.10 - 0.03 * math.abs(i - 3))
+				Spot(p[LETTERS[i]], m, x, y, size, a * (0.5 + 0.45 * lit))
+				p[LETTERS[i]]:SetRotation((3 - i) * 0.16)      -- (leaning outward)
+				if lit > 0 then Spot(p.f, m, x, y + size * 0.3, s * (0.08 + 0.16 * lit), a * lit) end
+			end
+		end },
+	-- A ring of signs turning on the ground, with lights rising from it. (Turned by its corners, not with
+	-- SetRotation: it has to lie flat while it turns.)
+	runes = { pieces = { { 'g', 'glow' }, { 'r', 'rune' }, { 'a', 'mote' }, { 'b', 'mote' }, { 'c', 'mote' }, { 'd', 'mote' } },
+		tick = function(m, p, t, s, a)
+			p.g:SetSize(s * 0.8, s * 0.8 * FLAT)
+			p.g:SetAlpha(Fade(a * (0.3 + 0.1 * sin(t * 1.6))))
+			p.r:SetSize(s * 1.1, s * 1.1 * FLAT)
+			p.r:SetAlpha(Fade(a * (0.8 + 0.15 * sin(t * 1.6 + 1))))
+			local c, d = cos(t * 0.4) * 0.5, sin(t * 0.4) * 0.5
+			p.r:SetTexCoord(0.5 - c + d, 0.5 - d - c, 0.5 - c - d, 0.5 - d + c, 0.5 + c + d, 0.5 + d - c, 0.5 + c - d, 0.5 + d + c)
+			for i = 1, 4 do
+				local n, u = Turn(t, 2.4 + 0.3 * i, i * 0.27)
+				local way = Chance(i, n) * 2 * PI
+				Spot(p[LETTERS[i]], m, cos(way) * s * 0.4, sin(way) * s * 0.4 * FLAT + u * s * 0.4, s * 0.08, a * 0.8 * sin(u * PI))
+			end
+		end },
+	-- Bubbles that rise, wobbling, and burst.
+	bubbles = { pieces = { { 'a', 'bubble' }, { 'b', 'bubble' }, { 'c', 'bubble' }, { 'd', 'bubble' }, { 'e', 'bubble' } },
+		tick = function(m, p, t, s, a)
+			for i = 1, 5 do
+				local n, u = Turn(t, 2.2 + 0.35 * i, i * 0.37)
+				local burst = Fade((u - 0.9) / 0.1)
+				local size = s * (0.09 + 0.10 * Chance(i + 2, n)) * (0.5 + 0.5 * Fade(u * 3)) * (1 + 0.7 * burst)
+				Spot(p[LETTERS[i]], m, (Chance(i, n) - 0.5) * s * 0.6 + sin(t * 2.2 + i * 1.7) * s * 0.03,
+					-s * 0.2 + u * s * (0.4 + 0.2 * Chance(i + 6, n)), size, a * 0.9 * Fade(u * 6) * (1 - burst))
+			end
+		end },
+	-- An arrow bouncing over the thing, a ring going out on the ground each time it lands: the plainest of all.
+	arrow = { pieces = { { 'b', 'ring' }, { 'a', 'arrow' } },
+		tick = function(m, p, t, s, a)
+			local _, u = Turn(t, 0.9, 0)
+			local up = 4 * u * (1 - u)                          -- (0 as it lands, 1 at the top)
+			local flat = up < 0.2 and 1 - up / 0.2 or 0            -- (pressed a little as it lands)
+			p.a:SetSize(s * 0.5 * (1 + 0.12 * flat), s * 0.5 * (1 - 0.15 * flat))
+			p.a:SetAlpha(Fade(a))
+			p.a:ClearAllPoints()
+			p.a:SetPoint('CENTER', m, 'CENTER', 0, s * (0.28 + 0.2 * up))
+			local w = s * (0.2 + 0.6 * u)
+			p.b:SetSize(w, w * FLAT)
+			p.b:SetAlpha(Fade(a * 0.7 * (1 - u)))
+		end },
+	-- Fine lights climbing in a spiral that narrows as it goes up, fainter on the far side.
+	stardust = { pieces = { { 'g', 'glow' }, { 'a', 'glint' }, { 'b', 'glint' }, { 'c', 'glint' }, { 'd', 'glint' }, { 'e', 'glint' }, { 'f', 'glint' } }, white = { b = true, e = true },
+		tick = function(m, p, t, s, a)
+			p.g:SetSize(s * 0.5, s * 0.5 * FLAT)
+			p.g:SetAlpha(Fade(a * 0.3))
+			for i, key in ipairs(LETTERS) do
+				local _, u = Turn(t, 3.6, i / 6)
+				local way, wide = u * 4 * PI, s * (0.36 - 0.26 * u)
+				local depth = sin(way)                            -- 1 at the back, -1 at the front
+				Spot(p[key], m, cos(way) * wide, -s * 0.15 + u * s * 0.65 + depth * wide * FLAT * 0.5,
+					s * 0.17 * (1 - 0.2 * depth), a * 0.95 * Fade(u * 8) * Fade((1 - u) * 4) * (0.75 - 0.25 * depth))
+			end
+		end },
 	none = { pieces = {}, tick = function() end },
 }
 
 -- A mark comes in softly, not all at once: how bright it is so soon after it showed (0 to 1).
 local ARRIVE = 0.35           -- seconds
+local SHADE = 0.75            -- how dark the middle of the patch behind a name is
 local function Arrived(m)
 	return m.age < ARRIVE and m.age / ARRIVE or 1
 end
@@ -380,6 +484,8 @@ end
 local function Arrive(m)
 	m.age, m.arriving = 0, true
 	m.name:SetAlpha(0)
+	m.detail:SetAlpha(0)
+	m.shade:SetAlpha(0)
 end
 
 ---------------------------------------------------------------------------
@@ -530,6 +636,37 @@ local function Nearness(yards, reach)
 end
 ns.Nearness = Nearness
 
+local CLOSE, FAR = 0.5, 1.5    -- Scale With Camera: the least and the most of its size
+-- Where the game runs slowly the effects are drawn every second frame. (Asked for once a second.)
+local SLOW = 25               -- frames a second
+local slow, slowAt = false, nil
+local function Slow()
+	local now = GetTime()
+	if not slowAt or now - slowAt >= 1 then
+		slowAt = now
+		local ok, rate = pcall(rawget(_G, 'GetFramerate') or error)
+		slow = ok and Plain(rate) and type(rate) == 'number' and rate > 0 and rate < SLOW
+	end
+	return slow
+end
+
+-- Reduce Motion: the moment at which the most of an effect is lit, found by trying once for each effect.
+local rest = {}
+local function Rest(m, look)
+	local at = rest[look.def]
+	if not at then
+		local most = -1
+		for t = 0, 12, 0.2 do
+			look.def.tick(m, m.parts, t, 100, 1)
+			local lit = 0
+			for _, piece in pairs(m.parts) do lit = lit + piece:GetAlpha() end
+			if lit > most + 0.01 then at, most = t, lit end
+		end
+		rest[look.def] = at
+	end
+	return at
+end
+
 local function NewMark()
 	local m = CreateFrame('Frame', nil, UIParent)
 	m:SetSize(100, 100)
@@ -537,19 +674,36 @@ local function NewMark()
 	m:Hide()
 	m.pieces, m.time, m.effect, m.age, m.near, m.nearAt = {}, 0, nil, ARRIVE, 1, 0
 	m.name = m:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
+	m.shade = m:CreateTexture(nil, 'BORDER')                                   -- (Name Backdrop)
+	m.shade:SetTexture(MEDIA .. 'glow')
+	m.shade:SetBlendMode('BLEND')
+	m.shade:SetVertexColor(0, 0, 0)
+	m.shade:Hide()
+	m.detail = m:CreateFontString(nil, 'OVERLAY', 'GameFontNormalSmall')       -- (the line under the name)
+	m.detail:Hide()
 	m:SetScript('OnUpdate', function(self, elapsed)
 		local look = self.look
 		if not look then return end
-		self.time = self.time + elapsed * look.speed
+		if Slow() then
+			-- (every second time, with the time of both)
+			self.owed = (self.owed or 0) + elapsed
+			self.skip = not self.skip
+			if self.skip then return end
+			elapsed = self.owed
+		end
+		self.owed = 0
+		-- (at rest, Reduce Motion: always the same moment of it)
+		self.time = ns.Get('sparkleStill') and Rest(self, look) or self.time + elapsed * look.speed
 		self.age = self.age + elapsed
 		local arrived = Arrived(self)
 		-- (nearer is brighter and a little larger: Brighter When Near, where the distance is known)
-		if self.spots and ns.Get('sparkleNear') then
+		if self.spots then
 			self.nearAt = self.nearAt - elapsed
 			if self.nearAt <= 0 then
 				self.nearAt = NEAR_EVERY
 				self.yards = Yards(self.spots)
-				self.near = Nearness(self.yards)
+				self.near = ns.Get('sparkleNear') and Nearness(self.yards) or 1
+				if self.Count then self:Count() end
 			end
 		elseif self.Distance and ns.Get('sparkleNear') then
 			self.near = self:Distance()
@@ -557,13 +711,24 @@ local function NewMark()
 			self.near, self.yards = 1, nil
 		end
 		local near = self.near or 1
-		look.def.tick(self, self.parts, self.time, look.size * (0.7 + 0.3 * near), look.bright * arrived * near)
+		if self.zooms then
+			-- (after the camera, a little behind it, so it does not jump with the wheel)
+			local zoom, told = Zoom()
+			local want = told and Fade((ASSUMED / math.max(zoom, 1) - CLOSE) / (FAR - CLOSE)) * (FAR - CLOSE) + CLOSE or 1
+			self.zoomed = (self.zoomed or want) + (want - (self.zoomed or want)) * math.min(1, elapsed * 10)
+		else
+			self.zoomed = nil
+		end
+		look.def.tick(self, self.parts, self.time, look.size * (self.zoomed or 1) * (0.7 + 0.3 * near), look.bright * arrived * near)
 		if self.arriving then
 			self.name:SetAlpha(arrived)
+			self.detail:SetAlpha(arrived)
+			self.shade:SetAlpha(SHADE * arrived)
 			self.arriving = arrived < 1
 		end
 		if self.behind then Tuck(self) end
 		if self.spotted then pcall(Spotted, self) end
+		if self.Every then self:Every(elapsed) end
 	end)
 	return m
 end
@@ -628,17 +793,70 @@ local function Icon(plate)
 	return nil
 end
 
+-- A long text cut short with dots: no more letters than `most` (a letter of any language counts one).
+local function Short(text, most)
+	local letters, at = 0, 1
+	while at <= #text do
+		local byte = text:byte(at)
+		letters = letters + 1
+		if letters > most then return text:sub(1, at - 1):gsub('%s+$', '') .. '...' end
+		at = at + (byte >= 240 and 4 or byte >= 224 and 3 or byte >= 192 and 2 or 1)
+	end
+	return text
+end
+
+-- Where the name stands: below the anchor's middle, or above the game's icon (else the anchor's middle), with
+-- room for the line under it.
+local function Place(m)
+	local fs, anchor, far = m.name, m.anchorTo, m.far
+	fs:ClearAllPoints()
+	if ns.Get('namePlace') ~= 'above' then return fs:SetPoint('TOP', anchor, 'CENTER', 0, -far) end
+	local icon = Icon(anchor)
+	local lift = far + (m.detail:IsShown() and m.lift or 0)
+	if icon then fs:SetPoint('BOTTOM', icon, 'TOP', 0, lift) else fs:SetPoint('BOTTOM', anchor, 'CENTER', 0, lift) end
+end
+
+-- The line under the name: smaller, each part in its own color. (Of itself when how far it is changes.)
+local Shade
+local function Under(m, details)
+	local parts, under = {}, m.detail
+	for i, one in ipairs(details or {}) do parts[i] = ('|c%s%s|r'):format(one.colour, Short(one.text, LONG + 8)) end
+	if #parts == 0 then
+		under:Hide()
+	else
+		under:SetText(table.concat(parts, '  '))
+		under:Show()
+	end
+	Place(m)
+	Shade(m)
+end
+
+-- The patch behind the words: as wide as the wider line and a little over, and as high as both.
+function Shade(m)
+	local fs, under = m.name, m.detail
+	if not (ns.Get('nameShade') and fs:IsShown() and fs.GetStringWidth) then return m.shade:Hide() end
+	local size = ns.Get('nameSize') or 13
+	local wide, high = fs:GetStringWidth(), size
+	if not Plain(wide) then return m.shade:Hide() end
+	if under:IsShown() then wide, high = math.max(wide, under:GetStringWidth()), size * 1.8 + 2 end
+	m.shade:SetSize(wide * 1.5 + size * 2, high * 2.6)
+	m.shade:ClearAllPoints()
+	m.shade:SetPoint('CENTER', fs, 'CENTER', 0, under:IsShown() and -size * 0.45 or 0)
+	m.shade:Show()
+end
+
 -- Writes the name on a mark, by the settings, standing by `anchor` (the nameplate, or the preview's
 -- stand-in for one). Below Icon: under the nameplate's middle. Above Icon: over the game's icon, or
 -- over the nameplate's middle when no icon shows.
-local function Write(m, anchor, text, look)
-	local fs = m.name
+local function Write(m, anchor, text, look, details, was)
+	local fs, under = m.name, m.detail
 	if not (ns.Get('sparkleName') and type(text) == 'string') then
 		fs:Hide()
-		return
+		under:Hide()
+		return Shade(m)
 	end
 	local game = GameFontNormal and GameFontNormal.GetFont and GameFontNormal:GetFont()
-	local path = FONTS[ns.Get('nameFont')] or game
+	local path = not OTHER[rawget(_G, 'GetLocale') and GetLocale() or ''] and FONTS[ns.Get('nameFont')] or game
 	local flags = OUTLINES[ns.Get('nameOutline')] or 'OUTLINE'
 	local size = ns.Get('nameSize') or 13
 	if not (path and fs:SetFont(path, size, flags)) and game then
@@ -646,23 +864,21 @@ local function Write(m, anchor, text, look)
 	end
 	if ns.Get('nameColour') == 'fixed' then
 		fs:SetTextColor(ns.RGB(ns.Get('nameFixed')))
+	elseif ns.Get('nameColour') == 'skill' and was and was.need then
+		fs:SetTextColor(ns.RGB(ns.SkillColour(was.rank, was.need)))
 	else
 		fs:SetTextColor(look.r, look.g, look.b)
 	end
-	local far = ns.Get('nameOffset') or 14
-	fs:ClearAllPoints()
-	if ns.Get('namePlace') == 'above' then
-		local icon = Icon(anchor)
-		if icon then
-			fs:SetPoint('BOTTOM', icon, 'TOP', 0, far)
-		else
-			fs:SetPoint('BOTTOM', anchor, 'CENTER', 0, far)
-		end
-	else
-		fs:SetPoint('TOP', anchor, 'CENTER', 0, -far)
-	end
-	fs:SetText(text)
+	m.anchorTo, m.far = anchor, ns.Get('nameOffset') or 14
+	fs:SetText(Short(text, LONG))
 	fs:Show()
+	local small = math.max(8, floor(size * 0.8 + 0.5))
+	if not (path and under:SetFont(path, small, flags)) and game then under:SetFont(game, small, flags) end
+	under:ClearAllPoints()
+	under:SetPoint('TOP', fs, 'BOTTOM', 0, -2)
+	-- (above the icon, the name makes room for the line below it)
+	m.lift = ns.Get('namePlace') == 'above' and small + 4 or 0
+	Under(m, details)
 end
 -- (for the waypoint's sparkle, Waypoint.lua, which is made and dressed as an object's is)
 ns.NewMark, ns.Dress, ns.WriteName, ns.Arrive, ns.Tuck = NewMark, Dress, Write, Arrive, Tuck
@@ -673,7 +889,11 @@ ns.NewMark, ns.Dress, ns.WriteName, ns.Arrive, ns.Tuck = NewMark, Dress, Write, 
 local live
 
 local function Hide()
-	if live and live:IsShown() then live:Hide() end
+	if live and live:IsShown() then
+		live:Hide()
+		live.left = GetTime()
+		ns.Try('a sparkle leaving', ns.Leave, live)
+	end
 end
 
 -- A thing of a known kind always; one whose kind the game did not tell as well (better a sparkle too
@@ -697,6 +917,8 @@ end
 ---------------------------------------------------------------------------
 -- What the character can gather
 ---------------------------------------------------------------------------
+local have, haveAt, ranks = nil, 0, {}    -- (Professions, below; ranks: { herb = { rank =, name = }, ... })
+
 -- A profession's skill line: asked of the game, else the number it has had since the first game.
 local function SkillLine(craft)
 	local trade, enum = rawget(_G, 'C_TradeSkillUI'), rawget(_G, 'Enum')
@@ -711,7 +933,7 @@ end
 
 -- The skill lines of the professions in the game's profession book, as the book itself asks for them
 -- (GetProfessions gives a number for each profession the character has, GetProfessionInfo its skill
--- line): [skill line] = true. Nothing when the book lists none, or one of them cannot be read.
+-- line): [skill line] = { rank =, name = }. Nothing when the book lists none, or one of them cannot be read.
 local function Book(ok, ...)
 	if not ok then return nil end
 	local info = rawget(_G, 'GetProfessionInfo')
@@ -720,9 +942,11 @@ local function Book(ok, ...)
 		local index = select(i, ...)
 		if index ~= nil then
 			if not Plain(index) then return nil end
-			local line = select(8, pcall(info, index))        -- (pcall's true first, then the skill line seventh)
+			local _, name, _, rank, _, _, _, line, more = pcall(info, index)
 			if not (Plain(line) and type(line) == 'number') then return nil end
-			lines[line], any = true, true
+			-- (its rank with what your race or your gloves add, and its name in your language)
+			if Plain(rank) and type(rank) == 'number' then rank = rank + (Plain(more) and tonumber(more) or 0) else rank = nil end
+			lines[line], any = { rank = rank, name = Plain(name) and type(name) == 'string' and name or nil }, true
 		end
 	end
 	return any and lines or nil
@@ -743,6 +967,7 @@ local function Skills()
 		local got, info = pcall(byLine, SkillLine(craft))
 		local rank = got and type(info) == 'table' and info.rank
 		out[kind] = Plain(rank) and type(rank) == 'number' and rank > 0
+		if out[kind] then ranks[kind] = { rank = rank } end
 	end
 	return out
 end
@@ -750,31 +975,52 @@ end
 -- Which of the three professions the character has: { herb =, ore =, skin = }, each true or false.
 -- Nil while the game does not say (just after login, or on a client with neither way of asking); then
 -- nothing is dimmed or hidden. Kept a few seconds, and forgotten when the character's skills change.
-local have, haveAt = nil, 0
 local function Professions()
 	if have and GetTime() - haveAt <= KEEP then return have end
-	have, haveAt = nil, GetTime()
+	have, haveAt, ranks = nil, GetTime(), {}
 	local list = rawget(_G, 'GetProfessions')
 	local lines = type(list) == 'function' and type(rawget(_G, 'GetProfessionInfo')) == 'function' and Book(pcall(list))
 	if lines then
 		have = {}
-		for kind, craft in pairs(CRAFTS) do have[kind] = lines[SkillLine(craft)] == true end
+		for kind, craft in pairs(CRAFTS) do
+			ranks[kind] = lines[SkillLine(craft)]
+			have[kind] = ranks[kind] ~= nil
+		end
 	else
 		have = Skills()
 	end
 	return have
 end
 
--- An herb or a vein the character has no profession for, by Herbs And Ore I Cannot Gather: 'dim' or
--- 'hide'. Nil when it shows as ever: the character has the profession, the setting is Show, or the
--- game has not yet said what the professions are.
-local function Cannot(kind)
+-- The character's skill in a kind's profession, and what the profession is called; nil without it.
+function ns.SkillOf(kind)
+	Professions()
+	local one = ranks[kind]
+	if one then return one.rank, one.name end
+end
+
+-- Whether the character has a kind's profession: true, false, or nil while the game does not say.
+function ns.HasCraft(kind)
+	local has = Professions()
+	return has and has[kind]
+end
+
+-- An herb or a vein the character cannot gather (no profession for it, or too little skill), by Herbs And
+-- Ore I Cannot Gather: 'dim' or 'hide'. Nil when it shows as ever: the character can, the setting is Show,
+-- or the game has not yet said what the professions are.
+local function Cannot(was)
+	local kind = was.kind
 	if kind ~= 'herb' and kind ~= 'ore' then return nil end
 	local how = ns.Get('sparkleCannot')
 	if how ~= 'dim' and how ~= 'hide' then return nil end
 	local has = Professions()
-	if not has or has[kind] then return nil end
+	if not has or has[kind] and not was.low then return nil end
 	return how
+end
+
+-- One that teaches nothing any more, and is to be dimmed for it.
+local function Gray(was)
+	return was.gray and (was.kind == 'herb' or was.kind == 'ore') and ns.Get('sparkleGray') == 'dim'
 end
 
 ---------------------------------------------------------------------------
@@ -844,6 +1090,12 @@ local function Corpse(unit)
 	return 'dead', 'it has no loot for you', cursor
 end
 
+-- Does the game pick things to point at, as it is set now: for the keyboard, or with a gamepad in use?
+function ns.Pointing()
+	local mode = GetCVar and tonumber(GetCVar(INTERACT))
+	return mode == 2 or mode == 3
+end
+
 -- Is the game pointing at something a sparkle could be on: a thing in the world, or a corpse?
 local function Pointed()
 	return IsThing(UNIT) or Dead(UNIT)
@@ -879,6 +1131,7 @@ local function Barred()
 	if ns.Get('sparkleCombat') and (fighting or (InCombatLockdown and InCombatLockdown())) then
 		return 'you are in combat and Hide In Combat is enabled'
 	end
+	if ns.Get('sparkleMounted') and Says('IsMounted') == true then return 'you are mounted and Hide While Mounted is enabled' end
 	if ns.Get('sparkleInstance') and IsInInstance and IsInInstance() then
 		return 'you are in an instance and Hide In Instances is enabled'
 	end
@@ -951,6 +1204,14 @@ end
 ---------------------------------------------------------------------------
 -- The sparkle on it
 ---------------------------------------------------------------------------
+-- Is it night in the game? Only when the game says so.
+local NIGHT = 0.65            -- of a sparkle's brightness (Dimmer At Night)
+local function Night()
+	local clock = rawget(_G, 'C_DateAndTime')
+	local ok, day = pcall(type(clock) == 'table' and clock.IsDayTime or error)
+	return ok and day == false
+end
+
 -- What was last pointed at and what was done about it, for /sparkle status and the ignore list. It
 -- is kept a while after the game lets go (typing on a keyboard can make the game drop what it points
 -- at: it may only point for a gamepad), and built while sparkles are hidden as well, so it is never
@@ -978,13 +1239,14 @@ end
 
 local function Update()
 	-- a thing in the world, as ever; or a corpse, with its kind and why it is not to sparkle
-	local kind, known, cursor, why
+	local kind, known, cursor, why, number
 	local corpse = not IsThing(UNIT)
 	if corpse then
+		number = ns.NumberOf(UnitGUID(UNIT))
 		kind, why, cursor = Corpse(UNIT)
 		known = true
 	else
-		kind, known, cursor = Kind()
+		kind, known, cursor, number = Kind()
 	end
 	if not kind then                                      -- a living creature, a person, or nothing
 		if last and not last.lost then last.lost = GetTime() end
@@ -996,7 +1258,9 @@ local function Update()
 	local name = UnitName(UNIT)
 	if not Plain(name) or type(name) ~= 'string' then name = nil end
 	local ignored = Ignored(name)
-	local cannot = Cannot(kind)                           -- (an herb or a vein you cannot gather: 'dim' or 'hide')
+	local level = corpse and UnitLevel and UnitLevel(UNIT) or nil
+	local was = ns.Facts({ name = name, kind = kind, number = number, cursor = cursor, corpse = corpse, level = Plain(level) and level or nil })
+	local cannot = Cannot(was)                            -- (an herb or a vein you cannot gather: 'dim' or 'hide')
 	local hidden = kind ~= 'dead' and not Shown(kind)      -- (its Show tick box is off)
 	local wanted
 	if corpse then
@@ -1004,35 +1268,53 @@ local function Update()
 	else
 		wanted = Wanted(kind, known) and cannot ~= 'hide' and not ignored and not hidden
 	end
-	last = { name = name, kind = kind, known = known, cursor = cursor, plate = plate ~= nil, barred = barred,
-		shown = not barred and wanted and plate ~= nil, ignored = ignored, cannot = cannot, corpse = corpse, why = why,
-		hidden = hidden, time = GetTime() }
+	local guid = UnitGUID(UNIT)
+	was.guid = Plain(guid) and type(guid) == 'string' and guid or nil
+	was.known, was.plate, was.barred, was.ignored, was.cannot, was.why = known, plate ~= nil, barred, ignored, cannot, why
+	was.shown, was.hidden, was.time = not barred and wanted and plate ~= nil, hidden, GetTime()
+	last = was
+	ns.DetailsOf(was, true)                               -- (what the line finds out is in the record then: a lock)
 	if ns.PassedSee then ns.PassedSee(last) end
 	if barred or not wanted then return Hide() end
 	if not plate then
 		Recheck()
 		return Hide()
 	end
-	if not live then live = NewMark() end
+	if not live then
+		live = NewMark()
+		-- (the yards on the second line, as you walk)
+		function live:Count()
+			local yards = self.yards and floor(self.yards + 0.5)
+			if last and yards ~= last.yards then
+				last.yards = yards
+				if self.name:IsShown() then Under(self, ns.DetailsOf(last)) end
+			end
+		end
+	end
 	local fresh = not live:IsShown() or live.thing ~= name
+	-- (the game let go for a blink, as it does when two things are close: it goes on where it was)
+	local back = fresh and live.thing == name and live.number == number and live.left and GetTime() - live.left < BLINK
 	if fresh then
-		Arrive(live)
+		if back then ns.Unleave() else Arrive(live) end
 		-- (where the node is, for Brighter When Near: the spots Routes remembers of this name)
 		live.spots = (kind == 'herb' or kind == 'ore') and Spots(name) or nil
 		live.near, live.nearAt, live.yards = 1, 0, nil
 	end
-	live.thing, live.kind, live.spotted = name, kind, true
+	last.yards = live.yards and floor(live.yards + 0.5)
+	live.thing, live.number, live.kind, live.spotted = name, number, kind, true
 	local look = Look(kind)
+	if ns.Get('sparkleNight') and Night() then look.bright = look.bright * NIGHT end
 	Dress(live, look)
 	live:SetParent(plate)
 	live:ClearAllPoints()
 	live:SetPoint('CENTER', plate, 'CENTER', 0, look.height)
-	Write(live, plate, name, look)
+	Write(live, plate, name, look, ns.DetailsOf(last), last)
 	-- (the mark's own opacity dims the effect and the name alike: a herb you cannot gather, and while you
 	-- gather from it)
-	live.dim = (cannot == 'dim' and DIM or 1) * (Gathering(name) and ns.Get('sparkleGathering') and GATHER_FADE or 1)
+	live.dim = ((cannot == 'dim' or Gray(was)) and DIM or 1) * (Gathering(name) and ns.Get('sparkleGathering') and GATHER_FADE or 1)
 	live.behind = ns.Get('sparkleBehind') and true or false
-	if fresh and ns.Cue then ns.Cue(kind, name, look) end
+	live.zooms = ns.Get('sparkleZoom') and true or false
+	if fresh and ns.Cue then ns.Cue(kind, name, look, was) end
 	if live.behind then
 		Tuck(live)
 	else
@@ -1096,6 +1378,16 @@ end
 
 local test, testing = nil, 0
 
+-- What the second line would say of the preview's thing.
+local SAMPLES = { herb = { need = 1, rank = 20 }, ore = { need = 1, rank = 60 }, skin = { need = 1, rank = 1 },
+	quest = { lines = { {}, { text = 'Quest Object: 3/8' } } }, questcorpse = { lines = { {}, { text = 'Quilboar Tusk: 2/5' } } } }
+local function Sample(kind)
+	local one = { kind = kind, name = '', preview = true }
+	for k, v in pairs(SAMPLES[kind] or {}) do one[k] = v end
+	if CRAFTS[kind] then one.craft = select(2, ns.SkillOf(kind)) or CRAFTS[kind][1] end
+	return one
+end
+
 -- Shows a preview sparkle of a kind for a few seconds, as a real one is laid out. keep: it is the
 -- same preview again after a change of setting, so it does not come in over again.
 function ns.SparkleTest(kind, keep)
@@ -1109,7 +1401,7 @@ function ns.SparkleTest(kind, keep)
 	test:SetFrameStrata('DIALOG')
 	test:ClearAllPoints()
 	test:SetPoint('CENTER', spot, 'CENTER', 0, look.height)
-	Write(test, spot, PREVIEW_NAMES[kind] or kind, look)
+	Write(test, spot, PREVIEW_NAMES[kind] or kind, look, ns.DetailsOf(Sample(kind)), Sample(kind))
 	test:Show()
 	-- (its alert sound too, when the button was pressed: not each time a setting changes)
 	if not keep and ns.CuePlay then ns.CuePlay(look.sound) end
@@ -1123,10 +1415,11 @@ end
 -- Preview All Types: every kind's sparkle in a row across the screen for a few seconds, each with its
 -- real name, so they can be compared.
 local row, rows = {}, 0
-local GAP = 150               -- pixels from one preview's middle to the next
+local GAP = 150               -- units from one preview's middle to the next, at most: all of them fit on the screen
 function ns.SparkleTestAll()
 	if test then test:Hide() end
 	local count = #ns.KINDS
+	local gap = math.min(GAP, UIParent:GetWidth() / (count + 0.5))
 	for i, kind in ipairs(ns.KINDS) do
 		local m = row[i]
 		if not m then
@@ -1140,12 +1433,12 @@ function ns.SparkleTestAll()
 		m.kind = kind[1]
 		Dress(m, look)
 		m.anchor:ClearAllPoints()
-		m.anchor:SetPoint('CENTER', UIParent, 'CENTER', (i - (count + 1) / 2) * GAP, 160)
+		m.anchor:SetPoint('CENTER', UIParent, 'CENTER', (i - (count + 1) / 2) * gap, 160)
 		m:SetParent(UIParent)
 		m:SetFrameStrata('DIALOG')
 		m:ClearAllPoints()
 		m:SetPoint('CENTER', m.anchor, 'CENTER', 0, kind[1] == 'waypoint' and look.height or 0)
-		Write(m, m.anchor, PREVIEW_NAMES[kind[1]] or kind[2], look)
+		Write(m, m.anchor, PREVIEW_NAMES[kind[1]] or kind[2], look, ns.DetailsOf(Sample(kind[1])), Sample(kind[1]))
 		m:Show()
 	end
 	rows = rows + 1
@@ -1261,7 +1554,7 @@ end
 -- Gives every kind of object one of the subtle effects (the button on the first page). Only the effect
 -- is changed: colors, sizes and the rest stay as you set them.
 local SUBTLE = { herb = 'glints', ore = 'glints', loot = 'shimmer', quest = 'ripple', questcorpse = 'ripple', corpse = 'shimmer',
-	skin = 'glints', other = 'fireflies', waypoint = 'beam' }
+	skin = 'glints', bobber = 'ripple', other = 'fireflies', waypoint = 'beam' }
 function ns.SparkleSubtle()
 	for _, kind in ipairs(ns.KINDS) do
 		ns.Set('look.' .. kind[1] .. '.effect', SUBTLE[kind[1]] or 'shimmer')
@@ -1271,12 +1564,25 @@ end
 
 -- Apply Themed Preset (1.5.0): an effect drawn for each kind.
 local THEMED = { herb = 'leaves', ore = 'embers', loot = 'coins', quest = 'rays', questcorpse = 'rays', corpse = 'coins',
-	skin = 'leaves', other = 'glow', waypoint = 'beam' }
+	skin = 'leaves', bobber = 'bubbles', other = 'glow', waypoint = 'beam' }
 function ns.SparkleThemed()
 	for _, kind in ipairs(ns.KINDS) do
 		ns.Set('look.' .. kind[1] .. '.effect', THEMED[kind[1]] or 'glow')
 	end
-	ns.Print('Themed preset applied: falling leaves on herbs and skinnable corpses, embers on ore, coin glints on chests and corpses with loot, sun rays on quest objects and quest corpses, a soft glow on the rest, a light beam on the waypoint. Change any of them under ' .. ns.APPEARANCE .. '.')
+	ns.Print('Themed preset applied: falling leaves on herbs and skinnable corpses, embers on ore, coin glints on chests and corpses with loot, sun rays on quest objects and quest corpses, bubbles on the fishing bobber, a soft glow on the rest, a light beam on the waypoint. Change any of them under ' .. ns.APPEARANCE .. '.')
+end
+
+-- Apply Bright Preset (1.7.0): the loudest of each, large.
+local BRIGHT = { herb = 'petals', ore = 'crystals', loot = 'arrow', quest = 'runes', questcorpse = 'runes', corpse = 'arrow',
+	skin = 'swirl', bobber = 'bubbles', other = 'brackets', waypoint = 'beam' }
+function ns.SparkleBright()
+	for _, kind in ipairs(ns.KINDS) do
+		local key = 'look.' .. kind[1] .. '.'
+		ns.Set(key .. 'effect', BRIGHT[kind[1]] or 'star')
+		ns.Set(key .. 'size', 160)
+		ns.Set(key .. 'bright', 100)
+	end
+	ns.Print('Bright preset applied: a blossom on herbs, crystals on ore, a bouncing arrow on chests and corpses with loot, runes on quest objects and quest corpses, all of them large. Change any of them under ' .. ns.APPEARANCE .. '.')
 end
 
 ---------------------------------------------------------------------------
@@ -1408,6 +1714,13 @@ end
 ---------------------------------------------------------------------------
 -- /sparkle status and /sparkle debug
 ---------------------------------------------------------------------------
+-- What the character lacks to gather it.
+local function Lacks(was)
+	if was.red and was.low then return ('the game says "%s"'):format(was.red) end
+	if was.low and was.need then return ('it needs %s %d, you have %d,'):format(was.craft, was.need, was.rank) end
+	return ('this character does not have %s'):format(CRAFTS[was.kind][1])
+end
+
 -- Why the object recorded in `was` does not sparkle, or nil when it does.
 local function WhyNot(was)
 	if was.barred then return was.barred end
@@ -1416,9 +1729,7 @@ local function WhyNot(was)
 	if was.hidden then
 		return ('Show is off for %s on %s'):format(HEADINGS[was.kind] or was.kind, ns.APPEARANCE)
 	end
-	if was.cannot == 'hide' then
-		return ('this character does not have %s and Herbs And Ore I Cannot Gather is set to Hide'):format(CRAFTS[was.kind][1])
-	end
+	if was.cannot == 'hide' then return Lacks(was) .. ' and Herbs And Ore I Cannot Gather is set to Hide' end
 	if was.kind == 'other' and was.known and not ns.Get('sparkleAll') then
 		return 'Include All Interactable Objects is disabled'
 	end
@@ -1441,10 +1752,31 @@ local function Told(was)
 	if why then
 		how = 'not sparkling: ' .. why
 	elseif was.cannot == 'dim' then
-		how = ('sparkling, dimmed: this character does not have %s and Herbs And Ore I Cannot Gather is set to Dim'):format(CRAFTS[was.kind][1])
+		how = ('sparkling, dimmed: %s and Herbs And Ore I Cannot Gather is set to Dim'):format(Lacks(was))
 	end
+	if not why and how == 'sparkling' and Gray(was) then how = 'sparkling, dimmed: it teaches you nothing and Herbs And Ore That Teach Nothing is set to Dim' end
 	return ('%s (%s): %s.'):format(was.name or (was.corpse and 'A corpse whose name is not available' or 'An object whose name is not available'),
 		TYPES[was.kind] or was.kind, how)
+end
+
+function ns.SparkleMark(preview) return preview and test or live end          -- (for the checks in tools/sparkle_cycles.py)
+
+-- The key Say What Is In Front Of Me: its name, its kind and the second line, in chat and aloud where the game has a voice.
+function ns.SparkleTell()
+	Refresh()
+	if not (Pointed() and last) then return ns.Print('Nothing in front of you.') end
+	local parts = { ('%s, %s'):format(last.name or 'Unnamed', TYPES[last.kind] or last.kind) }
+	for _, one in ipairs(ns.DetailsOf(last, true)) do parts[#parts + 1] = one.text end
+	local words = table.concat(parts, '. ') .. '.'
+	ns.Print(words)
+	if ns.Speak then ns.Speak(words) end
+end
+
+-- /sparkle on and off, and the key binding (the other way round from now).
+function ns.SparkleSwitch(on)
+	if on == nil then on = not ns.Get('sparkle') end
+	ns.Set('sparkle', on)
+	ns.Print(on and 'Sparkles are on.' or 'Sparkles are off. /sparkle on turns them on again.')
 end
 
 -- /sparkle status: what the game is pointing at just now, and why it does or does not sparkle.
@@ -1452,6 +1784,9 @@ function ns.SparkleSay()
 	Refresh()
 	if Pointed() and last then
 		ns.Print(Told(last))
+		local parts = {}
+		for i, one in ipairs(ns.DetailsOf(last, true)) do parts[i] = one.text end
+		if #parts > 0 then ns.Print('  ' .. table.concat(parts, '; ') .. '.') end
 	else
 		ns.Print('No object is targeted right now.')
 		if last then
@@ -1485,6 +1820,52 @@ function ns.SparkleSay()
 	if ns.WaypointSay then ns.WaypointSay() end
 end
 
+-- /sparkle check: everything that can keep a sparkle away, one after the other, each with what to do about it.
+function ns.SparkleCheck()
+	local wrong = {}
+	local function Say(...) wrong[#wrong + 1] = (...):format(select(2, ...)) end
+	if not ns.Get('sparkle') then
+		Say('Enable Sparkles is off. Type /sparkle on.')
+	else
+		for name, value in pairs(NEEDS) do
+			local now = GetCVar and GetCVar(name)
+			if now ~= nil and now ~= value then
+				Needs(true)
+				Say(GetCVar(name) == value and 'The game setting %s was off. It is on again now.' or 'The game setting %s is off and cannot be turned on just now. Try again out of combat.', name)
+			end
+		end
+		if not Keyboard(GetCVar and GetCVar(INTERACT)) then
+			Say('The game points at things for a gamepad only. With keyboard and mouse, turn on Sparkle With Keyboard And Mouse.')
+		end
+		local barred = Barred()
+		if barred then Say('Just now %s.', barred) end
+		if not (C_NamePlate and C_NamePlate.GetNamePlateForUnit) then Say('The game has no nameplates to hang a sparkle from.') end
+		local off, bare = {}, {}
+		for _, kind in ipairs(ns.KINDS) do
+			if not Shown(kind[1]) or kind[1] == 'corpse' and not ns.Get('sparkleCorpse') or kind[1] == 'skin' and not ns.Get('sparkleSkin') then
+				off[#off + 1] = kind[2]
+			elseif ns.Get('look.' .. kind[1] .. '.effect') == 'none' then
+				bare[#bare + 1] = kind[2]
+			end
+		end
+		if #off > 0 then Say('Turned off: %s.', table.concat(off, ', ')) end
+		if #bare > 0 then Say('Without an effect, the name only: %s.', table.concat(bare, ', ')) end
+		local has = Professions()
+		if has and ns.Get('sparkleCannot') == 'hide' and not (has.herb and has.ore) then
+			Say('Hidden, since this character cannot gather them: %s.', not has.herb and not has.ore and 'herbs and ore' or has.herb and 'ore' or 'herbs')
+		end
+		local ignored = Count()
+		if ignored > 0 then Say('%s on the ignore list: /sparkle list.', Objects(ignored)) end
+		if last and not last.shown then Say('The last thing you came to: %s', Told(last)) end
+	end
+	if #wrong == 0 then
+		ns.Print('Nothing is in the way. Walk up to an herb, a vein or a chest until the game\'s icon shows over it, and it sparkles.')
+		return
+	end
+	ns.Print('What could keep a sparkle away:')
+	for _, words in ipairs(wrong) do ns.Print('  ' .. words) end
+end
+
 -- /sparkle debug: the raw values, for a bug report.
 function ns.SparkleDebug()
 	local parts = {}
@@ -1506,7 +1887,7 @@ function ns.SparkleDebug()
 		return
 	end
 	ns.Print(('Last object: %s; targeted now: %s; type %s (%s); cursor %s; nameplate %s; shown %s; ignored %s; cannot gather: %s; hidden by: %s.')
-		:format(tostring(last.name), tostring(Pointed()), last.kind, last.known and 'known' or 'guessed',
+		:format(tostring(last.name) .. (last.number and (' (number %d)'):format(last.number) or ''), tostring(Pointed()), last.kind, last.known and 'known' or 'guessed',
 			tostring(last.cursor), last.plate and 'yes' or 'no', tostring(last.shown), tostring(last.ignored),
 			tostring(last.cannot or 'no'), tostring(last.barred or last.why or (last.hidden and 'its Show setting') or 'nothing')))
 	-- The probe (1.5.0): what the game's tooltip says of the thing pointed at now, line by line with the
@@ -1563,16 +1944,25 @@ end
 ---------------------------------------------------------------------------
 -- Events
 ---------------------------------------------------------------------------
+local function Same(token)
+	local ok, same = pcall(function() return UnitIsUnit(token, UNIT) == true end)
+	return not ok or same
+end
 ns.On('PLAYER_SOFT_INTERACT_CHANGED', Refresh)
 ns.On('NAME_PLATE_UNIT_ADDED', function(token)
 	if type(token) == 'string' then plates[token] = true end
+	-- (every creature that comes into sight brings one: only the one of the thing pointed at matters, or any
+	-- while that has no sparkle yet)
+	if not Pointed() then return end
+	if live and live:IsShown() and not Same(token) then return end
 	Refresh()
 end)
 ns.On('NAME_PLATE_UNIT_REMOVED', function(token)
 	if type(token) == 'string' then plates[token] = nil end
-	Refresh()
+	if live and live:IsShown() then Refresh() end
 end)
 ns.On('PLAYER_ENTERING_WORLD', Refresh)
+pcall(ns.On, 'PLAYER_MOUNT_DISPLAY_CHANGED', Refresh)
 ns.On('PLAYER_REGEN_DISABLED', function() fighting = true; Refresh() end)
 ns.On('PLAYER_REGEN_ENABLED', function() fighting = false; Refresh() end)
 -- (a game that does not know an event refuses to listen for it: then that is simply not watched)
@@ -1585,6 +1975,10 @@ pcall(ns.On, 'LOOT_CLOSED', function()
 	Refresh()
 	if last and last.corpse and not last.lost then C_Timer.After(LOOTED, Refresh) end
 end)
+-- the bags have filled or have room again
+pcall(ns.On, 'BAG_UPDATE_DELAYED', function()
+	if live and live:IsShown() then Refresh() end
+end)
 -- the character's skills changed: a profession learned or dropped
 pcall(ns.On, 'SKILL_LINES_CHANGED', function() have = nil; Refresh() end)
 -- Fade While Gathering: a cast aimed at the thing pointed at (the game names its target as it is sent),
@@ -1592,14 +1986,19 @@ pcall(ns.On, 'SKILL_LINES_CHANGED', function() have = nil; Refresh() end)
 pcall(ns.On, 'UNIT_SPELLCAST_SENT', function(unit, target)
 	if unit ~= 'player' or not (Plain(target) and type(target) == 'string') then return end
 	if last and last.name == target and not last.lost then
-		working = { name = target, at = GetTime() }
+		working = { name = target, at = GetTime(), was = last }
 		Refresh()
 	end
+end)
+pcall(ns.On, 'UNIT_SPELLCAST_START', function(unit)
+	if unit == 'player' and working then ns.Try('the progress ring', ns.Ring, working.was) end
 end)
 for _, event in ipairs({ 'UNIT_SPELLCAST_STOP', 'UNIT_SPELLCAST_FAILED', 'UNIT_SPELLCAST_INTERRUPTED',
 	'UNIT_SPELLCAST_SUCCEEDED', 'UNIT_SPELLCAST_CHANNEL_STOP' }) do
 	pcall(ns.On, event, function(unit)
 		if unit == 'player' and working then
+			ns.RingStop()
+			if event == 'UNIT_SPELLCAST_SUCCEEDED' then ns.Try('what you gathered', ns.Gathered, working.was); ns.Try('the tally', ns.Tally, working.was); ns.Try('the burst', ns.Burst, working.was) end
 			working = nil
 			Refresh()
 		end
@@ -1607,10 +2006,22 @@ for _, event in ipairs({ 'UNIT_SPELLCAST_STOP', 'UNIT_SPELLCAST_FAILED', 'UNIT_S
 end
 pcall(ns.On, 'LOOT_OPENED', function()
 	looting = last and last.name and not last.lost and { name = last.name, at = GetTime() } or nil
+	if looting and last.corpse then ns.Try('the tally', ns.Tally, last) end
 	Refresh()
 end)
+-- Once, for who has never had Sparkle before: what it does and where its options are.
+local function Greet()
+	local db = PatchwerkForever_Thread_SparkleDB
+	if type(db) ~= 'table' or db.greeted then return end
+	local before = type(db.settings) == 'table' and next(db.settings) or db.sparkleIgnored or db.passed or db.looks
+	db.greeted = true
+	if not before then
+		ns.Print('Come up to an herb, a vein, a chest or a quest object and it sparkles. /sparkle config has the options, /sparkle check helps when nothing does.')
+	end
+end
 ns.On('PLAYER_LOGIN', function()
 	Needs(ns.Get('sparkle'))
+	ns.Try('the first login', Greet)
 end)
 -- (put back at every logout and reload, so the game keeps its own values should the addon be gone at
 -- the next login; the login turns them on again)

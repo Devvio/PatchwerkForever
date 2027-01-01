@@ -4,9 +4,10 @@
     python lua_globe.py world 101 104     only those
 
 They ask the real QuestieDB, in its set for Forever: a checkout of https://github.com/Questie/QuestieDB, found by
-the environment's QUESTIEDB or at ../../questie/questiedb. It is not in this folder, and without it these checks
-are passed over, with a word saying so. Its old global raises an error here when anything reads it.
+the environment's QUESTIEDB or at ../../questie/questiedb, or else the addon installed in the game (questiedb.py).
+It is not in this folder, and with neither these checks are passed over, with a word saying so. Its old global raises an error here when anything reads it.
 """
+import functools
 import json
 import math
 import os
@@ -18,20 +19,24 @@ import globe_hands
 import globe_maps
 import globe_shot
 import lua_globe
+import questiedb
 from globe_maps import Maps
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REAL = next((p for p in (os.environ.get("QUESTIEDB"), os.path.join(HERE, "../../questie/questiedb"), "/home/user/questie/questiedb")
              if p and os.path.exists(os.path.join(p, "QuestieDB.toc"))), None)
+INSTALLED = None if REAL else questiedb.folder()
 
 # its own stand-in for the game is put away again, so that ours stays; what it makes for others stays too
-LOAD = r"""
+CHECKOUT = r"""
 local was = {}
 for k, v in pairs(_G) do was[k] = v end
 local client, metadata = dofile('emulator/client.lua'), dofile('emulator/metadata.lua')
 client.install({ expansion = 'Forever', faction = STUB.faction or 'Horde' })
 metadata.loadAddon('QuestieDB.toc', 'QuestieDB', '.', 'forever')
 for k, v in pairs(was) do _G[k] = v end
+"""
+LOAD = r"""
 SHOT = SHOT or {}
 bit = { band = function(a, b)          -- (as the game's: 32 bits and no more)
     local r, p = 0, 1
@@ -73,10 +78,15 @@ LEVELS = {1411: (1, 10), 1412: (1, 10), 1413: (10, 25), 1416: (30, 40), 1417: (3
           1449: (48, 55), 1451: (55, 60), 1452: (53, 60)}
 
 
+@functools.lru_cache(None)
 def geography():
     """Every zone's map where the game has it (QuestieDB keeps the game's own bounds of them), as the game tells of it."""
     rows, names, kids, levels = [], [], {0: [], 1: []}, []
-    for t in json.load(open(os.path.join(REAL, "data/Forever/conversion.json"), encoding="utf-8"))["geometry"]["transforms"]:
+    if REAL:
+        maps = json.load(open(os.path.join(REAL, "data/Forever/conversion.json"), encoding="utf-8"))["geometry"]["transforms"]
+    else:
+        maps = [{"ui_map_id": b["ui"], "map_id": b["land"], "target_name": b["name"], "target_bounds": b} for b in questiedb.bounds() if b["name"]]
+    for t in maps:
         b, ui = t["target_bounds"], t["ui_map_id"]
         rows.append("[%d] = { %d, %r, %r, %r, %r }" % (ui, t["map_id"], b["left"], b["right"], b["top"], b["bottom"]))
         names.append("[%d] = %s" % (ui, json.dumps(t["target_name"])))
@@ -99,15 +109,24 @@ class World(Maps):
 
     def __init__(self, level=None, at=None, real=True, before="", race=('Tauren', 6), klass=('Warrior', 'WARRIOR', 1), **k):
         self.real, self.level, self.who = real, level, (race, klass)
-        was = os.getcwd()
-        os.chdir(REAL)
-        try:
-            super().__init__(before=before + (LOAD + geography() if real else ""), **k)
-        finally:
-            os.chdir(was)
+        super().__init__(before=before, **k)
         if at:
             p = self.stub.player
             p.map, p.x, p.y = at
+
+    def early(self, lua):
+        if not self.real:
+            return
+        if REAL:
+            was = os.getcwd()
+            os.chdir(REAL)
+            try:
+                lua.execute(CHECKOUT)
+            finally:
+                os.chdir(was)
+        else:
+            questiedb.load(lua, INSTALLED)
+        lua.execute(LOAD + geography())
 
     def database(self):
         if self.level:
@@ -500,7 +519,7 @@ def land(g):
 
 
 def c112():
-    """the levels of the land: each stretch of a zone by who lives there, its level written on it, and no flat wash over it"""
+    """the levels of the land: a zone in areas by who lives there, the levels of each written on it once, and no flat wash over it"""
     g = World(level=16)
     here(g)
     g.press("Who Lives Here")
@@ -508,9 +527,10 @@ def c112():
     g.press("Color The Land By Level")
     g.frames(30)
     texts, marks = land(g)
-    assert len(texts) > 15 and {"L14", "L15", "L17"} <= set(texts) and any(t.endswith("+") for t in texts), texts
+    told = [t for t in texts if t]
+    assert len(marks) > 15 and 3 <= len(told) <= 12 and any(t.endswith("+") for t in told), told
     # low in the north, high in the south: as the Barrens are
-    level = lambda m: int(m.mark.text.strip("L+"))
+    level = lambda m: (m.mark.levels.low + m.mark.levels.high) / 2
     north = [level(m) for m in marks if m.mark.x > -900]
     south = [level(m) for m in marks if m.mark.x < -2500]
     assert sum(north) / len(north) < 17 and sum(south) / len(south) > 19, (north, south)
@@ -522,7 +542,32 @@ def c112():
     g.ns.G.GlideTo(g.ns.G.MyPlace()[1], g.ns.G.look.r * 4)
     g.frames(90)
     near = land(g)[0]
-    assert 10 < len(near) < 200, len(near)
+    assert 10 < len(near) < 200 and 1 <= len([t for t in near if t]) <= 12, near
+    # every one of the areas in the picture has its levels, once; at every size each stretch is in one area
+    for size in (90, 130, 180, 260, 360, 520, 740):
+        areas = list(g.lua.eval("function(ns, size) return ns.LandAreas(ns.LandZone(), size) end")(g.ns, size).values())
+        spots = [(c.i, c.j) for a in areas for c in a.cells.values()]
+        assert len(spots) == len(set(spots)) and all(a.low <= a.high for a in areas), size
+        # no danger is lost: every stretch of elites, or far above you, is in an area that says so
+        lost = g.lua.eval("""function(ns, size)
+            local of, out = {}, {}
+            for _, a in ipairs(ns.LandAreas(ns.LandZone(), size)) do for _, c in ipairs(a.cells) do of[a.map .. ' ' .. c.i .. ' ' .. c.j] = a end end
+            for _, cell in ipairs(ns.LandCells(ns.LandZone(), size)) do
+                local a = of[cell.key]
+                if cell.n >= 2 and (not a or cell.elite and not a.elite or cell.level >= 25 and not (a.low <= cell.level and a.high >= cell.level)) then out[#out + 1] = cell.key .. ' ' .. cell.level end
+            end
+            return table.concat(out, ', ')
+        end""")(g.ns, size)
+        assert lost == "", (size, lost)
+    # what is written stands clear of the other marks, and nothing is made again while the globe rests
+    g.frames(30)
+    shown = [m for m in g.ns.Marks.Shown().values()]
+    for m in shown:
+        if m.levels and m.text:
+            assert not any(not (o.under or o.glow) and abs(o.sx - m.sx) < 16 and abs(o.sy - (m.sy - (m.drop or 0))) < 10 for o in shown), m.text
+    g.lua.eval("function(ns) local was = ns.LandAreas STUB.again = 0 ns.LandAreas = function(...) STUB.again = STUB.again + 1 return was(...) end end")(g.ns)
+    g.frames(40)
+    assert g.stub.again == 0, g.stub.again
     g.ns.Set("globeLevels", False)
     g.frames(10)
     assert not land(g)[0]
@@ -693,8 +738,9 @@ def c120():
     g.frames(90)
     marks = land(g)[1]
     names = list(g.ns.TownsState().values())
-    hit = [(n.name, m.mark.text) for n in names for m in marks if abs(n.x - m.x) < n.w + 8 and abs(n.y - m.y) < n.h + 5]
-    assert len(names) > 8 and len(marks) > 20 and not hit, (len(names), hit)
+    told = [m for m in marks if m.mark.text]
+    hit = [(n.name, m.mark.text) for n in names for m in told if abs(n.x - m.x) < n.w + 3.5 * len(m.mark.text) and abs(n.y - (m.y - (m.mark.drop or 0))) < n.h + 5]
+    assert len(names) > 8 and len(marks) > 20 and told and not hit, (len(names), len(told), hit)
     # standing still: what the land adds to a frame is next to nothing; turning about, little
     def cost(on, turn):
         g.ns.Set("globeLevels", on)
@@ -3639,7 +3685,7 @@ def c200():
 
 
 def main(only=()):
-    if not REAL:
+    if not (REAL or INSTALLED):
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")
         return
     globe_hands.main(only, "globe_world", "what is in the world")

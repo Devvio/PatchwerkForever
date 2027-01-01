@@ -10,19 +10,23 @@
 --   - Add To Route puts it on My Route (the base's, as a place), which Routes (Thread) leads you along
 --     and Tracker (Thread) and the Globe show;
 --   - herbs and ore are given to Routes (Thread) through the base's Gather service (Gather:Note, base
---     2.9.0), so they show on its maps with the spots you gathered from and a gathering run goes there.
+--     2.9.0), so they show on its maps with the spots you gathered from and a gathering run goes there;
+--   - when your skill reaches what one asked for, that is said; a chest that is gone comes off the list.
 -- Gathering or opening one later takes it off the list.
 --
 -- Saved in PatchwerkForever_Thread_SparkleDB.passed = { { name =, kind = 'herb', 'ore' or 'loot', map =,
--- x =, y = (world coordinates, as the game gives your own place), at = (the date, in seconds) }, ... }.
+-- x =, y = (world coordinates, as the game gives your own place), at = (the date, in seconds), zone =,
+-- lacks = (what it asked for: { craft =, need = } or { words = }), times = (walks past it) }, ... }.
 local ADDON, ns = ...
 if not ns.linked then return end
 
 local KINDS = { herb = 'Herb', ore = 'Ore', loot = 'Chest' }
 local SAME = 20               -- yards within which two of one name are the same one
 local GLANCE = 1              -- seconds an object must be in reach to count as passed (not a flicker)
-local KEEP_DAYS = 7           -- days an entry is kept
+local KEEP_DAYS = 7           -- days an entry is kept (Keep For)
 local MOST = 80               -- entries kept at most; the oldest go first
+local AGAIN = 300             -- seconds after which walking past the same one counts again
+local NEARBY = 1000           -- yards within which the distance is said, and not the zone
 local LISTED = 8              -- entries /sparkle passed lists
 
 local current                 -- the object in reach: { name =, kind =, map =, x =, y =, x2 =, y2 =, since =, taken = }
@@ -59,9 +63,10 @@ end
 -- Old entries go, and the oldest past MOST.
 local function Tidy()
 	local list, now = List(), Now()
+	local days = tonumber(ns.Get('passedKeep')) or KEEP_DAYS
 	for i = #list, 1, -1 do
 		local entry = list[i]
-		if type(entry) ~= 'table' or type(entry.x) ~= 'number' or (now > 0 and (entry.at or 0) > 0 and now - entry.at > KEEP_DAYS * 86400) then
+		if type(entry) ~= 'table' or type(entry.x) ~= 'number' or (now > 0 and (entry.at or 0) > 0 and now - entry.at > days * 86400) then
 			table.remove(list, i)
 		end
 	end
@@ -83,11 +88,16 @@ local function Passed(seen)
 	local x, y = (seen.x + (seen.x2 or seen.x)) / 2, (seen.y + (seen.y2 or seen.y)) / 2
 	local entry = Near(seen.name, seen.map, x, y)
 	if entry then
+		-- (again, if it is not the same walk past it)
+		if Now() - (entry.at or 0) > AGAIN then entry.times = (tonumber(entry.times) or 1) + 1 end
 		entry.x, entry.y, entry.at = x, y, Now()
 	else
 		entry = { name = seen.name, kind = seen.kind, map = seen.map, x = x, y = y, at = Now() }
 		table.insert(List(), entry)
 	end
+	local ok, zone = pcall(rawget(_G, 'GetRealZoneText') or error)
+	entry.lacks = seen.lacks
+	entry.zone = ok and ns.Plain(zone) and type(zone) == 'string' and zone ~= '' and zone or entry.zone
 	Tidy()
 	Share(entry)
 end
@@ -102,10 +112,18 @@ local function Taken()
 	if i then table.remove(List(), i) end
 end
 
+-- What kept you from taking it, as its record says: { craft =, need = }, or { words = } for a lock.
+local function Lacks(was)
+	if was.locked then return { words = was.locked } end
+	if (was.low or was.lacks) and was.craft then return { craft = was.craft, need = was.need } end
+end
+
 -- Sparkle.lua tells what the game points at, at every look: `was` its record (name, kind, ...), or
 -- nothing when it points at nothing.
 function ns.PassedSee(was)
 	local wanted = was and was.name and KINDS[was.kind] and not was.ignored
+	local which = ns.Get('passedKinds')
+	if which == 'chests' and was and was.kind ~= 'loot' or which == 'can' and was and Lacks(was) then wanted = false end
 	if current and not (wanted and was.name == current.name) then
 		local seen = current
 		current = nil
@@ -118,7 +136,7 @@ function ns.PassedSee(was)
 		if map == current.map then current.x2, current.y2 = x, y end
 		return
 	end
-	current = { name = was.name, kind = was.kind, map = map, x = x, y = y, since = GetTime() }
+	current = { lacks = Lacks(was), name = was.name, kind = was.kind, map = map, x = x, y = y, since = GetTime() }
 end
 
 pcall(ns.On, 'UNIT_SPELLCAST_SENT', function(unit, target)
@@ -143,10 +161,35 @@ local function Sorted()
 	return out
 end
 
+-- How long ago, once it is more than a few minutes: ", 2 h ago".
+local function Ago(entry)
+	local now = Now()
+	local past = (entry.at or 0) > 0 and now - entry.at or 0
+	if past < 300 then return '' end
+	if past < 3600 then return (', %d min ago'):format(math.floor(past / 60)) end
+	if past < 86400 then return (', %d h ago'):format(math.floor(past / 3600)) end
+	local days = math.floor(past / 86400)
+	return days == 1 and ', yesterday' or (', %d days ago'):format(days)
+end
+
+local function Lacked(entry)
+	local lacks = type(entry.lacks) == 'table' and entry.lacks
+	if not lacks then return '' end
+	if lacks.words then return ', ' .. lacks.words:lower() end
+	return (', needs %s%s'):format(tostring(lacks.craft), lacks.need and ' ' .. lacks.need or '')
+end
+
+-- One line: what it is and where, and at most two things more, so that it stays one line.
 local function Said(item)
 	local entry = item.entry
-	local far = item.yards and ('%d yd'):format(math.floor(item.yards + 0.5)) or 'on another map'
-	return ('%s (%s), %s'):format(entry.name, KINDS[entry.kind] or entry.kind, far)
+	-- (near: in yards; farther, or on another continent: the zone it is in, where that was known)
+	local far = item.yards and (item.yards <= NEARBY or not entry.zone) and ('%d yd'):format(math.floor(item.yards + 0.5))
+		or entry.zone or 'on another map'
+	local text, more = ('%s (%s), %s'):format(entry.name, KINDS[entry.kind] or entry.kind, far), 0
+	for _, one in ipairs({ Lacked(entry), Ago(entry), (tonumber(entry.times) or 1) > 1 and (', passed %d times'):format(entry.times) or '' }) do
+		if one ~= '' and more < 2 then text, more = text .. one, more + 1 end
+	end
+	return text
 end
 
 -- Puts an entry on My Route. True when it was added.
@@ -215,6 +258,36 @@ function ns.PassedRoute()
 	Route(pick.entry)
 end
 
+-- Add All Nearby To My Route, and /sparkle passed all: everything near and not beyond you, each time the one nearest
+-- to the last, ROUND at most.
+local ROUND = 15
+function ns.PassedAll()
+	local route = ns.Base and ns.Base.MyRoute
+	if not (route and type(route.Add) == 'function') then return ns.Print('My Route needs Patchwerk Forever 2.6.0 or later.') end
+	local x, y = ns.Here()
+	local left, added, there = {}, 0, 0
+	for _, item in ipairs(Sorted()) do
+		if item.yards and item.yards <= NEARBY and not item.entry.lacks then left[#left + 1] = item.entry end
+	end
+	while #left > 0 and added < ROUND do
+		local best, far
+		for i, entry in ipairs(left) do
+			local d = (entry.x - x) ^ 2 + (entry.y - y) ^ 2
+			if not best or d < far then best, far = i, d end
+		end
+		local entry = table.remove(left, best)
+		x, y = entry.x, entry.y
+		local ok, took = pcall(route.Add, route, { kind = 'spot', map = entry.map, x = entry.x, y = entry.y,
+			label = ('%s: %s'):format(KINDS[entry.kind] or 'Passed', entry.name) })
+		if ok and took then added = added + 1 else there = there + 1 end
+	end
+	if added + there == 0 then
+		ns.Print(('Nothing you passed is within %d yards.'):format(NEARBY))
+	else
+		ns.Print(('%d %s added to My Route%s.'):format(added, added == 1 and 'place' or 'places', there > 0 and (' (%d already on it)'):format(there) or ''))
+	end
+end
+
 -- Forget Everything Passed, and /sparkle passed clear.
 function ns.PassedClear()
 	local count = #List()
@@ -222,3 +295,61 @@ function ns.PassedClear()
 	ns.Print(count == 0 and 'Nothing passed to forget.'
 		or (count == 1 and '1 passed object forgotten.' or ('%d passed objects forgotten.'):format(count)))
 end
+
+---------------------------------------------------------------------------
+-- Now you can
+---------------------------------------------------------------------------
+-- Your skill has reached what something you passed asks for: said once for each name, and it asks for nothing more.
+local function Able()
+	local can, order = {}, {}
+	for _, entry in ipairs(List()) do
+		local lacks = type(entry.lacks) == 'table' and entry.lacks
+		local need = lacks and tonumber(lacks.need)
+		local rank = need and ns.SkillOf(entry.kind)
+		if rank and rank >= need then
+			entry.lacks = nil
+			if not can[entry.name] then order[#order + 1] = entry.name end
+			can[entry.name] = (can[entry.name] or 0) + 1
+		end
+	end
+	for _, name in ipairs(order) do
+		ns.Print(('You can gather %s now. You passed %s: /sparkle passed.'):format(name, can[name] == 1 and 'one' or can[name] .. ' of them'))
+	end
+end
+pcall(ns.On, 'SKILL_LINES_CHANGED', function() ns.Try('what you passed', Able) end)
+
+---------------------------------------------------------------------------
+-- It is gone
+---------------------------------------------------------------------------
+-- A chest you passed is gone once somebody has opened it, and stands somewhere else then. Stood where it was for a while
+-- with the game pointing at nothing: it comes off the list. (Not herbs and ore: they grow again in the same place. Only
+-- where the game does point at things: with the interact key off, it would point at nothing anywhere.)
+local CLOSE, WAIT = 5, 4      -- yards from the spot, and seconds there
+local looked, there = 0, {}   -- [entry] = seconds stood by it
+local function Look(elapsed)
+	local x, y, map = ns.Here()
+	if not x or current or not ns.Pointing() then there = {} return end
+	for _, entry in ipairs(List()) do
+		local far = entry.kind == 'loot' and Yards(entry, x, y, map)
+		if far and far <= CLOSE then
+			there[entry] = (there[entry] or 0) + elapsed
+			if there[entry] >= WAIT then
+				there[entry] = nil
+				local _, i = Near(entry.name, map, entry.x, entry.y)
+				if i then table.remove(List(), i) end
+				ns.Print(('"%s" is no longer there, and off the list of what you passed.'):format(entry.name))
+				return
+			end
+		else
+			there[entry] = nil
+		end
+	end
+end
+local watch = CreateFrame('Frame', nil, UIParent)
+watch:SetScript('OnUpdate', function(_, elapsed)
+	looked = looked + elapsed
+	if looked < 1 then return end
+	local past = looked
+	looked = 0
+	if ns.Get('passed') then ns.Try('what you passed', Look, past) end
+end)

@@ -96,7 +96,7 @@ def main():
     pages = sorted(stub.pages.keys())
     assert "Sparkle (Thread) > Loot Wisps" in pages, pages
     on = lambda page: [s for s in stub.settings.values() if s.page == page]
-    assert len(on("Sparkle (Thread) > Loot Wisps")) == 11, len(on("Sparkle (Thread) > Loot Wisps"))
+    assert len(on("Sparkle (Thread) > Loot Wisps")) == 18, len(on("Sparkle (Thread) > Loot Wisps"))
 
     # ------------------------------------------------------------------ the loot wisp
     step("an item from a loot window flies from the window to its bag, and the bag glows")

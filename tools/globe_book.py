@@ -2094,7 +2094,7 @@ def c251():
 
 
 def main(only=()):
-    if not globe_world.REAL:
+    if not (globe_world.REAL or globe_world.INSTALLED):
         print("Globe (Thread), the book: passed over, no checkout of QuestieDB (see globe_world.py).")
         return
     globe_hands.main(only, "globe_book", "the book")

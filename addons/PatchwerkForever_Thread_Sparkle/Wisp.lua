@@ -19,6 +19,9 @@
 -- is kept by its icon, so the wisp can take the item's quality color, fly bigger for a Rare one, and
 -- carry a quest item to its quest in the tracker (Tracker (Thread)'s PatchwerkForever_Thread_Tracker_QuestBlock,
 -- else the game's ObjectiveTrackerFrame). Looted money flies to the backpack as a gold wisp.
+--
+-- 1.7.0: several of one thing are one wisp that says how many; as it lands the bag can say the item's name, and how
+-- many free slots are left when they are few; the tail, the flight and the place it lands can be chosen.
 local ADDON, ns = ...
 if not ns.linked then return end
 
@@ -119,7 +122,10 @@ local function Tracker(questID)
 	return Middle(rawget(_G, 'ObjectiveTrackerFrame'))
 end
 
+local PLACES = { right = function(w) return w - 60, 60 end, middle = function(w) return w / 2, 60 end, left = function() return 60, 60 end }
 local function Land(bag)
+	local place = PLACES[ns.Get('wispTo')]
+	if place then return place(UIParent:GetWidth()) end
 	local x, y = Middle(rawget(_G, BUTTONS[tonumber(bag) or 0] or ''))
 	if x then return x, y end
 	for _, name in ipairs(OPEN) do
@@ -159,6 +165,12 @@ local function NewWisp()
 	w.icon = sky:CreateTexture(nil, 'OVERLAY')
 	w.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
 	w.icon:Hide()
+	w.words = sky:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')     -- (said over the bag as it lands)
+	w.words:Hide()
+	w.count = sky:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')     -- (how many, on the icon)
+	w.count:SetTextColor(1, 1, 1)
+	w.count:SetPoint('BOTTOMRIGHT', w.icon, 'BOTTOMRIGHT', 3, -3)
+	w.count:Hide()
 	return w
 end
 
@@ -174,9 +186,47 @@ local function Curve(w, u)
 end
 
 local function Hide(w)
-	w.glow:Hide(); w.core:Hide(); w.land:Hide(); w.icon:Hide()
+	w.glow:Hide(); w.core:Hide(); w.land:Hide(); w.icon:Hide(); w.count:Hide(); w.words:Hide()
 	for _, t in ipairs(w.tail) do t:Hide() end
 	w.flying = false
+end
+
+-- An item quality's color: the game's, else this file's.
+local function QualityColour(quality)
+	local items = rawget(_G, 'C_Item')
+	local get = type(items) == 'table' and items.GetItemQualityColor
+	if type(get) == 'function' then
+		local ok, r, g, b = pcall(get, quality)
+		if ok and type(r) == 'number' and type(g) == 'number' and type(b) == 'number' then return r, g, b end
+	end
+	local c = QUALITY[quality]
+	if c then return c[1], c[2], c[3] end
+	return nil
+end
+
+-- What is said over the bag as a wisp lands, if anything: put in its words, and true.
+local SAID = 1.6              -- seconds
+local FEW = 3                 -- free slots or fewer are worth a word
+local roomSaid                -- the number said last, so that it is said once
+local function Landed(w)
+	local parts = {}
+	if w.name and ns.Get('wispName') then
+		local r, g, b = QualityColour(w.quality or 1)
+		parts[1] = ('|cff%02x%02x%02x%s%s|r'):format((r or 1) * 255, (g or 1) * 255, (b or 1) * 255, w.name, w.n > 1 and ' x' .. w.n or '')
+	end
+	local free = not w.coins and ns.Get('wispRoom') and ns.FreeSlots()
+	if free and free <= FEW and roomSaid ~= free then
+		parts[#parts + 1] = free == 0 and '|cffff6a5cBags full|r' or ('|cffffb84d%d free|r'):format(free)
+	end
+	roomSaid = free and free <= FEW and free or nil
+	if #parts == 0 then return false end
+	w.words:SetText(table.concat(parts, '  '))
+	-- (above the words of others that landed just before)
+	local taken = {}
+	for _, one in ipairs(wisps) do if one ~= w and one.flying and one.saying then taken[one.row or 0] = true end end
+	w.row = 0
+	while taken[w.row] do w.row = w.row + 1 end
+	return true
 end
 
 -- One frame of one wisp. Returns false once it has landed and its glow has gone.
@@ -193,13 +243,19 @@ local function Fly(w, now)
 		Put(w.glow, x, y, size * shrink * (0.95 + 0.08 * sin(t * 14)), 0.7 * arrive)
 		Put(w.core, x, y, size * 0.32 * shrink, arrive)
 		for i, speck in ipairs(w.tail) do
-			local back = u - i * 0.035
-			if back > 0 then
+			local back = u - i * (w.stars and 0.055 or 0.035)
+			if back > 0 and not w.bare then
 				local tx, ty = Curve(w, Ease(back))
 				local sway = sin(t * 9 + i * 1.7) * size * 0.04
 				speck:Show()
-				Put(speck, tx + sway, ty + sway * 0.5, size * 0.28 * (1 - i / (TAIL + 1)) * shrink,
-					0.75 * (1 - i / (TAIL + 1)) * arrive)
+				if w.stars then
+					-- (wider, sinking a little, each twinkling in its own time)
+					Put(speck, tx + sway * 4, ty + sway * 2 - i * size * 0.05, size * 0.34 * (1 - 0.1 * i) * shrink,
+						(0.5 + 0.5 * sin(t * 17 + i * 2.3)) * (1 - 0.12 * i) * arrive)
+				else
+					Put(speck, tx + sway, ty + sway * 0.5, size * 0.28 * (1 - i / (TAIL + 1)) * shrink,
+						0.75 * (1 - i / (TAIL + 1)) * arrive)
+				end
 			else
 				speck:Hide()
 			end
@@ -207,17 +263,36 @@ local function Fly(w, now)
 		if w.showIcon then
 			w.icon:Show()
 			Put(w.icon, x, y, size * 0.42 * shrink, Fade((0.85 - u) / 0.25) * arrive)
+			if w.n > 1 then
+				w.count:SetAlpha(Fade((0.85 - u) / 0.25) * arrive)
+				w.count:Show()
+			end
 		end
 		w.land:Hide()
 		return true
 	end
 	-- landed: the bag glows a moment (a celebrated one flares wider, for longer)
-	w.glow:Hide(); w.core:Hide(); w.icon:Hide()
+	w.glow:Hide(); w.core:Hide(); w.icon:Hide(); w.count:Hide()
 	for _, speck in ipairs(w.tail) do speck:Hide() end
 	local g = (t - w.long) / (GLOW * (w.grand and GRAND or 1))
-	if g >= 1 then Hide(w) return false end
-	w.land:Show()
-	Put(w.land, w.bx, w.by, size * (0.8 + (w.grand and 1.6 or 0.9) * g), 0.9 * (1 - g))
+	if not w.landed then
+		w.landed = true
+		w.saying = Landed(w)
+	end
+	local said = w.saying and (t - w.long) / SAID or 1
+	if g >= 1 and said >= 1 then Hide(w) return false end
+	if g < 1 then
+		w.land:Show()
+		Put(w.land, w.bx, w.by, size * (0.8 + (w.grand and 1.6 or 0.9) * g), 0.9 * (1 - g))
+	else
+		w.land:Hide()
+	end
+	if said < 1 then
+		w.words:ClearAllPoints()
+		w.words:SetPoint('BOTTOM', sky, 'BOTTOMLEFT', math.min(w.bx, UIParent:GetWidth() - 90), w.by + 24 + 18 * (w.row or 0) + 16 * said)
+		w.words:SetAlpha(Fade(said * 8) * Fade((1 - said) * 3))
+		w.words:Show()
+	end
 	return true
 end
 
@@ -262,19 +337,6 @@ end
 
 local last = 0                -- when the last wisp was sent off, to space out several at once
 
--- An item quality's color: the game's, else this file's.
-local function QualityColour(quality)
-	local items = rawget(_G, 'C_Item')
-	local get = type(items) == 'table' and items.GetItemQualityColor
-	if type(get) == 'function' then
-		local ok, r, g, b = pcall(get, quality)
-		if ok and type(r) == 'number' and type(g) == 'number' and type(b) == 'number' then return r, g, b end
-	end
-	local c = QUALITY[quality]
-	if c then return c[1], c[2], c[3] end
-	return nil
-end
-
 -- The wisp's color by Color Mode. kind: the kind of thing it came from; item: what is known of the item
 -- ({ quality =, quest = }), or nothing; colour: one given outright (the coins).
 local function Colour(kind, item, colour)
@@ -315,11 +377,19 @@ local function Launch(ax, ay, bx, by, kind, icon, item, colour)
 	if far > 1 then nx, ny = -dy / far, dx / far end
 	if ny < 0 then nx, ny = -nx, -ny end                       -- always bowing upward
 	local cx, cy = mx + nx * far * math.abs(side) + dx * side * 0.2, my + ny * far * math.abs(side) + far * 0.12
+	if ns.Get('wispStraight') then cx, cy = mx, my end
+	if ns.Get('sparkleStill') then long = 0.01 end      -- (Reduce Motion: it is at the bag at once)
 	local function Go(w)
 		w.ax, w.ay, w.bx, w.by, w.cx, w.cy = ax, ay, bx, by, cx, cy
 		w.start, w.long, w.size, w.grand = leave > GetTime() and leave or GetTime(), long, size, grand
 		w.showIcon = ns.Get('wispIcon') and icon ~= nil
 		if w.showIcon then w.icon:SetTexture(icon) end
+		w.n, w.what, w.quest = item and item.n or 1, icon, item and item.quest
+		w.name, w.quality, w.landed, w.saying = item and item.name, item and item.quality, false, false
+		w.coins = icon == COIN
+		w.stars, w.bare = ns.Get('wispTail') == 'stardust', ns.Get('wispTail') == 'none'
+		for _, speck in ipairs(w.tail) do speck:SetTexture(MEDIA .. (w.stars and 'glint' or 'mote')) end
+		w.count:SetText('x' .. w.n)
 		Tint(w, r, g, b)
 		w.flying = true
 	end
@@ -347,11 +417,12 @@ local function Read()
 	local ok, n = pcall(count)
 	if not (ok and Plain(n) and type(n) == 'number') then return end
 	for slot = 1, n do
-		local got, texture, _, _, _, quality, _, quest, questID = pcall(info, slot)
+		local got, texture, name, many, _, quality, _, quest, questID = pcall(info, slot)
 		if got and Plain(texture) and texture ~= nil then
 			local list = slots[texture] or {}
 			list[#list + 1] = { quality = Plain(quality) and quality or nil, quest = Plain(quest) and quest == true or false,
-				questID = Plain(questID) and questID or nil }
+				questID = Plain(questID) and questID or nil, n = Plain(many) and type(many) == 'number' and many > 0 and many or 1,
+				name = Plain(name) and type(name) == 'string' and name or nil }
 			slots[texture] = list
 		end
 	end
@@ -364,14 +435,31 @@ local function Took(icon)
 	return table.remove(list, 1)
 end
 
+-- More of what has only just set off: it joins that wisp (several corpses looted at once).
+local HEAP = 0.35             -- of its flight, in which a wisp can still be joined
+local function Joined(icon, item)
+	if icon == nil or item and item.quest then return false end
+	for _, w in ipairs(wisps) do
+		if w.flying and w.what == icon and not w.quest and GetTime() - w.start < w.long * HEAP then
+			w.n = w.n + (item and item.n or 1)
+			w.count:SetText('x' .. w.n)
+			return true
+		end
+	end
+	return false
+end
+
 -- An item has gone into a bag.
 local function Pushed(bag, icon)
 	if not Wanted() then return end
+	if not Plain(icon) then icon = nil end
+	local item = Took(icon)
+	if item and item.quality == 0 and ns.Get('wispJunk') then return end
+	if Joined(icon, item) then return end
 	local ax, ay, kind = Start()
 	-- (a few items from one loot window leave from about the same place, not one on top of another)
 	ax, ay = ax + (random() - 0.5) * 24, ay + (random() - 0.5) * 16
-	if not Plain(icon) then icon = nil end
-	local item = Took(icon)
+	if item and type(item.quality) == 'number' and item.quality >= RARE then ns.CuePlay(ns.Get('wispRareSound')) end
 	local bx, by
 	-- (a quest item flies to its quest in the tracker, Quest Items Fly To The Tracker)
 	if item and item.quest and ns.Get('wispQuest') then bx, by = Tracker(item.questID) end
@@ -394,6 +482,7 @@ local function Money()
 	Launch(ax, ay, bx, by, nil, COIN, nil, GOLD)
 end
 
+function ns.WispsAll() return wisps end                -- (for the checks)
 -- How many wisps are in the air, and how many wait for a free one (for the checks in tools/lua_wisp.py).
 function ns.WispsInAir()
 	local flying = 0

@@ -189,7 +189,7 @@ local function Redress()
 	end
 end
 
-do
+if not ns.WaypointClosed() then
 	driver = CreateFrame('Frame', nil, UIParent)
 	driver:EnableMouse(false)
 	driver:SetScript('OnUpdate', function(self, elapsed) ns.Try('the waypoint\'s sparkle', Drive, self, elapsed) end)

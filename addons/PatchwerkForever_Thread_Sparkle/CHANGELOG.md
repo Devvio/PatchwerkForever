@@ -1,5 +1,132 @@
 # Patchwerk Forever: Sparkle (Thread)
 
+## 1.7.0
+
+What a thing asks of you, what you gathered, what you passed and why; new looks; and quieter or louder as you like.
+
+### What it is
+
+- **Herbs and ore are known by their number**, the same in every language, and no longer only by the game's cursor or what Routes (Thread) remembers. One Sparkle has never heard of is learned the first time the cursor says what it is.
+- **A second line under the name** says the skill an herb or ore needs, in the color of what it would teach you (red: not yet; orange, yellow, green, gray). **Second Line** on **Sparkle: Names** keeps it to what stops you, or turns it off.
+- **Herbs And Ore I Cannot Gather** looks at your skill level too: set to Dim or Hide, a vein that needs more Mining than you have is dimmed or hidden, and `/sparkle status` says what it needs.
+- Where the game's own tooltip says in red what you lack, the second line says it in the same words, for any object.
+- **A corpse says the Skinning it needs**, by its level, in red when you have less.
+- **No Mining Pick** or **No Skinning Knife** in your bags is said on the vein or the corpse, before you try.
+- **A locked chest says Locked**, and to a character who knows Pick Lock that it can be picked.
+- **Quest objects and quest corpses say what they count toward**: "Large Candle: 3/8".
+- **Your fishing bobber sparkles**, a kind of its own (Fishing Bobber, a ripple on the water) with its own look.
+- `/sparkle status` says all that the second line knows, and `/sparkle debug` the object's number.
+
+### Easier to read
+
+- **Name Backdrop** (Sparkle: Names, off): a soft dark patch behind the words, for snow and sand.
+- A very long name is cut short with dots.
+- In Russian, Korean and Chinese the name always uses the game's own font: the others have no letters for it and showed boxes.
+- **Color Mode: By Skill** (Sparkle: Names) writes an herb's or a vein's name in the color of what it would teach you.
+- **Color Blind Friendly Colors** (Sparkle: Appearance): one button gives every object type a color that stays apart from the others; pressed again, yours are back.
+- **Show Object Type** (Sparkle: Names, off) says Herb, Ore or Chest in words.
+- **How far**: yards to an herb or a vein that Routes (Thread) remembers, counting down as you walk.
+- Preview Name and Preview Sparkle show the second line too.
+
+### New looks
+
+- **Blossom**: petals that open round a light and are blown away.
+- **Crystals**: shards that catch the light one after the other.
+- **Runes**: a ring of signs turning on the ground.
+- **Bubbles** that rise and burst; the Themed preset puts them on the fishing bobber.
+- **Bouncing Arrow**: the plainest of all, for who keeps missing things.
+- **Stardust**: a spiral of fine lights, narrowing as it climbs.
+- **Dimmer At Night** (off): by night the sparkles are two thirds as bright.
+- **Sparkle: Saved Looks** keeps three whole sets of looks; `/sparkle look 1` brings one back.
+- **Share Your Looks** gives your looks as a line of text, and **Use Shared Looks** puts on somebody else's.
+- **Apply Bright Preset**, beside Subtle and Themed: large, loud, and hard to miss.
+
+### How it comes and goes
+
+- A sparkle **fades out** when you turn away, as it has always faded in.
+- No more flicker where the game lets go of a thing for a blink.
+- **Burst When Gathered**: a short burst of light when the herb, the ore or the skin is yours.
+- **Show Gathering Progress** (off): a ring that closes around the object while you gather.
+- **Reduce Motion** (off): every sparkle at rest, light without movement.
+- **Hide While Mounted** (off).
+- **Scale With Camera** (off): smaller from far out, larger close by.
+- On a slow computer (under 25 frames a second) the effects are drawn half as often.
+- Less work in a crowd: another creature's nameplate coming or going no longer makes Sparkle look again.
+
+### What you gathered
+
+- **What you gather is counted**, for each character: herbs, ore, chests, quest objects, skins and corpses. **Sparkle: Gathered** has the switch.
+- `/sparkle today` says what you gathered since you logged in.
+- The page **Sparkle: Gathered** lists all of it, the most first.
+- After ten minutes of gathering it says how many an hour, leaving out the time you did something else.
+- Skill gained is said with it: Herbalism +12, now 87.
+- **Herbs And Ore That Teach Nothing** can be dimmed.
+- **Celebrate Firsts**: the first of each new herb, vein or chest gets a larger burst and a line in chat.
+- Each line says where you found the most of it.
+- **Bags full** is said on the thing, before you gather it.
+
+### What you passed
+
+- What is far away is listed with its zone, in place of "on another map".
+- How long ago you passed it is said with it.
+- What you could not take says what it asks for: "needs Mining 125", "locked".
+- When your skill has grown enough for something you passed, you are told.
+- **What To Remember**: everything, chests only, or only what you can take.
+- **Add All Nearby To My Route**, and `/sparkle passed all`.
+- **Keep For**: 1, 3, 7 or 30 days.
+- A chest that is no longer there when you go back comes off the list.
+- What you keep walking past says how often.
+
+### Loot wisps
+
+- The icon that flies says how many: x3.
+- Ten pieces of one thing are one wisp, x10.
+- **Skip Poor Items** (off): no wisp for gray items.
+- **Show Item Name** (off): the item's name rises over the bag as its wisp lands, in the color of its quality.
+- With three or fewer free slots left, the bag says so as a wisp lands.
+- **Rare Loot Sound** (None).
+- **Tail**: specks, stardust, or none.
+- **Fly Straight** (off); and with Reduce Motion nothing flies, only the bag glows.
+- **Land At**: the bag's button, or a corner of the screen, for an interface without a bag bar.
+
+### Alerts
+
+- Five more alert sounds: Ready Check, Raid Warning, Quest Complete, Alarm Clock and Notification.
+- **Alert Volume**.
+- **Say The Name** (off): the game's text to speech says what has appeared.
+- **Different Rumble For Each Type** (off): herbs, ore, chests and quests feel different in the hand.
+- **Alert Again After**: 10 seconds to 5 minutes.
+- **No Alerts In Combat** (off).
+- **Only For What I Can Take** (off).
+- **Rare Find Sound** (None): Black Lotus, Ghost Mushroom, Silver, Gold and Truesilver get a sound of their own, always.
+- **Flash The Screen Edge** (off): an alert for who plays without sound.
+- Two things coming into reach together are one alert.
+
+### Fishing
+
+- **Lure Reminder**: as you cast, a line in chat when your lure is about to run out, or has.
+- What you fish up is counted with the rest, on **Sparkle: Gathered** and in `/sparkle today`.
+- And how many casts brought something: "31 casts, 24 with a catch".
+- **Turn Speech Down Too** (off), with Louder Splash While Fishing.
+
+### Threat
+
+- **Rumble Before I Pull Threat** (off): one light rumble while there is still time.
+- **Show The Enemy's Name** (off): "Defias Pillager attacks you", over the middle of the screen.
+- **Alert When I Lose Threat As A Tank** (off).
+- **Flash The Screen Edge Red** (off).
+- **Ignore Weak Enemies** (off).
+
+### The whole
+
+- On patch 1.60.2, which closes the waypoint's place on screen to addons, its settings are no longer shown; `/sparkle status` still says why.
+- `/sparkle on` and `/sparkle off`, and a key for it: **Turn Sparkles On Or Off**.
+- Two more keys: **Nearest Passed Chest To My Route**, and **Say What Is In Front Of Me**, in chat and aloud.
+- **`/sparkle check`**: nothing sparkles? It goes through everything that could be in the way, and says what to do.
+- Share Your Looks has a button to close it with, for who plays with a gamepad.
+- One line in chat at the very first login says what Sparkle does. Who has it already does not see it.
+- In a game in another language the professions, tools and locks are named in that language.
+
 ## 1.6.1
 
 - Ready for patch 1.60.2: the game no longer lists this addon as out of date there. It works on 1.60.1 as before.

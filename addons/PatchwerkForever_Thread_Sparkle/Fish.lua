@@ -12,20 +12,24 @@
 --     mid-cast is mended at the next login.
 --   Rumble When The Bobber Lands (off): the game hands the bobber to the interact key a moment after
 --     the cast (within a fifth of a second, in the probe); the gamepad rumbles once then.
+--   Lure Reminder (1.7.0): a line as you cast when the lure is about to run out, or has. And what the line
+--     brings in is counted (Tally.lua).
 local ADDON, ns = ...
 if not ns.linked then return end
 
 local Plain = ns.Plain        -- (Sparkle.lua's)
 local AFTER = 3               -- seconds after a cast before the sound is put back (the loot, a cast again)
 local LANDS = 3               -- seconds after the cast in which any object handed to the interact key is the bobber
-local BOBBER = 35591          -- the Fishing Bobber object, as its GUID names it
+local BOBBER = ns.BOBBER      -- (Known.lua's)
 -- Fishing in each of the game's versions (its name is asked of the game too, for any other)
 local FISHING = { [7620] = true, [7731] = true, [7732] = true, [18248] = true, [33095] = true, [51294] = true,
 	[88868] = true, [131474] = true, [131476] = true, [131490] = true }
 local EFFECTS, ENABLE = 'Sound_SFXVolume', 'Sound_EnableSFX'
-local QUIET = { 'Sound_MusicVolume', 'Sound_AmbienceVolume' }
+local SPEECH = 'Sound_DialogVolume'
+local QUIET = { 'Sound_MusicVolume', 'Sound_AmbienceVolume', SPEECH }
 
 local fishing                 -- the cast running: { start =, landed = }
+local counted = true          -- what this cast brought in has been counted
 local waiting = 0             -- (a later cast or a change cancels the putting back that was waiting)
 
 local function Ask(fn, ...)
@@ -93,7 +97,32 @@ local function Loud()
 	local share = (tonumber(ns.Get('fishBackground')) or 0) / 100
 	for _, name in ipairs(QUIET) do
 		local own = Own(name)
-		if own then Change(db, name, ('%.2f'):format(own * share)) end
+		if own and (name ~= SPEECH or ns.Get('fishSpeech')) then Change(db, name, ('%.2f'):format(own * share)) end
+	end
+end
+
+-- Lure Reminder: a lure is an enchantment for a time on the pole in your hand (GetWeaponEnchantInfo).
+local SOON = 60               -- seconds left that are worth a word
+local RECENT = 600            -- seconds after which a lure seen before no longer counts as one that ran out
+local lure                    -- { at = when it was last seen, told = its end was announced }
+local function Lure()
+	if not ns.Get('fishLure') then return end
+	local has, left = Ask(rawget(_G, 'GetWeaponEnchantInfo'))
+	if has ~= nil and not Plain(has) or left ~= nil and not Plain(left) then return end
+	local now = GetTime()
+	if has and type(left) == 'number' then
+		left = left / 1000
+		if left > SOON then
+			lure = { at = now }
+		elseif not (lure and lure.told) then
+			lure = { at = now, told = true }
+			ns.Print(('Your lure runs out in %d seconds.'):format(math.floor(left + 0.5)))
+		else
+			lure.at = now
+		end
+	elseif lure then
+		if now - lure.at < RECENT then ns.Print('Your lure has run out.') end
+		lure = nil
 	end
 end
 
@@ -101,7 +130,9 @@ ns.On('UNIT_SPELLCAST_CHANNEL_START', function(unit, _, spell)
 	if unit ~= 'player' then return end
 	local name, _, _, _, _, _, _, id = Ask(rawget(_G, 'UnitChannelInfo'), 'player')
 	if not IsFishing(spell or id, name) then return end
-	fishing = { start = GetTime() }
+	fishing, counted = { start = GetTime() }, false
+	ns.Try('the lure', Lure)
+	ns.TallyCast(false)
 	if ns.Get('fishLoud') then Loud() else waiting = waiting + 1 end
 end)
 
@@ -115,6 +146,24 @@ ns.On('UNIT_SPELLCAST_CHANNEL_STOP', function(unit)
 	end)
 end)
 
+-- What the line brought in: read from the loot window, once a cast, when the game says it is fishing's.
+local function Caught()
+	if counted then return end
+	local yes = Ask(rawget(_G, 'IsFishingLoot'))
+	if not (Plain(yes) and yes) then return end
+	local count = Ask(rawget(_G, 'GetNumLootItems'))
+	if not (Plain(count) and type(count) == 'number' and count > 0) then return end
+	counted = true
+	ns.TallyCast(true)
+	for slot = 1, count do
+		local _, name, n = Ask(rawget(_G, 'GetLootSlotInfo'), slot)
+		-- (coins have no number)
+		if Plain(name) and Plain(n) and type(n) == 'number' and n > 0 then ns.TallyFish(name, n) end
+	end
+end
+pcall(ns.On, 'LOOT_READY', function() ns.Try('what you caught', Caught) end)
+pcall(ns.On, 'LOOT_OPENED', function() ns.Try('what you caught', Caught) end)
+
 -- The bobber handed to the interact key: by its GUID, or any object just after the cast.
 ns.On('PLAYER_SOFT_INTERACT_CHANGED', function(_, guid)
 	if not (fishing and not fishing.landed and Plain(guid) and type(guid) == 'string') then return end
@@ -126,7 +175,8 @@ ns.On('PLAYER_SOFT_INTERACT_CHANGED', function(_, guid)
 end)
 
 ns.OnSetting(function(key)
-	if key == 'fishLoud' or key == 'fishEffects' or key == 'fishBackground' then
+	if key == 'fishSpeech' and not ns.Get('fishSpeech') and fishing then Restore() end
+	if key == 'fishSpeech' or key == 'fishLoud' or key == 'fishEffects' or key == 'fishBackground' then
 		if fishing and ns.Get('fishLoud') then Loud() elseif key == 'fishLoud' then Restore() end
 	end
 end)

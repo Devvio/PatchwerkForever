@@ -26,6 +26,12 @@ out from a formula in this file: none is copied from anywhere.
     ember     a rising spark: a bright head trailing a short tail below it (Sparkle's Embers)
     coin      a coin face on, with a rim and a highlight (Sparkle's Coin Glints; turned by narrowing it)
     rays      twelve soft rays round a middle (Sparkle's Sun Rays)
+    petal     one petal, narrow at its foot and notched at its tip (Sparkle's Petals)
+    shard     a crystal standing up, one face of it brighter (Sparkle's Crystals)
+    rune      a circle with eight signs in it (Sparkle's Runes; laid flat by squashing it)
+    bubble    a thin round skin with a light on it (Sparkle's Bubbles)
+    arrow     a plump arrow pointing down (Sparkle's Bouncing Arrow)
+    edge      light at the four edges, nothing in the middle (Sparkle's Flash The Screen Edge)
 """
 import math
 import os
@@ -194,13 +200,71 @@ def rays(x, y):
     return ray * math.exp(-(r / 0.62) ** 2) * clamp((1 - r) * 4) * clamp(r / 0.12)
 
 
+def petal(x, y):
+    """Standing on its foot: narrow below, round above, with a small notch in the tip and a soft middle."""
+    u = (y + 0.92) / 1.84
+    if not 0 < u < 1:
+        return 0.0
+    half = 0.62 * math.sin(math.pi * u ** 1.5) ** 0.75
+    notch = clamp((1 - u) * 9 + abs(x) * 5 - 0.35)
+    return clamp((half - abs(x)) / 0.1) * (0.62 + 0.38 * u) * (1 - 0.3 * math.exp(-(x / 0.05) ** 2) * (1 - u)) * notch
+
+
+def shard(x, y):
+    """Six-sided and standing: pointed above and below, its left face bright, its right dim, a light on the edge."""
+    half = 0.36 * clamp((0.95 - y) / 0.5) * clamp((y + 0.95) / 0.75)
+    body = clamp((half - abs(x)) / 0.05)
+    edge = math.exp(-((x - 0.05) / 0.035) ** 2)
+    return clamp(body * ((0.85 if x < 0.05 else 0.42) + 0.5 * edge))
+
+
+def rune(x, y):
+    """Two circles, and between them eight signs of two strokes each, all different."""
+    r, a = math.hypot(x, y), math.atan2(y, x)
+
+    def line(d, w):
+        return math.exp(-(d / w) ** 2)
+
+    rings = line(r - 0.9, 0.022) + 0.7 * line(r - 0.58, 0.018)
+    step = math.pi / 4
+    n = int(math.floor(a / step)) % 8
+    across, up = (a / step - math.floor(a / step) - 0.5) * step * 0.74, r - 0.74
+    near = clamp((0.115 - abs(up)) / 0.02) * clamp((0.12 - abs(across)) / 0.02)
+    slant = (-0.9, 0.5, 1.1, -0.4, 0.8, -1.2, 0.3, 1.4)[n]
+    signs = line(across - 0.045 * (1 if n % 3 else -1), 0.016) + line(up - across * slant, 0.016)
+    return clamp(rings + 0.95 * signs * near) * clamp((1 - r) * 12)
+
+
+def bubble(x, y):
+    r = math.hypot(x, y)
+    skin = math.exp(-((r - 0.8) / 0.06) ** 2)
+    shine = math.exp(-(((x + 0.34) / 0.16) ** 2 + ((y - 0.38) / 0.13) ** 2))
+    return clamp(0.8 * skin + 0.95 * shine + 0.12 * clamp((0.8 - r) * 8)) * clamp((1 - r) * 8)
+
+
+def arrow(x, y):
+    """Pointing down: shaft and head, soft at the edges, with a light down its middle."""
+    shaft = min(0.24 - abs(x), y + 0.1, 0.9 - y)
+    head = min((y + 0.9) * 0.72 - abs(x), 0.08 - y)
+    d = max(shaft, head)
+    return clamp(d / 0.07 + 0.3) * (0.72 + 0.28 * math.exp(-(x / 0.12) ** 2)) if d > -0.03 else 0.0
+
+
+def edge(x, y):
+    """Bright along the edges and brighter in the corners, gone a fifth of the way in."""
+    out = 1 - (1 - clamp((abs(x) - 0.8) / 0.2) ** 2) * (1 - clamp((abs(y) - 0.8) / 0.2) ** 2)
+    return clamp(out)
+
+
 SHAPES = {"star": (star, 128, 128), "glow": (glow, 128, 128), "ring": (ring, 128, 128), "beam": (beam, 64, 256),
           "arcs": (arcs, 128, 128), "bracket": (bracket, 64, 64), "dot": (dot, 32, 32),
           "glint": (glint, 64, 64), "mote": (mote, 32, 32),
           "streak": (streak, 256, 32), "vignette": (vignette, 128, 128),
           "wisp": (wisp, 128, 16), "speck": (speck, 32, 32), "seed": (seed, 64, 32), "warp": (warp, 256, 256),
           "edgeglow": (edgeglow, 128, 128),
-          "leaf": (leaf, 64, 64), "ember": (ember, 32, 64), "coin": (coin, 64, 64), "rays": (rays, 128, 128)}
+          "leaf": (leaf, 64, 64), "ember": (ember, 32, 64), "coin": (coin, 64, 64), "rays": (rays, 128, 128),
+          "petal": (petal, 64, 64), "shard": (shard, 64, 64), "rune": (rune, 256, 256), "bubble": (bubble, 64, 64),
+          "arrow": (arrow, 64, 64), "edge": (edge, 256, 256)}
 
 
 def draw(shape, width, height):

@@ -860,6 +860,7 @@ class Game:
         load = lua.eval("function(code, name, addon, ns) return assert(loadstring(code, name))(addon, ns) end")
         self.stub, self.G = lua.globals().STUB, lua.globals()
         lua.execute(before or "")
+        self.early(lua)
         tables = {}
         for addon in (rig.BASE, rig.GLOBE):
             tables[addon] = lua.table()
@@ -891,6 +892,9 @@ class Game:
         self.stub.Fire("PLAYER_ENTERING_WORLD")
         self.stub.Fire("QUEST_LOG_UPDATE")
         self.set("globeFxOpen", False)
+
+    def early(self, lua):
+        """(before the addons are read: globe_world.py loads the real QuestieDB here)"""
 
     def database(self):
         """(the made-up QuestieDB of WORLD; globe_world.py puts the real one here)"""

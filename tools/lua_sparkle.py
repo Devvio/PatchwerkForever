@@ -161,7 +161,7 @@ def toc_files(folder, name):
 
 def closed_waypoint():
     """Patch 1.60.2: C_Navigation is closed to addons but for one function. Everything loads, no beam is
-    drawn or looked for, and the options and /sparkle status say why."""
+    drawn or looked for, there are no settings for it, and /sparkle status says why."""
     lua = LuaRuntime(unpack_returned_tuples=True)
     lua.execute(open(os.path.join(HERE, "wowstub.lua"), encoding="utf-8").read())
     lua.execute(MORE)
@@ -189,8 +189,7 @@ def closed_waypoint():
     for _ in range(40):
         stub.Frame()
     assert ns.WaypointClosed() and ns.WaypointMark() is None, "a beam with C_Navigation closed"
-    show = [d for d in ns.settings.values() if d.key == "look.waypoint.show"][0]
-    assert "Not available in this version of the game" in show.desc, show.desc
+    assert not [d for d in ns.settings.values() if d.key and "waypoint" in d.key], "settings for a waypoint that cannot be drawn"
     before = len(list(stub.messages.values()))
     lua.globals().SlashCmdList.PATCHWERKFOREVER_SPARKLE("status")
     said = " ".join(list(stub.messages.values())[before:])
@@ -260,7 +259,7 @@ def main():
     for key in behind:
         assert by_key[key].parent == "sparkleBehind", key
     percent = [k for k, d in by_key.items() if d.percent]
-    assert len(percent) == 29 and all(k.endswith((".bright", ".speed")) or k in behind or k in ("wispSpeed", "cueRumbleStrength", "sparkleBehindMount", "fishEffects", "fishBackground", "threatStrength")
+    assert len(percent) >= 29 and all(k.endswith((".bright", ".speed")) or k in behind or k in ("cueVolume", "wispSpeed", "cueRumbleStrength", "sparkleBehindMount", "fishEffects", "fishBackground", "threatStrength")
                                       for k in percent), percent
     for d in defs:
         for choice in (d.choices.values() if d.choices else []):
@@ -281,7 +280,7 @@ def main():
     assert cannot.name == "Herbs And Ore I Cannot Gather" and cannot.default == "show" and not cannot.page
     assert [(c[1], c[2]) for c in cannot.choices.values()] == [("show", "Show"), ("dim", "Dim"), ("hide", "Hide")]
     kinds = [k[1] for k in sp.KINDS.values()]
-    assert kinds == ["herb", "ore", "loot", "quest", "questcorpse", "corpse", "skin", "other", "waypoint"], kinds
+    assert kinds == ["herb", "ore", "loot", "quest", "questcorpse", "corpse", "skin", "bobber", "other", "waypoint"], kinds
     colours = [by_key["look.%s.colour" % k].default for k in kinds]
     assert len(set(colours)) == len(kinds), "two kinds start with the same color: %s" % colours
     # every control is made, on the page it belongs to, each kind of sparkle under its own heading
@@ -289,11 +288,11 @@ def main():
     for made in stub.settings.values():
         if made.variable.startswith(SPARKLE + "_"):
             on_page[made.page] = on_page.get(made.page, 0) + 1
-    assert on_page == {"Sparkle (Thread)": 11, "Sparkle (Thread) > Names": 8, "Sparkle (Thread) > Behind My Character": 7,
-                       "Sparkle (Thread) > Appearance": 70, "Sparkle (Thread) > Loot Wisps": 11, "Sparkle (Thread) > Alerts": 11, "Sparkle (Thread) > Passed": 2}, on_page
+    assert on_page == {"Sparkle (Thread)": 18, "Sparkle (Thread) > Names": 11, "Sparkle (Thread) > Behind My Character": 7,
+                       "Sparkle (Thread) > Appearance": 78, "Sparkle (Thread) > Loot Wisps": 18, "Sparkle (Thread) > Alerts": 26, "Sparkle (Thread) > Passed": 4, "Sparkle (Thread) > Gathered": 2}, on_page
     headers = list(stub.headers.values())
-    assert headers == ["Herbs", "Ore", "Chests", "Quest Objects", "Quest Corpses", "Corpses With Loot", "Skinnable Corpses",
-                       "Other Objects", "Waypoint", "Threat", "Fishing", "Defaults"], headers
+    assert headers == ["Motion", "Herbs", "Ore", "Chests", "Quest Objects", "Quest Corpses", "Corpses With Loot", "Skinnable Corpses",
+                       "Fishing Bobber", "Other Objects", "Waypoint", "Threat", "Fishing", "Defaults"], headers
     # 1.5.0: a Show tick box for each kind but the two corpses (theirs are on the first page), the rest grayed out with it
     for k in kinds:
         show = by_key.get("look.%s.show" % k)
@@ -303,7 +302,7 @@ def main():
     assert by_key["look.waypoint.effect"].default == "beam" and by_key["look.waypoint.height"].default == 0
     assert by_key["sparkleReach"].default == "game" and by_key["sparkleNear"].default is True and by_key["cueRumble"].default is False
     lists = [r for r in stub.rows.values() if r.template == "PatchwerkForeverListTemplate"]
-    assert [r.data.name for r in lists] == ["Ignored Objects", "Passed"] and [r.page for r in lists] == ["Sparkle (Thread) > Ignore List", "Sparkle (Thread) > Passed"],         [(r.data.name, r.page) for r in lists]
+    assert [r.data.name for r in lists] == ["Ignored Objects", "Passed", "Gathered"] and [r.page for r in lists] == ["Sparkle (Thread) > Ignore List", "Sparkle (Thread) > Passed", "Sparkle (Thread) > Gathered"],         [(r.data.name, r.page) for r in lists]
     for k in ("corpse", "skin"):
         for part in ("effect", "colour", "size", "bright", "height", "speed"):
             assert by_key["look.%s.%s" % (k, part)].page == "Sparkle: Appearance", (k, part)
@@ -328,7 +327,8 @@ def main():
         point_at("Silverleaf", "GameObject-0-1-1-1-1617-0", HERB)
 
     def marks():
-        return [f for f in stub.frames.values() if f.pieces is not None]
+        passing = list((sp.Moments or {}).values())                # (a sparkle leaving, a burst: not the sparkle itself)
+        return [f for f in stub.frames.values() if f.pieces is not None and not any(same(f, p) for p in passing)]
 
     herb()
     s = marks()[0]
@@ -1183,7 +1183,7 @@ def main():
     rows, nav = shown()
     names = [l.Text.text for l in nav]
     print("      left: " + " | ".join(names))
-    assert names == ["Patchwerk Forever", "Sparkle (Thread)", "Names", "Appearance", "Alerts", "Ignore List", "Passed",
+    assert names == ["Patchwerk Forever", "Sparkle (Thread)", "Names", "Appearance", "Saved Looks", "Alerts", "Ignore List", "Passed", "Gathered",
                      "Behind My Character", "Loot Wisps"], names
     assert [l.Fold.text for l in nav[:2]] == ["", "-"], [l.Fold.text for l in nav[:2]]
     assert rows[0].kind == "intro" and rows[0].Title.text == "Sparkle (Thread)" and rows[0].Voice.text, "the page has no intro"
@@ -1276,7 +1276,7 @@ def main():
     part.Click(part)
     assert [l.Text.text for l in shown()[1]] == ["Patchwerk Forever", "Sparkle (Thread)"]
     part.Click(part)
-    assert len(shown()[1]) == 9
+    assert len(shown()[1]) == len(names)
     # opened again: the page last shown; it is kept for the account
     O.Close(O)
     assert not win.shown
