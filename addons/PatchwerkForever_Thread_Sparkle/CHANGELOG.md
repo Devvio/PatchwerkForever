@@ -4,6 +4,10 @@
 
 What a thing asks of you, what you gathered, what you passed and why; new looks; and quieter or louder as you like.
 
+### What it is
+
+- **Herbs and ore are known by their number**, the same in every language, and no longer only by the game's cursor or what Routes (Thread) remembers. One Sparkle has never heard of is learned the first time the cursor says what it is.
+
 ## 1.6.1
 
 - Ready for patch 1.60.2: the game no longer lists this addon as out of date there. It works on 1.60.1 as before.

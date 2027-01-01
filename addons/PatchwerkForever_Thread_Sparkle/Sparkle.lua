@@ -143,19 +143,29 @@ local function FromWords(name)
 end
 
 -- 'herb', 'ore', 'quest', 'loot' or 'other'; whether that is known (true) or only assumed (false);
--- and the cursor's name, for /sparkle debug.
+-- the cursor's name, for /sparkle debug; and the thing's number. (By what Routes remembers of it, by its
+-- number, and by the cursor; a quest's herb is the quest's, whatever its number says.)
 local function Kind()
 	local cursor = Cursor()
 	local name = UnitName(UNIT)
+	local number = ns.NumberOf(UnitGUID(UNIT))
 	if type(name) == 'string' and Plain(name) then
 		-- (Routes (Thread), when it is installed, remembers what was gathered from nodes of this name)
 		local routes = rawget(_G, 'PatchwerkForever_Thread_RoutesDB')
 		local known = type(routes) == 'table' and routes.nodeKinds and routes.nodeKinds[name]
-		if known then return known.kind == 'h' and 'herb' or 'ore', true, cursor end
+		if known then return known.kind == 'h' and 'herb' or 'ore', true, cursor, number end
+	else
+		name = nil
 	end
 	local kind = FromWords(cursor)
-	if kind then return kind, true, cursor end
-	return 'other', false, cursor
+	if kind == 'quest' then return kind, true, cursor, number end
+	local is = ns.KnownAs(number, name)
+	if is then return is, true, cursor, number end
+	if kind then
+		ns.LearnAs(number, kind)
+		return kind, true, cursor, number
+	end
+	return 'other', false, cursor, number
 end
 
 ---------------------------------------------------------------------------
@@ -978,13 +988,13 @@ end
 
 local function Update()
 	-- a thing in the world, as ever; or a corpse, with its kind and why it is not to sparkle
-	local kind, known, cursor, why
+	local kind, known, cursor, why, number
 	local corpse = not IsThing(UNIT)
 	if corpse then
 		kind, why, cursor = Corpse(UNIT)
 		known = true
 	else
-		kind, known, cursor = Kind()
+		kind, known, cursor, number = Kind()
 	end
 	if not kind then                                      -- a living creature, a person, or nothing
 		if last and not last.lost then last.lost = GetTime() end
@@ -1006,7 +1016,7 @@ local function Update()
 	end
 	last = { name = name, kind = kind, known = known, cursor = cursor, plate = plate ~= nil, barred = barred,
 		shown = not barred and wanted and plate ~= nil, ignored = ignored, cannot = cannot, corpse = corpse, why = why,
-		hidden = hidden, time = GetTime() }
+		hidden = hidden, number = number, time = GetTime() }
 	if ns.PassedSee then ns.PassedSee(last) end
 	if barred or not wanted then return Hide() end
 	if not plate then

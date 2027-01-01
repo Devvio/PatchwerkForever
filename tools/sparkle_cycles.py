@@ -177,6 +177,24 @@ class Game:
 # ---------------------------------------------------------------- the cycles
 
 
+def c1():
+    """a thing is known by its number: in German, with a cursor that says nothing; a number not in the table is learned from the cursor; a quest's herb is the quest's"""
+    g = Game()
+    g.point("Silberblatt", 1617, "Cursor_Point")
+    assert g.mark().kind == "herb", g.mark() and g.mark().kind
+    g.point("Zinnader", 1732, None)
+    assert g.mark().kind == "ore"
+    g.point("Sternsilberader", 999001, None)
+    assert g.mark().kind == "other"
+    g.point("Sternsilberader", 999001, MINE)
+    assert g.mark().kind == "ore"
+    g.point()
+    g.point("Sternsilberader", 999001, None)
+    assert g.mark().kind == "ore" and g.G.PatchwerkForever_Thread_SparkleDB.things[999001] == "ore"
+    g.point("Silberblatt", 1617, "Cursor_Quest_64")
+    assert g.mark().kind == "quest"
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:
