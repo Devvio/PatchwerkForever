@@ -285,6 +285,11 @@ local function ByZone(kind, ids)
 end
 
 local function Places(page, add)
+	local grows = page.kind == 'Object' and ns.GrowOf and ns.GrowOf(page.ids)
+	if grows then
+		local colour, words = ns.GrowSays(grows)
+		if words then add({ text = colour:format(words) }) end
+	end
 	local spot, yards = ns.LoreNearest(page.kind, page.ids)
 	local inside = ns.LoreInside(page.kind, page.ids)
 	local function Inside()

@@ -739,6 +739,19 @@ def c121():
     g.said()
 
 
+def c122():
+    """can I? what a vein or a herb asks for, in the color your skill gives it and in words, on its page"""
+    g = World(level=16)
+    want = {"Copper Vein": "You can, and seldom learn", "Tin Vein": "You can, and learn by it each time", "Iron Deposit": "Asks for 125: you have 74", "Peacebloom": "teaches you nothing more",
+            "Briarthorn": "You can, and seldom", "Bruiseweed": "You can, and often", "Heavy Thorium Vein": None}
+    trades(g, 74, 130)
+    for name, words in want.items():
+        title, lines = g.take(name.lower(), "Thing")
+        assert title == name and (words is None or words in lines[0] or words in lines[1]), (name, lines)
+        assert words or not any("Asks for" in l or "You can" in l for l in lines), lines
+    g.said()
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

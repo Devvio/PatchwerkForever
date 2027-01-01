@@ -865,6 +865,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **121.** Grow.lua: what can be gathered by name, skill and the item had from it; `GetProfessions` by skill line. Spots Routes has recorded are not marked twice (30 yards). Also put right: the land was drawn anew for the levels of a zone while they were not shown.
 
+**122.** `ns.GrowSays(one)`: orange to 25 above, yellow to 50, green to 100, then gray, red while you can not. The numbers are the game's own, as Routes has them. Forever's own (Heavy Thorium, Starsilver, Demonsage, and the poor and wilted ones) have none told.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

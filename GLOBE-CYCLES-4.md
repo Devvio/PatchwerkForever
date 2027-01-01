@@ -223,8 +223,9 @@ Less, lighter, clear.
 | 118 | done | Around You, in What Is Here, lists the creatures within sight of you, the nearest first; its line says how many are too strong for you | `eeb8717` |
 | 119 | done | The card of a spot of ground says who lives there, with their levels, and when they are too strong for you | `4945806` |
 | 120 | done | The ten as one thing: names of places step aside for the levels written on the land; the land costs next to nothing while you look (0.3 ms a frame turning about) | `68dde07` |
-| 121 | done | Herb And Ore Nodes no longer needs Routes: with QuestieDB, close in, it marks the veins and herbs of your own trades that you can gather and still learn by, each with the game's own picture | (cycle 121) |
-| 122 to 200 | to do | | |
+| 121 | done | Herb And Ore Nodes no longer needs Routes: with QuestieDB, close in, it marks the veins and herbs of your own trades that you can gather and still learn by, each with the game's own picture | `0bd479c` |
+| 122 | done | The page of a vein or a herb says whether you can gather it, in words and in the color your skill gives it: Asks for 125: you have 74 | (cycle 122) |
+| 123 to 200 | to do | | |
 
 ## Choices taken
 
