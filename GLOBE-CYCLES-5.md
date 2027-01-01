@@ -131,8 +131,9 @@ Looked at in the large picture, in the window as it comes, and with Text Size at
 | 222 | done | Where a quest asks for more than one thing, each has its number, on its line and on its ground on the map; a line pointed at, its ground stands out and the rest steps back | `1e5554f` |
 | 223 | done | The wheel over the map brings the place pointed at nearer, down to 60 yards across, or shows more round it; a scale in its corner says how wide it is. You are an arrow the way you face, and when you are out of the picture an arrow at its edge points to where you are, both as you walk | `addec55` |
 | 224 | done | Under the map stands who takes the quest and how far that is, or in which zone. Pressed, the book shuts, the globe turns there and marks it, and the slip at its foot leads back to the page | `1a984f7` |
-| 225 | done | The portrait goes through all that a quest asks for and is not done, by the arrows at its sides or as a line is pointed at, and stays where it was left. Pressed, the page of the creature, thing or item opens over the globe, and the slip leads back. Of a quest that is ready it shows who takes it | (cycle 225) |
-| 226 to 250 | to do | | |
+| 225 | done | The portrait goes through all that a quest asks for and is not done, by the arrows at its sides or as a line is pointed at, and stays where it was left. Pressed, the page of the creature, thing or item opens over the globe, and the slip leads back. Of a quest that is ready it shows who takes it | `578e1f8` |
+| 226 | done | Each thing asked, pointed at, says how far the nearest is, and the portrait is of it; pressed, its page opens over the globe: where it is, what drops it, who sells it. What is done can be looked up too | (cycle 226) |
+| 227 to 250 | to do | | |
 
 ## Reserve
 

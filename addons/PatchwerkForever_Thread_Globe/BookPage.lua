@@ -62,31 +62,20 @@ local function NpcName(npc)
 	return type(spots) == 'table' and spots[1] and spots[1].name or nil
 end
 
--- All the quest asks for and is not done, as QuestieDB knows it, in its order: { n = (which of the lines it is), npc =,
--- name =, low =, high = (its levels), item =, itemName =, rate = (the drop's percent), object = }; none without it. Where
--- the quest is ready, who takes it.
+-- All the quest asks for, as QuestieDB knows it, in its order: { n = (which of the lines it is), npc =,
+-- name =, low =, high = (its levels), item =, itemName =, rate = (the drop's percent), object =, done =,
+-- spots = }; none without it.
 local KNOWN = { 'Npc', 'Object', 'Item' }
 local function Targets(d)
 	local out = {}
 	if not (type(db) == 'table' and db.Objectives and Ask(db.Ready, db)) then return out end
-	if d.done then
-		local by = db.Get and db.Get('Quest', d.id, 'finishedBy')
-		for _, npc in ipairs(type(by) == 'table' and type(by[1]) == 'table' and by[1] or {}) do
-			if d.turnin and #out == 0 and db.Get('Npc', npc, 'name') == d.turnin.name then
-				out[1] = { npc = npc, name = d.turnin.name, taker = true }
-			end
-		end
-		return out
-	end
 	for i, o in ipairs(Ask(db.Objectives, d.id) or {}) do
 		local line
 		for _, one in ipairs(d.lines) do
 			if type(o.name) == 'string' and o.name ~= '' and one.text:lower():find(o.name:lower(), 1, true) then line = one end
 		end
 		local t
-		if line and line.done then
-			t = nil
-		elseif (o.slot == 1 or o.slot == 4) and type(o.id) == 'number' then
+		if (o.slot == 1 or o.slot == 4) and type(o.id) == 'number' then
 			t = { npc = o.id, name = o.name or NpcName(o.id) }
 		elseif o.slot == 3 and type(o.id) == 'number' then
 			local top = (Ask(db.ItemDrops, o.id) or {})[1]
@@ -99,11 +88,19 @@ local function Targets(d)
 			if t.npc then t.low, t.high = Ask(db.NpcLevels, t.npc) end
 			-- (its page: what is known of the thing itself)
 			if o.slot <= 3 and db.Get and db.Get(KNOWN[o.slot], o.id, 'name') then t.kind, t.id, t.title = KNOWN[o.slot], o.id, o.name end
-			t.n = line and line.n or i
+			t.n, t.done, t.spots = line and line.n or i, line and line.done or false, o.spots
 			out[#out + 1] = t
 		end
 	end
 	return out
+end
+
+-- Who takes the quest, as one of them.
+local function TakerOf(d)
+	local by = d.turnin and db.Get and db.Get('Quest', d.id, 'finishedBy')
+	for _, npc in ipairs(type(by) == 'table' and type(by[1]) == 'table' and by[1] or {}) do
+		if db.Get('Npc', npc, 'name') == d.turnin.name then return { npc = npc, name = d.turnin.name, taker = true } end
+	end
 end
 
 -- Everything the right page shows of a quest, or nil when it is not in your log.
@@ -169,8 +166,10 @@ local function Gather(id)
 	end)
 	-- what QuestieDB adds: what to slay, and where the quest is turned in
 	d.turnin = B.Taker(id)
-	d.targets = Targets(d)
-	-- (that of them last looked at, or the first)
+	d.things, d.targets = Targets(d), {}
+	-- (the portrait goes through those not done; of a ready quest it is who takes it; the one last looked at, or the first)
+	for _, t in ipairs(d.things) do if not (t.done or d.done) then d.targets[#d.targets + 1] = t end end
+	if d.done then d.targets[1] = TakerOf(d) end
 	if B.look.id ~= id then B.look = { id = id } end
 	d.target = d.targets[1]
 	for _, t in ipairs(d.targets) do if t.n == B.look.n then d.target = t end end
@@ -190,14 +189,26 @@ local function Text(i)
 	return fs
 end
 
--- One of the things asked, to be pointed at: its ground stands out on the map.
+-- One of the things asked: pointed at, its ground stands out on the map and the portrait is of it; pressed, its page opens.
+local function Thing(line)
+	for _, t in ipairs(B.shown and B.shown.things or {}) do if t.n == line.n then return t end end
+end
 local function AskedEnter(self)
 	if B.ov.only == self.line.n then return end
 	B.ov.only = self.line.n
 	B.DrawOverview(B.shown)
 	B.Look(self.line.n)
+	local t = Thing(self.line)
+	if not t then return end
+	local map, x, y = ns.Base.QuestDB.Nearest(t.spots)
+	local far, yards = nil, nil
+	if map then far, yards = ns.Away(map, x, y) end
+	ns.Tip(self, 'ANCHOR_LEFT', { name = t.title or t.name, lines = { yards and (t.done and 'It is done. ' or '') .. 'The nearest: ' .. far or t.done and 'It is done.' or nil },
+		does = t.kind and { 'open its page: where it is, and who has it' } or nil })
 end
+local function AskedClick(self) B.OpenThing(Thing(self.line)) end
 local function AskedLeave()
+	ns.TipOff()
 	if not B.ov.only then return end
 	B.ov.only = nil
 	if B.shown then B.DrawOverview(B.shown) end
@@ -211,6 +222,7 @@ local function Asked(i, line, t)
 		b.lit:SetColorTexture(INK[1], INK[2], INK[3], 0.08)
 		b:SetScript('OnEnter', AskedEnter)
 		b:SetScript('OnLeave', AskedLeave)
+		b:SetScript('OnClick', AskedClick)
 		B.asks[i] = b
 	end
 	local fs = B.texts[t]

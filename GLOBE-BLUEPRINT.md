@@ -1077,6 +1077,8 @@ The queue and the choices are in `GLOBE-CYCLES-5.md`; here is how each was built
 
 **225.** `Targets(d)` gives all of QuestieDB's objectives that are not done, each with the line it belongs to (`n`) and the page it opens (`kind`, `id`); `B.look` is the one last looked at. The map's scale moves to the other corner where something lies in its own (`B.ov.taken`).
 
+**226.** `d.things` is everything asked, `d.targets` what the portrait goes through. A line finds its thing by its number (`Thing(line)`).
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

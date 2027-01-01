@@ -806,6 +806,42 @@ def c225():
     g.said()
 
 
+def c226():
+    """what is asked: each line says how far the nearest is as it is pointed at, and opens the page of the thing itself, what is done too; where nothing is known of it, it only lights its ground"""
+    g = Book()
+    g.three()
+    asks = [a for a in g.ns.Book.asks.values() if a.shown]
+    assert len(asks) == 3
+    def tip(b):
+        b.scripts["OnEnter"](b)
+        out = [g.stub.tip.title] + [plain(l) for l in g.stub.tip.lines.values()]
+        b.scripts["OnLeave"](b)
+        return out
+    words = tip(asks[1])
+    assert words[0] == "Razormane Thornweaver" and any(re.search(r"The nearest: [\d,]+ yards", w) for w in words) and any("open its page" in w for w in words), words
+    assert any("It is done." in w for w in tip(asks[2]))
+    for i, name in ((2, "Razormane Hunter"), (0, "Razormane Water Seeker")):
+        asks[i].scripts["OnClick"](asks[i], "LeftButton")
+        g.frames(30)
+        assert not g.s.shown and g.ns.HereState().title == name, g.ns.HereState().title
+        slip = g.ns.SlipState()
+        slip.frame.scripts["OnClick"](slip.frame)
+        g.frames(100)
+        assert g.s.title == "Disrupt the Attacks"
+    g.click("Raptor Thieves")
+    ask = next(iter(g.ns.Book.asks.values()))
+    ask.scripts["OnClick"](ask, "LeftButton")
+    g.frames(30)
+    assert g.ns.HereState().title == "Raptor Head", g.ns.HereState().title
+    g.lua.eval("function(ns) ns.Base.QuestDB:SetEnabled(false) end")(g.ns)
+    g.open()
+    ask.scripts["OnEnter"](ask)
+    ask.scripts["OnClick"](ask, "LeftButton")
+    ask.scripts["OnLeave"](ask)
+    assert g.s.shown
+    g.said()
+
+
 def main(only=()):
     if not globe_world.REAL:
         print("Globe (Thread), the book: passed over, no checkout of QuestieDB (see globe_world.py).")

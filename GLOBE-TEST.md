@@ -537,3 +537,4 @@ Cycles 201 to 250 (`GLOBE-CYCLES-5.md`), built and checked outside the game and 
 | 225 | On a quest that asks for several things press the arrows beside the portrait | The next creature, with its number; its name and level below |
 | 225 | Press the portrait | The book shuts and the page of that creature opens; Back To Its Page at the foot brings you back |
 | 225 | Open a quest that is ready | The portrait is of who takes it |
+| 226 | Press the line of an item a quest asks for | The book shuts and the page of that item opens, with all who have it; Back To Its Page brings you back |
