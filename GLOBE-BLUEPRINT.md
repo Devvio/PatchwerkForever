@@ -973,6 +973,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **175.** Names, levels and places from QuestieDB by their numbers; `RaresMet.lua` notes those the game calls worldboss too.
 
+**176.** `ns.SunTurns()` in Weather.lua, on `Kept().sun`.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

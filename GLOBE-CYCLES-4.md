@@ -277,8 +277,9 @@ Less, lighter, clear.
 | 172 | done | Coming up: under today's holidays those of the next thirty days, each once, with the weekday and in how many days, over the end of a month or a year | `e42e4e4` |
 | 173 | done | Starts Over: the dungeons and raids you are saved to, with how many bosses have fallen and when each is new again, the soonest first, a press opens its map; at level 60 also when the day's quests and the week of the raids begin anew | `c2fbfe1` |
 | 174 | done | The fair: the page of the Darkmoon Faire says both camps it may stand in, Mulgore and Elwynn Forest, the one on your continent first, with how far; a press goes there, and its card says the quickest way | `14200a9` |
-| 175 | done | World Bosses (Find A Place, and the page of the days from level 50): the six of the open lands with level, zone and the nearest of the places each may be at, the nearest first; those you slew are ticked, with the day | (cycle 175) |
-| 176 to 200 | to do | | |
+| 175 | done | World Bosses (Find A Place, and the page of the days from level 50): the six of the open lands with level, zone and the nearest of the places each may be at, the nearest first; those you slew are ticked, with the day | `dd2eab3` |
+| 176 | done | The sun: the page of the days says whether it is day or night and how long until it turns, from the dawn and dusk the globe has seen itself; before that only which it is | (cycle 176) |
+| 177 to 200 | to do | | |
 
 ## Choices taken
 

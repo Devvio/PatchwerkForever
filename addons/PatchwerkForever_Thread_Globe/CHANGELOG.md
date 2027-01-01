@@ -101,6 +101,7 @@ What you would look up elsewhere.
 - Starts Over, on the same page: the raids you are saved to, how far you were, and when they are new again.
 - The Darkmoon Faire's page: its two camps, how far each is, and its quests.
 - **World Bosses** (Find A Place): where the six of the open lands stand, and which you have slain.
+- When night falls, or the sun rises: on the page of the days.
 
 ### For everybody
 
