@@ -11,6 +11,7 @@ import json
 import os
 import re
 import sys
+import time
 
 import globe_hands
 import globe_maps
@@ -220,12 +221,12 @@ def c103():
     """any item: a page with every way to have it, the nearest of each, and only what is for you"""
     g = World(level=16)
     title, lines = g.take("copper ore", "Item")
-    assert title == "Copper Ore" and lines[1] == "Gathered Or Found In" and lines[2].startswith("Copper Vein  ") and "yards" in lines[2], lines
+    assert title == "Copper Ore" and lines[2] == "Gathered Or Found In" and lines[3].startswith("Copper Vein  ") and "yards" in lines[3], lines
     assert "Now And Then Dropped By" in lines and any(re.match(r"and \d{3} more", l) for l in g.whole()), lines
     title, lines = g.take("strider meat", "Item")
-    assert lines[1] == "Dropped By" and re.match(r"Greater Plainstrider, level 11-12, 33%  \d+ yards", lines[2]), lines
+    assert lines[2] == "Dropped By" and re.match(r"Greater Plainstrider, level 11-12, 33%  \d+ yards", lines[3]), lines
     title, lines = g.take("refreshing spring", "Item")
-    assert lines[1] == "Sold By" and "Barg" in lines[2] and "From A Quest" in lines and not any("Elwynn" in l for l in lines), lines
+    assert lines[2] == "Sold By" and "Barg" in lines[3] and "From A Quest" in lines and not any("Elwynn" in l for l in lines), lines
     # one in another: its own page, and back
     g.take("linen cloth", "Item")
     title, lines = g.press("Mysterious Lockbox")
@@ -243,7 +244,7 @@ def c103():
     # by the gamepad's letters the first line is lit
     g.ns.LoreOpen("Item", g.lua.eval("{ 2770 }"), "Copper Ore", True, True)
     g.frames(6)
-    assert g.ns.HereSel() == 3, g.ns.HereSel()
+    assert g.ns.HereSel() == 2, g.ns.HereSel()
     g.said()
 
 
@@ -405,6 +406,43 @@ def c109():
     g.frames(30)
     assert g.ns.FlatOn() or g.ns.CardState(), "neither its map nor its door"
     g.said()
+
+
+def c110():
+    """group A looked over: what it costs, that it says it is still looking, and that nothing of it runs while nobody asks"""
+    g = World(level=16)
+    # nothing is read until three letters are there
+    g.find("", 30)
+    assert not g.ns.LoreReading()
+    got = g.find("sto", 2)
+    assert got[-1] == "Looking for more ...", got
+    n = 0
+    while g.ns.LoreReading():
+        g.frames(1)
+        n += 1
+    assert n < 60, n                                     # about a second of the game
+    assert "Looking" not in " ".join(g.find("stormwind"))
+    # a letter more, once all is read
+    for text, most in (("s", 0.02), ("sto", 0.12), ("the ", 0.12), ("copper", 0.12)):
+        g.find(text, 6)
+        best = min(timed(g, text) for _ in range(3))
+        assert best < most, (text, best)
+    # on a narrow window and at a large text the box stays inside the picture
+    g = World(level=16)
+    g.ns.Set("globeTextSize", 150)
+    g.find("plainstr", 60)
+    box = g.ns.FindBox()
+    assert box.GetWidth(box) <= g.ns.G.Size()[0] - 20
+    g.said()
+
+
+def timed(g, text):
+    box = g.ns.FindBox()
+    g.frames(1)
+    t = time.perf_counter()
+    box.edit.SetText(box.edit, text + " ")
+    box.List()
+    return time.perf_counter() - t
 
 
 def main(only=()):

@@ -15,6 +15,7 @@ local db = ns.Base and ns.Base.QuestDB
 function ns.LoreFor() return {} end
 function ns.LoreKnown() return false end
 function ns.LoreNext() end
+function ns.LoreReading() return false end
 function ns.LoreTarget() end
 if type(db) ~= 'table' or type(db.Ids) ~= 'function' then return end
 
@@ -147,6 +148,7 @@ local function Read()
 	done = true
 	ns.WorkersNew()                      -- (who shows what was found asks again)
 end
+function ns.LoreReading() return asked and not done end
 ns.GlobeOn('frame', function()
 	if asked and not done and db:Ready() and ns.FindShown() then Read() end
 end)

@@ -16,6 +16,7 @@ What you would look up elsewhere.
 - Drop an item from your bags on the globe, or Shift-click it with Find A Place open, and its page opens: where more of it is had. The item stays yours, in its bag.
 - The list of Find A Place goes on past its ten rows: Down, or the mouse wheel. The closest names are first.
 - Bosses and everything else inside dungeons and raids are found too, and what they drop says where: press it for the dungeon's door.
+- Find A Place's list is wider, and a long line no longer runs into the next.
 
 ### What lives and grows there
 

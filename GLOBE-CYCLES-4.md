@@ -211,8 +211,9 @@ Less, lighter, clear.
 | 106 | done | The page of an item begins with what it is: its picture, its kind, the level it needs (red while you are below it), how many you have with the bank's, and your quests that ask for it | `a7b7f96` |
 | 107 | done | Show Them All on a page marks every place of a creature, a vein, a herb or a chest on the land at once, with the nearest ringed; of an item, the places of what it is had from. They stay until put away, and What Is Here tells of them | `ed2a788` |
 | 108 | done | An item is looked up from your bags: dropped on the globe or on Find A Place's line, or Shift-clicked while that line is open. It goes back to its bag and its page opens | `2b2ab69` |
-| 109 | done | What is found is in order of how close its name is, whatever it is, and the list goes on past its last row with Down or the mouse wheel (up to sixty). Creatures and chests in dungeons and raids are found too: Edwin VanCleef is in The Deadmines, and what he drops says so | (cycle 109) |
-| 110 to 200 | to do | | |
+| 109 | done | What is found is in order of how close its name is, whatever it is, and the list goes on past its last row with Down or the mouse wheel (up to sixty). Creatures and chests in dungeons and raids are found too: Edwin VanCleef is in The Deadmines, and what he drops says so | `d455a6b` |
+| 110 | done | Group A looked over. The find list is wider and its rows keep to one line (long ones wrapped into the next); it says Looking For More while the names are first read; your own side's people no longer have their level in red. A letter typed costs less than an eighth of a second here in the slowest case | (cycle 110) |
+| 111 to 200 | to do | | |
 
 ## Choices taken
 

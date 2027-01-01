@@ -355,11 +355,12 @@ local function Says(id)
 	local to = Get('Npc', id, 'friendlyToFaction')
 	-- (to both sides and with no work to do: an animal that lets you be until it is struck)
 	local calm = to == 'AH' and (Get('Npc', id, 'npcFlags') or 0) == 0 and not (type(trade) == 'string' and trade ~= '')
-	local words = (type(trade) == 'string' and trade ~= '' and trade .. ', ' or '') .. ns.LevelsText(low or 0, high or low or 0, (low == high and 'level ' or 'levels ')) .. (rank and ' ' .. rank or '')
 	local so = type(to) == 'string' and not calm and (db.Friendly(id) and 'on your side' or 'of the other side')
 		or (rank and rank ~= 'rare') and (me and high and me >= high + 8 and 'elite, but far below you' or 'more than one player can take on')
 		or me and low and (low > me + 3 and 'too strong for you' or high < me - 8 and 'no match for you' or nil)
 	if calm then so = (so and so .. ', ' or '') .. 'attacks only when attacked' end
+	local words = (type(trade) == 'string' and trade ~= '' and trade .. ', ' or '') .. ((so or ''):find('on your side', 1, true) and (low == high and 'level %d' or 'levels %d-%d'):format(low or 0, high or low or 0)
+		or ns.LevelsText(low or 0, high or low or 0, (low == high and 'level ' or 'levels '))) .. (rank and ' ' .. rank or '')
 	return words .. (so and GREY:format(', ' .. so) or '')
 end
 

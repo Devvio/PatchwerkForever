@@ -15,6 +15,7 @@ local Guides = ns.Base and ns.Base.Guides
 
 local cos, sin, asin, atan2, max, min = math.cos, math.sin, math.asin, math.atan2 or math.atan, math.max, math.min
 local MOST = 10                       -- places listed at once
+local WIDE = 380                      -- the box's width at Text Size 100 (points)
 local LISTED = 60                     -- and found at most: Down, or the mouse wheel, goes on past the last row
 local FOUND_FOR = 30                  -- seconds the ring stays where a found place is
 local VIEWS = 4
@@ -320,6 +321,7 @@ local function Box()
 		row.text:SetPoint('LEFT', row, 'LEFT', 4, 0)
 		row.text:SetPoint('RIGHT', row, 'RIGHT', -4, 0)
 		row.text:SetJustifyH('LEFT')
+		row.text:SetWordWrap(false)
 		local lit = row:CreateTexture(nil, 'HIGHLIGHT')
 		lit:SetAllPoints(row)
 		lit:SetColorTexture(1, 0.82, 0.3, 0.2)
@@ -360,6 +362,8 @@ local function Box()
 			row.one = one
 			if one then
 				row.text:SetText(('%s  ' .. ns.SOFT):format(one.name, one.about and not one.lore and one.about or About(one)))
+			elseif i == most + 1 and box.reading then
+				row.text:SetText(ns.SOFT:format('Looking for more ...'))
 			elseif i == most + 1 and (left > 0 or box.from > 1) then
 				row.text:SetText(ns.SOFT:format(left > 0 and ('and %d more: Down, or the mouse wheel'):format(left) or 'the end of the list'))
 			else
@@ -397,21 +401,24 @@ local function Box()
 		-- (as large as its words are: Text Size)
 		local s = math.max(1, ns.TextScale())
 		local step = math.floor(22 * s + 0.5)
-		box:SetWidth(280 * s)
-		edit:SetWidth(280 * s - 56)
+		local vw, vh = G.Size()
+		local wide = min(WIDE * s, vw - 24)
+		box:SetWidth(wide)
+		edit:SetWidth(wide - 56)
 		local down = 26 + ns.LettersLay(s)
 		-- (as many as there is room for in the picture)
-		local _, vh = G.Size()
 		local room = max(2, math.floor((vh - 24 - down) / step))
 		for i, row in ipairs(box.rows) do
-			row:SetSize(280 * s - 13, step)
+			row:SetSize(wide - 13, step)
 			row:ClearAllPoints()
 			row:SetPoint('TOPLEFT', box, 'TOPLEFT', 5, -down - (i - 1) * step)
 		end
-		-- (and a line for how many more there are)
-		room = min(room - (#box.list > min(room, MOST) and 1 or 0), MOST)
+		-- (and a line for how many more there are, or that more names are still being read)
+		box.reading = not box.ask and #(edit:GetText() or '') > 2 and ns.LoreReading()
+		local more = (box.reading or #box.list > min(room, MOST)) and 1 or 0
+		room = min(room - more, MOST)
 		box.rowsShown, box.from = min(room, #box.list), 1
-		back:SetPoint('BOTTOMRIGHT', box, 'BOTTOMRIGHT', 6, -(down - 26) - 6 - (box.rowsShown + (#box.list > room and 1 or 0)) * step)
+		back:SetPoint('BOTTOMRIGHT', box, 'BOTTOMRIGHT', 6, -(down - 26) - 6 - (box.rowsShown + more) * step)
 		Choose(1)
 	end
 	box.List, box.Choose = List, Choose
