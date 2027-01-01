@@ -731,6 +731,30 @@ def c33():
     assert go("SUCCEEDED", sparkleBurst=False)[1] is None
 
 
+def c34():
+    """a ring that closes as the cast goes on, gone when it ends or is broken off; none when off, or when the game keeps the times"""
+    g = Game({"sparkleRing": True})
+    m = g.point("Peacebloom", 1618)
+    m.cx, m.cy = 640, 400
+    g.run(0.5)
+    wide = []
+    Every = g.run
+    def watch(seconds):
+        for _ in range(5):
+            Every(0.5)
+            wide.append(g.ns.Moments.ring.parts.r.w / m.look.size)
+    g.run = watch
+    g.gather("Peacebloom", "STOP", 2.5)
+    assert wide == sorted(wide, reverse=True) and abs(wide[0] - (1.5 - 1.15 / 6)) < 0.02 and abs(wide[-1] - (1.5 - 1.15 * 5 / 6)) < 0.02, wide
+    assert not g.ns.Moments.ring.shown
+    g = Game({"sparkleRing": True}, before="UnitCastingInfo = function() return STUB.SECRET, STUB.SECRET, STUB.SECRET, STUB.SECRET, STUB.SECRET end")
+    m = g.point("Peacebloom", 1618)
+    m.cx, m.cy = 640, 400
+    g.run(0.5)
+    g.gather("Peacebloom", "STOP", 0.2)
+    assert g.ns.Moments.ring is None
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

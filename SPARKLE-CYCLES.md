@@ -90,7 +90,7 @@ It was there, and then it was not.
 | 31 | **It leaves softly** | A sparkle fades out, as it fades in | done |
 | 32 | **No flicker** | The game letting go for a blink does not start it over | done |
 | 33 | **Yours** | A burst of light when you have gathered it | done |
-| 34 | **How long yet** | A ring that closes while you gather | |
+| 34 | **How long yet** | A ring that closes while you gather | done |
 | 35 | **Reduce Motion** | Every effect at rest: light, without movement | |
 | 36 | **While you ride** | Hide While Mounted | |
 | 37 | **As far as the camera** | Farther out with the camera, the sparkle is smaller with the world | |
@@ -211,6 +211,7 @@ Everything above, and someone who has just installed it.
 - **11.** Off to begin with: the outline is enough in most places.
 - **20.** Three parts at most on the line. What stops you comes before how far it is.
 - **33.** On to begin with; it lasts 0.7 s and covers nothing.
+- **34.** Off to begin with, since the game has a cast bar.
 <!-- choices -->
 
 ## To look at in the game

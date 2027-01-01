@@ -1848,10 +1848,14 @@ pcall(ns.On, 'UNIT_SPELLCAST_SENT', function(unit, target)
 		Refresh()
 	end
 end)
+pcall(ns.On, 'UNIT_SPELLCAST_START', function(unit)
+	if unit == 'player' and working then ns.Try('the progress ring', ns.Ring, working.was) end
+end)
 for _, event in ipairs({ 'UNIT_SPELLCAST_STOP', 'UNIT_SPELLCAST_FAILED', 'UNIT_SPELLCAST_INTERRUPTED',
 	'UNIT_SPELLCAST_SUCCEEDED', 'UNIT_SPELLCAST_CHANNEL_STOP' }) do
 	pcall(ns.On, event, function(unit)
 		if unit == 'player' and working then
+			ns.RingStop()
 			if event == 'UNIT_SPELLCAST_SUCCEEDED' then ns.Try('what you gathered', ns.Gathered, working.was); ns.Try('the burst', ns.Burst, working.was) end
 			working = nil
 			Refresh()
