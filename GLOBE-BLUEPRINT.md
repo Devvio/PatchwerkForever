@@ -1021,6 +1021,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **199.** `Reach(one)` (Find.lua) is how close what was looked up is shown; `Beside` (Card.lua) where the card lies; `Room` (Marks.lua) holds the coordinates' plate for everyone, so nothing is written under it.
 
+**200.** Nothing new is built here. The costs and what only the game can tell are at the end of `GLOBE-CYCLES-4.md`.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

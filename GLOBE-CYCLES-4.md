@@ -301,8 +301,8 @@ Less, lighter, clear.
 | 196 | done | Nothing stalls: what a page needs that takes long (who sells what, what grows where, the quests of your class, who teaches a trade) is read a part each frame, and the page says so until it is there. Of all pages none costs a frame more than three drawings when it opens. Closing the globe in the middle of it puts it off, no more | `470bbe9` |
 | 197 | done | Tried without QuestieDB, without Routes, and without either: every page offered opens and has something to say. Where a search finds nothing it says so, and that QuestieDB would add creatures and items where it is not installed; All Pages ends with the same hint | `cacf3e4` |
 | 198 | done | Three readers who had not built it went through the run: two through the code, one as a player. The two found twenty faults, each tried and mended: the wait for a ship was told too long, quests of trades you have not learned stood under To Pick Up Now, zones with quests that close each other could never be finished, a ghost was told the time by hearthstone, the open sea counted as a town, What Is Here stopped without QuestieDB when two things were needed, and smaller ones. What the player found is 199 | `71413b2` |
-| 199 | done | What the third reader found as a player. What is looked up is shown with the land round it and you in it where you are near (it was shown so close that nothing could be known again); Show Them All goes out to where they are; the card lies clear of the page it came with, in a small window and with large text too; levels on the land read L16, so that they are not taken for the stops of your route; the next place shows its name alone where there is no room, and is never cut off at the edge; the lists say Named Creatures, Elite, lets you be; makers' own names for things are left out of Find A Place | (cycle 199) |
-| 200 to 200 | to do | | |
+| 199 | done | What the third reader found as a player. What is looked up is shown with the land round it and you in it where you are near (it was shown so close that nothing could be known again); Show Them All goes out to where they are; the card lies clear of the page it came with, in a small window and with large text too; levels on the land read L16, so that they are not taken for the stops of your route; the next place shows its name alone where there is no room, and is never cut off at the edge; the lists say Named Creatures, Elite, lets you be; makers' own names for things are left out of Find A Place | `5d0e558` |
+| 200 | done | One sitting from login to logout uses everything of the run once in a check; the version, the list of changes and the documents agree; what to look at first in the game is a list of ten minutes at the head of 1.17.0 in `GLOBE-TEST.md` | (cycle 200) |
 
 ## Choices taken
 
@@ -340,7 +340,18 @@ Less, lighter, clear.
 - **178.** Noted always, since it is small and only for you; shown only when asked for.
 - **179.** A character already at a high level begins its firsts from now: the line at the end says since when.
 - **187.** Words and not pictures for the land: the relief is drawn already, and the map stays calm.
-- **198.** - **198.** Times of departure kept by older versions are thrown away once, since half of them were reckoned wrong. They come back the next time you see a ship leave.
-- **199.** - **199.** The list of a quest's page keeps the order it had; the reader would have had Take Me There first everywhere.
+- **198.** Times of departure kept by older versions are thrown away once, since half of them were reckoned wrong. They come back the next time you see a ship leave.
+- **199.** The list of a quest's page keeps the order it had; the reader would have had Take Me There first everywhere.
 
 ## End
+
+All 100 cycles are done: 100 changes, one commit each. One setting was added, Your Places in the Show menu (139), and saved choices are kept. Every check passes outside the game. **Nothing of it has been seen in the game yet**: `GLOBE-TEST.md` says under 1.17.0 what to look at, beginning with ten minutes. The next run begins only after that.
+
+What it costs, against 1.16.0, in the stand-in: a frame while the globe moves 1% more steps, one at rest 2% more, and while it is shut only the notes it takes when the game tells of something, the walked way of Your Last Days, and the places you asked to be told of.
+
+What only the game can tell:
+
+- Whether this client keeps arrows where it did (Needs.lua asks the old place for them).
+- Whether the fishing skills by zone and the steps of the trades (50, 125, 200) are still the old ones.
+- Which camp the fair stands in this month: both are named.
+- How long a letter typed takes on a slow machine: here it is under an eighth of a second at worst.

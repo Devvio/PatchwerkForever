@@ -1,6 +1,6 @@
 # Globe (Thread) 1.14.0: what to look at in the game
 
-(Newer first? The ten minutes for 1.15.0 are at the end of this file, under its own title.)
+(Newer first? 1.17.0 is at the end of this file, with ten minutes of its own to begin with.)
 
 **1.14.0, 1.15.0 and 1.16.0 were tried in the game and are good** (told 2027-01-01). Their lists stay here to go back to; what is new and not seen yet is 1.17.0, at the end of this file.
 
@@ -355,6 +355,30 @@ What hangs on how the game itself answers, which had to be made up outside it. A
 
 Cycles 101 to 200 (`GLOBE-CYCLES-4.md`), built and checked outside the game and **not seen in it yet**.
 
+It needs QuestieDB (it comes with Questie) for most of what is new: with it off, the globe should be as 1.16.0 was, and All Pages says what is missing.
+
+## First: ten minutes, the things most likely to be wrong
+
+If one of these fails, write it down and go on; the rest does not hang on it.
+
+| Cycle | Do this | It should |
+|---|---|---|
+| 101 | Log in with Questie on, and open the globe | No red error, nothing in chat but the one line about What Is New |
+| 102 | Find A Place, three letters of a creature you can see | It is there, with its level; no stutter; Enter shows it with you in the picture |
+| 103 | Find A Place, an item you carry | Its picture and name are right, and so is how many you have |
+| 111 | What Is Here, Who Lives Here, where you quest | The creatures you meet, at their levels |
+| 121 | With Mining or Herbalism, zoom right in | The game's own pictures of ore and herbs; no green squares |
+| 123 | What Grows Here, Your Trades | Your skills are the numbers the game tells |
+| 142 | What Is Here, the line of quests to pick up | None you have done, none you cannot take |
+| 151 | With a full bag or worn armor, What Is Here | You Need says it, and only then. A hunter with arrows is told nothing about arrows |
+| 153 | Die once | The ring and the list lead to your body |
+| 161 | The card of a far town | Quickest, with a flight you really have; its price as the flight master's |
+| 177 | Type today in Find A Place | Day or night is right, and so are the holidays |
+| 193 | With a gamepad: Go To, All Pages, open one, go back | The line you came from is lit; your character does nothing meanwhile |
+| 199 | In the small window, open a creature's page | The page and the card lie beside each other |
+
+## All of it, by cycle
+
 | Cycle | Do this | It should |
 |---|---|---|
 | 101 | Log in with QuestieDB installed and wait half a minute | Nothing in chat from QuestieDB about Patchwerk; quests to pick up and innkeepers are on the globe as before |
@@ -378,7 +402,7 @@ Cycles 101 to 200 (`GLOBE-CYCLES-4.md`), built and checked outside the game and 
 | 112 | Show > Zones Colored By Level, and zoom in to the zone you know best | The levels written on the land are those you meet there; towns of your own side have none |
 | 113 | What Is Here, Who Lives Here, Rare, Show Them All | Each haunt says whose it is when pointed at; press one for its page |
 | 114 | Target a rare creature, and slain one if you can, then look at the zone's list of rares | A question mark for met, a tick for slain; its page tells the day |
-| 115 | Who Lives Here, For More Than One, Where They Are | The camps of elites you know of, by the names of their places |
+| 115 | Who Lives Here, Elite, Where They Are | The camps of elites you know of, by the names of their places |
 | 116 | Who Lives Here, Where To Fight | Places you would go to yourself; the first is not far and has plenty of your level |
 | 117 | Point at a town of the other side, in a zone you share with them | Its sign instead of the dot, and: Its people will attack you |
 | 118 | What Is Here, Around You, out in the wild | What you see round you is on the list; a skull for what is too strong |
@@ -471,3 +495,4 @@ Cycles 101 to 200 (`GLOBE-CYCLES-4.md`), built and checked outside the game and 
 | 199 | In the small window, with Text Size at 150, look up a creature nearby | Its page on the left, its card beside it, neither over the other, and you can tell where on the map you are |
 | 199 | Copper Vein, then Show Them All | The whole zone with its veins, not one spot |
 | 199 | A hunter with arrows on them: open What Is Here | No line that says you have none. If it says so all the time, tell me: the game may keep them elsewhere than I think |
+| 200 | Play an evening with it | Say what you did not use, what you looked for and did not find, and what was in the way: the next run begins with that |

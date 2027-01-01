@@ -510,7 +510,7 @@ def c112():
     texts, marks = land(g)
     assert len(texts) > 15 and {"L14", "L15", "L17"} <= set(texts) and any(t.endswith("+") for t in texts), texts
     # low in the north, high in the south: as the Barrens are
-    level = lambda m: int(m.mark.text.rstrip("+"))
+    level = lambda m: int(m.mark.text.strip("L+"))
     north = [level(m) for m in marks if m.mark.x > -900]
     south = [level(m) for m in marks if m.mark.x < -2500]
     assert sum(north) / len(north) < 17 and sum(south) / len(south) > 19, (north, south)
@@ -1895,9 +1895,9 @@ def c155():
     tips = " ".join(str(t) for one in h.ns.HereState().all.values() if one.tip for t in one.tip.values())
     assert "Sells Razor Arrow." in tips and "Sells Solid Shot." in tips and "Sells Sweet Nectar." in tips and any(re.match(r"Arrows, \w", x) for x in l), (tips, l)
     s, l = page(('Shaman', 'SHAMAN', 7), 31)
-    assert any(x.startswith("Ankh  ") for x in l), l
+    assert any(x.startswith("Ankh, ") for x in l), l
     d, l = page(('Druid', 'DRUID', 11), 42)
-    assert sum("Seed" in x for x in l) == 1 and any("Ashwood Seed" in x for x in l), l
+    assert sum("Seed" in x for x in l) == 1 and "Sells Ashwood Seed." in " ".join(str(t) for one in d.ns.HereState().all.values() if one.tip for t in one.tip.values()), l
     db = s.ns.Base.QuestDB
     s.press("Ankh")
     s.frames(20)
@@ -3559,6 +3559,45 @@ def c199():
     g.take("savannah prowler", "Creature")
     g.frames(200)
     clear(g, "window, large text")
+    assert not g.problems(), g.problems()
+
+
+def c200():
+    """the end: one sitting from login to logout, with everything of these hundred cycles used once and nothing going wrong; the version and the documents agree"""
+    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+    text = lambda *p: open(os.path.join(root, *p), encoding="utf-8").read()
+    addon = os.path.join("addons", "PatchwerkForever_Thread_Globe")
+    version = re.search(r"## Version: ([\d.]+)", text(addon, "PatchwerkForever_Thread_Globe.toc")).group(1)
+    log = text(addon, "CHANGELOG.md")
+    newest = re.search(r"^## ([\d.]+)", log, re.M).group(1)
+    assert version == newest, (version, newest)
+    part = log[log.index("## " + newest):log.index("\n## ", log.index("## " + newest) + 4)]
+    assert all(body.strip() for body in re.split(r"^### .*$", part, flags=re.M)[1:]), "a heading with nothing under it"
+    run = text("GLOBE-CYCLES-4.md")
+    for n in range(101, 201):
+        assert len(re.findall(r"^\| %d \| done \|" % n, run, re.M)) == 1, (n, "not done")
+    g = World(level=16, at=(1, -450, -2650))
+    here(g)
+    ns = g.ns
+    for words, kind in (("savannah prowler", "Creature"), ("linen cloth", "Item"), ("copper vein", "Object")):
+        g.take(words, kind)
+        g.frames(40)
+    g.press("Show Them All")
+    g.frames(40)
+    g.press("Show Them No Longer")
+    for name, show in [(l.text, l.click) for l in (ns.PagesOpen(), g.frames(5), list(ns.HereState().all.values()))[2] if l.click]:
+        show()
+        g.frames(5)
+        g.settle()
+        assert ns.HereState().all and len(g.whole()) >= 1, (name, ns.HereState().title)
+    p = g.stub.player
+    for x, y in ((-500, -2700), (-700, -2750), (-900, -3000)):
+        p.x, p.y = x, y
+        g.frames(60)
+    ns.GlobeFull(False)
+    g.frames(20)
+    ns.GlobeFull(True)
+    g.frames(20)
     assert not g.problems(), g.problems()
 
 
