@@ -111,8 +111,9 @@ Looked at in the large picture, in the window as it comes, and with Text Size at
 | 202 | done | The pink round the leather, the ribbon, the ring and the gold buttons is gone, and where the paper is torn at a corner the book's own gold and leather show | `d72d72e` |
 | 203 | done | Where two pages would be too narrow to read (the window as it comes, large text), the book shows one page, as large as the picture allows: the list, and the quest when it is picked. < All Quests, Back or a right-click leads back to the list. By keys and gamepad up and down go through the list and a press opens the page | `f956190` |
 | 204 | done | The head of a quest's page is laid by what is written in it: the name on two lines where it needs them, the next step under it, the portrait's words under its ring, who takes the quest beside the zone or under it. With large text in a small window the portrait goes, then the map, before the words do | `1d10628` |
-| 205 | done | No name is cut in the list: a long one goes on below on a second line, and level and distance stand beside its first. The word at the right takes only the room it needs; long objectives wrap too | (cycle 205) |
-| 206 to 250 | to do | | |
+| 205 | done | No name is cut in the list: a long one goes on below on a second line, and level and distance stand beside its first. The word at the right takes only the room it needs; long objectives wrap too | `51e0647` |
+| 206 | done | All that is written on a page begins at one edge and ends at one: the head, the list, the words, the rewards and the buttons. The scroll bars stand in the margin. The story has a little air between its lines, and the parts of a page stand further apart | (cycle 206) |
+| 207 to 250 | to do | | |
 
 ## Reserve
 

@@ -1037,6 +1037,8 @@ The queue and the choices are in `GLOBE-CYCLES-5.md`; here is how each was built
 
 **205.** A row of the list is as high as its words: `DrawList` measures them (`ns.TextHigh`) at the width that is left beside the word at the right, which is measured too instead of a fixed 92 points. Level, distance, tick and bar hang from the row's first line (`Down`).
 
+**206.** The scroll frames are as wide as their page; the game's bar stands 6 to 22 points right of them, so `Layout` keeps at least 26 points of margin there. The words' own indents of 4 and 8 points are gone. `PART` is the room over a heading, and body text has `SetSpacing(2)`.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

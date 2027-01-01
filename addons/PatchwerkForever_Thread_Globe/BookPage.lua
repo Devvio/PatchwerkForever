@@ -17,6 +17,7 @@ local RUBRIC = B.RUBRIC
 
 local TOGETHER = 300                  -- yards: two quests worth doing in one go
 local WORDS = 84                      -- the room the words of a page have under its map at least
+local PART = 14                       -- between one part of a page and the next, over its heading
 local SMALL = 46                      -- a portrait's ring is not drawn smaller, nor a map lower
 local BUTTON_H = 24                   -- the buttons' height
 local ICON = 26                       -- a reward's picture
@@ -365,18 +366,20 @@ local function DrawDetails()
 		-- (headings in the game's quest title font as it is; what is read at length a little larger)
 		Font(fs, font, fallback, font == 'QuestTitleFont' and 1 or BODY)
 		local tick = line and line.done and ns.TickRoom() or 0
-		fs:SetWidth(width - 8 - tick - (line and ns.LineRoom() or 0))
+		fs:SetWidth(width - tick - (line and ns.LineRoom() or 0))
 		fs:SetWordWrap(true)
 		fs:SetText(text)
 		Ink(fs, colour)
+		-- (what is read at length has air between its lines)
+		if fs.SetSpacing then fs:SetSpacing(font == 'QuestFont' and 2 or 0) end
 		fs:ClearAllPoints()
-		fs:SetPoint('TOPLEFT', B.dchild, 'TOPLEFT', 4 + tick, -y)
+		fs:SetPoint('TOPLEFT', B.dchild, 'TOPLEFT', tick, -y)
 		fs:Show()
-		ns.LineMarks(fs, B.dchild, line, 4)
+		ns.LineMarks(fs, B.dchild, line, 1)
 		y = y + (tonumber(fs.GetStringHeight and fs:GetStringHeight()) or 14) + (gap or 4)
 	end
 	local function Prizes(items)
-		local half = (width - 12) / 2
+		local half = (width - 8) / 2
 		for n, it in ipairs(items) do
 			p = p + 1
 			local b = Prize(p, half)
@@ -390,7 +393,7 @@ local function DrawDetails()
 			if it.quality and it.quality >= 2 then r, g, bl = Ask(rawget(_G, 'GetItemQualityColor'), it.quality) end
 			Ink(b.name, not it.usable and INK_RED or type(r) == 'number' and OnPaper(r, g, bl) or INK)
 			b:ClearAllPoints()
-			b:SetPoint('TOPLEFT', B.dchild, 'TOPLEFT', 4 + ((n - 1) % 2) * (half + 4), -y)
+			b:SetPoint('TOPLEFT', B.dchild, 'TOPLEFT', ((n - 1) % 2) * (half + 8), -y)
 			b:Show()
 			if n % 2 == 0 or n == #items then y = y + Room(ICON) + 6 end
 		end
@@ -412,12 +415,12 @@ local function DrawDetails()
 			d.cost > (tonumber(Ask(rawget(_G, 'GetMoney'))) or 0) and INK_RED or INK_SOFT, 2)
 	end
 	if d.text and d.text ~= '' then
-		y = y + 8
+		y = y + PART
 		Put(Word('QUEST_DESCRIPTION', 'Description'), 'QuestTitleFont', 'GameFontNormal', RUBRIC)
 		Put(d.text, 'QuestFont', 'GameFontHighlight', INK, 4)
 	end
 	if #d.choices + #d.items > 0 or (d.money or 0) > 0 or (d.xp or 0) > 0 or d.named then
-		y = y + 8
+		y = y + PART
 		Put(Word('QUEST_REWARDS', 'Rewards'), 'QuestTitleFont', 'GameFontNormal', RUBRIC)
 		if #d.choices > 0 then
 			Put(Word('REWARD_CHOICES', 'You will be able to choose one of these rewards:'), 'QuestFontNormalSmall', 'GameFontHighlightSmall', INK_SOFT)
@@ -434,13 +437,13 @@ local function DrawDetails()
 	end
 	local leads = ns.QuestLeads and ns.QuestLeads(d.id)            -- (QuestPage.lua)
 	if leads then
-		y = y + 8
+		y = y + PART
 		Put('What It Leads To', 'QuestTitleFont', 'GameFontNormal', RUBRIC)
 		Put(leads, 'QuestFont', 'GameFontHighlight', INK, 4)
 	end
 	for i = t + 1, #B.texts do
 		B.texts[i]:Hide()
-		ns.LineMarks(B.texts[i], B.dchild, nil, 4)
+		ns.LineMarks(B.texts[i], B.dchild, nil, 1)
 	end
 	for i = p + 1, #B.prizes do
 		B.prizes[i].prize = nil
@@ -607,8 +610,8 @@ function B.LayoutRight(lw, lh)
 	B.portrait.under:SetWidth(side)
 	B.dscroll:ClearAllPoints()
 	B.dscroll:SetPoint('TOPLEFT', B.right, 'TOPLEFT', 0, -ovH - Room(90))
-	B.dscroll:SetPoint('BOTTOMRIGHT', B.right, 'BOTTOMRIGHT', -20, 2 * BUTTON_H + 22 + ns.PageFootHigh())
-	B.dchild:SetWidth(max(1, lw - 22))
+	B.dscroll:SetPoint('BOTTOMRIGHT', B.right, 'BOTTOMRIGHT', 0, 2 * BUTTON_H + 22 + ns.PageFootHigh())
+	B.dchild:SetWidth(max(1, lw))
 	local third = (lw - 8) / 3
 	for _, b in ipairs({ B.routeButton, B.mineButton, B.showButton, B.abandonButton, B.trackButton, B.shareButton }) do b:SetSize(third, BUTTON_H) end
 	B.yesButton:SetSize((lw - 4) / 2, BUTTON_H)

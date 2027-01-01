@@ -217,6 +217,28 @@ def c205():
         g.said()
 
 
+def c206():
+    """one measure: on each page all that is written begins at one edge and ends at one, heads, lists, words and buttons; the scroll bars stand in the margin, on the paper"""
+    for full, text in ((True, 100), (False, 100), (True, 150)):
+        g = Book(full=full, text=text)
+        for side in ("list", "page"):
+            if g.s.one and g.s.side != side:
+                g.click("Raptor Thieves") if side == "page" else g.s.back.scripts["OnClick"](g.s.back)
+                g.frames(40)
+            s = g.s
+            page, scroll = (s.left, s.scroll) if side == "list" else (s.right, s.dscroll)
+            L, _, R, _ = g.rect(page)
+            l, _, r, _ = g.rect(scroll)
+            assert abs(L - l) < 1 and abs(R - r) < 1, (side, L, l, R, r)
+            out = [o for o in g.written()[0] if o[1] >= L - 1 and o[3] <= R + 24]
+            assert min(o[1] for o in out) < L + 2 and R - 4 < max(o[3] for o in out) < R + 1, (side, L, R, min(o[1] for o in out), max(o[3] for o in out))
+            book = g.rect(s.book)
+            rim = s.size[1] * 0.024 * (2 if s.one else 1)
+            edge = book[2] - rim if s.one or side == "page" else (book[0] + book[2]) / 2
+            assert edge - R >= 24, ("the scroll bar has no room on the paper", side, edge - R)
+        g.said()
+
+
 def main(only=()):
     if not globe_world.REAL:
         print("Globe (Thread), the book: passed over, no checkout of QuestieDB (see globe_world.py).")

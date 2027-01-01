@@ -395,7 +395,8 @@ local function Layout()
 	B.pageL:SetPoint('TOPLEFT', B.book, 'TOPLEFT', rim, -rim)
 	B.pageR:SetPoint('TOPLEFT', B.book, 'TOPLEFT', pageAt, -rim)
 	-- (the words keep off the pages' edges, and further off the spine, where the page curves down)
-	local outer, spine, top, foot = pw * 0.09, pw * 0.08, ph * 0.065, ph * 0.06
+	-- (at the right of each page is room for its scroll bar)
+	local outer, spine, top, foot = max(26, pw * 0.085), max(26, pw * 0.085), ph * 0.06, ph * 0.055
 	local lw, lh = pw - outer - spine, ph - top - foot
 	B.left:ClearAllPoints()
 	B.left:SetPoint('TOPLEFT', B.book, 'TOPLEFT', rim + outer, -rim - top)
