@@ -563,3 +563,5 @@ Cycles 201 to 250 (`GLOBE-CYCLES-5.md`), built and checked outside the game and 
 | 244 | Open Your Days, then Seven Days, on the second day you play this version | A column for each day you played, the longest the highest, and one map of both days |
 | 245 | Turn through the four chapters with Text Size at 100% and at 200% | No words over each other, none cut off |
 | 246 | With a gamepad open the quest log, press the upper right button three times, then go down the list, right along the page, and back with the second button | A chapter each time, the list and the page within reach, the book shut at the end |
+| 247 | Press Abandon on a quest's page, then Escape | The quest is kept and the book stays open |
+| 247 | In Your Days open a day, press a quest named there, then right-click one of its lines | Back on the day |

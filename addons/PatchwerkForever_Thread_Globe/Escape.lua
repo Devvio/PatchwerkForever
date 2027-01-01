@@ -17,6 +17,8 @@ if not (ns.linked and ns.G) then return end
 --   says    what Back does, in words
 -- Back goes by the order here, Escape by what was opened last (`at`; of two at the same moment, the first here).
 local things = {
+	-- (the book asks whether to abandon a quest: to go back is to keep it)
+	{ is = ns.AbandonAsked, close = ns.QuestKeep, says = 'Keep it' },
 	{ is = ns.GlobeCovered, close = ns.QuestLogClose, back = ns.QuestLogBack, says = ns.QuestBackSays },
 	{ is = ns.FindShown, close = function() ns.FindBox():Hide() end,
 		back = function() if ns.LettersOn() then ns.LettersStep('back') else ns.FindBox():Hide() end end,
@@ -111,5 +113,7 @@ ns.On('GLOBAL_MOUSE_DOWN', function(button)
 	if not (ns.GlobeShown() and ns.GlobeWindow():IsMouseOver()) then return end
 	ns.TipOff()
 	ns.GlobeByMouse()
+	-- (in the quest log one page back, as a browser does)
+	if ns.GlobeCovered() and ns.GlobeBackOver() then return end
 	if not ns.GlobeCloseLast() then ns.GlobeBack() end
 end)

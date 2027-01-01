@@ -942,6 +942,14 @@ function ns.QuestPull(z)
 	if s then s:SetVerticalScroll(max(0, min(s:GetVerticalScrollRange(), s:GetVerticalScroll() - z * PULL))) end
 end
 
+-- While it is open: Tab goes along the page, Ctrl with left or right through the chapters; what turns the globe or marks it does nothing behind it.
+local BEHIND = { markleft = true, markright = true, floorup = true, floordown = true, pin = true }
+function ns.BookKey(what)
+	if not Open() then return false end
+	if what == 'next' or what == 'markback' then return ns.QuestStep(what == 'next' and 'right' or 'left') end
+	if what == 'zoneleft' or what == 'zoneright' then return B.NextChapter(what == 'zoneright' and 1 or -1) or true end
+	return BEHIND[what] or false
+end
 -- Keys: open or shut the book; the next quest.
 ns.GlobeOn('key', function(what)
 	if what == 'questlog' then
@@ -950,8 +958,6 @@ ns.GlobeOn('key', function(what)
 	elseif what == 'nextquest' then
 		Turn(1)
 		return true
-	elseif Open() and (what == 'zoneleft' or what == 'zoneright') then
-		return B.NextChapter(what == 'zoneright' and 1 or -1)
 	end
 	return false
 end)

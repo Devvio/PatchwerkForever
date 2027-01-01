@@ -36,7 +36,7 @@ local KEYS = {
 	{ 'Once You Use Keys' },
 	{ 'Press what is at the middle, or the lit line', 'FIT' }, { 'The next mark', 'NEXT' }, { 'The mark before', 'MARKBACK' }, { "The globe's menu", 'MENU' },
 	{ 'In A List Or The Quest Log' },
-	{ 'Up and down, and along the buttons', 'LEFT', 'RIGHT', 'UP', 'DOWN' }, { 'A page back or on', 'IN', 'OUT' },
+	{ 'Up and down, and along the buttons', 'LEFT', 'RIGHT', 'UP', 'DOWN' }, { 'A page back or on', 'IN', 'OUT' }, { 'A chapter of the log back or on', 'ZONELEFT', 'ZONERIGHT' },
 }
 local PAD = {
 	{ 'On The Globe' },

@@ -340,7 +340,7 @@ local function Over(all, i, t, enter, leave, click)
 		b.lit:SetColorTexture(INK[1], INK[2], INK[3], 0.08)
 		b:SetScript('OnEnter', enter)
 		b:SetScript('OnLeave', leave)
-		b:SetScript('OnClick', click)
+		B.Presses(b, click)
 		all[i] = b
 	end
 	local fs = B.texts[t]
@@ -468,7 +468,7 @@ local function Prize(i, width)
 		b.lit:SetColorTexture(INK[1], INK[2], INK[3], 0.08)
 		b:SetScript('OnEnter', PrizeEnter)
 		b:SetScript('OnLeave', PrizeLeave)
-		b:SetScript('OnClick', PrizeClick)
+		B.Presses(b, PrizeClick)
 		B.prizes[i] = b
 	end
 	Font(b.name, 'GameFontHighlight', 'GameFontHighlight', 1.04)
@@ -928,14 +928,18 @@ local function BuildButtons()
 	B.askText:SetWordWrap(true)
 	B.askText:Hide()
 	B.yesButton = Button('Abandon It', function() if Quest() then Abandon(Quest()) end end)
-	B.noButton = Button('Keep It', function()
-		B.asking = false
-		B.Refresh()
-	end)
+	B.noButton = Button('Keep It', ns.QuestKeep)
 	B.noButton:SetPoint('BOTTOMLEFT', B.right, 'BOTTOMLEFT', 0, 0)
 	B.yesButton:SetPoint('LEFT', B.noButton, 'RIGHT', 4, 0)
 	B.yesButton:Hide()
 	B.noButton:Hide()
+end
+
+-- Whether it asks, and what Escape and a step back answer.
+function ns.AbandonAsked() return B.asking and Open() and not B.chapter or false end
+function ns.QuestKeep()
+	B.asking = false
+	B.Refresh()
 end
 
 -- The right page: its head, the overview and the portrait, the words that scroll, the buttons.

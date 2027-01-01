@@ -483,7 +483,14 @@ local function Build()
 	if B.book.EnableMouseWheel then B.book:EnableMouseWheel(true) end
 	-- (anything done to it while it opens or a page turns: it is there at once)
 	local function Hurry() if B.target == 1 then B.phase, B.turn = 1, 1 end end
-	B.book:SetScript('OnMouseWheel', Hurry)
+	-- (and the wheel beside the lines, on a margin or a heading, scrolls the page it is over)
+	B.book:SetScript('OnMouseWheel', function(self, by)
+		Hurry()
+		local s = B.ScrollAt((GetCursorPosition()) / self:GetEffectiveScale() < (self:GetLeft() + self:GetRight()) / 2)
+		if not s then return end
+		local turn = s:GetScript('OnMouseWheel')
+		if turn then turn(s, by) else s:SetVerticalScroll(max(0, min(s:GetVerticalScrollRange(), s:GetVerticalScroll() - by * s:GetHeight() / 4))) end
+	end)
 	B.book:SetScript('OnMouseUp', function(_, mouse) if mouse == 'RightButton' then ns.QuestLogBack() else Hurry() end end)
 	B.shadow = B.book:CreateTexture(nil, 'BACKGROUND', nil, -2)
 	B.shadow:SetTexture(ART .. 'shadow')
@@ -532,6 +539,16 @@ local function Light(b)
 	end
 	B.book.lit = b
 	if b then ns.ButtonLit(b, true) end
+end
+
+-- A thing of the book that is pressed: the right button goes back a page, as it does on the paper beside it.
+function B.Presses(b, fn)
+	if b.RegisterForClicks then b:RegisterForClicks('LeftButtonUp', 'RightButtonUp') end
+	b:SetScript('OnClick', function(self, mouse)
+		if mouse ~= 'RightButton' then return fn(self, mouse) end
+		ns.TipOff()
+		ns.QuestLogBack()
+	end)
 end
 
 local function Draw()

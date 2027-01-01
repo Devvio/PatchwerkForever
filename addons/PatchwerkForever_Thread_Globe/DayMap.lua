@@ -28,7 +28,7 @@ local function Build()
 	f.strip:SetVertexColor(0.86, 0.72, 0.48, 0.85)
 	f.caption:SetPoint('TOPLEFT', f, 'TOPLEFT', 7, -5)
 	f.strip:SetPoint('TOPLEFT', f, 'TOPLEFT', 0, 0)
-	f:SetScript('OnClick', function() if f.go then f.go() end end)
+	B.Presses(f, function() if f.go then f.go() end end)
 	f:SetScript('OnEnter', function(self) ns.Tip(self, 'ANCHOR_RIGHT', { name = 'The Way You Went', does = { 'close the book and show it on the globe' } }) end)
 	f:SetScript('OnLeave', ns.TipOff)
 end
@@ -40,7 +40,7 @@ local function Mark(i)
 	m.icon:SetAllPoints(m)
 	m:SetScript('OnEnter', function(self) ns.Tip(self, 'ANCHOR_RIGHT', { name = self.says }) end)
 	m:SetScript('OnLeave', ns.TipOff)
-	m:SetScript('OnClick', function() if f.go then f.go() end end)
+	B.Presses(m, function() if f.go then f.go() end end)
 	f.marks[i] = m
 	return m
 end
@@ -157,7 +157,7 @@ function B.DayBars(list, width, high)
 			c.lit = c:CreateTexture(nil, 'HIGHLIGHT')
 			c.lit:SetAllPoints(c)
 			c.lit:SetColorTexture(B.INK[1], B.INK[2], B.INK[3], 0.08)
-			c:SetScript('OnClick', function(self) if self.one.click then self.one.click() end end)
+			B.Presses(c, function(self) if self.one.click then self.one.click() end end)
 			c:SetScript('OnEnter', function(self) ns.Tip(self, 'ANCHOR_TOP', { name = self.one.name, lines = { self.one.says }, does = self.one.click and { 'turn to its page' } or nil }) end)
 			c:SetScript('OnLeave', ns.TipOff)
 			bars.all[i] = c

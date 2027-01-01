@@ -121,7 +121,7 @@ local function Tab(i)
 	t.lit:SetColorTexture(1, 1, 0.9, 0.16)
 	t.text = t:CreateFontString(nil, 'OVERLAY', 'GameFontNormalSmall')
 	t.text:SetPoint('CENTER', t, 'CENTER', 0, 0)
-	t:SetScript('OnClick', function(self) B.OpenChapter(self.key) end)
+	B.Presses(t, function(self) B.OpenChapter(self.key) end)
 	t:SetScript('OnEnter', function(self)
 		if self.says then ns.Tip(self, 'ANCHOR_BOTTOM', { name = self.text:GetText(), lines = { self.says } }) end
 	end)
@@ -275,7 +275,7 @@ local function Row(i)
 	r.note:SetJustifyH('LEFT')
 	r.note:SetWordWrap(false)
 	r.note:SetPoint('TOPLEFT', r.text, 'BOTTOMLEFT', 0, -2)
-	r:SetScript('OnClick', function(self)
+	B.Presses(r, function(self)
 		if self.row and not self.row.head then B.Pick(self.row.key) end
 	end)
 	L.rows[i] = r
@@ -472,7 +472,7 @@ function P.Line(words, right, click, does, icon, under)
 		b.lit = b:CreateTexture(nil, 'HIGHLIGHT')
 		b.lit:SetAllPoints(b)
 		b.lit:SetColorTexture(INK[1], INK[2], INK[3], 0.08)
-		b:SetScript('OnClick', function(self) if self.click then self.click() end end)
+		B.Presses(b, function(self) if self.click then self.click() end end)
 		b:SetScript('OnEnter', function(self)
 			if self.does then ns.Tip(self, 'ANCHOR_LEFT', { name = self.words, does = { self.does } }) end
 		end)
@@ -701,6 +701,12 @@ function B.ChapterLit()
 	if B.one and B.side == 'list' then return picks[c.key] ~= nil and 'Read it' or nil end
 	local b = B.book.lit or Pressed()[1]
 	return b and (type(b.text) == 'table' and b.text.GetText and b.text:GetText() or b.GetText and b:GetText()) or nil
+end
+-- What scrolls on the left page, or the right one.
+function B.ScrollAt(left)
+	if B.one then left = B.side == 'list' end
+	if B.chapter then return left and L.scroll or not left and R.scroll end
+	return left and B.scroll or not left and B.dscroll
 end
 function B.ChapterScroll() return B.one and B.side == 'list' and L.scroll or R.scroll end
 function B.ChapterWords(whole) return whole and say or { say[1] or '', say[2] or '' } end

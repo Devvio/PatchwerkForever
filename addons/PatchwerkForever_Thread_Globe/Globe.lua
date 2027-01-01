@@ -2388,7 +2388,7 @@ function ns.GlobeKey(what, down)
 		ns.GoToMenu(view)
 	elseif ns.LettersOn() then
 		ns.LettersStep(what)
-	else
+	elseif not (ns.BookKey and ns.BookKey(what)) then
 		Fire('key', what)
 	end
 	Changed()

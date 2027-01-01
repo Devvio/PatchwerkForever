@@ -1706,6 +1706,86 @@ def c246():
         assert not g.problems(), (args, g.problems())
 
 
+def c247():
+    """by mouse and keys: the wheel on a margin scrolls the page it is over; the right button goes back from every line, tab and picture as it does on the paper; the mouse's back button one page back; Tab along the page, Ctrl with left and right through the chapters, nothing moves behind the book; asked whether to abandon, Escape and back keep the quest"""
+    g = Book()
+    g.frames(60)
+    g.days()
+    g.handed(15)
+    catch = lambda: g.lua.globals()["PatchwerkForeverGlobeEscape"]
+    wheel = lambda x, by: (g.stub.cursor.__setitem__(1, x), g.s.book.scripts["OnMouseWheel"](g.s.book, by))
+    L, B, R, T = g.rect(g.s.book)
+    # the wheel, left and right, over the quests and in a chapter
+    g.ns.QuestDetails(845)
+    g.frames(40)
+    assert not g.s.one
+    left, right = g.s.scroll, g.s.dscroll
+    assert right.GetVerticalScrollRange(right) > 20
+    wheel(R - 20, -1)
+    g.frames(5)
+    at = right.GetVerticalScroll(right)
+    assert at > 0 and left.GetVerticalScroll(left) == 0, at
+    wheel(R - 20, 1)
+    assert right.GetVerticalScroll(right) == 0
+    if left.GetVerticalScrollRange(left) > 1:
+        wheel(L + 20, -1)
+        assert left.GetVerticalScroll(left) > 0 and right.GetVerticalScroll(right) == 0
+    # asked whether to abandon: Escape, the key for back and the mouse's keep it
+    look, r = g.look, g.look.r
+    for how in ("escape", "back", "mouse"):
+        g.s.buttons.abandon.scripts["OnClick"](g.s.buttons.abandon)
+        g.frames(5)
+        assert g.s.asking and g.ns.BackSays(False) == "Keep it", (how, g.s.asking, g.ns.BackSays(False), g.ns.AbandonAsked())
+        if how == "escape":
+            catch().Hide(catch())
+        elif how == "back":
+            g.key("BACKSPACE")
+        else:
+            g.stub.over = True
+            g.stub.Fire("GLOBAL_MOUSE_DOWN", "Button4")
+        g.frames(10)
+        assert not g.s.asking and g.ns.GlobeCovered() and g.s.title == "The Zhevra", (how, g.s.asking, g.ns.GlobeCovered(), g.s.title)
+    # Tab there, Shift-Tab back (once keys are used: Tab is the game's for the mouse's hand)
+    g.key("RIGHT")
+    g.key("TAB")
+    one = g.ns.QuestLit()
+    g.key("TAB")
+    two = g.ns.QuestLit()
+    g.key("TAB", shift=True)
+    assert one and two and one != two and g.ns.QuestLit() == one, (one, two, g.ns.QuestLit())
+    # the chapters
+    here = (look.lat, look.lon, look.r)
+    g.key("RIGHT", ctrl=True)
+    assert g.c.key == "offers"
+    g.key("RIGHT", shift=True)
+    g.key("UP", ctrl=True)
+    g.key("LEFT", ctrl=True)
+    g.key("LEFT", ctrl=True)
+    g.frames(30)
+    assert g.c.key == "days" and (look.lat, look.lon, look.r) == here
+    # back by the right button, from a line, a picture and a tab; then by the mouse's own
+    g.pick("Yesterday")
+    line = lambda: next(b for b in g.c.right.lines.values() if b.shown and "Plainstrider" in (b.words or ""))
+    deep = lambda: (line().scripts["OnClick"](line(), "LeftButton"), g.frames(30), g.chapter()[1][0])[2]
+    assert deep() == "Plainstrider Menace"
+    b = next(b for b in g.c.right.lines.values() if b.shown)
+    b.scripts["OnClick"](b, "RightButton")
+    g.frames(30)
+    assert g.chapter()[1][0] == "Yesterday" and g.ns.GlobeCovered()
+    assert deep() == "Plainstrider Menace"
+    g.stub.Fire("GLOBAL_MOUSE_DOWN", "Button4")
+    g.frames(30)
+    assert g.chapter()[1][0] == "Yesterday" and g.ns.GlobeCovered()
+    wheel(R - 20, -1)
+    s = g.c.right.scroll
+    assert s.GetVerticalScroll(s) > 0 or s.GetVerticalScrollRange(s) < 1
+    m = g.ns.Book.dayMap
+    m.scripts["OnClick"](m, "RightButton")
+    g.frames(60)
+    assert not g.ns.GlobeCovered() and g.ns.GlobeWindow() is not None
+    assert not g.problems(), g.problems()
+
+
 def main(only=()):
     if not globe_world.REAL:
         print("Globe (Thread), the book: passed over, no checkout of QuestieDB (see globe_world.py).")

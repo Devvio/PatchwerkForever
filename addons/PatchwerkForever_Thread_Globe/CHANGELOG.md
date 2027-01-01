@@ -61,6 +61,7 @@ The quest log, and your journal in it.
 ### For everybody
 
 - On a gamepad the upper buttons turn the book's chapters, and everything on a page can be reached and pressed.
+- Right-click anything in the book to go back a page; the wheel scrolls whichever page it is over.
 
 ## 1.17.0
 

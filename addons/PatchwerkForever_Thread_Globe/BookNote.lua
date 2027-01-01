@@ -79,7 +79,7 @@ function B.Note(child, again)
 	edit:SetScript('OnTextChanged', function()
 		if n.writing and n.high and math.abs(High(edit:GetText() or '') - n.high) > 1 then again() end
 	end)
-	b:SetScript('OnClick', function()
+	B.Presses(b, function()
 		n.writing = true
 		edit:SetText(Kept(n.kind)[n.id] or '')
 		again()
