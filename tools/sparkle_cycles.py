@@ -1811,6 +1811,33 @@ def c98():
         assert used < 8, "%s: %.0f KB of garbage in 200 frames" % (effect, used)
 
 
+def c99():
+    """the README tells of every command the addon lists and every key and page, names no setting there is not, and counts the effects right"""
+    import re
+    g = Game()
+    readme = open(os.path.join(ADDONS, SPARKLE, "README.md"), encoding="utf-8").read()
+    listed = set(re.findall(r"/sparkle (\w+)", g.slash(""))) - {"or"}
+    told = set(re.findall(r"/sparkle (\w+)", readme)) | set(re.findall(r" / `(\w+)", readme))
+    assert listed <= told, listed - told
+    for word in told - {"passed", "look", "ignore"}:
+        assert "Sparkle commands" not in g.slash(word), word
+        g.ns.Set("sparkle", True)
+    names = {str(d.name) for d in g.ns.settings.values() if d.name} | {str(d.page) for d in g.ns.settings.values() if d.page}
+    for page in {str(d.page) for d in g.ns.settings.values() if d.page}:
+        assert "**" + page + "**" in readme, page
+    for key in (v for k, v in g.G.items() if str(k).startswith("BINDING_NAME_PATCHWERKFOREVER_SPARKLE")):
+        assert "**" + str(key) + "**" in readme, key
+    assert len([e for e in g.ns.EFFECTS.keys() if e != "none"]) == 21 and "Twenty-two effects" in readme
+    lower = {n.lower() for n in names}
+    elsewhere = {"enable interact key", "mark the way ahead", "waypoint", "quest corpse", "show", "dim", "hide", "motion", "alerts", "fishing", "threat", "corpses", "hiding", "the name", "ooh. shiny."}
+    unknown = [b for b in re.findall(r"\*\*([A-Z][^*]+)\*\*", readme) if re.fullmatch(r"([A-Z][\w']*)( [A-Z/][\w']*){2,}", b)
+               and b.lower() not in lower and b.lower() not in elsewhere and b not in {str(v) for k, v in g.G.items() if str(k).startswith("BINDING_NAME")}]
+    import glob
+    code = "".join(open(f, encoding="utf-8").read() for f in glob.glob(os.path.join(ADDONS, SPARKLE, "*.lua")))
+    unknown = [u for u in unknown if u not in code]      # (a button in a list, a choice in a menu)
+    assert not unknown, unknown
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:
