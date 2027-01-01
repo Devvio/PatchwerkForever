@@ -364,3 +364,5 @@ Cycles 101 to 200 (`GLOBE-CYCLES-4.md`), built and checked outside the game and 
 | 103 | With a Skyborne character, zoom in to a zone for your level | Quests to pick up are marked and counted in What Is Here |
 | 104 | In a town, Find A Place, type mailbox, and press Enter | The mailbox you know of; the page lists the zones with others |
 | 104 | Type copper vein and press a zone in its page | The globe goes there, near enough to see that zone's part with them |
+| 105 | Target a creature and open Find A Place | It is the first line, 'your target'; pressed, its page opens |
+| 105 | Look up a creature one of your quests asks for | The quest stands under Wanted For |

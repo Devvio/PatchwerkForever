@@ -831,6 +831,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **104.** Things are the third kind in Lore.lua's `KINDS`; a page's zones come from `ByZone` in LorePage.lua (spots grouped by the zone the land belongs to, the nearest zone first, with their middle and how far they reach for `G.FitRadius`).
 
+**105.** `Says`, `WantedFor` and `Gives` in LorePage.lua. Wanted For goes by QuestieDB's objectives of the quests in the log that are not done: killed, or carrying what is asked for. The target's number comes out of its `UnitGUID`. The checks' quest log now has the quests' real numbers, so what is told of them is told from the real database.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

@@ -163,7 +163,7 @@ local function Slips(name, want)
 	return least
 end
 
--- Before anything is typed: what was found last, and the services asked for most.
+-- Before anything is typed: your target, what was found last, and the services asked for most.
 local function Last()
 	local mine = ns.Mine()
 	if type(mine.found) ~= 'table' then mine.found = {} end
@@ -175,8 +175,10 @@ local function Last()
 end
 
 local function Usual()
-	local out = {}
-	for i, one in ipairs(Last()) do out[i] = one end
+	local out = { ns.LoreTarget() }
+	for _, one in ipairs(Last()) do
+		if not (out[1] and out[1] ~= one and out[1].name == one.name and out[1].kind == one.kind) then out[#out + 1] = one end
+	end
 	for _, one in ipairs(ns.ServicesUsual and ns.ServicesUsual() or {}) do out[#out + 1] = one end
 	return out
 end

@@ -15,6 +15,7 @@ local db = ns.Base and ns.Base.QuestDB
 function ns.LoreFor() return {} end
 function ns.LoreKnown() return false end
 function ns.LoreNext() end
+function ns.LoreTarget() end
 if type(db) ~= 'table' or type(db.Ids) ~= 'function' then return end
 
 local min, sqrt = math.min, math.sqrt
@@ -237,4 +238,20 @@ function ns.LoreNext(want, out)
 			n, at = n + 1, s + 1
 		end
 	end
+end
+
+-- One looked up by its number: as it is listed in Find A Place, or nil.
+function ns.LoreOf(kind, id, rank)
+	if not db:Ready() or not Get(kind, id, 'name') then return nil end
+	for _, k in ipairs(KINDS) do
+		if k.kind == kind then return Listed(k, { ids = { id }, rank = rank or 0 }) end
+	end
+end
+-- The creature you have targeted, if it is known to be anywhere (its number is in the game's own number for it).
+function ns.LoreTarget()
+	if ns.Ask(UnitIsPlayer, 'target') then return nil end
+	local id = tonumber(((ns.TextOf(ns.Ask(UnitGUID, 'target')) or ''):match('^Creature%-%d+%-%d+%-%d+%-%d+%-(%d+)')))
+	local one = id and ns.LoreOf('Npc', id)
+	if one then one.about = 'your target, ' .. one.about end
+	return one
 end

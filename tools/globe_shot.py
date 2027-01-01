@@ -801,7 +801,7 @@ local LOG = {
 }
 STUB.questOrder = {}
 for i, q in ipairs(LOG) do
-    local id = 800 + i
+    local id = STUB.questIds and STUB.questIds[q[1]] or 800 + i      -- (their real numbers with the real QuestieDB: globe_world.py)
     local spots = {}
     for j, s in ipairs(q[3]) do for a = 0, 2 do spots[#spots + 1] = { s[1] + 0.5 * a, s[2] + 0.4 * (a % 2) } end end
     SHOT.npcs[2000 + i] = { name = q[1], spawns = { [17] = spots }, minLevel = q[2], maxLevel = q[2] + 1 }
@@ -816,19 +816,19 @@ end
 SHOT.npcs[3000] = { name = 'Gazrog', spawns = { [17] = { { 51.9, 30.3 } } } }
 local info = C_QuestLog.GetInfo
 C_QuestLog.GetInfo = function(i) local q = info(i) if q and q.questID then q.level = STUB.quests[q.questID].level q.difficultyLevel = q.level end return q end
-STUB.watched = { 801, 803, 805 }
+STUB.watched = { STUB.questOrder[1], STUB.questOrder[3], STUB.questOrder[5] }
 """
 # what Routes (Thread) leads to: the first quest, along a trail
 FOLLOWED = """
 STUB.trailList = { { follow = true, alpha = 0.95, last = { map = 1, x = -1300, y = -2560 }, pieces = {
     { map = 1, how = 'walk', r = 1, g = 0.8, b = 0.2, alpha = 0.95, points = { { -442, -2598 }, { -700, -2700 }, { -980, -2620 }, { -1300, -2560 } } } } } }
 do
-    local map, x, y = PatchwerkForever.Guides.QuestPlace(801)
+    local map, x, y = PatchwerkForever.Guides.QuestPlace(STUB.questOrder[1])
     local last = STUB.trailList[1].pieces[1].points
     last[#last] = { x, y }
 end
 PatchwerkForever.Trails:Changed()
-PatchwerkForever.Following:Set({ kind = 'quest', quest = 801, key = 'quest::801' })
+PatchwerkForever.Following:Set({ kind = 'quest', quest = STUB.questOrder[1], key = 'quest::' .. STUB.questOrder[1] })
 PatchwerkForever.Following:SetTravel('Walk (2 min)')
 """
 STANDS = (1, -442.0, -2598.0)          # the Crossroads, where the player stands

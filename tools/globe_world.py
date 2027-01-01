@@ -45,6 +45,13 @@ GetLibQuestieDB = function(contract, who, ...)
     SHOT.asked[#SHOT.asked + 1] = tostring(contract) .. ' ' .. tostring(who)
     return get(contract, who, ...)
 end
+-- the quests in the log of globe_shot.py, by the numbers they really have
+STUB.questIds = {}
+for _, name in ipairs({ 'Raptor Thieves', 'Plainstrider Menace', 'The Zhevra', 'Prowlers of the Barrens', 'Centaur Bracers', 'Kolkar Leaders', 'Stolen Booty',
+    'Southsea Freebooters', 'Harpy Raiders', 'Echeyakee', 'Lost in Battle', 'Tribes at War' }) do
+    local ids = get(5, 'checks').Quest.IdsByName(name)
+    STUB.questIds[name] = assert(ids and ids[1], name)
+end
 """
 
 # the levels of the zones, about as the game has them (made up where it is not known; what is checked does not hang on them)
@@ -241,6 +248,31 @@ def c104():
     g.press("Durotar")
     g.frames(60)
     assert g.middle() == "Durotar", g.middle()
+    g.said()
+
+
+def c105():
+    """a page for a creature: what it is to you, its quests, which of yours want it; and your target is the first offered"""
+    g = World(level=16)
+    title, lines = g.take("greater plainstr", "Creature")
+    assert lines[0] == "levels 11-12, attacks only when attacked" and "Wanted For" not in lines, lines      # (that quest is done)
+    title, lines = g.take("savannah prowler", "Creature")
+    assert lines[lines.index("Wanted For") + 1].startswith("Prowlers of the Barrens"), lines
+    title, lines = g.press("Prowlers of the Barrens")
+    assert g.ns.QuestLogPicked() == 903, "it opens in the quest log"
+    g.ns.QuestLogClose()
+    g.frames(30)
+    assert g.here()[0] == "Savannah Prowler", "the page is not there again under the book"
+    title, lines = g.take("sergra dark", "Creature")
+    assert lines[0].endswith("on your side") and lines[lines.index("Quests It Has") + 1].startswith("Plainstrider Menace"), lines
+    g.ns.FindBox().Hide(g.ns.FindBox())
+    # the target: by its number, and nothing of a player's or of a value the game keeps to itself
+    guid = g.lua.eval("function(v) local was = UnitGUID UnitGUID = function(u) if u == 'target' then return v end return was(u) end end")
+    guid(g.lua.eval("'Creature-0-3135-1-12-3244-0000136DF9'"))
+    first = g.find("")[0]
+    assert first.startswith("Greater Plainstrider  your target, level 11-12, "), first
+    guid(g.lua.eval("'Player-970-0002FD64'"))
+    assert "your target" not in " ".join(g.find(""))
     g.said()
 
 
