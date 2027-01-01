@@ -24,6 +24,7 @@ What you would look up elsewhere.
 - Zones Colored By Level goes on into the zone: each stretch of ground is tinted by who lives there, with the level written on it, 15+ for elite. Smaller stretches as you zoom in. Needs QuestieDB.
 - The rare creatures of a zone: a list with their levels, and Show Them All marks every haunt of theirs by name. The same for the elite.
 - The rare creatures you have met and slain are ticked off in the zone's list, and their page tells when. Kept for each character, from now on.
+- Elite ground by name: where in a zone more than one of you is needed, and who is there.
 
 ### Your own places
 

@@ -851,6 +851,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **114.** RaresMet.lua: `PLAYER_TARGET_CHANGED` and `PLAYER_TARGET_DIED`, the creature's number out of its GUID, kept in `ns.Mine().rares`. These three events are heard while the globe is shut; each does one comparison and stops unless the target is rare.
 
+**115.** Fight.lua, from the squares of Land.lua where half or more are elite.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

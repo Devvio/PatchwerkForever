@@ -378,3 +378,4 @@ Cycles 101 to 200 (`GLOBE-CYCLES-4.md`), built and checked outside the game and 
 | 112 | Show > Zones Colored By Level, and zoom in to the zone you know best | The levels written on the land are those you meet there; towns of your own side have none |
 | 113 | What Is Here, Who Lives Here, Rare, Show Them All | Each haunt says whose it is when pointed at; press one for its page |
 | 114 | Target a rare creature, and slain one if you can, then look at the zone's list of rares | A question mark for met, a tick for slain; its page tells the day |
+| 115 | Who Lives Here, For More Than One, Where They Are | The camps of elites you know of, by the names of their places |

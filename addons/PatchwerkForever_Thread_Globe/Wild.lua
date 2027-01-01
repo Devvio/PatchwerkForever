@@ -160,6 +160,7 @@ function ns.WildHere(zone, part)
 			end }
 			if #parts.even > 0 then out[#out + 1] = { head = true, text = 'For Your Level' } end
 		end
+		if ns.FightLine and (not part and #parts.even > 0 or part == 'group') then table.insert(out, part and 2 or 1, ns.FightLine(zone, part)) end
 		if part == 'rare' or part == 'group' then
 			local words = PART[part] .. ' In ' .. G.ZoneName(zone)
 			local on = ns.LoreShows() == words

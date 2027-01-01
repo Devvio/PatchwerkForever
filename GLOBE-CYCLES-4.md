@@ -216,8 +216,9 @@ Less, lighter, clear.
 | 111 | done | What Is Here leads to Who Lives Here: the creatures of the zone that are for your level, each with its levels, and a line each for the one of a kind, the rare, the too strong, those for more than one and those no match for you. Each opens its page, and its page leads back | `0290484` |
 | 112 | done | Zones Colored By Level goes on into the zone: once one fills the picture, each stretch of its ground is tinted by the creatures that live there, with their level on it (15+ where they are elite), in smaller stretches the closer you are. Who Lives Here has a line for it | `bc42371` |
 | 113 | done | The rare creatures of a zone (and its elite ones) can all be marked on the land at once, each place with the name, the level and the kind of who haunts it; a place pressed opens the creature's page | `0fc6b58` |
-| 114 | done | Rare creatures this character has met or slain are noted, with the day and how often: ticked off in the list of a zone's rares and told on their page | (cycle 114) |
-| 115 to 200 | to do | | |
+| 114 | done | Rare creatures this character has met or slain are noted, with the day and how often: ticked off in the list of a zone's rares and told on their page | `5db88fc` |
+| 115 | done | Where They Are, in For More Than One, lists a zone's elite ground by the names of its places, with who is there | (cycle 115) |
+| 116 to 200 | to do | | |
 
 ## Choices taken
 

@@ -580,6 +580,41 @@ def c114():
     g.said()
 
 
+def c115():
+    """elite ground: where more than one is needed, by the name of the place, with who is there"""
+    g = World(level=16)
+    here(g)
+    g.press("Who Lives Here")
+    g.press("For More Than One")
+    title, lines = g.press("Where They Are")
+    assert title == "Elite Ground In The Barrens" and any(l.startswith("Thorn Hill  ") for l in lines) and any("Razormane Berserker 18-19" in l for l in lines), lines
+    assert not any("Plainstrider" in l for l in lines), lines
+    g.press("Thorn Hill")
+    g.frames(60)
+    assert g.ns.CardState().name == "Thorn Hill"
+    assert g.press("Back To For More")[0] == "For More Than One In The Barrens"
+    g.said()
+
+
+def c116():
+    """where to fight: ground with many of your level near together and few too strong, the best for the way there first"""
+    got = {}
+    for level in (12, 16, 23):
+        g = World(level=level)
+        here(g)
+        g.press("Who Lives Here")
+        title, lines = g.press("Where To Fight")
+        got[level] = [l for l in lines[1:]]
+        assert title == "Where To Fight In The Barrens" and len(lines) >= 5, (level, lines)
+        for l in lines[2::2]:
+            for low, high in re.findall(r" (\d+)-(\d+)", l):
+                assert level - 7 <= int(high) and int(low) <= level + 3, (level, l)
+        for one in g.ns.FightWhere(g.ns.ZoneInView(g.ns.G.look.r)).values():
+            assert one.n >= 6
+        g.said()
+    assert got[12][0] != got[23][0], got
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

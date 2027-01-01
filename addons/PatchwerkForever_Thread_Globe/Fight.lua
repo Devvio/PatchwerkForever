@@ -1,0 +1,101 @@
+-- Globe (Thread): where to fight, and who is about.
+--
+--   Where To Fight     the ground with most creatures of your level near together and few that are too strong for you, the best
+--                      for the way there first (from Who Lives Here)
+--   Elite Ground       where more than one is needed (from For More Than One)
+--   Around You         who stands within sight of you, the nearest first, with a word for those too strong (from What Is Here)
+-- All of it out of who lives where (Wild.lua, Land.lua).
+local _, ns = ...
+if not (ns.linked and ns.LandCells and ns.WildHere) then return end
+local G, Marks = ns.G, ns.Marks
+local GREY = ns.SOFT
+
+local STRETCH = 260                   -- yards: the squares looked at
+local LEAST = 6                       -- creatures of your level a place to fight has at least
+local MOST = 8                        -- places named
+local ROUND = 1500                    -- yards of way that make a place half as good
+local SIGHT = 120                     -- yards: about as far as one is seen by name
+
+local function At(cell) return Marks.Where(cell.map, cell.x, cell.y) end
+-- A stretch of ground by name: the place it lies in, and the zone only where it has none.
+local function Name(p, zone)
+	local name = ns.AreaAt and ns.AreaAt(p)
+	return name and name ~= G.ZoneName(zone) and name or nil
+end
+local function Kinds(kinds, most)
+	local words = {}
+	for i = 1, math.min(most, #kinds) do words[i] = ('%s %s'):format(kinds[i][1].name, kinds[i][1].low < kinds[i][1].high and kinds[i][1].low .. '-' .. kinds[i][1].high or kinds[i][1].high) end
+	return words
+end
+ns.KindsSaid = Kinds
+
+-- The good ground of a zone: { { name, p, n, kinds, yards }, ... }, the best first; nil while it is read.
+function ns.FightWhere(zone)
+	local cells = ns.LandCells(zone, STRETCH)
+	if not cells then return nil end
+	local out = {}
+	for _, cell in ipairs(cells) do
+		local even, bad, kinds = 0, 0, {}
+		for _, kind in ipairs(cell.kinds) do
+			local how = ns.WildFor(kind[1])
+			if how == 'even' then even, kinds[#kinds + 1] = even + kind[2], kind elseif how ~= 'grey' then bad = bad + kind[2] end
+		end
+		if even >= LEAST and bad * 4 <= even then
+			local p = At(cell)
+			local _, yards = ns.AwayFrom(p)
+			out[#out + 1] = { p = p, n = even, kinds = kinds, yards = yards, name = Name(p, zone), good = even / (1 + (yards or 3 * ROUND) / ROUND) }
+		end
+	end
+	table.sort(out, function(a, b) return a.good > b.good end)
+	return out
+end
+
+local function Show(one, kind) return function() ns.GoToPlace({ name = one.name or one.kinds[1][1].name, kind = kind, p = one.p, reach = 0.006 }) end end
+
+local function Listed(title, zone, back, Of, none)
+	local page = { title = title }
+	function page.Lines()
+		local out = { { icon = 'point', turn = math.pi / 2, text = back[1], does = 'go back', click = back[2] } }
+		local list = Of()
+		if not list then return { out[1], { text = GREY:format('Looking who lives there ...') } } end
+		local seen = {}
+		for _, one in ipairs(list) do
+			-- (of several stretches with the same creatures, or of one name, the best)
+			local key = one.name or one.kinds[1][1].name
+			if #out <= MOST and not seen[key] then
+				seen[key] = true
+				local words = Kinds(one.kinds, 3)
+				out[#out + 1] = { icon = 'place', text = one.name or 'By the ' .. one.kinds[1][1].name, far = (ns.AwayFrom(one.p)), key = key, tip = words, does = 'show it on the globe', click = Show(one, title:match('^(.-) In ')) }
+				out[#out + 1] = { inset = true, text = GREY:format(table.concat(Kinds(one.kinds, 2), ', ')) }
+			end
+		end
+		if #out == 1 then out[2] = { text = GREY:format(none) } end
+		return out
+	end
+	ns.HereShow(page, ns.Using() ~= 'mouse' or nil)
+end
+
+-- (the lines of Who Lives Here, by the part of it that is shown)
+function ns.FightLine(zone, part)
+	if not part then
+		return { icon = 'tower', text = 'Where To Fight', does = 'list the ground with most creatures of your level', click = function()
+			Listed('Where To Fight In ' .. G.ZoneName(zone), zone, { 'Back To All Of Them', function() ns.WildHere(zone) end }, function() return ns.FightWhere(zone) end, 'Nowhere here are many of your level together.')
+		end }
+	end
+	return { icon = 'tower', text = 'Where They Are', does = 'list the ground where more than one is needed', click = function()
+		Listed('Elite Ground In ' .. G.ZoneName(zone), zone, { 'Back To ' .. 'For More Than One', function() ns.WildHere(zone, 'group') end }, function()
+			local out = {}
+			local cells = ns.LandCells(zone, STRETCH)
+			if not cells then return nil end
+			for _, cell in ipairs(cells) do
+				if cell.elite and cell.n >= 2 then
+					local p, kinds = At(cell), {}
+					for _, kind in ipairs(cell.kinds) do if kind[1].rank then kinds[#kinds + 1] = kind end end
+					out[#out + 1] = { p = p, kinds = kinds, name = Name(p, zone), n = cell.n }
+				end
+			end
+			table.sort(out, function(a, b) return a.n > b.n end)
+			return out
+		end, 'There is none.')
+	end }
+end

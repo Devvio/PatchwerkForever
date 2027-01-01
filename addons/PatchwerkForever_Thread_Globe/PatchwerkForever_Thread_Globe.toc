@@ -87,6 +87,7 @@ LoreBag.lua
 RaresMet.lua
 Wild.lua
 Land.lua
+Fight.lua
 Gates.lua
 City.lua
 House.lua
