@@ -322,6 +322,44 @@ def c107():
     g.said()
 
 
+def c108():
+    """from your bags: an item dropped on the globe or on Find A Place, or Shift-clicked while it is open"""
+    bag = """
+STUB.cursor = nil
+GetCursorInfo = function() if STUB.cursor then return 'item', STUB.cursor, 'item:' .. STUB.cursor end end
+ClearCursor = function() STUB.cursor = nil STUB.cleared = (STUB.cleared or 0) + 1 end
+ChatFrameUtil = { InsertLink = function(link) return false end }
+"""
+    g = World(level=16, before=bag)
+    view = g.ns.G.Frames()[1]
+    g.lua.execute("STUB.cursor = 2770")
+    view.scripts["OnReceiveDrag"](view)
+    g.frames(6)
+    assert g.here()[0] == "Copper Ore" and g.stub.cleared == 1, g.here()
+    # on the line of Find A Place, which goes
+    g.find("")
+    edit = g.ns.FindBox().edit
+    g.lua.execute("STUB.cursor = 5087")
+    edit.scripts["OnMouseDown"](edit)
+    g.frames(6)
+    assert g.here()[0] == "Plainstrider Beak" and not g.ns.FindShown()
+    # Shift-clicked: only while it has the keyboard
+    link = "|cffffffff|Hitem:2447::::::::16:::::|h[Peacebloom]|h|r"
+    g.lua.globals().ChatFrameUtil.InsertLink(link)
+    g.frames(6)
+    assert g.here()[0] == "Plainstrider Beak"
+    g.find("")
+    edit.HasFocus = g.lua.eval("function() return true end")
+    g.lua.globals().ChatFrameUtil.InsertLink(link)
+    g.frames(6)
+    assert g.here()[0] == "Peacebloom"
+    # nothing on the pointer: the globe's press is its own; one QuestieDB does not know: said
+    assert g.ns.LoreDrop() is False
+    g.lua.execute("STUB.cursor = 99999999")
+    assert g.ns.LoreDrop() is False and g.stub.cleared == 3
+    g.said()
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

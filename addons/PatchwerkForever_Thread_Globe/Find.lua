@@ -409,6 +409,15 @@ local function Box()
 		if key == 'UP' then Choose(box.at - 1) elseif key == 'DOWN' then Choose(box.at + 1) end
 	end)
 	edit:SetScript('OnEscapePressed', function() box:Hide() end)
+	-- (an item of yours, dropped here or Shift-clicked while this is open: its page. LoreBag.lua)
+	edit:SetScript('OnReceiveDrag', function() ns.LoreDrop() end)
+	edit:SetScript('OnMouseDown', function() ns.LoreDrop() end)
+	edit:SetScript('OnEnter', function(self)
+		if not ns.LoreKnown() then return end
+		ns.Tip(self, 'ANCHOR_TOP', { name = 'Find A Place', lines = { 'A place, a quest, a creature, an item or a thing that stands there, by its name.',
+			'An item of yours: drop it here, or Shift-click it.' } })
+	end)
+	edit:SetScript('OnLeave', ns.TipOff)
 	box:Hide()
 	return box
 end

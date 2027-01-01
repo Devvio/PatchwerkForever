@@ -209,8 +209,9 @@ Less, lighter, clear.
 | 104 | done | Find A Place finds whatever stands there by its name: anvils, forges, mailboxes, meeting stones, veins, herbs, chests. Its page tells the nearest and every zone it is in, with how many places; a zone pressed shows all of them there | `1e2d98f` |
 | 105 | done | A creature looked up has a page: its trade, levels and what it is to you (too strong, attacks only when attacked, on your side), the nearest, every zone it is in, which of your quests want it and the quests it gives. With a creature targeted, Find A Place offers it before anything is typed | `4c6ef70` |
 | 106 | done | The page of an item begins with what it is: its picture, its kind, the level it needs (red while you are below it), how many you have with the bank's, and your quests that ask for it | `a7b7f96` |
-| 107 | done | Show Them All on a page marks every place of a creature, a vein, a herb or a chest on the land at once, with the nearest ringed; of an item, the places of what it is had from. They stay until put away, and What Is Here tells of them | (cycle 107) |
-| 108 to 200 | to do | | |
+| 107 | done | Show Them All on a page marks every place of a creature, a vein, a herb or a chest on the land at once, with the nearest ringed; of an item, the places of what it is had from. They stay until put away, and What Is Here tells of them | `ed2a788` |
+| 108 | done | An item is looked up from your bags: dropped on the globe or on Find A Place's line, or Shift-clicked while that line is open. It goes back to its bag and its page opens | (cycle 108) |
+| 109 to 200 | to do | | |
 
 ## Choices taken
 

@@ -369,3 +369,5 @@ Cycles 101 to 200 (`GLOBE-CYCLES-4.md`), built and checked outside the game and 
 | 106 | Look up an item you carry | 'You have' and the number in your bags and bank together |
 | 107 | Copper Vein's page, Show Them All, then press Durotar | Orange dots all over Durotar, the nearest to you ringed |
 | 107 | Close the globe and open it again | They are still there; What Is Here's first line tells of them |
+| 108 | Drag an item from a bag onto the globe | Its page opens, and the item is back in the bag |
+| 108 | Open Find A Place, then Shift-click an item in a bag | Its page opens; nothing is written into the chat |
