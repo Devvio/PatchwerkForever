@@ -90,6 +90,7 @@ local function Passed(seen)
 		table.insert(List(), entry)
 	end
 	local ok, zone = pcall(rawget(_G, 'GetRealZoneText') or error)
+	entry.lacks = seen.lacks
 	entry.zone = ok and ns.Plain(zone) and type(zone) == 'string' and zone ~= '' and zone or entry.zone
 	Tidy()
 	Share(entry)
@@ -103,6 +104,12 @@ local function Taken()
 	if not x then return end
 	local _, i = Near(current.name, map, x, y)
 	if i then table.remove(List(), i) end
+end
+
+-- What kept you from taking it, as its record says: { craft =, need = }, or { words = } for a lock.
+local function Lacks(was)
+	if was.locked then return { words = was.locked } end
+	if (was.low or was.lacks) and was.craft then return { craft = was.craft, need = was.need } end
 end
 
 -- Sparkle.lua tells what the game points at, at every look: `was` its record (name, kind, ...), or
@@ -121,7 +128,7 @@ function ns.PassedSee(was)
 		if map == current.map then current.x2, current.y2 = x, y end
 		return
 	end
-	current = { name = was.name, kind = was.kind, map = map, x = x, y = y, since = GetTime() }
+	current = { lacks = Lacks(was), name = was.name, kind = was.kind, map = map, x = x, y = y, since = GetTime() }
 end
 
 pcall(ns.On, 'UNIT_SPELLCAST_SENT', function(unit, target)
@@ -157,12 +164,19 @@ local function Ago(entry)
 	return days == 1 and ', yesterday' or (', %d days ago'):format(days)
 end
 
+local function Lacked(entry)
+	local lacks = type(entry.lacks) == 'table' and entry.lacks
+	if not lacks then return '' end
+	if lacks.words then return ', ' .. lacks.words:lower() end
+	return (', needs %s%s'):format(tostring(lacks.craft), lacks.need and ' ' .. lacks.need or '')
+end
+
 local function Said(item)
 	local entry = item.entry
 	-- (near: in yards; farther, or on another continent: the zone it is in, where that was known)
 	local far = item.yards and (item.yards <= NEARBY or not entry.zone) and ('%d yd'):format(math.floor(item.yards + 0.5))
 		or entry.zone or 'on another map'
-	return ('%s (%s), %s%s'):format(entry.name, KINDS[entry.kind] or entry.kind, far, Ago(entry))
+	return ('%s (%s), %s%s%s'):format(entry.name, KINDS[entry.kind] or entry.kind, far, Ago(entry), Lacked(entry))
 end
 
 -- Puts an entry on My Route. True when it was added.

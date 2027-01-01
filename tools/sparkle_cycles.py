@@ -1045,6 +1045,19 @@ def c52():
         assert g.ns.PassedRows()[1].text == "Silverleaf (Herb), " + want, (past, g.ns.PassedRows()[1].text)
 
 
+def c53():
+    """what you could not take says what it asked for: too little skill, no profession, a lock; what you left by choice says nothing"""
+    g = Game()
+    g.skills(ore=40)
+    passing(g, "Iron Deposit", 1735, 0.0, MINE)
+    passing(g, "Silverleaf", 1617, 30.0)
+    passing(g, "Copper Vein", 1731, 60.0, MINE)
+    passing(g, "Battered Footlocker", 179486, 90.0, "Cursor_PickLock_64")
+    rows = {r.text.split(" (")[0]: r.text for r in g.ns.PassedRows().values()}
+    assert rows["Iron Deposit"].endswith(", needs Ore craft 125") and rows["Silverleaf"].endswith(", needs Herbalism 1"), rows
+    assert rows["Copper Vein"].endswith("30 yd") and rows["Battered Footlocker"].endswith(", locked"), rows
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

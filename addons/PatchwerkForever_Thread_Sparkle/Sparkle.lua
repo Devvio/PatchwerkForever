@@ -1267,6 +1267,7 @@ local function Update()
 	was.known, was.plate, was.barred, was.ignored, was.cannot, was.why = known, plate ~= nil, barred, ignored, cannot, why
 	was.shown, was.hidden, was.time = not barred and wanted and plate ~= nil, hidden, GetTime()
 	last = was
+	ns.DetailsOf(was, true)                               -- (what the line finds out is in the record then: a lock)
 	if ns.PassedSee then ns.PassedSee(last) end
 	if barred or not wanted then return Hide() end
 	if not plate then
