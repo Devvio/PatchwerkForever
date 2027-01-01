@@ -1,5 +1,10 @@
 # Patchwerk Forever: Globe (Thread)
 
+## 1.18.2
+
+- **The land keeps its colors on a building's map.** With Map Style set to Parchment, the ground outside a building you are in turned gray, and so did the whole map when you zoomed in past the globe's closest. Both now look as the globe does. A dungeon's map is still ink on paper.
+- The house next door that you point at on such a map is lit. With Minimap Pictures it went darker instead.
+
 ## 1.18.1
 
 The first version on CurseForge since 1.13.1, so 1.14.0 to 1.18.0 are new with it too:
