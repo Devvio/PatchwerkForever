@@ -150,8 +150,9 @@ Looked at in the large picture, in the window as it comes, and with Text Size at
 | 241 | done | Write A Note stands on each day as it does on each quest: a few words in blue ink on the page itself, and the first line of them under that day in the list. A day you wrote on is kept when the seven others have gone | `bd7bed7` |
 | 242 | done | A third tab, Done: the zones you have done quests in, with how many; the page of a zone lists them, the highest level first, and each leads to a page like those of your own quests: what it asked, who gives and takes it, what it gives, the quests before and after it, and your note. The words over the page lead back, step by step. The quests on a day's page lead there as well | `fdd5c60` |
 | 243 | done | The second tab, To Pick Up: where you are first, then the zones of your continent, the nearest first, then the others, each with how many quests there are for you now; the page of a zone names them, the nearest first, with who gives each and how far, those for a group apart, and those for later with what each waits for. A quest is read on its page before it is taken: Show On Globe, or Add To My Route | `748aa27` |
-| 244 | done | Under the days stands Seven Days: the ways you went this week on one map with the levels you reached and where you died, the figures of them all together, and a column for each day by how long you played, pressed for its page. A figure is never shown without its word at the foot of a page | (cycle 244) |
-| 245 to 250 | to do | | |
+| 244 | done | Under the days stands Seven Days: the ways you went this week on one map with the levels you reached and where you died, the figures of them all together, and a column for each day by how long you played, pressed for its page. A figure is never shown without its word at the foot of a page | `db6c485` |
+| 245 | done | Every kind of page of the four chapters looked at in five sizes, at its head, its middle and its end: no words over others, none cut. A note of yours in the list ends after a whole word. An empty log names To Pick Up as the place to begin | (cycle 245) |
+| 246 to 250 | to do | | |
 
 ## Reserve
 

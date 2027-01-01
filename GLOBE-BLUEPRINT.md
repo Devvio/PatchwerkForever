@@ -1115,6 +1115,8 @@ The queue and the choices are in `GLOBE-CYCLES-5.md`; here is how each was built
 
 **244.** `Week()` makes one day of the last seven (`many`); `B.DayBars(list, width, high)` in `DayMap.lua`. A gap of two hours between two looks is no time played.
 
+**245.** 
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

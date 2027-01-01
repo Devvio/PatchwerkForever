@@ -357,8 +357,15 @@ local function DrawList(c)
 		if row.note then
 			Font(r.note, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1)
 			Ink(r.note, B.PEN)
-			r.note:SetWidth(width - from - 8)
-			r.note:SetText(row.note)
+			-- (as many of its words as one line holds)
+			local words, room = row.note, width - from - 8
+			r.note:SetWidth(0)
+			r.note:SetText(words)
+			while ns.TextWide(r.note) > room and words:find(' ') do
+				words = words:gsub('[%s%p]+%S+$', '')
+				r.note:SetText(words .. ' ...')
+			end
+			r.note:SetWidth(room)
 			high = high + Room(16)
 		end
 		r:SetSize(width, high)

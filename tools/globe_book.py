@@ -1605,6 +1605,46 @@ def c244():
         assert not g.problems(), (args, g.problems())
 
 
+def c245():
+    """looked over: every kind of page of the four chapters, as it opens, in its middle and at its end, in five sizes: no words over others, none cut, none beyond the page; an empty log names the chapter with quests to take"""
+    for full, text in ((True, 100), (False, 100), (False, 150), (True, 200), (False, 200)):
+        g = Book(full=full, text=text)
+        g.frames(100)
+        g.days()
+        g.handed(12)
+        g.ns.Mine().notes = None
+        days = g.ns.Mine().days
+        g.lua.eval("function(mine, a) mine.notes = { days = { [a] = 'The caverns with Torben and Anna. We got lost twice, and it was the best evening in weeks.' } } end")(g.ns.Mine(), days[3].day)
+        wrong = []
+
+        def look(what):
+            g.frames(40)
+            for at in (0, 0.5, 1):
+                s = g.c.right.scroll
+                s.SetVerticalScroll(s, s.GetVerticalScrollRange(s) * at)
+                g.frames(3)
+                try:
+                    g.tidy("... and that note you found")      # (a quest's name begins so)
+                except AssertionError as e:
+                    wrong.append((full, text, what, at, str(e)[:300]))
+
+        for key, name in (("days", days[3].day), ("days", days[2].day), ("days", "week"), ("days", "stones"), ("done", "Tirisfal Glades"), ("offers", None)):
+            g.ns.Book.OpenChapter(key)
+            g.frames(120)
+            if g.s.one:
+                g.tidy()
+            g.ns.Book.Pick(name or next(k for k in g.ns.Book.chapter["keys"].values()))
+            look((key, name))
+            if key in ("done", "offers"):
+                lines = [b for b in g.c.right.lines.values() if b.shown]
+                for b in (lines[0], lines[-1]):
+                    g.ns.Book.Pick(g.c.pick)
+                    b.scripts["OnClick"](b)
+                    look((key, b.words))
+        assert not wrong, "\n".join(map(str, wrong))
+        assert not g.problems(), g.problems()
+
+
 def main(only=()):
     if not globe_world.REAL:
         print("Globe (Thread), the book: passed over, no checkout of QuestieDB (see globe_world.py).")

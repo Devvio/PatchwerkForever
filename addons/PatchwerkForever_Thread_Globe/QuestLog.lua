@@ -232,7 +232,7 @@ local function Read()
 		end)
 	end
 	if #B.quests == 0 then
-		out[1] = { kind = 'note', key = 'note', text = 'Your log is empty.' .. (ns.LoreKnown and ns.LoreKnown() and ' The quests to pick up near you are marked on the globe with a gold !' or '') }
+		out[1] = { kind = 'note', key = 'note', text = 'Your log is empty.' .. (ns.LoreKnown and ns.LoreKnown() and ' To Pick Up, at the head of this book, names the quests near you; on the globe they are marked with a gold !' or '') }
 	end
 	-- (nearly full: that comes first)
 	local free = Free()
