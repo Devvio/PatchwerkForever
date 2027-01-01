@@ -58,6 +58,10 @@ The quest log, and your journal in it.
 - To Pick Up is a chapter: the quests you can take now, by zone, the nearest first. Read one before you take it, then show who gives it or add it to My Route. It needs QuestieDB.
 - Seven Days tells the week on one page: everywhere you went on one map, and how long you played on each day.
 
+### For everybody
+
+- On a gamepad the upper buttons turn the book's chapters, and everything on a page can be reached and pressed.
+
 ## 1.17.0
 
 What you would look up elsewhere.

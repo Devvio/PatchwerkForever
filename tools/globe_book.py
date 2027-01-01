@@ -1645,6 +1645,67 @@ def c245():
         assert not g.problems(), g.problems()
 
 
+def c246():
+    """by gamepad: the upper buttons turn to the chapter after and before, round and round; up and down the list, across the page's buttons, links and lines, each brought into view; A presses, B goes back a page and then shuts; all of it said at the foot, and the chapter read out"""
+    for args in ({}, dict(full=False, text=150)):
+        g = Book(**args)
+        g.lua.execute(globe_hands.VOICE)
+        g.stub.voices = g.lua.eval("{ { voiceID = 3 } }")
+        g.stub.Fire("VOICE_CHAT_TTS_VOICES_UPDATE")
+        g.frames(60)
+        g.days()
+        g.handed(12)
+        g.ns.Kept().aloud = True
+        keys = []
+        for _ in range(5):
+            g.pad("PADRSHOULDER", 120)
+            keys.append(g.c.key)
+        assert keys == ["offers", "done", "days", "quests", "offers"], keys
+        g.pad("PADLSHOULDER", 40)
+        g.pad("PADLSHOULDER", 60)
+        assert g.c.key == "days"
+        foot = {h[2]: h[1] for h in g.ns.HintsState().all.values()}
+        assert foot.get("Chapters") and {"List and page", "Scroll"} <= set(foot), foot
+        g.pad("PADDDOWN", 40)
+        if g.s.one:
+            assert not g.c.right.shown
+            g.pad("PAD1", 40)
+        assert g.chapter()[1][0] == "Yesterday", g.chapter()[1][0]
+        # across: the button, then each quest named on the page, in view
+        lit = []
+        for _ in range(8):
+            g.pad("PADDRIGHT", 10)
+            b = g.s.book.lit
+            lit.append(g.ns.QuestLit())
+            if b.top and b.words:
+                r, s = g.rect(b), g.rect(g.c.right.scroll)
+                assert r[3] <= s[3] + 2 and r[1] >= s[1] - 2, (lit, r, s)
+        assert {"Plainstrider Menace", "The Forgotten Pools", "The Stagnant Oasis", "Show On Globe", "Write A Note"} <= set(lit), lit
+        while g.ns.QuestLit() != "Plainstrider Menace":
+            g.pad("PADDRIGHT", 10)
+        g.pad("PAD1", 60)
+        assert g.chapter()[1][0] == "Plainstrider Menace"
+        g.pad("PAD2", 60)
+        assert g.chapter()[1][0] == "Yesterday" and g.ns.GlobeCovered()
+        g.pad("PAD2", 60)
+        if g.s.one:
+            assert g.ns.GlobeCovered() and g.s.side == "list"
+            g.pad("PAD2", 60)
+        assert not g.ns.GlobeCovered()
+        said = " ".join(str(w) for w in g.stub.spoken.values())
+        assert "Quests Done" in said and "Your Days" in said, said[:600]
+        # among the quests the links of the page too
+        g.open()
+        g.click("The Zhevra")
+        lit = set()
+        for _ in range(14):
+            g.pad("PADDRIGHT", 10)
+            lit.add(g.ns.QuestLit() or g.s.book.lit.title)
+        links = [b.title for b in g.ns.Book.links.values() if b.shown]
+        assert links and set(links) <= lit, (links, lit)
+        assert not g.problems(), (args, g.problems())
+
+
 def main(only=()):
     if not globe_world.REAL:
         print("Globe (Thread), the book: passed over, no checkout of QuestieDB (see globe_world.py).")

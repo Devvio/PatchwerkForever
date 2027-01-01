@@ -563,6 +563,12 @@ end
 -- A page scrolled to so far down, no further than its end (`high`: how high what it scrolls is now, which the game reckons
 -- with only at the next frame).
 function B.ScrollTo(scroll, high, to) scroll:SetVerticalScroll(max(0, min(high - scroll:GetHeight(), to))) end
+-- What is stepped to on a page that scrolls, brought into view.
+function B.ToView(scroll, child, b)
+	if not b.top then return end
+	local from, room = scroll:GetVerticalScroll(), scroll:GetHeight()
+	if b.top < from then B.ScrollTo(scroll, child:GetHeight(), b.top) elseif b.top + b.high > from + room then B.ScrollTo(scroll, child:GetHeight(), b.top + b.high - room) end
+end
 -- The line of the quest picked, in view in the list.
 function B.InView()
 	for _, r in ipairs(B.rows) do
@@ -880,6 +886,8 @@ end
 -- The open book by keys or a gamepad (Lists.lua): up and down turn from quest to quest, left and right go along the
 -- page's buttons (and the list's order), and 'press' presses the one that is lit, Show On Globe first.
 function ns.QuestStep(what, held, far)
+	-- (a gamepad's upper buttons: the chapters)
+	if far and far[2] == 'page' and (held or B.NextChapter(far[1])) then return true end
 	if B.chapter then return B.ChapterStep(what, held, far) end
 	if far or what == 'up' or what == 'down' then
 		Turn(far and far[1] or what == 'down' and 1 or -1, held, far and far[2])
@@ -900,6 +908,11 @@ function ns.QuestStep(what, held, far)
 	if B.one then all[#all] = B.right.back elseif B.right.back:IsShown() then table.insert(all, #all, B.right.back) end
 	if B.shown and not B.asking and B.right.read:IsShown() then table.insert(all, #all, B.right.read) end
 	if B.shown and not B.asking and B.shareButton:IsShown() then table.insert(all, 5, B.shareButton) end
+	-- (after the buttons what can be pressed on the page itself, as it is read)
+	if B.shown and not B.asking then
+		if B.note and B.note.button:IsShown() then all[#all + 1] = B.note.button end
+		for _, b in ipairs(B.links) do if b:IsShown() then all[#all + 1] = b end end
+	end
 	local at
 	for i, b in ipairs(all) do if b == B.book.lit then at = i end end
 	if what == 'press' then
@@ -910,6 +923,7 @@ function ns.QuestStep(what, held, far)
 	else
 		at = at and (at - 1 + (what == 'right' and 1 or -1)) % #all + 1 or what == 'right' and min(2, #all) or #all
 		Light(all[at])
+		B.ToView(B.dscroll, B.dchild, all[at])
 		local enter = all[at]:GetScript('OnEnter')
 		if enter then enter(all[at]) end
 	end
@@ -936,6 +950,8 @@ ns.GlobeOn('key', function(what)
 	elseif what == 'nextquest' then
 		Turn(1)
 		return true
+	elseif Open() and (what == 'zoneleft' or what == 'zoneright') then
+		return B.NextChapter(what == 'zoneright' and 1 or -1)
 	end
 	return false
 end)

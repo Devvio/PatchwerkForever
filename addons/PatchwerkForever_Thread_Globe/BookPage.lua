@@ -347,6 +347,7 @@ local function Over(all, i, t, enter, leave, click)
 	b:ClearAllPoints()
 	b:SetPoint('TOPLEFT', B.dchild, 'TOPLEFT', 0, -fs.top + 1)
 	b:SetSize(B.dchild:GetWidth(), fs.high + 2)
+	b.top, b.high = fs.top - 1, fs.high + 2
 	b:Show()
 	return b
 end
@@ -1050,11 +1051,11 @@ end
 -- and what the button beside them does now.
 function ns.QuestPageId() return Open() and (B.chapter and B.ChapterPage() or not B.chapter and B.shown and B.shown.id) or nil end
 function ns.QuestWords(all)
-	if Open() and B.chapter then return B.ChapterPage(), ns.Sentences(B.ChapterWords(all)) end
+	if Open() and B.chapter then return B.ChapterPage(), ns.Sentences(B.ChapterWords(all)), B.chapter.title end
 	if not (Open() and B.shown) then return nil end
 	local out = { B.head:GetText() or '', B.kinds:GetText() or '', B.right.now:GetText() or '' }
 	for _, words in ipairs(all and B.right.say or {}) do out[#out + 1] = words end
-	return B.shown.id, ns.Sentences(out)
+	return B.shown.id, ns.Sentences(out), 'Quest Log'
 end
 function ns.QuestReadSays()
 	if B.pages.right then B.pages.right.read.text:SetText(ns.Reading() and 'Stop Reading' or 'Read Aloud') end

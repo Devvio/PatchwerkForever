@@ -352,7 +352,10 @@ def c28():
     g.frames(30)
     g.pad("PADDDOWN", 10)
     was = ns.QuestLogState().picked
-    g.pad("PADRSHOULDER", 10)
+    g.pad("PADRSHOULDER", 10)             # (the upper buttons turn the chapters, there and back)
+    assert ns.QuestLogState().picked == was and ns.ChapterState().key != "quests"
+    g.pad("PADLSHOULDER", 10)
+    g.pad("PADDDOWN", 10)
     on = ns.QuestLogState().picked
     g.key("END", 10)
     end = ns.QuestLogState().picked

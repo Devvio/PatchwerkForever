@@ -1117,6 +1117,8 @@ The queue and the choices are in `GLOBE-CYCLES-5.md`; here is how each was built
 
 **245.** 
 
+**246.** `B.NextChapter(by)`; `B.ToView(scroll, child, b)` brings what is stepped to into view.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

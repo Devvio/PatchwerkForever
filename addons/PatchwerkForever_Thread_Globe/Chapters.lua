@@ -48,6 +48,12 @@ end
 -- The tabs: small leaves that stand out of the book's head
 ---------------------------------------------------------------------------
 B.tabs, B.tabsUsed = {}, 0
+-- The chapters there are now.
+local function Those()
+	local out = {}
+	for _, c in ipairs(all) do if not c.There or c.There() then out[#out + 1] = c end end
+	return out
+end
 function B.OpenChapter(key, pick)
 	local c
 	for _, one in ipairs(all) do if one.key == key then c = one end end
@@ -72,6 +78,16 @@ function B.OpenChapter(key, pick)
 		B.Side('page')
 	end
 	B.Refresh()
+	return true
+end
+
+-- The chapter after the one that is open, or the one before it, round and round; false where there is but one.
+function B.NextChapter(by)
+	local those, at = Those(), 1
+	if #those < 2 then return false end
+	for i, c in ipairs(those) do if c.key == (B.chapter and B.chapter.key or 'quests') then at = i end end
+	local to = those[(at - 1 + by) % #those + 1]
+	B.OpenChapter(to.key)
 	return true
 end
 
@@ -112,12 +128,6 @@ local function Tab(i)
 	t:SetScript('OnLeave', ns.TipOff)
 	B.tabs[i] = t
 	return t
-end
--- The chapters there are now.
-local function Those()
-	local out = {}
-	for _, c in ipairs(all) do if not c.There or c.There() then out[#out + 1] = c end end
-	return out
 end
 -- Laid along the head of the left page (of the one page), as large as they fit.
 function B.LayoutTabs()
@@ -681,11 +691,7 @@ function B.ChapterStep(what, held, far)
 	at = at and (at - 1 + (what == 'right' and 1 or -1)) % #out + 1 or what == 'right' and 1 or #out
 	local b = out[at]
 	B.Light(b)
-	-- (a line of the page is brought into view)
-	if b.top then
-		local from, room = R.scroll:GetVerticalScroll(), R.scroll:GetHeight()
-		if b.top < from then B.ScrollTo(R.scroll, R.scroll.child:GetHeight(), b.top) elseif b.top + b.high > from + room then B.ScrollTo(R.scroll, R.scroll.child:GetHeight(), b.top + b.high - room) end
-	end
+	B.ToView(R.scroll, R.scroll.child, b)
 	local enter = b:GetScript('OnEnter')
 	if enter then enter(b) end
 	return true

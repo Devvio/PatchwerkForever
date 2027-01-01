@@ -6975,6 +6975,11 @@ def newer():
             turn("right")
             lit.append(b.ns.QuestLogState().book.lit.text)
         assert len({t if isinstance(t, str) else t.text for t in lit}) == 8, ("not every button of the page is reached", lit)
+        for _ in range(20):                     # (past the links of the page, and round)
+            if b.ns.QuestLit() == "Show On Globe":
+                break
+            turn("right")
+        assert b.ns.QuestLit() == "Show On Globe", "it does not go round"
         assert at() == p, "the globe turned behind the book"
         (lambda: pad("PAD1") if hands == "gamepad" else key("fit"))()
         b.frames(120)

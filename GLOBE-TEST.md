@@ -562,3 +562,4 @@ Cycles 201 to 250 (`GLOBE-CYCLES-5.md`), built and checked outside the game and 
 | 243 | Press To Pick Up at the head of the book, then a quest, then Add To My Route | Quests near you with who gives them; what one asks and gives; it is the last stop of My Route |
 | 244 | Open Your Days, then Seven Days, on the second day you play this version | A column for each day you played, the longest the highest, and one map of both days |
 | 245 | Turn through the four chapters with Text Size at 100% and at 200% | No words over each other, none cut off |
+| 246 | With a gamepad open the quest log, press the upper right button three times, then go down the list, right along the page, and back with the second button | A chapter each time, the list and the page within reach, the book shut at the end |

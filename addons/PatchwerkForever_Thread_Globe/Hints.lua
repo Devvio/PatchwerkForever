@@ -127,10 +127,12 @@ local function Now(pad)
 		Add('PAD1', 'FIT', lit)
 		Add('PAD2', 'BACK', ns.BackSays(pad))
 		if pad then
-			out[#out + 1] = { 'D-pad', 'Quests and buttons' }
+			out[#out + 1] = { ns.PadName('PADLSHOULDER') .. ', ' .. ns.PadName('PADRSHOULDER'), 'Chapters' }
+			out[#out + 1] = { 'D-pad', 'List and page' }
 			out[#out + 1] = { 'Right stick', 'Scroll' }
 		else
-			Turning('Quests and buttons')
+			Turning('List and page')
+			if ns.KeysPlain('ZONELEFT', 'ZONERIGHT') then out[#out + 1] = { 'Ctrl-left, right', 'Chapters' } end
 			Add(nil, 'OUT', 'Scroll down')
 		end
 	elseif ns.LettersOn() then

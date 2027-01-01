@@ -49,7 +49,7 @@ local PAD = {
 	{ 'In A List' },
 	{ 'Up and down', '', 'D-pad' }, { 'Choose', '', 'PAD1' }, { 'Back', '', 'PAD2' }, { 'A page back or on', '', 'PADLSHOULDER', 'PADRSHOULDER' },
 	{ 'In The Quest Log' },
-	{ 'From quest to quest, and along the buttons', '', 'D-pad' }, { 'Scroll the page', '', 'Right stick' },
+	{ 'From quest to quest, and along the page', '', 'D-pad' }, { 'Scroll the page', '', 'Right stick' }, { 'A chapter back or on', '', 'PADLSHOULDER', 'PADRSHOULDER' },
 }
 
 local shown                           -- whose page is asked for: 'mouse', 'keys' or 'pad'; nil: what is in your hands
