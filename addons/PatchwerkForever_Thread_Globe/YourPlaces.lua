@@ -114,9 +114,15 @@ end
 ---------------------------------------------------------------------------
 -- All of them
 ---------------------------------------------------------------------------
+local lies = setmetatable({}, { __mode = 'k' })      -- (in which zone each lies: it does not move)
 local function ZoneOf(one)
-	local p = Marks.Where(one.map, one.x, one.y)
-	return p and select(2, G.ZoneAt(p)) or nil
+	local zone = lies[one]
+	if zone == nil then
+		local p = Marks.Where(one.map, one.x, one.y)
+		zone = p and select(2, G.ZoneAt(p)) or false
+		lies[one] = zone
+	end
+	return zone or nil
 end
 local function Line(one)
 	local p = Marks.Where(one.map, one.x, one.y)
@@ -433,7 +439,7 @@ ns.GlobeOn('hide', function() if window then window:Hide() end end)
 function ns.PlacesWindowState() return window end      -- (for the checks outside the game)
 LISTED[#LISTED + 1] = function(add)
 	-- (letters are copied and put in with a keyboard: no use to a gamepad)
-	if ns.Using() ~= 'pad' then add({ icon = 'note', text = 'As Text, To Copy Or Bring In', does = 'open them as lines of text', click = ns.PlacesWindow }) end
+	if ns.Using() ~= 'pad' then add({ icon = 'note', apart = true, text = 'As Text, To Copy Or Bring In', does = 'open them as lines of text', click = ns.PlacesWindow }) end
 end
 
 ---------------------------------------------------------------------------

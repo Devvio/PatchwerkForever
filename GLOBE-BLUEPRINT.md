@@ -901,6 +901,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **139.** Setting `globeOwn`, on in every look but Clean Map. A choice of one's own that was kept before a setting existed leaves that setting as it is (Show.lua).
 
+**140.** Which zone a place lies in is asked once for each: the list, What Is Here and the sorting read it from there.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

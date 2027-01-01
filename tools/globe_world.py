@@ -1288,6 +1288,38 @@ def c139():
     assert not g.problems()
 
 
+def c140():
+    """the review: what the marks mean names them; with a gamepad a place is kept under its own name by three presses, and the text is not offered; the pages cost little"""
+    g = World(level=16, at=(1, -450, -2650))
+    here(g)
+    put(g, *SOME)
+    g.ns.MarksMean()
+    g.frames(5)
+    assert any("A place of yours" in l for l in g.whole()), g.whole()
+    assert not any(l.startswith("A chest") for l in g.whole())
+    g.ns.Using = lambda *a: "pad"
+    g.ns.Card(g.lua.table(name="The Bridge", what="Place", map=1, x=-300, y=-2300))
+    g.frames(3)
+    assert g.ns.CardState().lit == "lead"
+    while g.ns.CardState().lit != "keep":
+        g.ns.CardStep("right")
+    g.ns.CardStep("press")
+    g.frames(3)
+    g.ns.FindBox().Go()
+    g.frames(5)
+    assert ("The Bridge", "flag") in mine(g) and g.ns.CardState().name == "The Bridge", mine(g)
+    g.ns.PlacesOpen()
+    g.frames(5)
+    assert not any("As Text" in l for l in g.whole()) and g.ns.HereLine() is not None
+    put(g, *many(450))
+    g.frames(5)
+    t = time.time()
+    for i in range(10):
+        g.ns.PlacesOfMine()
+    assert (time.time() - t) / 10 < 0.02, (time.time() - t) / 10
+    assert not g.problems()
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

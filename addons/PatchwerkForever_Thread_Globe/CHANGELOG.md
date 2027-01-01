@@ -52,6 +52,7 @@ What you would look up elsewhere.
 - They are found like the rest: in What Is Here of their zone, in Find A Place by name, and in My Route.
 - **Tell Me When I Am Near**, in a place's Change menu: a word and a soft sound as you come to it, even with the globe closed.
 - With many of them the list is by zone, a zone's can be taken off together, and **Your Places** in the Show menu hides them all.
+- Everything about them works by gamepad and keys too, but for the lines of text.
 
 ### Quests
 

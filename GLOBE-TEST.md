@@ -404,3 +404,4 @@ Cycles 101 to 200 (`GLOBE-CYCLES-4.md`), built and checked outside the game and 
 | 137 | Keep a place, open What Is Here of its zone, then type its name in Find A Place | It stands in both, as Your Place, and opens the same card |
 | 138 | Keep a place, Change, Tell Me When I Am Near, close the globe, walk off 200 yards and back | Chat says once that it is near and how far; it does not repeat while you stand there |
 | 139 | Take in a long list of places as text, then open Your Places | Zones with their numbers; a zone opens its own list; Take All Off takes them off, Undo brings them back |
+| 140 | With a gamepad: open the card of a place, go right to Keep This Place, press it, take the first name | It is yours under the name it had; Your Places in Go To has it |

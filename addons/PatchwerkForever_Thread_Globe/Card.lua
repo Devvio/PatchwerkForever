@@ -285,7 +285,7 @@ function ns.Card(place)
 	G.PrepareArt()
 	local _, zone = G.ZoneAt(p)
 	local mine = ns.MyPlaceAt and ns.MyPlaceAt(map, x, y)
-	at = { name = place.name, what = place.what, p = p, map = map, x = x, y = y, lines = type(place.lines) == 'table' and place.lines or {},
+	at = { name = place.name, what = place.what or mine and 'Your Place', p = p, map = map, x = x, y = y, lines = type(place.lines) == 'table' and place.lines or {},
 		ring = place.ring and not mine, mine = mine, sign = mine and mine.sign or place.sign, pin = place.pin, inside = place.inside, ground = place.ground and zone or nil, flat = ns.FlatNow and ns.FlatNow(), zone = zone and G.ZoneName(zone) or nil }
 	Marks.Changed('card')
 	Lay()
