@@ -448,7 +448,7 @@ ns.GlobeOn('frame', function(elapsed)
 	local back = PinBack()
 	one.off = false
 	NoPin()
-	ns.Did(('You are there: %s. The map pin is removed.'):format(name), 'the map pin where it was', back)
+	ns.Did(('You have arrived: %s. The map pin is removed.'):format(name), 'the map pin where it was', back)
 end)
 
 local function PinClick(_, m)

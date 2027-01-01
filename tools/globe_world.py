@@ -2335,7 +2335,7 @@ def c168():
     assert pin()
     p.x = -890
     g.frames(90)
-    assert not pin() and "You are there: The Nest." in g.ns.SayState().words, g.ns.SayState().words
+    assert not pin() and "You have arrived: The Nest." in g.ns.SayState().words, g.ns.SayState().words
     g.ns.Undo()
     g.frames(90)
     assert pin(), "taken back, it stays"
@@ -2528,6 +2528,45 @@ def c172():
     g.ns.DaysOpen()
     g.frames(5)
     assert "Coming Up" not in g.here()[1]
+    assert not g.problems(), g.problems()
+
+
+SAVED = """
+GetNumSavedInstances = function() return 2 end
+GetSavedInstanceInfo = function(i)
+    if i == 1 then return 'Zul\\'Gurub', 7, 90000, 1, true, false, 0, true, 20, '20 Player', 10, 2, false, 309 end
+    return 'Molten Core', 8, 400000, 1, true, false, 0, true, 40, '40 Player', 10, 4, false, 409
+end
+GetSavedInstanceEncounterInfo = function(i, n) return 'Boss ' .. n, nil, n < 3 end
+C_DateAndTime.GetSecondsUntilDailyReset = function() return 7200 end
+C_DateAndTime.GetSecondsUntilWeeklyReset = function() return 260000 end
+"""
+
+
+def c173():
+    """starts over: the raids one is saved to with how many have fallen and when they are new again, the soonest first, each to its map; the day and the week only at the highest level"""
+    g = World(level=60, at=(1, -450, -2650))
+    here(g)
+    calendar(g, (2026, 11, 10, 15), {})
+    g.ns.DaysOpen()
+    g.frames(5)
+    assert "Starts Over" not in g.here()[1], g.here()
+    g.lua.execute(SAVED)
+    g.event("UPDATE_INSTANCE_INFO")
+    g.frames(40)
+    lines = g.here()[1]
+    i = lines.index("Starts Over")
+    assert lines[i + 1:] == ["Zul'Gurub, 2 of 10 fallen  in 25 hours", "Molten Core, 4 of 10 fallen  in 5 days", "Daily Quests  in 2 hours", "The Week Of The Raids  in 3 days"], lines
+    g.press("Molten Core")
+    g.frames(60)
+    assert g.ns.FlatOn()
+    pictures(g)
+    g = World(level=20, at=(1, -450, -2650))
+    here(g)
+    g.lua.execute("C_DateAndTime.GetSecondsUntilDailyReset = function() return 7200 end")
+    g.ns.DaysOpen()
+    g.frames(5)
+    assert "Starts Over" not in g.here()[1], g.here()
     assert not g.problems(), g.problems()
 
 

@@ -967,6 +967,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **172.** A weekly contest is listed once, at its next day.
 
+**173.** `ns.SavedAll()` in Fallen.lua, `GetSecondsUntilDailyReset` and `GetSecondsUntilWeeklyReset`. 168's words now say You have arrived (the globe's own check keeps one wording for one thing).
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

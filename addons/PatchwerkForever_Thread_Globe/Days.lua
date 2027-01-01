@@ -228,6 +228,27 @@ PARTS[2] = function(add)
 		end
 	end
 end
+-- Starts Over: the dungeons and raids you are saved to, and when the day and the week of the game begin anew (each only where
+-- it is of use to you: the day at your highest level, since the daily quests are then).
+local TOP = 60
+PARTS[3] = function(add)
+	local clock = rawget(_G, 'C_DateAndTime') or {}
+	local mine = {}
+	for _, one in ipairs(ns.SavedAll and ns.SavedAll() or {}) do
+		local mp = ns.InsideMapOf(one.id)
+		mine[#mine + 1] = { icon = 'door', key = one.id, text = mp.name .. (one.all > 0 and GREY:format((', %d of %d fallen'):format(one.done, one.all)) or ''), far = 'in ' .. ns.Long(one.till - GetTime()),
+			does = 'open its map', click = function() ns.InsideOpen(one.id) end }
+	end
+	local day, week = ns.NumberOf(ns.Ask(clock.GetSecondsUntilDailyReset)), ns.NumberOf(ns.Ask(clock.GetSecondsUntilWeeklyReset))
+	if (ns.MyLevel() or 0) >= TOP then
+		if day and day > 0 then mine[#mine + 1] = { icon = 'bang', text = 'Daily Quests', far = 'in ' .. ns.Long(day) } end
+		if week and week > 0 then mine[#mine + 1] = { icon = 'boss', text = 'The Week Of The Raids', far = 'in ' .. ns.Long(week) } end
+	end
+	for i, line in ipairs(mine) do
+		if i == 1 then add({ head = true, text = 'Starts Over' }) end
+		add(line)
+	end
+end
 function PAGE.Lines()
 	local out = {}
 	for i = 1, 9 do if PARTS[i] then PARTS[i](function(line) out[#out + 1] = line end) end end
@@ -249,3 +270,4 @@ local function Forget()
 	ns.HereStale()
 end
 Marks.On('CALENDAR_UPDATE_EVENT_LIST', Forget)
+Marks.On('UPDATE_INSTANCE_INFO', function() if ns.HereShowing() == PAGE then ns.HereStale() end end)

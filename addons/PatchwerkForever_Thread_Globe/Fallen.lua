@@ -98,6 +98,13 @@ local function Saves()
 	end
 	return saves
 end
+-- All you are saved to, for a list: { { id, till, done, all }, ... }, the first to start over first (Days.lua).
+function ns.SavedAll()
+	local out = {}
+	for id, one in pairs(Saves()) do if one.till > GetTime() then out[#out + 1] = { id = id, till = one.till, done = one.done, all = one.all } end end
+	table.sort(out, function(a, b) return a.till < b.till end)
+	return out
+end
 -- What you are saved to of a dungeon, or nil.
 function ns.SavedTo(id)
 	local one = Saves()[id]
@@ -113,6 +120,7 @@ local function Long(seconds)
 	if seconds >= 2 * DAY then return ('%d days'):format(math.floor(seconds / DAY + 0.5)) end
 	return seconds >= HOUR and ns.Count(math.floor(seconds / HOUR + 0.5), '1 hour', '%d hours') or 'less than an hour'
 end
+ns.Long = Long
 
 ---------------------------------------------------------------------------
 -- Where they fell

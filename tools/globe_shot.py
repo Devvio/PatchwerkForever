@@ -1099,6 +1099,7 @@ def ways(g):
     """Ways From Here: flights, docks, the hearthstone."""
     g.lua.execute("""
         STUB.flightLinks = { [1] = { { 25, 23, 110 }, { 25, 22, 95 }, { 25, 77, 62 }, { 77, 22, 80 } } }
+        PatchwerkForever.Trails:Changed()
         GetBindLocation = function() return 'Orgrimmar' end
         C_Container = C_Container or {}
         C_Container.GetItemCooldown = function() return GetTime() - 1, 3001 end

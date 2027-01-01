@@ -436,9 +436,10 @@ Cycles 101 to 200 (`GLOBE-CYCLES-4.md`), built and checked outside the game and 
 | 165 | Open the card of a place behind a zone far above your level | A red line: Through ..., its levels, and how many more |
 | 166 | On The Way There press Add Its Steps To My Route, and go | Each stop is ticked off as you reach it, and the next one leads on |
 | 167 | Take Me There to a far place, then walk with the globe open | ..., about so many min beside the yards, counting down |
-| 168 | Take Me There, walk there with the globe open, or open it on arriving | You are there: the place's name. The map pin is removed. |
+| 168 | Take Me There, walk there with the globe open, or open it on arriving | You have arrived: the place's name. The map pin is removed. |
 | 168 | Ctrl-click a pin on bare ground and walk to it | It stays |
 | 169 | In a party spread over a zone or two, Group, Meet In The Middle | The first town is one all can reach soon; its card sends it to the group |
 | 170 | Open cards of places near and far | Where a line says Quickest, its time is clearly shorter than on foot |
 | 171 | During a holiday open What Is Here where you stand | Its name and how many days it goes on; pressed, its quests by distance |
 | 172 | Today In The World, Coming Up | The same as the game's calendar shows for the next weeks |
+| 173 | With a raid saved, Today In The World | It stands under Starts Over with the days left, as in the game's own list |

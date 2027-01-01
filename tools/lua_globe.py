@@ -6634,7 +6634,7 @@ def newer():
     said = [bare(k.text) for k in menu.kids.values()]
     assert [w.split("  ")[0] for w in said[:4]] == ["Kargal", "Mira", "Tovek", "Dessa"], said
     assert said[0].endswith(" yards south-west, The Barrens") and said[3] == "Dessa  place not known", said
-    assert said[4:8] == ["Ping A Place", "Ping Where I Am", "Share My Route", "Share This View"], said
+    assert said[4:9] == ["Meet In The Middle", "Ping A Place", "Ping Where I Am", "Share My Route", "Share This View"], said
     # (Ping A Place: the next click pings, and only that one)
     n = len(b.stub.sent)
     menu.kids[5].click()
