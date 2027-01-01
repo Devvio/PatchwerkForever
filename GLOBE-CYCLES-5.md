@@ -133,8 +133,9 @@ Looked at in the large picture, in the window as it comes, and with Text Size at
 | 224 | done | Under the map stands who takes the quest and how far that is, or in which zone. Pressed, the book shuts, the globe turns there and marks it, and the slip at its foot leads back to the page | `1a984f7` |
 | 225 | done | The portrait goes through all that a quest asks for and is not done, by the arrows at its sides or as a line is pointed at, and stays where it was left. Pressed, the page of the creature, thing or item opens over the globe, and the slip leads back. Of a quest that is ready it shows who takes it | `578e1f8` |
 | 226 | done | Each thing asked, pointed at, says how far the nearest is, and the portrait is of it; pressed, its page opens over the globe: where it is, what drops it, who sells it. What is done can be looked up too | `a8a6ddc` |
-| 227 | done | Under each reward stands what it would be to you: its item level beside that of what you wear there, or that you wear nothing there, or that it is not for you, and what it sells for; of those to choose from the one that sells best says so. Pointed at, the game's window of what you wear opens beside it. On a narrow page they stand one under the other | (cycle 227) |
-| 228 to 250 | to do | | |
+| 227 | done | Under each reward stands what it would be to you: its item level beside that of what you wear there, or that you wear nothing there, or that it is not for you, and what it sells for; of those to choose from the one that sells best says so. Pointed at, the game's window of what you wear opens beside it. On a narrow page they stand one under the other | `a28f52f` |
+| 228 | done | Among the rewards, the experience is said as a part of a level too, and whose regard the quest raises or lowers and by how much, the most first, those of one amount together | (cycle 228) |
+| 229 to 250 | to do | | |
 
 ## Reserve
 
@@ -160,5 +161,6 @@ Looked at in the large picture, in the window as it comes, and with Text Size at
 - **224.** What can be pressed is red-brown, as < All Quests and Read Aloud are: no underlines, no buttons more.
 - **225.** It does not change by itself: what moves while you read is a bother.
 - **227.** It compares, and recommends nothing: an item level is not everything.
+- **228.** The standing is QuestieDB's, from before this game's own changes: an amount may differ by a little.
 
 ## End

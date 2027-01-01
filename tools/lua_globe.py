@@ -5149,7 +5149,7 @@ def main():
     texts = list(ql.texts.values())
     assert texts == ["Quest Objectives", "Slay the Sunscale raptors.", "- " + LASH, SCREECH, "Close by, worth doing with it: Not In QuestieDB",
                      "Description", "The raptors have taken our supplies.", "Rewards", "You will be able to choose one of these rewards:",
-                     "You will also receive:", "12345c", "Experience: 1450"], texts
+                     "You will also receive:", "12345c", "Experience: 1,450"], texts
     # (the overview: the zone's own map round the quest's areas, each shaded and outlined, with the spots in them; the
     # stand-in has no picture of the Barrens' map, so the continent's is shown, as for a zone the game has none of)
     ov = ql.overview

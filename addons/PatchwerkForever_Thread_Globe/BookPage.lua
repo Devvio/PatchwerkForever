@@ -104,6 +104,33 @@ local function TakerOf(d)
 	end
 end
 
+-- Whose regard the quest raises or lowers, and by how much, as QuestieDB knows it, the most first and those of one amount
+-- together: 'Thunder Bluff +75, Orgrimmar and Undercity +19'. (Horde and Alliance, which hold the others, are left out.)
+local SIDES = { [67] = true, [469] = true }
+local function StandingOf(id)
+	local all = type(db) == 'table' and db.Get and Ask(db.Ready, db) and db.Get('Quest', id, 'reputationReward')
+	local by, order = {}, {}
+	for _, one in ipairs(type(all) == 'table' and all or {}) do
+		local name = type(one) == 'table' and not SIDES[one[1]] and ns.FactionName and ns.FactionName(one[1])
+		local much = type(one) == 'table' and floor((tonumber(one[2]) or 0) + 0.5) or 0
+		if name and much ~= 0 then
+			if not by[much] then
+				by[much] = {}
+				order[#order + 1] = much
+			end
+			by[much][#by[much] + 1] = name
+		end
+	end
+	table.sort(order, function(a, b) return a > b end)
+	for i, much in ipairs(order) do
+		local names = by[much]
+		table.sort(names)
+		local last = #names > 1 and ' and ' .. table.remove(names) or ''
+		order[i] = ('%s%s %+d'):format(table.concat(names, ', '), last, much)
+	end
+	return #order > 0 and table.concat(order, '; ') or nil
+end
+
 -- Everything the right page shows of a quest, or nil when it is not in your log.
 local function Gather(id)
 	local index = Ask(log.GetLogIndexForQuestID, id)
@@ -166,6 +193,7 @@ local function Gather(id)
 		d.named = type(named) == 'string' and named ~= '' and named or nil
 	end)
 	-- what QuestieDB adds: what to slay, and where the quest is turned in
+	d.standing = StandingOf(id)
 	d.turnin = B.Taker(id)
 	d.things, d.targets = Targets(d), {}
 	-- (the portrait goes through those not done; of a ready quest it is who takes it; the one last looked at, or the first)
@@ -564,7 +592,7 @@ local function DrawDetails()
 		Put(Word('QUEST_DESCRIPTION', 'Description'), 'QuestTitleFont', 'GameFontNormal', RUBRIC)
 		Put(d.text, 'QuestFont', 'GameFontHighlight', INK, 4)
 	end
-	if #d.choices + #d.items > 0 or (d.money or 0) > 0 or (d.xp or 0) > 0 or d.named then
+	if #d.choices + #d.items > 0 or (d.money or 0) > 0 or (d.xp or 0) > 0 or d.named or d.standing then
 		y = y + PART
 		Put(Word('QUEST_REWARDS', 'Rewards'), 'QuestTitleFont', 'GameFontNormal', RUBRIC)
 		if #d.choices > 0 then
@@ -579,7 +607,12 @@ local function DrawDetails()
 			if (d.money or 0) > 0 then Put(Money(d.money), 'QuestFont', 'GameFontHighlight', INK) end
 			if d.named then Put(Word('REWARD_TITLE', 'Title:') .. ' ' .. d.named, 'QuestFont', 'GameFontHighlight', INK) end
 		end
-		if (d.xp or 0) > 0 then Put(Word('EXPERIENCE_COLON', 'Experience:') .. ' ' .. tostring(d.xp), 'QuestFont', 'GameFontHighlight', INK) end
+		if (d.xp or 0) > 0 then
+			local whole = ns.NumberOf(Ask(rawget(_G, 'UnitXPMax'), 'player')) or 0
+			local part = whole > 0 and floor(d.xp / whole * 100 + 0.5) or 0
+			Put(Word('EXPERIENCE_COLON', 'Experience:') .. ' ' .. ns.Grouped(d.xp) .. (part > 0 and (', %d%% of a level'):format(part) or ''), 'QuestFont', 'GameFontHighlight', INK)
+		end
+		if d.standing then Put('Standing: ' .. d.standing, 'QuestFont', 'GameFontHighlight', INK) end
 	end
 	local leads = ns.QuestLeads and ns.QuestLeads(d.id)            -- (QuestPage.lua)
 	if leads then

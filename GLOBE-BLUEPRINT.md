@@ -1081,6 +1081,8 @@ The queue and the choices are in `GLOBE-CYCLES-5.md`; here is how each was built
 
 **227.** `PrizeSays` takes `ns.PrizeFor` (QuestPage.lua) for the item levels, QuestieDB's, and the game's own `GetItemInfo` for the price, which is there a moment later where the game had not read the item: sells best waits until all are known.
 
+**228.** `StandingOf(id)` is QuestieDB's `reputationReward` with the names the game gives its factions (`ns.FactionName`); Horde and Alliance as wholes are left out, and a faction the game does not name is not said.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

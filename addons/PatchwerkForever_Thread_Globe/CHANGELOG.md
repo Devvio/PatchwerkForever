@@ -38,6 +38,7 @@ The quest log, and your journal in it.
 - The portrait goes through everything the quest asks for, and opens its page: where it is, what it drops, who sells it.
 - Press a line of what is asked to open the page of the creature, thing or item itself.
 - Rewards say how they compare with what you wear, and what they sell for; the one worth most to a vendor says so.
+- Experience is given as a part of a level as well, and the standing a quest earns you is named.
 
 ## 1.17.0
 

@@ -540,3 +540,4 @@ Cycles 201 to 250 (`GLOBE-CYCLES-5.md`), built and checked outside the game and 
 | 226 | Press the line of an item a quest asks for | The book shuts and the page of that item opens, with all who have it; Back To Its Page brings you back |
 | 227 | Open a quest with rewards to choose from | Item level 18, yours 12, sells for ...; under one of them: sells best |
 | 227 | Point at a reward | What you wear in its place is shown beside it |
+| 228 | Read to the foot of a quest's page | Experience: 1,450, 10% of a level; Standing: Orgrimmar +100; ... |

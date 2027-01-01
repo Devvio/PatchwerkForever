@@ -110,6 +110,7 @@ local function Standing(faction)
 	local data = Ask((rawget(_G, 'C_Reputation') or {}).GetFactionDataByID, faction)
 	return type(data) == 'table' and ns.NumberOf(data.currentStanding) or 0, type(data) == 'table' and ns.TextOf(data.name) or nil
 end
+function ns.FactionName(faction) return (select(2, Standing(faction))) end
 function ns.QuestAsks(id)
 	local skill = db.Get('Quest', id, 'requiredSkill')
 	if type(skill) == 'table' and TRADES[skill[1]] then

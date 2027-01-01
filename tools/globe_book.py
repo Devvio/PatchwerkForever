@@ -82,6 +82,12 @@ class Book(World):
         self.frames(10)
         self.click("Disrupt the Attacks")
 
+    def foot(self):
+        """The page scrolled to its end."""
+        d = self.s.dscroll
+        d.SetVerticalScroll(d, max(0, self.ns.Book.dchild.GetHeight(self.ns.Book.dchild) - d.GetHeight(d)))
+        self.frames(3)
+
     def written(self):
         """What is written on the book's open pages, line by line as it is seen: (words, left, top, right, bottom), in points from
         the screen's upper left, each cut to the part of the page that shows it; and the words that were cut short."""
@@ -871,9 +877,7 @@ def c227():
     g.frames(260)
     two = said()
     assert re.match(r"Item level (\d+), yours \1, sells for 210c", two[0]) and "sells best: 520c" in two[1] and "sells for 30c" in two[2], two
-    d = g.s.dscroll
-    d.SetVerticalScroll(d, 5000)
-    g.frames(3)
+    g.foot()
     g.tidy()
     tops = [b.top for b in g.ns.Book.prizes.values() if b.shown]
     assert tops[0] == tops[1] < tops[2], tops
@@ -887,10 +891,28 @@ def c227():
     small.click("The Zhevra")
     tops = [b.top for b in small.ns.Book.prizes.values() if b.shown]
     assert tops[0] < tops[1] < tops[2], tops
-    d = small.s.dscroll
-    d.SetVerticalScroll(d, 5000)
-    small.frames(3)
+    small.foot()
     small.tidy()
+    g.said()
+
+
+def c228():
+    """what it is worth: the experience as a part of a level, and whose regard it raises, the most first and those of one amount together; what is not known is not said"""
+    names = "({ [67] = 'Horde', [68] = 'Undercity', [76] = 'Orgrimmar', [81] = 'Thunder Bluff', [530] = 'Darkspear Trolls' })"
+    g = Book(before="""UnitXPMax = function() return 14500 end C_Reputation = C_Reputation or {}
+        C_Reputation.GetFactionDataByID = function(id) local n = %s[id] return n and { name = n, currentStanding = 1 } end
+        GetQuestLogRewardXP = function() return 1450 end""" % names)
+    g.lua.execute("C_QuestLog.ShouldShowQuestRewards = function() return true end")
+    g.click("The Zhevra")
+    g.foot()
+    page = [w[0] for w in g.written()[0]]
+    assert any("1,450, 10% of a level" in t for t in page), page
+    assert any("Standing: Orgrimmar +100; Darkspear Trolls, Thunder Bluff and Undercity +25" in t for t in page), page
+    g.lua.execute("C_Reputation.GetFactionDataByID = nil UnitXPMax = nil")
+    g.frames(260)
+    page = [w[0] for w in g.written()[0]]
+    assert not any("Standing" in t or "% of a level" in t for t in page) and any("1,450" in t for t in page), page
+    g.tidy()
     g.said()
 
 
