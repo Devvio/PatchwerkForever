@@ -257,6 +257,8 @@ do
 		desc = 'The game\'s sound effects volume while you fish. Only ever raised: a higher volume of your own is kept. Sound effects are turned on while you fish if they are off.' })
 	add({ key = 'fishBackground', default = 0, min = 0, max = 100, step = 10, name = 'Music And Ambience Volume', parent = 'fishLoud', percent = true,
 		desc = 'Music and ambience while you fish, as a share of their own volume. 0% silences them.' })
+	add({ key = 'fishLure', default = true, name = 'Lure Reminder',
+		desc = 'A line in chat as you cast, when your lure is about to run out or has run out.' })
 	add({ key = 'fishRumble', default = false, name = 'Rumble When The Bobber Lands',
 		desc = 'Rumble the gamepad once when your bobber lands within reach of the interact key, as strong as Rumble Strength. Only while a gamepad is in use.' })
 end

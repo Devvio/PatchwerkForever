@@ -172,7 +172,7 @@ Two alerts that knew one thing each.
 
 | Cycle | Name | What it is for | State |
 |---|---|---|---|
-| 81 | **The lure** | Your lure is about to run out | |
+| 81 | **The lure** | Your lure is about to run out | done |
 | 82 | **What you caught** | Fish counted with the rest | |
 | 83 | **Got away** | Casts, and how many gave something | |
 | 84 | **Before it turns** | A light rumble as you come near to pulling threat | |

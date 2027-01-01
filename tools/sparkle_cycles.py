@@ -208,6 +208,18 @@ class Game:
         self.stub.cast = None
         self.stub.Fire("UNIT_SPELLCAST_" + ends, "player")
 
+    def cast(self, catch=None, seconds=12):
+        """One cast of the line; what is caught: a list of { icon, name, n }."""
+        self.stub.Fire("UNIT_SPELLCAST_CHANNEL_START", "player", None, 7620)
+        self.stub.time += seconds
+        self.stub.Fire("UNIT_SPELLCAST_CHANNEL_STOP", "player", None, 7620)
+        if catch is not None:
+            self.stub.loot = self.lua.table_from([self.lua.table_from(c) for c in catch])
+            self.stub.fished = True
+            for event in ("LOOT_READY", "LOOT_OPENED", "LOOT_CLOSED"):
+                self.stub.Fire(event)
+            self.stub.fished = False
+
     def press(self, name):
         found = [b for b in self.stub.buttons.values() if b.name == name]
         assert found, "no button " + name
@@ -1448,6 +1460,24 @@ def c80():
     g.point("Peacebloom", 1618)
     g.point("Tin Vein", 1732, MINE)
     assert felt() == (2, 2, 2), felt()
+
+
+def c81():
+    """the lure: told once as its last minute begins, and once when it has run out; nothing without one, for an old one, or switched off"""
+    g = Game()
+    def cast(left):
+        g.stub.lure = left and left * 1000
+        g.chat()
+        g.cast()
+        return g.chat()
+    assert [cast(s) for s in (None, 300, 70)] == ["", "", ""]
+    assert "Your lure runs out in 45 seconds" in cast(45) and cast(20) == ""
+    assert "Your lure has run out" in cast(None) and cast(None) == ""
+    cast(300)
+    g.stub.time += 3000
+    assert cast(None) == ""
+    g.ns.Set("fishLure", False)
+    assert cast(30) == ""
 
 
 def main(only):

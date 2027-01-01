@@ -97,11 +97,37 @@ local function Loud()
 	end
 end
 
+-- Lure Reminder: a lure is an enchantment for a time on the pole in your hand (GetWeaponEnchantInfo).
+local SOON = 60               -- seconds left that are worth a word
+local RECENT = 600            -- seconds after which a lure seen before no longer counts as one that ran out
+local lure                    -- { at = when it was last seen, told = its end was announced }
+local function Lure()
+	if not ns.Get('fishLure') then return end
+	local has, left = Ask(rawget(_G, 'GetWeaponEnchantInfo'))
+	if has ~= nil and not Plain(has) or left ~= nil and not Plain(left) then return end
+	local now = GetTime()
+	if has and type(left) == 'number' then
+		left = left / 1000
+		if left > SOON then
+			lure = { at = now }
+		elseif not (lure and lure.told) then
+			lure = { at = now, told = true }
+			ns.Print(('Your lure runs out in %d seconds.'):format(math.floor(left + 0.5)))
+		else
+			lure.at = now
+		end
+	elseif lure then
+		if now - lure.at < RECENT then ns.Print('Your lure has run out.') end
+		lure = nil
+	end
+end
+
 ns.On('UNIT_SPELLCAST_CHANNEL_START', function(unit, _, spell)
 	if unit ~= 'player' then return end
 	local name, _, _, _, _, _, _, id = Ask(rawget(_G, 'UnitChannelInfo'), 'player')
 	if not IsFishing(spell or id, name) then return end
 	fishing = { start = GetTime() }
+	ns.Try('the lure', Lure)
 	if ns.Get('fishLoud') then Loud() else waiting = waiting + 1 end
 end)
 

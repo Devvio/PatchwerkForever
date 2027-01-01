@@ -102,6 +102,10 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 - **Flash The Screen Edge** (off): an alert for who plays without sound.
 - Two things coming into reach together are one alert.
 
+### Fishing
+
+- **Lure Reminder**: as you cast, a line in chat when your lure is about to run out, or has.
+
 ## 1.6.1
 
 - Ready for patch 1.60.2: the game no longer lists this addon as out of date there. It works on 1.60.1 as before.
