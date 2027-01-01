@@ -2160,6 +2160,43 @@ def c162():
     assert not g.problems(), g.problems()
 
 
+def c163():
+    """what a way costs: a flight master's prices are kept as you stand there, and its page says them; and that you have too little"""
+    g = World(level=16, at=(1, -450, -2650))
+    here(g)
+    fly(g)
+    to = g.lua.table(name="Bluff", map=1, x=-1280, y=127)
+    g.ns.WayOpen(to)
+    g.frames(3)
+    title, lines = g.here()
+    assert lines[0].startswith("About ") and "c" not in lines[0].split("min")[-1], lines
+    g.lua.execute("""
+        STUB.taxiMap = 1414
+        local function N(slot, i, state)
+            local n = STUB.taxi[1414][i]
+            STUB.master[slot] = { nodeID = n.nodeID, name = n.name, state = state, slotIndex = slot, position = n.position }
+        end
+        N(1, 1, 0) N(2, 2, 1) N(3, 3, 1) N(4, 4, 1)
+        TaxiNodeCost = function(slot) return slot * 50 end
+        GetMoney = function() return 1000 end
+    """)
+    g.event("TAXIMAP_OPENED")
+    g.event("TAXIMAP_CLOSED")
+    g.frames(3)
+    assert g.ns.Fare(25, 22) == 200 and g.ns.Fare(22, 25) is None
+    g.ns.WayOpen(to)
+    g.frames(3)
+    title, lines = g.here()
+    assert lines[0].endswith("200c") and not any("too little" in l for l in lines), lines
+    g.lua.execute("GetMoney = function() return 120 end")
+    g.ns.WayOpen(to)
+    g.frames(3)
+    title, lines = g.here()
+    assert any("You have too little for its flights" in l for l in lines), lines
+    pictures(g)
+    assert not g.problems(), g.problems()
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

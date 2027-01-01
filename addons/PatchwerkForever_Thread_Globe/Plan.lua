@@ -2,7 +2,7 @@
 -- steps and its time.
 --
 --     The Way To Booty Bay
---     About 9 min
+--     About 9 min                                          1s 20c  (what its flights cost)
 --     Walk to The Crossroads                              30 sec
 --     Fly to Ratchet                                       1 min
 --     Boat to Booty Bay                                    5 min   (with the wait for it, where it is known)
@@ -16,7 +16,7 @@ local _, ns = ...
 if not (ns.linked and ns.HereShow and ns.FlightNet) then return end
 local G, Marks = ns.G, ns.Marks
 local sqrt, huge, floor = math.sqrt, math.huge, math.floor
-local GREY = ns.SOFT
+local GREY, RED = ns.SOFT, '|cffff8a6a%s|r'
 
 local FOOT, BENDS = 7, 1.2            -- yards a second on foot; and the way is so much longer than it looks
 local BOARD, CAST = 12, 12            -- seconds to speak to a flight master; to use the hearthstone
@@ -206,10 +206,19 @@ function page.Lines()
 	local function add(line) out[#out + 1] = line end
 	local way = ns.Way(page.to, page.from)
 	if not way then return { { text = GREY:format('No way is known: with Routes (Thread) ships and flights are.') } } end
-	add({ icon = 'you', text = 'About ' .. ns.Took(way.secs) })
+	-- (what its flights cost, as the flight masters asked when you were there last)
+	local cost, sure = 0, true
+	for _, step in ipairs(way.steps) do
+		step.fare = step.kind == 'flight' and ns.Fare(step.from.flight, step.to.flight) or nil
+		if step.fare then cost = cost + step.fare elseif step.kind == 'flight' then sure = false end
+	end
+	add({ icon = 'you', text = 'About ' .. ns.Took(way.secs), far = cost > 0 and (sure and '' or 'more than ') .. ns.Coins(cost) or nil })
+	local have = ns.NumberOf(ns.Ask(rawget(_G, 'GetMoney')))
+	if have and have < cost then add({ inset = true, text = RED:format('You have too little for its flights') }) end
 	for i, step in ipairs(way.steps) do
 		local kind, one = KINDS[step.kind] or KINDS.boat, step.to
-		add({ icon = kind[1], key = i, text = kind[2]:format(one.name or page.to.name), far = ns.Took(step.secs), does = 'show it on the globe', click = function()
+		local tip = step.kind == 'flight' and { step.fare and 'Costs ' .. ns.Coins(step.fare) or 'What it costs is known once you have been to that flight master.' } or nil
+		add({ icon = kind[1], key = i, text = kind[2]:format(one.name or page.to.name), far = ns.Took(step.secs), tip = tip, does = 'show it on the globe', click = function()
 			ns.GoToPlace({ name = one.name, kind = 'Place', p = Marks.Where(one.map, one.x, one.y), map = one.map, x = one.x, y = one.y }, true)
 		end })
 	end

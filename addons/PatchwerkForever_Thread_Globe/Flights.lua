@@ -435,7 +435,24 @@ Marks.Source('taxi', {
 	end,
 })
 
+-- What each flight cost this character when last at its flight master: { ['from>to'] = copper }.
+local function Fares()
+	local mine = ns.Mine()
+	if type(mine.fares) ~= 'table' then mine.fares = {} end
+	return mine.fares
+end
+local function Ask()
+	local nodes, from = AtMaster(), nil
+	for _, n in pairs(nodes) do if n.state == CURRENT then from = n.node end end
+	for slot, n in pairs(from and nodes or {}) do
+		local cost = n.node and n.state == REACHABLE and ns.NumberOf(ns.Ask(rawget(_G, 'TaxiNodeCost'), slot))
+		if cost then Fares()[from .. '>' .. n.node] = cost end
+	end
+end
+function ns.Fare(from, to) return ns.NumberOf(Fares()[from .. '>' .. to]) end
+
 Marks.On('TAXIMAP_OPENED', function()
+	Ask()
 	master.open, master.picked = true, nil
 	Marks.Changed('taxi')
 	if not On('globeTaxi') or (InCombatLockdown and InCombatLockdown()) then return end

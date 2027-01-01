@@ -671,6 +671,7 @@ local function Money(copper)
 	if c > 0 or #out == 0 then out[#out + 1] = c .. 'c' end
 	return table.concat(out, ' ')
 end
+ns.Coins = Money
 
 -- A creature's name, as QuestieDB has it (from where it stands).
 local function NpcName(npc)
