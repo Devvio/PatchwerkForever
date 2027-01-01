@@ -371,6 +371,8 @@ local function Launch(ax, ay, bx, by, kind, icon, item, colour)
 	if far > 1 then nx, ny = -dy / far, dx / far end
 	if ny < 0 then nx, ny = -nx, -ny end                       -- always bowing upward
 	local cx, cy = mx + nx * far * math.abs(side) + dx * side * 0.2, my + ny * far * math.abs(side) + far * 0.12
+	if ns.Get('wispStraight') then cx, cy = mx, my end
+	if ns.Get('sparkleStill') then long = 0.01 end      -- (Reduce Motion: it is at the bag at once)
 	local function Go(w)
 		w.ax, w.ay, w.bx, w.by, w.cx, w.cy = ax, ay, bx, by, cx, cy
 		w.start, w.long, w.size, w.grand = leave > GetTime() and leave or GetTime(), long, size, grand

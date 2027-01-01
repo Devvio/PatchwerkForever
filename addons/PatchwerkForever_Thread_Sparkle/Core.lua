@@ -355,6 +355,8 @@ do
 	add({ key = 'wispTail', default = 'specks', name = 'Tail', parent = 'wisp',
 		choices = { { 'specks', 'Specks' }, { 'stardust', 'Stardust' }, { 'none', 'None' } },
 		desc = 'What the wisp leaves behind it: a few specks, a wider trail of twinkling stars, or nothing.' })
+	add({ key = 'wispStraight', default = false, name = 'Fly Straight', parent = 'wisp',
+		desc = 'The wisp flies to the bag in a straight line, not in a curve. (With Reduce Motion on the first page nothing flies: only the bag glows.)' })
 	add({ key = 'wispMoney', default = true, name = 'Coins Fly To Your Bag', parent = 'wisp',
 		desc = 'Money you loot flies to your backpack as a small gold wisp.' })
 	add({ key = 'wispQuest', default = true, name = 'Quest Items Fly To The Tracker', parent = 'wisp',

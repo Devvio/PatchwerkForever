@@ -86,6 +86,7 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 - With three or fewer free slots left, the bag says so as a wisp lands.
 - **Rare Loot Sound** (None).
 - **Tail**: specks, stardust, or none.
+- **Fly Straight** (off); and with Reduce Motion nothing flies, only the bag glows.
 
 ## 1.6.1
 

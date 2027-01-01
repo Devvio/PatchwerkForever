@@ -1266,6 +1266,21 @@ def c67():
         assert bool(shown) == (file is not None) and all(s.path.endswith(file) for s in shown), kind
 
 
+def c68():
+    """a straight flight keeps to the line; with Reduce Motion nothing flies and the bag glows at once"""
+    g = Game({"wispStraight": True}, before=LOOT)
+    w, = loot(g, {"icon": 1, "name": "Linen Cloth"})
+    for _ in range(12):
+        g.run(0.05)
+        x, y = w.core.at[4], w.core.at[5]
+        cross = (w.bx - w.ax) * (y - w.ay) - (w.by - w.ay) * (x - w.ax)
+        assert abs(cross) / 700 < 0.01, (x, y)
+    g = Game({"sparkleStill": True}, before=LOOT)
+    w, = loot(g, {"icon": 1, "name": "Linen Cloth"})
+    g.run(0.1)
+    assert w.land.shown and not w.glow.shown and not w.core.shown
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:
