@@ -2081,7 +2081,7 @@ def c161():
     secs, steps, each = way(g, "Bluff", -1280, 127)
     assert steps == [("walk", "The Crossroads"), ("flight", "Thunder Bluff"), ("walk", "Bluff")] and abs(sum(each) - secs) < 0.01, (steps, each, secs)
     secs, steps, _ = way(g, "Camp", -600, -2700)
-    assert steps == [("walk", "Camp")] and abs(secs - ((150 ** 2 + 50 ** 2) ** 0.5) * 1.2 / 7) < 0.1, (secs, steps)
+    assert steps == [("walk", "Camp")] and abs(secs - ((150 ** 2 + 50 ** 2) ** 0.5) / 7) < 0.1, (secs, steps)
     # over the sea: fly to the dock's town, sail, walk on
     secs, steps, each = way(g, "Booty Bay", -14448, 506, 0)
     assert [s[0] for s in steps] == ["walk", "flight", "walk", "boat", "walk"] and steps[3][1] == "Booty Bay" and abs(sum(each) - secs) < 0.01, (steps, secs)
@@ -2109,7 +2109,7 @@ def c161():
     # never longer than straight there
     for x, y in ((-2000, -1500), (900, -3000), (-900, -3700), (-3000, -2400)):
         secs, steps, _ = way(g, "There", x, y)
-        assert secs <= ((x + 450) ** 2 + (y + 2650) ** 2) ** 0.5 * 1.2 / 7 + 0.01
+        assert secs <= ((x + 450) ** 2 + (y + 2650) ** 2) ** 0.5 / 7 + 0.01
     # one who was seen to ride goes faster
     slow = way(g, "There", -3000, -2400)[0]
     g.lua.execute("IsMounted = function() return true end GetUnitSpeed = function() return 0, 11.2 end")
@@ -2242,6 +2242,9 @@ def c165():
     assert not any(l.startswith("through") for l in g.here()[1]), g.here()
     g.ns.Card(g.lua.table(name="Splintertree", what="Place", map=1, x=2288, y=-2540))
     g.frames(3)
+    assert "Through Ashenvale, level 18 to 30" in g.ns.CardState().far, g.ns.CardState().far
+    g.ns.Card(g.lua.table(name="Bluff", what="Place", map=1, x=-1280, y=127))
+    g.frames(3)
     assert "Through" not in g.ns.CardState().far and "fly from" in g.ns.CardState().far
     g.stub.player.x, g.stub.player.y = -4400, -2100
     g.lua.execute("STUB.flightLinks = {}")
@@ -2363,13 +2366,13 @@ def c169():
     g.event("GROUP_ROSTER_UPDATE")
     g.frames(10)
     title, lines = g.take("meet in the", "List")
-    assert title == "Meet In The Middle" and len(lines) == 8, lines
-    n = [g.ns.HereState().all[i + 1] for i in range(8)]
+    assert title == "Meet In The Middle" and 4 <= len(lines) <= 8, lines
+    n = [g.ns.HereState().all[i + 1] for i in range(len(lines))]
     each = [list(l.tip.values()) for l in n]
 
     assert all(len(t) == 3 and t[0].startswith("You: ") and t[1].startswith("Anna: ") for t in each)
     names = [l.split("  ")[0] for l in lines]
-    assert "Ratchet" in names or "The Crossroads" in names, names
+    assert {"Ratchet", "The Crossroads", "Razor Hill"} <= set(names) and not {"Tiragarde Keep", "Honor's Stand", "Talrendis Point"} & set(names), names
     g.lua.execute("STUB.group.party3 = { name = 'Carl' }")
     g.event("GROUP_ROSTER_UPDATE")
     g.ns.MeetOpen()
@@ -2380,6 +2383,36 @@ def c169():
     g.ns.MeetOpen()
     g.frames(1)
     assert time.time() - t < 0.2, time.time() - t
+    assert not g.problems(), g.problems()
+
+
+def c170():
+    """getting there, reviewed: the card's times agree with each other, and a way that saves nothing is not offered; docks are called docks; no two files give a function the same name"""
+    g = World(level=16, at=(1, -450, -2650))
+    here(g)
+    fly(g)
+    for x, y in ((-7000, -3800), (-1280, 127), (1600, -4400), (-900, -3700), (900, -1000), (-2384, -1881)):
+        g.ns.Card(g.lua.table(name="There", what="Place", map=1, x=x, y=y))
+        g.frames(2)
+        far = plain(g.ns.CardState().far)
+        quick = re.search(r"Quickest: .*about ([\d.]+) (\w+)", far)
+        if quick:
+            unit = {"sec": 1, "min": 60, "hours": 3600}
+            foot = re.search(r"([\d.]+) (\w+) on foot", far)
+            assert float(quick[1]) * unit[quick[2]] <= float(foot[1]) * unit[foot[2]], far
+    g.ns.WayOpen(g.lua.table(name="Booty Bay", map=0, x=-14448, y=506))
+    g.frames(3)
+    lines = g.here()[1]
+    assert any(l.startswith("Walk to the dock at Ratchet") for l in lines), lines
+    assert sum(l.startswith("Walk to Ratchet") for l in lines) == 0, lines
+    # (those that take the place of an earlier one on purpose, and call it)
+    wraps = {"GlobeKey", "LevelsForget"}
+    first = {}
+    for name in os.listdir(os.path.join(HERE, "..", "addons", "PatchwerkForever_Thread_Globe")):
+        if name.endswith(".lua"):
+            for fn in re.findall(r"^function ns\.(\w+)\(", open(os.path.join(HERE, "..", "addons", "PatchwerkForever_Thread_Globe", name), encoding="utf-8").read(), re.M):
+                assert first.setdefault(fn, name) == name or fn in wraps, (fn, name, first[fn])
+    assert len(first) > 300, len(first)
     assert not g.problems(), g.problems()
 
 

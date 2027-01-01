@@ -93,6 +93,20 @@ ns.GlobeOn('frame', function(elapsed)
 	if ns.DungeonUp() and Who(ns.GroupPeople()) ~= told then ns.HereStale() end
 end)
 
+-- Whether a place is a town one may meet in: with a flight point of your side, or an inn of it (known with QuestieDB).
+local NEAR = 300                      -- yards from its middle
+local function Towns()
+	local spots = {}
+	for _, one in pairs(ns.FlightPoints()) do spots[#spots + 1] = one end
+	for _, one in ipairs(ns.ServicesThat and ns.ServicesThat('inn', 99) or {}) do
+		local map, x, y = ns.Marks.Place(one.p)
+		if map then spots[#spots + 1] = { map = map, x = x, y = y } end
+	end
+	return function(map, x, y)
+		for _, one in ipairs(spots) do if one.map == map and (one.x - x) ^ 2 + (one.y - y) ^ 2 < NEAR * NEAR then return true end end
+		return false
+	end
+end
 -- Meet In The Middle: the towns your whole party is soonest at, by the time of whoever takes longest. Each is taken to have
 -- the flights you have, and to go as fast as you.
 local TOWNS = 8
@@ -110,12 +124,13 @@ local function Together()
 end
 function MEET.Lines()
 	local all, lost = Together()
-	local out, towns = {}, {}
+	local out, towns, Fit = {}, {}, Towns()
 	for _, town in ipairs(#all > 1 and ns.TownPlaces() or {}) do
 		if town.town and not (ns.TownTheirs and ns.TownTheirs(town)) then
 			local map, x, y = ns.Marks.Place(town.p)
 			local to, last, tip = { map = map, x = x, y = y }, 0, {}
-			for i, one in ipairs(all) do
+			if not Fit(map, x, y) then last = nil end
+			for i, one in ipairs(last and all or {}) do
 				local secs = one.go(to)
 				if not secs then last = nil break end
 				last, tip[i] = math.max(last, secs), one.name .. ': ' .. ns.Took(math.max(1, secs))

@@ -961,6 +961,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **169.** `ns.TimesFrom(from)`: one search for each person, then every town is looked up in it. Others are taken to have your flights and your speed, since the game says neither.
 
+**170.** 161's fifth longer for the bends of a walk is gone: it made the card say 16 min on foot and 19 min as the quickest. 169's first name for its function was one that already existed, which c170 now finds for the whole addon.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

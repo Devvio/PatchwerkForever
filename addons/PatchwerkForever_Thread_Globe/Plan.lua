@@ -10,15 +10,15 @@
 --     Without your hearthstone                            12 min
 --
 -- The card of a place says the whole in one line, and its button The Way There opens this. The flights and the ships are those
--- Routes (Thread) knows; flight points only those you have. A walk is taken as straight with a fifth more for the bends, so
--- the times are about right and the order of the ways is what counts.
+-- Routes (Thread) knows; flight points only those you have. A walk is
+-- taken as straight, as everywhere on the globe.
 local _, ns = ...
 if not (ns.linked and ns.HereShow and ns.FlightNet) then return end
 local G, Marks = ns.G, ns.Marks
 local sqrt, huge, floor = math.sqrt, math.huge, math.floor
 local GREY, RED = ns.SOFT, '|cffff8a6a%s|r'
 
-local FOOT, BENDS = 7, 1.2            -- yards a second on foot; and the way is so much longer than it looks
+local FOOT = 7                        -- yards a second on foot
 local BOARD, CAST = 12, 12            -- seconds to speak to a flight master; to use the hearthstone
 local KEEP = 20                       -- seconds the points and ships are kept for
 local AGAIN = 4                       -- and an answer
@@ -32,6 +32,7 @@ Marks.On('PLAYER_MOUNT_DISPLAY_CHANGED', function()
 	if run and run > FOOT * 1.3 and run < FOOT * 2.2 then ns.Mine().rides = floor(run / FOOT * 100 + 0.5) / 100 end
 end)
 
+local STOPS = { boat = 'the dock at %s', zeppelin = 'the tower at %s', tram = 'the tram at %s' }
 -- Every place one changes at: { map, x, y, name, ways = { { to (its number), secs, kind, c, index } } }.
 local nodes, nodesAt
 local function Nodes()
@@ -52,7 +53,7 @@ local function Nodes()
 	for _, c in ipairs(ns.Crossings()) do
 		local stops = {}
 		for i, stop in ipairs(c.stops or {}) do
-			nodes[#nodes + 1] = { map = stop.map, x = stop.x, y = stop.y, name = stop.name, ways = {} }
+			nodes[#nodes + 1] = { map = stop.map, x = stop.x, y = stop.y, name = stop.name, dock = STOPS[c.kind] or STOPS.boat, ways = {} }
 			stops[i] = #nodes
 		end
 		for _, ride in ipairs(c.rides or {}) do
@@ -74,7 +75,7 @@ local function Spread(from, stone)
 		for i, b in ipairs(all) do
 			local yards = not done[i] and Apart(a, b)
 			if yards then
-				local t = secs + yards * BENDS / speed + (b.flight and BOARD or 0)
+				local t = secs + yards / speed + (b.flight and BOARD or 0)
 				if not best[i] or t < best[i].secs then best[i] = { secs = t, by = by } end
 			end
 		end
@@ -89,7 +90,7 @@ local function Spread(from, stone)
 			inn = { map = map, x = x, y = y, name = name, secs = stone + CAST }
 			for i, b in ipairs(all) do
 				local yards = Apart(inn, b)
-				local t = yards and inn.secs + yards * BENDS / speed + (b.flight and BOARD or 0)
+				local t = yards and inn.secs + yards / speed + (b.flight and BOARD or 0)
 				if t and (not best[i] or t < best[i].secs) then best[i] = { secs = t, by = 0, inn = inn } end
 			end
 		end
@@ -119,15 +120,15 @@ end
 local function Steps(from, to, best, inn)
 	local all, speed = Nodes(), Speed()
 	local yards = Apart(from, to)
-	local least, last, home = yards and yards * BENDS / speed or huge, nil, nil
+	local least, last, home = yards and yards / speed or huge, nil, nil
 	for i, one in pairs(best) do
 		local d = Apart(all[i], to)
-		local t = d and one.secs + d * BENDS / speed
+		local t = d and one.secs + d / speed
 		if t and t < least then least, last = t, i end
 	end
 	if inn then
 		local d = Apart(inn, to)
-		local t = d and inn.secs + d * BENDS / speed
+		local t = d and inn.secs + d / speed
 		if t and t < least then least, last, home = t, nil, inn end
 	end
 	if least == huge then return nil end
@@ -185,10 +186,10 @@ function ns.TimesFrom(from)
 	return function(to)
 		local speed = Speed()
 		local yards = Apart(from, to)
-		local least = yards and yards * BENDS / speed or huge
+		local least = yards and yards / speed or huge
 		for i, one in pairs(best) do
 			local d = Apart(Nodes()[i], to)
-			if d then least = math.min(least, one.secs + d * BENDS / speed) end
+			if d then least = math.min(least, one.secs + d / speed) end
 		end
 		return least < huge and least or nil
 	end
@@ -251,6 +252,10 @@ local SAYS = { flight = 'fly from %s', boat = 'by boat from %s', zeppelin = 'by 
 function ns.WaySays(at)
 	local way = ns.Way(at)
 	if not way then return nil end
+	-- (one that saves hardly anything is not worth the change)
+	local me = Me()
+	local yards = me and Apart(me, at)
+	if yards and way.secs > yards / Speed() * 0.9 then return nil end
 	for _, step in ipairs(way.steps) do
 		local words = SAYS[step.kind]
 		if words then return ('Quickest: %s, about %s'):format(words:format(step.from.name or ''), ns.Took(way.secs)) end
@@ -283,7 +288,7 @@ function page.Lines()
 	for i, step in ipairs(way.steps) do
 		local kind, one = KINDS[step.kind] or KINDS.boat, step.to
 		local tip = step.kind == 'flight' and { step.fare and 'Costs ' .. ns.Coins(step.fare) or 'What it costs is known once you have been to that flight master.' } or nil
-		add({ icon = kind[1], key = i, text = kind[2]:format(one.name or page.to.name), far = ns.Took(step.secs), tip = tip, does = 'show it on the globe', click = function()
+		add({ icon = kind[1], key = i, text = kind[2]:format(step.kind == 'walk' and one.dock and one.dock:format(one.name) or one.name or page.to.name), far = ns.Took(step.secs), tip = tip, does = 'show it on the globe', click = function()
 			ns.GoToPlace({ name = one.name, kind = 'Place', p = Marks.Where(one.map, one.x, one.y), map = one.map, x = one.x, y = one.y }, true)
 		end })
 		for _, words in ipairs(step.kind == 'walk' and ns.Through(step.from, one) or {}) do
