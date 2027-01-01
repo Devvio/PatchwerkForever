@@ -68,6 +68,7 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 ### What you passed
 
 - What is far away is listed with its zone, in place of "on another map".
+- How long ago you passed it is said with it.
 
 ## 1.6.1
 

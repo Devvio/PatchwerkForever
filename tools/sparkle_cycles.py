@@ -1035,6 +1035,16 @@ def c51():
     assert "Silverleaf (Herb), The Barrens" in g.slash("passed")
 
 
+def c52():
+    """how long ago: nothing while it is fresh, then minutes, hours, yesterday, days"""
+    g = Game()
+    passing(g, "Silverleaf", 1617, 0.0)
+    at = g.G.PatchwerkForever_Thread_SparkleDB.passed[1].at
+    for past, want in ((60, "0 yd"), (600, "0 yd, 10 min ago"), (7300, "0 yd, 2 h ago"), (90000, "0 yd, yesterday"), (3 * 86400 + 5, "0 yd, 3 days ago")):
+        g.stub.time = at - 1800000000 + past
+        assert g.ns.PassedRows()[1].text == "Silverleaf (Herb), " + want, (past, g.ns.PassedRows()[1].text)
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

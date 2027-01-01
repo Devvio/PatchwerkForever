@@ -146,12 +146,23 @@ local function Sorted()
 	return out
 end
 
+-- How long ago, once it is more than a few minutes: ", 2 h ago".
+local function Ago(entry)
+	local now = Now()
+	local past = (entry.at or 0) > 0 and now - entry.at or 0
+	if past < 300 then return '' end
+	if past < 3600 then return (', %d min ago'):format(math.floor(past / 60)) end
+	if past < 86400 then return (', %d h ago'):format(math.floor(past / 3600)) end
+	local days = math.floor(past / 86400)
+	return days == 1 and ', yesterday' or (', %d days ago'):format(days)
+end
+
 local function Said(item)
 	local entry = item.entry
 	-- (near: in yards; farther, or on another continent: the zone it is in, where that was known)
 	local far = item.yards and (item.yards <= NEARBY or not entry.zone) and ('%d yd'):format(math.floor(item.yards + 0.5))
 		or entry.zone or 'on another map'
-	return ('%s (%s), %s'):format(entry.name, KINDS[entry.kind] or entry.kind, far)
+	return ('%s (%s), %s%s'):format(entry.name, KINDS[entry.kind] or entry.kind, far, Ago(entry))
 end
 
 -- Puts an entry on My Route. True when it was added.
