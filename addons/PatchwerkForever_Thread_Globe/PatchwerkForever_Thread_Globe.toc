@@ -71,6 +71,7 @@ Towns.lua
 Quarters.lua
 Measure.lua
 Services.lua
+Lore.lua
 Find.lua
 Letters.lua
 GoTo.lua

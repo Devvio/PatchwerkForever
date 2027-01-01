@@ -1,0 +1,214 @@
+-- Globe (Thread): anything by its name: creatures, items, and what stands about. For Find A Place (Find.lua).
+--
+-- QuestieDB knows them all by number. Their names are read the first time three letters are typed, a few each frame while
+-- the box is open, and kept as one long text a kind (so that looking through ten thousand of them is one look, and they take
+-- little room). Only what is known to be somewhere, or to be had from somewhere, is offered: the game's own leftovers are not.
+-- Of several of one name (every vein is a thing of its own) there is one line.
+--
+--     ns.LoreFor(want, most)     { { name, kind = 'Creature', about = 'level 10-11, 520 yards south-west', p, lore = { kind, ids }, rank }, ... }
+--     ns.LoreSpots(kind, ids)    where they stand: { { map, x, y }, ... }
+-- Without QuestieDB there is nothing here, and nothing is offered.
+local _, ns = ...
+if not (ns.linked and ns.G and ns.Marks) then return end
+local G, Marks = ns.G, ns.Marks
+local db = ns.Base and ns.Base.QuestDB
+function ns.LoreFor() return {} end
+function ns.LoreKnown() return false end
+function ns.LoreNext() end
+if type(db) ~= 'table' or type(db.Ids) ~= 'function' then return end
+
+local min, sqrt = math.min, math.sqrt
+local EACH = 1200                     -- names read in one frame
+local LOOKED = 400                    -- names with the letters in them that are looked at, at most (of each kind)
+local SPOT = 0.004                    -- how close to go to one (as a zone's reach)
+local Get = db.Get
+
+function ns.LoreKnown() return db:Ready() and true or false end
+
+---------------------------------------------------------------------------
+-- What there is of each kind
+---------------------------------------------------------------------------
+local RANKS = { [1] = 'elite', [2] = 'rare elite', [3] = 'boss', [4] = 'rare' }
+function ns.CreatureRank(id) return RANKS[Get('Npc', id, 'rank') or 0] end
+
+local function Any(t) return type(t) == 'table' and next(t) ~= nil end
+
+-- What a creature is, in a few words: its trade, or its levels and whether it is more than one can take on.
+function ns.CreatureWords(id)
+	local trade = Get('Npc', id, 'subName')
+	if type(trade) == 'string' and trade ~= '' then return trade end
+	local low, high = Get('Npc', id, 'minLevel'), Get('Npc', id, 'maxLevel')
+	local words = low and high and (low < high and ('level %d-%d'):format(low, high) or ('level %d'):format(low)) or 'creature'
+	return RANKS[Get('Npc', id, 'rank') or 0] and words .. ' ' .. RANKS[Get('Npc', id, 'rank')] or words
+end
+
+local KINDS = {
+	{ kind = 'Npc', name = 'Creature', There = function(id) return Any(Get('Npc', id, 'spawns')) or Any(Get('Npc', id, 'waypoints')) end, Words = ns.CreatureWords },
+}
+ns.LoreKinds = KINDS
+
+-- All the places of a few of a kind, those on your own continent first asked for with `here`.
+function ns.LoreSpots(kind, ids, here)
+	local out = {}
+	local Of = kind == 'Npc' and db.NpcSpots or db.ObjectSpots
+	for _, id in ipairs(ids) do
+		for _, spot in ipairs(Of(id)) do
+			if not here or spot[1] == here then out[#out + 1] = spot end
+		end
+	end
+	return out
+end
+-- The nearest of them to you; of none on your continent the first there is. With how far (nil: on another).
+function ns.LoreNearest(kind, ids)
+	local c, _, x, y = G.MyPlace()
+	local best, far, any
+	for _, spot in ipairs(ns.LoreSpots(kind, ids)) do
+		if G.continents[spot[1]] then
+			any = any or spot
+			if c and G.continents[spot[1]] == c then
+				local d = (spot[2] - x) ^ 2 + (spot[3] - y) ^ 2
+				if not far or d < far then best, far = spot, d end
+			end
+		end
+	end
+	return best or any, far and sqrt(far) or nil
+end
+
+---------------------------------------------------------------------------
+-- The names, read a few each frame
+---------------------------------------------------------------------------
+local asked, done = false, false      -- whether anything was looked for yet; whether all is read
+local function Read()
+	local left = EACH
+	for _, k in ipairs(KINDS) do
+		if not k.text then
+			if not k.ids then k.ids, k.at, k.names = db.Ids(k.kind), 0, {} end
+			while left > 0 and k.at < #k.ids do
+				k.at = k.at + 1
+				left = left - 1
+				local name = Get(k.kind, k.ids[k.at], 'name')
+				k.names[k.at] = type(name) == 'string' and name:lower() or ''
+			end
+			if k.at < #k.ids then return end
+			-- (one text, each name between two line ends, and where each begins)
+			k.from, k.text = {}, '\n' .. table.concat(k.names, '\n') .. '\n'
+			local at = 2
+			for i, name in ipairs(k.names) do
+				k.from[i] = at
+				at = at + #name + 1
+			end
+			k.names = nil
+			if left <= 0 then return end
+		end
+	end
+	done = true
+	ns.WorkersNew()                      -- (who shows what was found asks again)
+end
+function ns.LoreRead() return done end
+ns.GlobeOn('frame', function()
+	if asked and not done and db:Ready() and ns.FindShown() then Read() end
+end)
+
+-- Which name a place in the text is of.
+local function NameAt(k, at)
+	local low, high = 1, #k.from
+	while low < high do
+		local mid = math.floor((low + high + 1) / 2)
+		if k.from[mid] <= at then low = mid else high = mid - 1 end
+	end
+	return low
+end
+
+-- Those of a kind with what was typed in their name: { { name, ids, rank }, ... }; rank 0 the name itself, 1 it begins so,
+-- 2 a word in it does, 3 the rest.
+local function Named(k, want)
+	local byName, out, n, at = {}, {}, 0, 1
+	while n < LOOKED do
+		local from = k.text:find(want, at, true)
+		if not from then break end
+		local i = NameAt(k, from)
+		local ends = k.from[i + 1] and k.from[i + 1] - 1 or #k.text
+		local low = k.text:sub(k.from[i], ends - 1)
+		local one = byName[low]
+		if not one then
+			local begins = from == k.from[i]
+			one = { low = low, ids = {}, rank = low == want and 0 or begins and 1 or low:find('[%s%p]' .. want:gsub('%p', '%%%0')) and 2 or 3 }
+			byName[low], out[#out + 1] = one, one
+		end
+		one.ids[#one.ids + 1] = k.ids[i]
+		n, at = n + 1, ends
+	end
+	table.sort(out, function(a, b)
+		if a.rank ~= b.rank then return a.rank < b.rank end
+		if #a.low ~= #b.low then return #a.low < #b.low end
+		return a.low < b.low
+	end)
+	return out
+end
+
+-- What a found one is, as it is listed; nil where it is nowhere.
+local function Listed(k, found)
+	local ids = {}
+	for _, id in ipairs(found.ids) do if k.There(id) then ids[#ids + 1] = id end end
+	if #ids == 0 then return nil end
+	local spot, yards
+	if k.kind ~= 'Item' then
+		spot, yards = ns.LoreNearest(k.kind, ids)
+		if not spot then return nil end
+	end
+	local one = { name = Get(k.kind, ids[1], 'name'), kind = k.name, rank = found.rank, lore = { kind = k.kind, ids = ids }, reach = SPOT, yards = yards }
+	local words = k.Words(ids[1], ids)
+	if spot then
+		one.p = Marks.Where(spot[1], spot[2], spot[3])
+		local _, zone = G.ZoneAt(one.p)
+		words = ('%s, %s'):format(words, yards and ns.AwayFrom(one.p) or zone and 'in ' .. G.ZoneName(zone) or 'far away')
+	end
+	one.about = words
+	return one
+end
+
+local kept = {}                       -- the last thing typed, and what was found
+function ns.LoreFor(want, most)
+	if #want < 3 or not db:Ready() then return {} end
+	asked = true
+	if kept.want == want and kept.done == done and GetTime() - kept.at < 5 then return kept.out end
+	local out = {}
+	for _, k in ipairs(KINDS) do
+		if k.text then
+			local n = 0
+			for _, found in ipairs(Named(k, want)) do
+				local one = Listed(k, found)
+				if one then
+					n = n + 1
+					out[#out + 1] = one
+					if n >= most then break end
+				end
+			end
+		end
+	end
+	kept = { want = want, done = done, at = GetTime(), out = out }
+	return out
+end
+
+-- For the letters pressed in place of a keyboard (Letters.lua): what may come next in some name with a word that begins so,
+-- put into out; every letter while the names are not read yet.
+function ns.LoreNext(want, out)
+	if not db:Ready() then return end
+	if #want >= 2 then asked = true end
+	if not done then
+		for i = 97, 122 do out[string.char(i)] = true end
+		return
+	end
+	for _, k in ipairs(KINDS) do
+		local at, n = 1, 0
+		while n < 3000 do
+			local s, e = k.text:find(want, at, true)
+			if not s then break end
+			if not k.text:sub(s - 1, s - 1):find('%w') then
+				local c = k.text:sub(e + 1, e + 1)
+				if c ~= '\n' then out[c] = true end
+			end
+			n, at = n + 1, s + 1
+		end
+	end
+end

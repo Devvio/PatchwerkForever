@@ -127,6 +127,34 @@ def c101():
     assert g.ns.Base.QuestDB.Lib() is None and len([m for m in g.stub.told.values() if "cannot be used: too new" in m]) == 1
 
 
+def c102():
+    """any creature by its name: its levels, whether it is more than one can take, and the nearest of them; places still first"""
+    g = World(level=16)
+    got = g.find("hogger")
+    assert got[0].startswith("Hogger  level 11 elite, in Elwynn Forest"), got
+    got = g.find("plainstr")
+    assert got[0].startswith("Plainstrider Menace  Your Quest") and any(re.match(r"Greater Plainstrider  level 11-12, \d+ yards", l) for l in got), got
+    assert len(got) == len(set(got)) and not any("GM can see" in l for l in g.find("waypoint")), "a leftover of the game's is offered"
+    # a place by that name is before a creature, and two letters look for nothing
+    assert g.find("the crossroads")[0].startswith("The Crossroads  ")
+    assert not any("level" in l for l in g.find("ho"))
+    # gone to: the nearest of them, with its card, and there again the next time
+    g.find("gamon")
+    g.ns.FindBox().edit.scripts["OnEnterPressed"](g.ns.FindBox().edit)
+    g.frames(60)
+    assert g.ns.FindState().found.name == "Gamon" and g.ns.CardState().name == "Gamon", dict(g.ns.CardState())
+    assert any(l.startswith("Gamon") for l in g.find("")), g.find("")
+    # the letters of a gamepad's grid lead to creatures
+    nexts = g.lua.eval("function(ns, want) local out = {} ns.LoreNext(want, out) return out end")
+    assert set(nexts(g.ns, "hogge").keys()) == {"r"} and "x" not in set(nexts(g.ns, "gamo").keys())
+    g.said()
+    # without QuestieDB: as before, and the hint does not promise it
+    g = World(real=False, before="GetLibQuestieDB = function() return nil, 'no' end")
+    assert g.find("hogger") == [] or "level" not in " ".join(g.find("hogger"))
+    g.find("")
+    assert "creature" not in g.ns.FindBox().hint.GetText(g.ns.FindBox().hint)
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

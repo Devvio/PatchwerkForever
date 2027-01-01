@@ -825,6 +825,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **101.** The base's `QuestDB` asks `GetLibQuestieDB(5, 'PatchwerkForever')` where there is one (QuestieDB from contract 6 on), else the old global. `QuestDB.Lib()`, `.Ids(kind)` and `.ObjectSpots(id)` are new; the globe goes through `ns.QuestieLib()` (Core.lua), which also works with an older base. `tools/globe_world.py` is the checks of this run: the player of `globe_maps.py` with the real QuestieDB loaded by its own emulator, and the bounds of 49 zone maps from its conversion file. Its old global raises an error there.
 
+**102.** Lore.lua. The names are read once something is typed, 1,200 a frame, and kept as one text a kind with a line end round each name: a plain find through 15,000 names is one call, and a place in the text is turned into a name by halving. Creatures of one name are one line, with all their numbers in `lore.ids`; only those with a place are offered, which is asked of the few that are listed and not of all. `ns.LoreNext` tells the letters' grid what may follow.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

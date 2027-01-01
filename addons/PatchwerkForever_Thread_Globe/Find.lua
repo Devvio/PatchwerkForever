@@ -2,7 +2,7 @@
 --
 --   Find A Place    a box to type in (Go To, the spyglass, its key). It knows the zones, towns, camps and
 --                   landmarks of the globe, your quests, the dungeons and raids, the flight points of your
---                   side, and with QuestieDB who offers what (Services.lua). They are listed as you type, each
+--                   side, and with QuestieDB who offers what (Services.lua) and creatures (Lore.lua). They are listed as you type, each
 --                   with what it is and how far; a slip in the spelling is forgiven. Up and Down choose, Enter
 --                   or a click goes there, with a ring there for a while. Before anything is typed it lists
 --                   what you found last, and the nearest innkeeper, repairs and trainer
@@ -197,7 +197,8 @@ local function Matching(list, text)
 	end
 	-- (nothing by that name: a slip in the spelling is forgiven)
 	local offered = ns.ServicesFor and #want >= 2 and ns.ServicesFor(want) or {}
-	if #found == 0 and #offered == 0 and #want >= 4 then
+	local lore = ns.LoreFor(want, MOST)   -- (creatures, items and things: Lore.lua)
+	if #found == 0 and #offered == 0 and #lore == 0 and #want >= 4 then
 		for _, one in ipairs(list) do
 			local slips = Slips(one.low, want)
 			if slips then found[#found + 1] = { one = one, rank = 3 + slips } end
@@ -208,12 +209,14 @@ local function Matching(list, text)
 		if #a.one.name ~= #b.one.name then return #a.one.name < #b.one.name end
 		return a.one.name < b.one.name
 	end)
-	-- (a name that is or begins with what was typed, then who offers it, then the rest)
+	-- (a name that is or begins with what was typed, then who offers it, then the rest; and of each of these places first)
 	local out = {}
 	local function Put(one) if #out < MOST then out[#out + 1] = one end end
 	for _, f in ipairs(found) do if f.rank <= 1 then Put(f.one) end end
 	for _, one in ipairs(offered) do Put(one) end
+	for _, one in ipairs(lore) do if one.rank <= 1 then Put(one) end end
 	for _, f in ipairs(found) do if f.rank > 1 then Put(f.one) end end
+	for _, one in ipairs(lore) do if one.rank > 1 then Put(one) end end
 	return out
 end
 
@@ -265,7 +268,7 @@ ns.PlaceAbout = About
 ---------------------------------------------------------------------------
 -- The box
 ---------------------------------------------------------------------------
-local HINT = 'Place, quest, dungeon, innkeeper ...'
+local function Hint() return ns.LoreKnown() and 'Place, quest, creature ...' or 'Place, quest, dungeon ...' end
 local box
 local function Box()
 	if box then return box end
@@ -348,7 +351,7 @@ local function Box()
 	end
 	local function List()
 		box.list = box.ask and Names(box.ask, edit:GetText()) or Matching(box.all or {}, edit:GetText())
-		box.hint:SetText(box.ask and box.ask.hint or HINT)
+		box.hint:SetText(box.ask and box.ask.hint or Hint())
 		if (edit:GetText() or '') == '' then box.hint:Show() else box.hint:Hide() end
 		-- (as large as its words are: Text Size)
 		local s = math.max(1, ns.TextScale())

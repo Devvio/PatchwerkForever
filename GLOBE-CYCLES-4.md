@@ -203,8 +203,9 @@ Less, lighter, clear.
 
 | Cycle | State | What it does now | Commit |
 |---|---|---|---|
-| 101 | done | QuestieDB is asked through `GetLibQuestieDB`, as its authors now want it, by the base, Routes and the globe; an older copy is still asked the old way. The checks ask the real database, with every zone where the game has it | (cycle 101) |
-| 102 to 200 | to do | | |
+| 101 | done | QuestieDB is asked through `GetLibQuestieDB`, as its authors now want it, by the base, Routes and the globe; an older copy is still asked the old way. The checks ask the real database, with every zone where the game has it | `f6af241` |
+| 102 | done | Find A Place finds any creature by three letters of its name: its levels, elite or rare, its trade, and the nearest of them or the zone it is in | (cycle 102) |
+| 103 to 200 | to do | | |
 
 ## Choices taken
 

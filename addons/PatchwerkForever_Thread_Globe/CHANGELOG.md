@@ -6,6 +6,8 @@ What you would look up elsewhere.
 
 ### Look it up
 
+- Find A Place finds creatures: type three letters of a name for its levels, whether it is elite or rare, and how far the nearest one is, or its zone. With a gamepad the letters lead to them too. Needs QuestieDB.
+
 ### What lives and grows there
 
 ### Your own places

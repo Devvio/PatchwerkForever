@@ -358,3 +358,5 @@ Cycles 101 to 200 (`GLOBE-CYCLES-4.md`), built and checked outside the game and 
 | Cycle | Do this | It should |
 |---|---|---|
 | 101 | Log in with QuestieDB installed and wait half a minute | Nothing in chat from QuestieDB about Patchwerk; quests to pick up and innkeepers are on the globe as before |
+| 102 | Find A Place, and type the name of a creature you can see | It is listed with its levels and about how far; Enter goes to where one stands |
+| 102 | Type three letters and watch the picture | It does not stutter while the names are read the first time |
