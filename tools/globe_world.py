@@ -327,7 +327,7 @@ def c107():
     g.ns.Toggle(True)
     g.frames(20)
     title, lines = g.here()
-    assert lines[0].startswith("Copper Ore, 1,"), lines
+    assert any(l.startswith("Copper Ore, 1,") for l in lines), lines
     assert g.press("Copper Ore, ")[0] == "Copper Ore"
     g.press("Show Them No Longer")
     g.frames(10)
@@ -1381,7 +1381,7 @@ def c142():
     reading(g)
     g.ns.HereStale()
     g.frames(30)
-    line = next(l for l in g.whole() if "to pick up" in l)
+    line = next(l for l in g.whole() if "to pick up" in l and "pick up here" not in l)        # (that of the town stands over it: 155)
     g.press(line.split(",")[0])
     title, lines = g.here()
     whole = g.whole()
@@ -2225,6 +2225,46 @@ def c164():
     g.ns.FlightsToFind()
     g.frames(3)
     assert g.here()[1][0].startswith("Gadgetzan") and len(g.here()[1]) == 1, g.here()
+    assert not g.problems(), g.problems()
+
+
+def c165():
+    """through danger: a walk's step says the lands above your level and the other side's towns it passes; the card the same of the way straight there"""
+    g = World(level=16, at=(1, -450, -2650))
+    here(g)
+    fly(g)
+    g.ns.WayOpen(g.lua.table(name="Tanaris Camp", map=1, x=-7000, y=-3800))
+    g.frames(3)
+    title, lines = g.here()
+    assert any(l.startswith("through Tanaris, level 40 to 50") for l in lines), lines
+    g.ns.WayOpen(g.lua.table(name="Camp", map=1, x=-600, y=-2700))
+    g.frames(3)
+    assert not any(l.startswith("through") for l in g.here()[1]), g.here()
+    g.ns.Card(g.lua.table(name="Splintertree", what="Place", map=1, x=2288, y=-2540))
+    g.frames(3)
+    assert "Through" not in g.ns.CardState().far and "fly from" in g.ns.CardState().far
+    g.stub.player.x, g.stub.player.y = -4400, -2100
+    g.lua.execute("STUB.flightLinks = {}")
+    g.event("TAXIMAP_CLOSED")
+    g.frames(40)
+    g.ns.Card(g.lua.table(name="Sands", what="Place", map=1, x=-7000, y=-3800))
+    g.frames(3)
+    assert "Through Thousand Needles, level 25 to 35, and 1 more" in plain(g.ns.CardState().far), g.ns.CardState().far
+    # the nearer side of sixty fears no land
+    g = World(level=60, at=(1, -450, -2650))
+    here(g)
+    fly(g)
+    assert list(g.ns.Through(g.lua.table(map=1, x=-450, y=-2650), g.lua.table(map=1, x=-7000, y=-3800)).values()) == []
+    # a town of theirs close by the way
+    g = World(level=24, at=(1, 2500, -1500))
+    here(g)
+    g.frames(200)
+    words = list(g.ns.Through(g.lua.table(map=1, x=2750, y=-1500), g.lua.table(map=1, x=2750, y=900)).values())
+    assert words == ["Astranaar, a town of the other side"], words
+    t = time.time()
+    for i in range(20):
+        g.ns.Through(g.lua.table(map=1, x=-450 - 60 * i, y=-2650), g.lua.table(map=1, x=-7000, y=-3800))
+    assert (time.time() - t) / 20 < 0.01, (time.time() - t) / 20
     assert not g.problems(), g.problems()
 
 

@@ -266,8 +266,9 @@ Less, lighter, clear.
 | 161 | done | The quickest way: on foot or riding, by the flights you have, by ship, zeppelin or tram, and by hearthstone, weighed against each other over the whole world; the card of a place says it in a line (another continent's too), and The Way There lists its steps with the time of each; where the hearthstone is in it, also how long it is without | `d38301e` |
 | 162 | done | From there to there: two places typed in Find A Place with to between them, or Begin Somewhere Else on the page of a way, which asks for the name; The Other Way Round, and From Where You Are | `fac4e67` |
 | 163 | done | What it costs: what each flight asks is kept as you stand at its flight master, and the page of a way says the sum beside the time (more than, where a price is not known yet), each price when a flight is pointed at, and that you have too little | `2431689` |
-| 164 | done | Flight points worth finding: a list of those of the continent that are not yours yet, those in lands of your level first and the nearest first, the stronger lands under a heading, each with its levels; all of the first into My Route in walking order | (cycle 164) |
-| 165 to 200 | to do | | |
+| 164 | done | Flight points worth finding: a list of those of the continent that are not yours yet, those in lands of your level first and the nearest first, the stronger lands under a heading, each with its levels; all of the first into My Route in walking order | `0be25c5` |
+| 165 | done | Through danger: the steps on foot say, in red, the lands above your level, the other side's own lands and its towns they pass close by; the card says the first of them where straight there is the quickest way | (cycle 165) |
+| 166 to 200 | to do | | |
 
 ## Choices taken
 
@@ -295,5 +296,6 @@ Less, lighter, clear.
 - **159.** Quests to hand in are not on it: they stand by name right under it, in the zone's own lines.
 - **161.** One new button on the card, The Way There, and only where the quickest way is more than going straight.
 - **161.** The times are for comparing ways; the line Routes (Thread) draws over real roads stays the one to follow.
+- **165.** It warns and leaves the way as it is: a road often goes round what the straight line crosses.
 
 ## End

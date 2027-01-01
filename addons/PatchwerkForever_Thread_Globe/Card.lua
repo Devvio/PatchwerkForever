@@ -172,7 +172,7 @@ local function Way()
 	out[1] = far
 	local foot, ride = ns.Walk(yards)
 	out[2] = ('%s on foot, %s riding'):format(foot, ride)
-	out[3] = quick
+	out[3] = quick or ns.WayWarns and G.continents[at.map] and ns.WayWarns(at) or nil
 	return table.concat(out, '\n')
 end
 

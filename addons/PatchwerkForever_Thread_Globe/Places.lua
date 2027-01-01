@@ -340,6 +340,7 @@ local levels, asked = {}, {}          -- by one of the game's zone maps: { least
 -- The levels of one of the game's zone maps: { least, most }; false where the game gives none (a city)
 -- or has not answered after being asked TRIES times; nil while it has not answered yet.
 local function MapLevels(ui)
+	if not ui then return false end
 	if levels[ui] ~= nil then return levels[ui] end
 	if type(C_Map.GetMapLevels) ~= 'function' then
 		levels[ui] = false

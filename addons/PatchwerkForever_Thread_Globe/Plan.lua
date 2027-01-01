@@ -183,6 +183,50 @@ local function Forget() nodes, kept = nil, {} end
 ns.GlobeOn('show', Forget)
 Marks.On('TAXIMAP_CLOSED', Forget)
 
+-- What a walk between two places goes through that is not for you: lands whose creatures begin above your level, the other
+-- side's own lands, and its towns close by. In words, the first come to first.
+local PACE, CLOSE = 100, 150          -- yards between two looks along the way; and this near a town is close by
+local through = {}
+function ns.Through(from, to)
+	local yards = Apart(from, to)
+	if not yards then return {} end
+	local mine = ns.MyLevel() or 60
+	local key = ('%d:%d:%d:%d:%d:%d'):format(from.map, from.x / 50, from.y / 50, to.x, to.y, mine)
+	if through[key] then return through[key] end
+	local out, seen, unsure = {}, {}, false
+	local function Say(what, words) if not seen[what] then seen[what], out[#out + 1] = true, words end end
+	local n = math.max(1, math.ceil(yards / PACE))
+	for i = 0, n do
+		local p = Marks.Where(from.map, from.x + (to.x - from.x) * i / n, from.y + (to.y - from.y) * i / n)
+		local _, zone = G.ZoneAt(p)
+		if zone and not seen[zone] then
+			local low, high = ns.ZoneLevels(zone)
+			local ui = ns.MapOfZone(zone)
+			if ui and ns.ZoneTheirs(ui) then
+				Say(zone, ('%s, land of the other side'):format(G.ZoneName(zone)))
+			elseif low and low > mine then
+				Say(zone, ('%s, level %d to %d'):format(G.ZoneName(zone), low, high))
+			else
+				seen[zone] = true
+			end
+		end
+	end
+	for _, town in ipairs(ns.TownPlaces()) do
+		if town.map == from.map and town.town then
+			local _, x, y = Marks.Place(town.p)
+			local t = yards > 1 and math.max(0, math.min(1, ((x - from.x) * (to.x - from.x) + (y - from.y) * (to.y - from.y)) / (yards * yards))) or 0
+			if (from.x + (to.x - from.x) * t - x) ^ 2 + (from.y + (to.y - from.y) * t - y) ^ 2 < CLOSE * CLOSE then
+				local theirs = ns.TownTheirs(town)
+				if theirs then Say(town.name, ('%s, a town of the other side'):format(town.name)) end
+				unsure = unsure or theirs == nil
+			end
+		end
+	end
+	if not unsure then through[key] = out end
+	return out
+end
+ns.GlobeOn('hide', function() through = {} end)
+
 ---------------------------------------------------------------------------
 -- In words
 ---------------------------------------------------------------------------
@@ -198,6 +242,13 @@ function ns.WaySays(at)
 		if words then return ('Quickest: %s, about %s'):format(words:format(step.from.name or ''), ns.Took(way.secs)) end
 	end
 	return nil
+end
+
+-- And what the walk straight there goes through: 'Through Ashenvale, level 18 to 30', in red.
+function ns.WayWarns(at)
+	local me = Me()
+	local words = me and ns.Through(me, at) or {}
+	return words[1] and RED:format('Through ' .. words[1] .. (#words > 1 and (', and %d more'):format(#words - 1) or '')) or nil
 end
 
 local page = { flat = false }         -- to, from
@@ -221,6 +272,9 @@ function page.Lines()
 		add({ icon = kind[1], key = i, text = kind[2]:format(one.name or page.to.name), far = ns.Took(step.secs), tip = tip, does = 'show it on the globe', click = function()
 			ns.GoToPlace({ name = one.name, kind = 'Place', p = Marks.Where(one.map, one.x, one.y), map = one.map, x = one.x, y = one.y }, true)
 		end })
+		for _, words in ipairs(step.kind == 'walk' and ns.Through(step.from, one) or {}) do
+			add({ inset = true, text = RED:format('through ' .. words), tip = { 'As the crow flies: a road may go round it.' } })
+		end
 	end
 	if way.steps[1].kind == 'hearth' then
 		local other = ns.Way(page.to, nil, true)

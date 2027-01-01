@@ -88,6 +88,7 @@ What you would look up elsewhere.
 - The way between any two places: type *Ratchet to Thunder Bluff* in Find A Place, or press Begin Somewhere Else on the page of a way.
 - A way says what its flights cost, once you have been to those flight masters, and when you have too little.
 - **Flight Points To Find** (Find A Place): those not yours yet, the ones in lands of your level first, and all of these into My Route at once.
+- On foot, the card and the steps of a way warn of the lands above your level and the other side's towns in between.
 
 ### Days and looks
 
