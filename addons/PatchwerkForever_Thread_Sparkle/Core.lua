@@ -350,6 +350,8 @@ do
 		desc = 'The item\'s name rises over your bag as its wisp lands, in the color of its quality.' })
 	add({ key = 'wispRoom', default = true, name = 'Warn When Bags Are Nearly Full', parent = 'wisp',
 		desc = 'With three or fewer free slots left, how many is said over your bag as a wisp lands.' })
+	add({ key = 'wispRareSound', default = 'none', name = 'Rare Loot Sound', choices = ns.SOUNDS, parent = 'wisp',
+		desc = 'A sound the game plays when a Rare item or better flies to your bag.' })
 	add({ key = 'wispMoney', default = true, name = 'Coins Fly To Your Bag', parent = 'wisp',
 		desc = 'Money you loot flies to your backpack as a small gold wisp.' })
 	add({ key = 'wispQuest', default = true, name = 'Quest Items Fly To The Tracker', parent = 'wisp',

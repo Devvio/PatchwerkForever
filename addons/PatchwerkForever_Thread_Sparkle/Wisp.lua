@@ -443,6 +443,7 @@ local function Pushed(bag, icon)
 	local ax, ay, kind = Start()
 	-- (a few items from one loot window leave from about the same place, not one on top of another)
 	ax, ay = ax + (random() - 0.5) * 24, ay + (random() - 0.5) * 16
+	if item and type(item.quality) == 'number' and item.quality >= RARE then ns.CuePlay(ns.Get('wispRareSound')) end
 	local bx, by
 	-- (a quest item flies to its quest in the tracker, Quest Items Fly To The Tracker)
 	if item and item.quest and ns.Get('wispQuest') then bx, by = Tracker(item.questID) end

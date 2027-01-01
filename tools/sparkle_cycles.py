@@ -1243,6 +1243,19 @@ def c65():
     assert land(9) is None and land(2) == "|cffffb84d2 free|r"
 
 
+def c66():
+    """a sound of its own for a Rare item, once; none for an Uncommon one, and none to begin with"""
+    g = Game(before=LOOT)
+    g.stub.sounds = g.lua.table()
+    blue, green = {"icon": 1, "name": "Shadowfang", "quality": 3}, {"icon": 2, "name": "Green Hat", "quality": 2}
+    loot(g, blue)
+    assert len(list(g.stub.sounds.values())) == 0
+    g.run(3)
+    g.ns.Set("wispRareSound", "ping")
+    loot(g, blue, green)
+    assert list(g.stub.sounds.values()) == [3175]
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:
