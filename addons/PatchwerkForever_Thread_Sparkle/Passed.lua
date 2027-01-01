@@ -307,3 +307,39 @@ local function Able()
 	end
 end
 pcall(ns.On, 'SKILL_LINES_CHANGED', function() ns.Try('what you passed', Able) end)
+
+---------------------------------------------------------------------------
+-- It is gone
+---------------------------------------------------------------------------
+-- A chest you passed is gone once somebody has opened it, and stands somewhere else then. Stood where it was for a while
+-- with the game pointing at nothing: it comes off the list. (Not herbs and ore: they grow again in the same place. Only
+-- where the game does point at things: with the interact key off, it would point at nothing anywhere.)
+local CLOSE, WAIT = 5, 4      -- yards from the spot, and seconds there
+local looked, there = 0, {}   -- [entry] = seconds stood by it
+local function Look(elapsed)
+	local x, y, map = ns.Here()
+	if not x or current or not ns.Pointing() then there = {} return end
+	for _, entry in ipairs(List()) do
+		local far = entry.kind == 'loot' and Yards(entry, x, y, map)
+		if far and far <= CLOSE then
+			there[entry] = (there[entry] or 0) + elapsed
+			if there[entry] >= WAIT then
+				there[entry] = nil
+				local _, i = Near(entry.name, map, entry.x, entry.y)
+				if i then table.remove(List(), i) end
+				ns.Print(('"%s" is no longer there, and off the list of what you passed.'):format(entry.name))
+				return
+			end
+		else
+			there[entry] = nil
+		end
+	end
+end
+local watch = CreateFrame('Frame', nil, UIParent)
+watch:SetScript('OnUpdate', function(_, elapsed)
+	looked = looked + elapsed
+	if looked < 1 then return end
+	local past = looked
+	looked = 0
+	if ns.Get('passed') then ns.Try('what you passed', Look, past) end
+end)

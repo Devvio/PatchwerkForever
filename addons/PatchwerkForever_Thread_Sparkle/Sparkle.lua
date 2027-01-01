@@ -1090,6 +1090,12 @@ local function Corpse(unit)
 	return 'dead', 'it has no loot for you', cursor
 end
 
+-- Does the game pick things to point at, as it is set now: for the keyboard, or with a gamepad in use?
+function ns.Pointing()
+	local mode = GetCVar and tonumber(GetCVar(INTERACT))
+	return mode == 2 or mode == 3
+end
+
 -- Is the game pointing at something a sparkle could be on: a thing in the world, or a corpse?
 local function Pointed()
 	return IsThing(UNIT) or Dead(UNIT)

@@ -74,6 +74,7 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 - **What To Remember**: everything, chests only, or only what you can take.
 - **Add All Nearby To My Route**, and `/sparkle passed all`.
 - **Keep For**: 1, 3, 7 or 30 days.
+- A chest that is no longer there when you go back comes off the list.
 
 ## 1.6.1
 

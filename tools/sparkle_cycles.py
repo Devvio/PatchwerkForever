@@ -1112,6 +1112,23 @@ def c57():
         assert len(list(g.ns.PassedRows().values())) == want, keep
 
 
+def c58():
+    """a chest no longer there comes off after a few seconds where it stood, and it is said; not while you run past, for an herb, or while the game points at nothing at all"""
+    def stand(seconds, settings=None, name="Battered Chest", entry=2843, cursor="Cursor_LootAll"):
+        g = Game(settings)
+        passing(g, name, entry, 0.0, cursor)
+        g.chat()
+        for _ in range(int(seconds)):
+            g.stub.time += 1
+            g.lua.execute("for _, f in ipairs(STUB.frames) do if f.shown and f.scripts.OnUpdate then f.scripts.OnUpdate(f, 1) end end")
+        return len(list(g.G.PatchwerkForever_Thread_SparkleDB.passed.values())), g.chat()
+    left, said = stand(6)
+    assert left == 0 and '"Battered Chest" is no longer there' in said, (left, said)
+    assert stand(2)[0] == 1
+    assert stand(6, None, "Silverleaf", 1617, HERBS)[0] == 1
+    assert stand(6, {"sparkleKeyboard": False})[0] == 1
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

@@ -128,7 +128,7 @@ A list with names and yards, and no reasons.
 | 55 | **Only what you want** | Remember chests only, or everything | done |
 | 56 | **All of it on the route** | One button puts all that is near on My Route | done |
 | 57 | **As long as you like** | Kept for 1 day, 3, 7 or 30 | done |
-| 58 | **It is gone** | A chest you go back to that is no longer there comes off the list | |
+| 58 | **It is gone** | A chest you go back to that is no longer there comes off the list | done |
 | 59 | **Passed again** | How often you have walked past the same thing | |
 | 60 | **Looked over** | The list as one thing: order, length, words | |
 
@@ -230,4 +230,5 @@ None of it has been seen in the game. What to look at, by cycle:
 - **23.** Runes: does the ring lie flat, and turn the right way round (not mirrored)?
 - **29.** Share Your Looks: does the box open over the options window, and does Ctrl+C work in it?
 - **33.** Burst When Gathered: does it come at the right moment and place?
+- **58.** Go back to a chest that was opened: does it come off the list, and never one that is still there?
 <!-- look -->
