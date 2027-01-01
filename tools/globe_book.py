@@ -2013,6 +2013,86 @@ def c250():
         assert row and "c%d" % n in globals() and (re.search(r"^\| %d \|" % n, test, re.M) or n in (249, 250)), n
 
 
+def c251():
+    """what is said of a quest stays inside its tooltip: on its rows, its page, its marks and its areas, in both windows and at every text size, with long names, a long note and many quests lying together; also where the game tells a text's height too low before it has drawn it; and the tooltip stays on the screen"""
+    long = "The Exceedingly Long And Winding Account Of How The Caravan From Ratchet Was Lost On Its Way To The Crossroads"
+    for args in (dict(), dict(text=150), dict(text=200), dict(full=False), dict(full=False, text=200)):
+        g = Book(**args)
+        g.frames(60)
+        ns, rect = g.ns, lambda f: [float(v) for v in g.lua.globals().SHOT.Rect(f)]
+        screen = g.w / g.k, g.h / g.k
+        tip = ns.TipState().frame
+
+        def inside(what):
+            assert tip.IsShown(tip), ("nothing is said of", what)
+            l, b, r, t = rect(tip.edge)
+            low = t
+            for i in range(1, tip.n + 1):
+                x, y, X, Y = rect(tip.lines[i])
+                assert x >= l + 5 and X <= r - 5 and y >= b + 5 and Y <= low + 0.1, (args, what, tip.lines[i].text, (x, y, X, Y), (l, b, r, t), low)
+                low = y
+            return l, b, r, t
+
+        def told(what):
+            # at once, and when the game has drawn it
+            inside(what)
+            g.frames(4)
+            l, b, r, t = inside(what)
+            box = rect(tip)
+            assert max(abs(x - y) for x, y in zip(box, (l, b, r, t))) < 1.5, (args, what, box, (l, b, r, t))
+            assert l >= -0.5 and b >= -0.5 and r <= screen[0] + 0.5 and t <= screen[1] + 0.5, (args, what, "off the screen", (l, b, r, t), screen)
+        # the game tells one line's height of words it has not drawn yet
+        g.lua.execute("""
+            local function Late(fs)
+                local high, set, since = fs.GetStringHeight, fs.SetText, 0
+                fs.SetText = function(self, t) since = 0 return set(self, t) end
+                fs.GetStringHeight = function(self) since = since + 1 if since <= 1 then return (select(2, self:GetFont())) * 1.1 end return high(self) end
+            end
+            function STUB.Late(tip) local n = 0 setmetatable(tip.lines, { __newindex = function(t, k, v) rawset(t, k, v) Late(v) end }) for _, fs in ipairs(tip.lines) do Late(fs) end end""")
+        g.stub.Late(tip)
+        ids = [r.id for r in ns.Book.quests.values()]
+        # the rows of the list and what can be pointed at on the page
+        ns.Book.Side("list") if g.s.one else None
+        g.frames(30)
+        n = 0
+        for turn in ("list", "page"):
+            if turn == "page":
+                ns.Book.Select(ids[0])
+                g.frames(60)
+            for f in list(g.stub.frames.values()):
+                s = f.scripts
+                if s is None or not s["OnEnter"] or not f.IsVisible(f) or f.rec is None:
+                    continue
+                s["OnEnter"](f)
+                if tip.IsShown(tip):
+                    told(f.row and f.row.text or "a thing of the book")
+                    n += 1
+                s["OnLeave"](f) if s["OnLeave"] else None
+                ns.TipOff()
+        assert n > 12, n
+        # a long name, a long note, and much to do, beside each edge of the window
+        for side in ("ANCHOR_LEFT", "ANCHOR_RIGHT", "ANCHOR_TOP", "ANCHOR_BOTTOM", "ANCHOR_CURSOR"):
+            for owner in (g.s.book, ns.Book.tabs[1]):
+                for many in (1, 12):
+                    ns.Tip(owner, side, g.lua.table(name=long, what="Quest, level 14, right for you", lines=g.lua.table(*(["Your note: " + long + ", and " + long] + ["- Zhevra Hooves of an unusual size: %d/40" % i for i in range(many)])),
+                                                    does=g.lua.eval("{ 'read it', shift = 'track it, or link it in chat', right = 'what you can do with it' }")))
+                    told((side, many))
+        # what it tells of drawn at another scale: its words are measured at that one
+        frame = g.lua.eval("function() local f = CreateFrame('Button', nil, UIParent) f:SetSize(40, 20) f:SetPoint('CENTER', UIParent, 'CENTER', 0, 0) f:SetScale(0.7) return f end")()
+        frame.GetEffectiveScale = g.lua.eval("function() return 0.7 end")
+        tip.at = None
+        g.lua.eval("function(tip) local w = tip.lines[1].GetUnboundedStringWidth tip.lines[1].GetUnboundedStringWidth = function(self) tip.at = tip.rec.scale return w(self) end end")(tip)
+        ns.Tip(frame, "ANCHOR_TOP", g.lua.table(name="The Zhevra"))
+        assert abs(tip.at - 0.7) < 0.001, tip.at
+        ns.TipOff()
+        # on the globe: the quests' marks, and their areas where many lie together
+        ns.Set("globeQuestLog", False)
+        g.frames(60)
+        g.lua.eval("""function(ns) local o = ns.Marks.Shown() for _, m in ipairs(o) do if type(m.quest) == 'number' then ns.TipHere({ name = m.name, what = m.what, far = '1,200 yards south-east', about = m, lines = m.lines, does = m.does }) return end end end""")(ns)
+        told("a quest's mark") if tip.IsShown(tip) else None
+        assert not g.problems(), g.problems()
+
+
 def main(only=()):
     if not globe_world.REAL:
         print("Globe (Thread), the book: passed over, no checkout of QuestieDB (see globe_world.py).")

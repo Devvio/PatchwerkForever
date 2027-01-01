@@ -1127,6 +1127,10 @@ The queue and the choices are in `GLOBE-CYCLES-5.md`; here is how each was built
 
 **250.** `ns.NewsOf` is the version What Is New tells of; who read that of an earlier one is told once more.
 
+## 1.18.1
+
+`Tip.lua`: each line of a tooltip hangs on the one before it and its ground on the last, so the words cannot leave it however high the game draws them. The words are measured at the scale they are seen at, and their height is asked for again in the three frames after they come up. Higher than the screen, the tooltip gets wider, and after that smaller. Checked by 251 in `globe_book.py`.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

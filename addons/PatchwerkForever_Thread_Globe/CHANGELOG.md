@@ -1,5 +1,21 @@
 # Patchwerk Forever: Globe (Thread)
 
+## 1.18.1
+
+The first version on CurseForge since 1.13.1, so 1.14.0 to 1.18.0 are new with it too:
+
+- **The quest log and your journal as a book** (1.18.0): what to do next on every quest's page, your days and milestones, notes of your own.
+- **Look it up on the globe** (1.17.0): creatures, items, herbs, ore, trades and quests by name, places of your own, and the quickest way to any place. Much of it needs QuestieDB.
+- **Better maps** (1.16.0) of dungeons, buildings, cities, battlegrounds and the land close up.
+- **Gamepad and keys work at once** (1.15.0), larger text with Easy To Read, and Undo.
+- **A larger globe** (1.14.0), one click for how to get to a place, and options in order.
+
+The addon's changelog has all of it. New in 1.18.1 itself:
+
+- The words of a tooltip stay inside it, for quests with long names, notes and many objectives too, at every Text Size.
+- A tooltip stays on the screen, also where no side of what it tells of has room for it.
+- Where many quests' areas lie over each other, the tooltip names five of them and says how many more there are.
+
 ## 1.18.0
 
 The quest log, and your journal in it.

@@ -648,7 +648,13 @@ local function Tip(area)
 	if #others > 0 then
 		lines = {}
 		for i, text in ipairs(area.texts) do lines[i] = text end
-		for _, other in ipairs(others) do lines[#lines + 1] = ns.SOFT:format('Also here:') .. ' ' .. (other.title or 'Quest') end
+		for i, other in ipairs(others) do
+			if i > 5 then
+				lines[#lines + 1] = ns.SOFT:format(('and %d more'):format(#others - 5))
+				break
+			end
+			lines[#lines + 1] = ns.SOFT:format('Also here:') .. ' ' .. (other.title or 'Quest')
+		end
 	end
 	ns.TipHere({ name = area.title or 'Quest', what = 'Quest Area', lines = lines,
 		does = ns.QuestDetails and { #others > 0 and 'choose which quest to read' or "open the quest's page" } or nil })
