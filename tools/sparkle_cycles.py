@@ -1403,6 +1403,18 @@ def c77():
             rings("Tin Vein", 1732, MINE), rings("Battered Chest", 2843, "Cursor_LootAll")] == [0, 0, 0, 1, 1]
 
 
+def c78():
+    """a seldom thing rings with its own sound each time, also in a fight and where its type is silent; an ordinary one does not"""
+    g = Game({"cueRare": "ready", "cueCombat": True, "look.herb.sound": "ping"})
+    g.lua.execute("function InCombatLockdown() return true end")
+    g.stub.sounds = g.lua.table()
+    for name, entry, cursor in (("Black Lotus", 176589, HERBS), ("Schwarzer Lotus", 176589, HERBS), ("Silver Vein", 1733, MINE), ("Peacebloom", 1618, HERBS), ("Tin Vein", 1732, MINE)):
+        g.point(name, entry, cursor)
+        g.point()
+        g.stub.time += 5
+    assert list(g.stub.sounds.values()) == [8960] * 3, list(g.stub.sounds.values())
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

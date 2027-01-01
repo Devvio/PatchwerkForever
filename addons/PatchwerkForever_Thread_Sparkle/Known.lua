@@ -55,6 +55,14 @@ local function Learned()
 	return db.things
 end
 
+-- The seldom ones: they stand where another could, or in a few places of the world.
+local SELDOM = {}
+for _, name in ipairs({ 'Black Lotus', 'Ghost Mushroom', 'Silver Vein', 'Gold Vein', 'Truesilver Deposit', 'Ooze Covered Silver Vein',
+	'Ooze Covered Gold Vein', 'Ooze Covered Truesilver Deposit' }) do SELDOM[byName[name]] = true end
+function ns.IsSeldom(number, name)
+	return SELDOM[byId[number or 0] or byName[name or ''] or 0] == true
+end
+
 -- What a thing is, by its number, else its English name: its kind, and the skill it asks for.
 ns.BOBBER = 35591             -- the Fishing Bobber, as its GUID names it
 function ns.KnownAs(number, name)

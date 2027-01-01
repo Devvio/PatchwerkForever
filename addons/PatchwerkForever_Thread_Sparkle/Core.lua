@@ -233,6 +233,8 @@ do
 		desc = 'No sound, rumble or voice for a sparkle while you are in combat. (Threat alerts have their own settings below.)' })
 	add({ key = 'cueTake', default = false, name = 'Only For What I Can Take',
 		desc = 'No alert for a locked chest, or for herbs and ore that need a profession or more skill than you have.' })
+	add({ key = 'cueRare', default = 'none', name = 'Rare Find Sound', choices = ns.SOUNDS,
+		desc = 'A sound for the herbs and veins that are seldom there: Black Lotus, Ghost Mushroom, Silver, Gold and Truesilver. It is played in place of the type\'s own, every time, whatever else is set above.' })
 	add({ header = true, name = 'Threat' })
 	add({ key = 'threatRumble', default = false, name = 'Rumble When I Pull Threat',
 		desc = 'Rumble the gamepad twice, short, when an enemy turns to attack you: you took it from your tank, or it came for you first. Several at once rumble once. Only while a gamepad is in use.' })

@@ -20,6 +20,7 @@ local KITS = { ping = { 'MAP_PING', 3175 }, chime = { 'TELL_MESSAGE', 3081 }, co
 	ready = { 'READY_CHECK', 8960 }, warning = { 'RAID_WARNING', 8959 }, quest = { 'IG_QUEST_LIST_COMPLETE', 878 },
 	clock = { 'ALARM_CLOCK_WARNING_3', 12889 }, toast = { 'UI_BNET_TOAST', 18019 } }
 
+local rang                    -- when the Rare Find Sound was last played
 local heard = {}              -- [name] = when it last alerted
 
 -- Plays one of the sounds by its key ('none' plays nothing). True when the game took it.
@@ -103,6 +104,13 @@ end
 -- A sparkle has just appeared on an object (Sparkle.lua): alert, unless this one did a moment ago.
 function ns.Cue(kind, name, look, was)
 	local now = GetTime()
+	-- (a seldom one: always)
+	local find = ns.Get('cueRare')
+	if find ~= 'none' and was and ns.IsSeldom(was.number, name) then
+		if not (rang and now - rang < 2) then ns.CuePlay(find) end
+		rang = now
+		return
+	end
 	local key = (name or '?') .. ':' .. tostring(kind)
 	if heard[key] and now - heard[key] < (tonumber(ns.Get('cueAgain')) or AGAIN) then return end
 	if ns.Get('cueCombat') and InCombatLockdown and InCombatLockdown() then return end
