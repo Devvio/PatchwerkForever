@@ -38,6 +38,7 @@ BookNote.lua
 BookPage.lua
 QuestLog.lua
 Chapters.lua
+DayMap.lua
 Slip.lua
 Next.lua
 Names.lua

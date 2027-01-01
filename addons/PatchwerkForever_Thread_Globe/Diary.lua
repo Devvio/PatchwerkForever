@@ -18,6 +18,7 @@ local DAYS = 7                        -- days kept
 local STRIDE = 120                    -- yards between two points of a day's way
 local POINTS = 400                    -- points of it at most: then every second one goes, and the stride is twice as long
 local LEAP = 1500                     -- farther than this from the last point, a new piece begins (a flight, a ship, a stone)
+local MAP_HIGH, MAP_PART = 0.5, 0.42     -- a day's map: so high for its width, and no more than that part of the page
 local TALE = 300                      -- what is noted of one day's order at most
 -- What an hour belongs to: until which, and how it is told.
 local PARTS = { { 5, 'After Midnight' }, { 12, 'In The Morning' }, { 18, 'In The Afternoon' }, { 22, 'In The Evening' }, { 24, 'At Night' } }
@@ -50,10 +51,12 @@ local function Put(list, what)
 	list[#list + 1] = what
 end
 
--- The day in its order: { { t, what, value }, ... }, what: 'zone', 'quest', 'level', 'death' or 'dungeon'.
+-- The day in its order: { { t, what, value, map, x, y }, ... }, what: 'zone', 'quest', 'level', 'death' or 'dungeon'.
 local function Tell(day, what, value)
 	day.tale = type(day.tale) == 'table' and day.tale or {}
-	if #day.tale < TALE then day.tale[#day.tale + 1] = { Clock(), what, value } end
+	-- (with where it was: the last point of the way)
+	local at = day.way[#day.way]
+	if #day.tale < TALE then day.tale[#day.tale + 1] = { Clock(), what, value or false, at and at[1], at and at[2], at and at[3] } end
 end
 -- Where you are, every few seconds out of a fight and a flight (Story.lua).
 function ns.DayStep(map, x, y)
@@ -232,9 +235,11 @@ local function ZoneName(id)
 	return zone and G.ZoneName(zone)
 end
 -- A quest handed in: its name, and its page where that is known.
+local function QuestName(id)
+	return ns.LoreKnown() and ns.TextOf(ns.Base.QuestDB.Get('Quest', id, 'name')) or ns.TextOf(ns.Ask(C_QuestLog and C_QuestLog.GetTitleForQuestID, id))
+end
 local function QuestLine(P, id)
-	local known = ns.LoreKnown()
-	local name = known and ns.TextOf(ns.Base.QuestDB.Get('Quest', id, 'name')) or ns.TextOf(ns.Ask(C_QuestLog and C_QuestLog.GetTitleForQuestID, id))
+	local name, known = QuestName(id), ns.LoreKnown()
 	P.Line(name or ('Quest %d'):format(id), nil, name and known and function() WayOut(function() ns.LoreOpen('Quest', { id }, name) end) end or nil, 'open its page')
 end
 -- A day's order told: its parts ('In The Morning'), each with its sentences and the quests handed in then.
@@ -299,6 +304,13 @@ local function DayPage(day, P)
 	P.Title(Name(day), LongDate(day.t))
 	local yards = floor(Yards(day.way) / 100 + 0.5) * 100
 	local told = Parts(day)
+	local function Globe() WayOut(function() Open(day) end) end
+	-- the way, on its map
+	local map = ns.Book.DayMap(day, P.Width(), P.Part(MAP_HIGH, MAP_PART), Globe, function(one)
+		if one[2] == 'quest' then return (QuestName(one[3]) or 'A quest') .. ', handed in' end
+		return one[2] == 'level' and ('Level %s'):format(tostring(one[3])) or 'You died here'
+	end)
+	if map then P.Frame(map, map:GetHeight()) end
 	if #told == 0 then
 		-- (a day noted before its order was)
 		local zones, says = {}, {}
@@ -319,7 +331,7 @@ local function DayPage(day, P)
 		for _, id in ipairs(p.quests) do QuestLine(P, id) end
 	end
 	if #told > 0 and yards >= 100 then P.Gap(8) P.Say(('In all you went %s yards.'):format(ns.Grouped(yards)), 'soft', true) end
-	if #day.way > 1 then P.Button('Show On Globe', function() WayOut(function() Open(day) end) end, 'Closes the book: the way you went that day lies on the globe.') end
+	if #day.way > 1 then P.Button('Show On Globe', Globe, 'Closes the book: the way you went that day lies on the globe.') end
 end
 -- Milestones: every tenth level, and what this character did first, the last one first; each where it was.
 local function Stones()
@@ -361,6 +373,7 @@ ns.Book.AddChapter({ key = 'days', tab = 'Your Days', title = 'Your Days', order
 		out[#out + 1] = { key = 'stones', text = 'Milestones', right = tostring(#Stones()) }
 		return out
 	end,
+	Hide = function() ns.Book.DayMapOff() end,
 	Page = function(key, P) if key == 'stones' then StonesPage(P) else DayPage(DayOf(key), P) end end })
 function ns.MilestonesOpen() ns.Book.OpenChapter('days', 'stones') end
 ns.FindPage('Milestones', 'first firsts memories achievements', function() return '' end, ns.MilestonesOpen)

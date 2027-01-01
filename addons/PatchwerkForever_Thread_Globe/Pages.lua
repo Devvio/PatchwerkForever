@@ -16,7 +16,7 @@ local GROUPS = {
 	{ 'Quests', 'Quests To Pick Up', 'Quests That Open Soon', 'Worth A Detour', 'Quests Of Your Class', 'Zones By Quests Done' },
 	{ 'Creatures And Things', 'Who Lives Here', 'Where To Fight', 'Rares', 'World Bosses', 'What Grows Here', 'Leather' },
 	{ 'On The Road', 'Who Sells It', 'Where To Rest', 'Graveyards', 'Flight Points To Find', 'Meet In The Middle' },
-	{ 'You', 'Your Places', 'Your Trades', 'Your Last Days', 'Milestones' },
+	{ 'You', 'Your Places', 'Your Trades', 'Your Days', 'Milestones' },
 	{ 'The World', 'Today In The World', 'What Is New' },
 }
 local PAGE = { title = 'All Pages', flat = false }

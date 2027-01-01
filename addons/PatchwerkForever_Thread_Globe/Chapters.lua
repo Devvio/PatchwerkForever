@@ -136,7 +136,7 @@ local function DrawTabs()
 	for _, t in ipairs(B.tabs) do
 		local on = t.key == now
 		t.on = on
-		local v = on and 1 or 0.74
+		local v = on and 1 or 0.84
 		t.leaf:SetVertexColor(v, v, v, 1)
 		t.edges[3]:SetShown(not on)
 		Ink(t.text, on and RUBRIC or INK)
@@ -381,6 +381,9 @@ function P.Say(words, ink, small)
 	y = y + fs.high + (small and 4 or 7)
 end
 function P.Gap(by) y = y + by end
+P.Width = Width
+-- So high for the page's width, and no more than a part of its height.
+function P.Part(high, most) return floor(min(Width() * high, B.right:GetHeight() * most)) end
 -- A line, with words at its right; click: it can be pressed (does: what that does).
 function P.Line(words, right, click, does)
 	say[#say + 1] = words .. ((right or '') ~= '' and ', ' .. right or '')

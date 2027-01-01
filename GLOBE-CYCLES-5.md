@@ -143,8 +143,9 @@ Looked at in the large picture, in the window as it comes, and with Text Size at
 | 234 | done | Opened from another quest's page, a page has the way back to it over its title, and so on back as far as you came; Step Out takes the same way, and only then shuts the book. A quest picked from the list begins anew | `27e7df7` |
 | 235 | done | The longest quest and the barest looked at in four sizes: with large text in a small window the zone's name goes with the map it belongs to and how far off it is handed in, so that more of the words is read without scrolling; three quests close by are named, not all; no heading stands over nothing | `9890da4` |
 | 236 | done | Tabs at the head of the book, small leaves of its own paper: Quests and, for now, Your Days (To Pick Up and Done join them as they are written). A chapter has its list on the left page and what is picked of it on the right; Your Last Days and Milestones left the small panel and are its first: a day is told in sentences, with the quests handed in under it, and Show On Globe shuts the book and lays the way on the globe | `1ebae99` |
-| 237 | done | A day is told in the order it went: In The Morning, In The Afternoon, In The Evening, At Night, each with what you did in sentences and the quests handed in then under it, each leading to its page; walking to and fro over an edge is one line; the yards come last. Days noted by earlier versions are told in short | (cycle 237) |
-| 238 to 250 | to do | | |
+| 237 | done | A day is told in the order it went: In The Morning, In The Afternoon, In The Evening, At Night, each with what you did in sentences and the quests handed in then under it, each leading to its page; walking to and fro over an edge is one line; the yards come last. Days noted by earlier versions are told in short | `d65b043` |
+| 238 | done | A day's page begins with its map: the way you went in red ink over the game's own map in sepia, a flag where you stopped, a mark where you reached a level, handed in a quest or died, each named when pointed at; pressed, it lies on the globe. A flight breaks the line; of two continents, the one you went farther on. The quest's overview and it are inked by one function | (cycle 238) |
+| 239 to 250 | to do | | |
 
 ## Reserve
 

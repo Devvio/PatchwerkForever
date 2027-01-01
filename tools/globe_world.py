@@ -2702,6 +2702,19 @@ def c177():
     assert not g.problems(), g.problems()
 
 
+def booked(g):
+    """Whether what was opened is a chapter of the book: then it is looked at, and shut again."""
+    if not g.ns.GlobeCovered():
+        return False
+    g.frames(40)
+    rows, page = chapter(g)
+    assert g.ns.ChapterState().key != "quests" and rows and page and all(w.strip() and "nil" not in w.split() for w in page), (rows, page)
+    g.ns.Book.CloseBook()
+    g.frames(40)
+    assert not g.ns.GlobeCovered()
+    return True
+
+
 def chapter(g):
     """The book's open chapter (Chapters.lua): (its list, its page), as written."""
     g.frames(60)
@@ -3028,7 +3041,7 @@ def c191():
         if l.click:
             l.click()
             g.frames(8)
-            assert g.ns.HereState().shown and g.ns.HereState().title != "All Pages" and not g.problems(), (l.text, g.ns.HereState().title, g.problems())
+            assert booked(g) or g.ns.HereState().shown and g.ns.HereState().title != "All Pages" and not g.problems(), (l.text, g.ns.HereState().title, g.problems())
     g.lua.execute("STUB.group.party1 = { name = 'Anna', map = 1, x = 1600, y = -4400 }")
     g.event("GROUP_ROSTER_UPDATE")
     g.ns.PagesOpen()
@@ -3105,6 +3118,14 @@ def c193():
             to(name)
             press(go, 8)
             g.settle()
+            if ns.GlobeCovered():             # (a chapter of the book: back shuts it)
+                assert ns.ChapterState().key != "quests" and ns.QuestBackSays(), (hands, name)
+                for _ in range(3):
+                    if ns.GlobeCovered():
+                        press(back, 40)
+                assert not ns.GlobeCovered(), (hands, name)
+                g.frames(5)
+                continue
             title = ns.HereState().title
             assert title != "All Pages" and line(), (hands, name, title)
             clicks = [l for l in ns.HereState().all.values() if l.click]
@@ -3164,6 +3185,8 @@ def c194():
         show()
         g.settle()
         g.frames(36)
+        if booked(g):
+            return None
         sayall()
         want = [(l.text, l.far) for l in ns.HereState().all.values()][:40]
         was = None
@@ -3263,8 +3286,10 @@ def c196():
         waits = False
         for _ in range(70):
             costs.append(g.stub.Ops(lambda: g.frames(1)))
-            waits = waits or "..." in " ".join(l.text for l in ns.HereState().all.values())
+            waits = waits or not ns.GlobeCovered() and "..." in " ".join(l.text for l in ns.HereState().all.values())
         assert max(costs) < 3 * drawing, (name, [round(c) for c in costs], drawing)
+        if booked(g):
+            continue
         told += waits
         assert not [l.text for l in ns.HereState().all.values() if "..." in l.text], (name, g.whole())
     assert told >= 2 and ns.SlowlyLeft()[0] == 0, told
@@ -3307,6 +3332,8 @@ def c197():
                 g.frames(2)
                 click()
                 g.frames(70 if real else 12)
+                if booked(g):
+                    continue
                 got = g.whole()
                 assert got and all(l.strip() and "nil" not in l.split() for l in got), (what, name, got)
                 assert not g.problems(), (what, name, g.problems())
@@ -3379,7 +3406,8 @@ def c198():
         g.stub.player.x -= 200
         g.frames(200)
     g.stub.now += 86400 * 2
-    days = g.take("your last days", "List")[1]
+    g.take("your last days", "List")
+    days = chapter(g)[0]
     assert days[0].startswith("Monday") and len([d for d in days if d.startswith("Monday")]) == 1 and any(re.match(r"\d+ \w+  ", d) for d in days[1:]), days
     for wet, late, roof in ((0, 0, False), (1, 300, False), (0, 7200, True), (0, 0, False)):
         g.stub.indoors = roof
@@ -3530,9 +3558,10 @@ def c199():
         g.frames(200)
     g.take("gamon", "Creature")
     g.take("your last days", "List")
-    title, lines = g.press("Today")
+    assert chapter(g)[1][-1].startswith("In all you went"), chapter(g)
+    b = g.ns.ChapterState().right.buttons[1]
+    b.scripts["OnClick"](b)
     g.frames(200)
-    assert any("yards travelled" in l for l in lines), lines
     x, y, z = ns.G.Seen(ns.Marks.Where(1, -1200, -2700), ns.G.look.r, 0)
     assert abs(x) < ns.G.Size()[0] / 2 and abs(y) < ns.G.Size()[1] / 2 and (ns.CardState() is None or not ns.CardState().name), (x, y)
     # the names
@@ -3596,7 +3625,7 @@ def c200():
         show()
         g.frames(5)
         g.settle()
-        assert ns.HereState().all and len(g.whole()) >= 1, (name, ns.HereState().title)
+        assert booked(g) or ns.HereState().all and len(g.whole()) >= 1, (name, ns.HereState().title)
     p = g.stub.player
     for x, y in ((-500, -2700), (-700, -2750), (-900, -3000)):
         p.x, p.y = x, y

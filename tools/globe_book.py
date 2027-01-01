@@ -116,8 +116,8 @@ class Book(World):
                 Day(9, { zones = { 14 }, quests = { 786, 790 }, levels = { 6, 7 }, way = Way(-600, -4300, 20, 30, 20) }),
                 Day(2, { zones = { 17 }, deaths = 2, way = Way(-400, -2600, 6, -90, 30) }),
                 Day(1, { zones = { 17, 14, 1637 }, quests = { 844, 870, 877 }, levels = { 16 }, deaths = 1, dungeons = { 'Wailing Caverns' }, way = Way(-450, -2650, 40, -60, 35),
-                    tale = { { now - D - 18000, 'zone', 17 }, { now - D - 17000, 'quest', 844 }, { now - D - 16500, 'quest', 870 }, { now - D - 16000, 'level', 16 }, { now - D - 15000, 'zone', 14 }, { now - D - 14900, 'zone', 1637 },
-                        { now - D + 9000, 'zone', 17 }, { now - D + 9600, 'dungeon', 'Wailing Caverns' }, { now - D + 11000, 'death' }, { now - D + 11500, 'death' }, { now - D + 15000, 'quest', 877 } } }),
+                    tale = { { now - D - 18000, 'zone', 17 }, { now - D - 17000, 'quest', 844, 1, -1050, -2290 }, { now - D - 16500, 'quest', 870 }, { now - D - 16000, 'level', 16, 1, -1650, -1950 }, { now - D - 15000, 'zone', 14 }, { now - D - 14900, 'zone', 1637 },
+                        { now - D + 9000, 'zone', 17 }, { now - D + 9600, 'dungeon', 'Wailing Caverns' }, { now - D + 11000, 'death', false, 1, -2250, -1600 }, { now - D + 11500, 'death' }, { now - D + 15000, 'quest', 877 } } }),
                 Day(0, { zones = { 17 }, quests = { 845 }, way = Way(-450, -2650, 8, 40, 70) }),
             }
             mine.firsts = { since = now - 40 * D, flight = { t = now - 9 * D, map = 1, x = -441, y = -2596, words = 'First Flight' }, party = { t = now - D, map = 1, x = -740, y = -2210, words = 'First Dungeon: Wailing Caverns' } }
@@ -1276,16 +1276,55 @@ def c237():
         assert page[3] == "You were in Durotar and The Barrens." and max(len(w) for w in page) < 90, page
         scroll = g.c.right.scroll
         seen = 0
-        for _ in range(60):
-            g.ns.QuestPull(20)
+        for _ in range(120):
+            g.ns.QuestPull(-0.08)
             g.frames(2)
             T, B = g.rect(scroll)[3], g.rect(scroll)[1]
             for b in g.c.right.lines.values():
                 if b.shown and b.alpha > 0:
                     r = g.rect(b)
-                    assert r[3] <= T + 1.5 and r[1] >= B - 1.5, (args, r, T, B)
+                    assert r[3] <= T + 5 and r[1] >= B - 5, (args, r, T, B)          # (the room under a line's words)
                     seen += 1
         assert seen > 50
+        assert not g.problems(), (args, g.problems())
+
+
+def c238():
+    """the way you went, on the day's page: its line whole in the map's frame, broken where you flew, never more than 150 pieces; a mark where you reached a level, handed in and died, named when pointed at; gone with a page that has no way; a press of it shows it on the globe"""
+    for args in ({}, dict(full=False, text=150)):
+        g = Book(**args)
+        g.frames(60)
+        g.days()
+        days = g.ns.Mine().days
+        g.ns.DiaryOpen(days[3].day)
+        g.frames(60)
+        f = g.ns.Book.dayMap
+        assert f.shown and f.counts.lines == 39, f.counts.lines
+        box = g.rect(f)
+        says = [m.says for m in f.marks.values() if m.shown]
+        assert says == ["Where you stopped", "Level 16", "You died here", "Plainstrider Menace, handed in", "Where you began"], says
+        for m in f.marks.values():
+            r = g.rect(m)
+            assert r[0] >= box[0] - 1 and r[2] <= box[2] + 1 and r[1] >= box[1] - 1 and r[3] <= box[3] + 1 and r[2] - r[0] >= 15, (r, box)
+        high = box[3] - box[1]
+        page = g.rect(g.ns.Book.right)
+        assert high <= (page[3] - page[1]) * 0.43, (args, high)
+        # a flight is no line; a day of four hundred points is thinned
+        way = g.lua.eval("function() local out = {} for i = 1, 400 do out[i] = { 1, -450 - i * 10, -2650 + 40 * math.sin(i / 9), i == 1 or i == 200 } end return out end")()
+        days[3].way = way
+        g.ns.Book.Refresh()
+        g.frames(3)
+        assert 90 < f.counts.lines <= 150, f.counts.lines
+        f.scripts["OnClick"](f)
+        g.frames(60)
+        assert not g.ns.GlobeCovered() and g.ns.HereState().title == "Yesterday"
+        g.ns.DiaryOpen("stones")
+        g.frames(60)
+        assert not f.shown
+        days[2].way = g.lua.table()
+        g.ns.DiaryOpen(days[2].day)
+        g.frames(60)
+        assert not f.shown and g.chapter()[1][0] == "Saturday"
         assert not g.problems(), (args, g.problems())
 
 

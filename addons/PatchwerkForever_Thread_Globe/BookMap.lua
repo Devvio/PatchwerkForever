@@ -168,6 +168,81 @@ local function PutScale()
 	f.strip:SetSize(wide - 6, 10 + B.Room(12))
 end
 
+-- The game's maps inked on a frame, their pictures cut to the box (yards: X0, Y0, bw, bh): the zone's own on top, the zones
+-- round it under it where the box runs past its edge, and the continent's under all, where no zone's reaches. pools: three
+-- lists its textures are kept in. Returns the zone's name (the continent's with none), and how many pictures.
+function B.InkGround(f, pools, map, box)
+	local w, h, X0, Y0, bw, bh = f:GetWidth(), f:GetHeight(), box.X0, box.Y0, box.bw, box.bh
+	local name, tilesUsed = nil, 0
+	for _, pool in ipairs(pools) do pool.used = 0 end
+	local function Lay(z, layer)
+		local zx0, zy0 = -z.wy0, -z.wx0                       -- (the zone's top left, as X, Y)
+		local zxw, zyh = z.wy0 - z.wy1, z.wx0 - z.wx1         -- (and its size)
+		local cols, rws = math.ceil(z.lw / z.tw), math.ceil(z.lh / z.th)
+		local pool = pools[layer]
+		for r = 0, rws - 1 do
+			for c = 0, cols - 1 do
+				local file = z.files[r * cols + c + 1]
+				-- the tile's part of the map (pixels), and where that lies (yards)
+				local px0, py0 = c * z.tw, r * z.th
+				local px1, py1 = min(px0 + z.tw, z.lw), min(py0 + z.th, z.lh)
+				local tx0, ty0 = zx0 + px0 / z.lw * zxw, zy0 + py0 / z.lh * zyh
+				local tx1, ty1 = zx0 + px1 / z.lw * zxw, zy0 + py1 / z.lh * zyh
+				local ix0, iy0, ix1, iy1 = max(tx0, X0), max(ty0, Y0), min(tx1, X0 + bw), min(ty1, Y0 + bh)
+				if file and ix1 > ix0 and iy1 > iy0 then
+					tilesUsed = tilesUsed + 1
+					pool.used = pool.used + 1
+					local t = Pool(pool, pool.used, function()
+						local tex = f:CreateTexture(nil, 'BACKGROUND', nil, layer)
+						if tex.SetDesaturated then tex:SetDesaturated(true) end
+						return tex
+					end)
+					t:SetTexture(file)
+					local function U(X) return (X - tx0) / (tx1 - tx0) * (px1 - px0) / z.tw end
+					local function V(Y) return (Y - ty0) / (ty1 - ty0) * (py1 - py0) / z.th end
+					t:SetTexCoord(U(ix0), U(ix1), V(iy0), V(iy1))
+					t:ClearAllPoints()
+					t:SetPoint('TOPLEFT', f, 'TOPLEFT', (ix0 - X0) / bw * w, -(iy0 - Y0) / bh * h)
+					t:SetSize(max(1, (ix1 - ix0) / bw * w), max(1, (iy1 - iy0) / bh * h))
+					t:SetVertexColor(0.92, 0.80, 0.62, 0.9)       -- (sepia: the map in ink on the page)
+					t:Show()
+				end
+			end
+		end
+	end
+	local function Covers(z)
+		return -z.wy0 <= X0 and -z.wx0 <= Y0 and -z.wy1 >= X0 + bw and -z.wx1 >= Y0 + bh
+	end
+	local function Zone(X, Y)
+		local at = Marks.Where(map, -Y, -X)
+		local id = at and Marks.ZoneMapAt and (Marks.ZoneMapAt(at))
+		local z = id and ns.FlatDescribe and ns.FlatDescribe(id)
+		return z and z.map == map and z or nil, id
+	end
+	local z, id = Zone(X0 + bw / 2, Y0 + bh / 2)
+	if z then name = z.name end
+	if not (z and Covers(z)) then
+		-- (the zones at the box's corners and the middles of its sides)
+		local seen = { [id or false] = true }
+		for _, at in ipairs({ { 0, 0 }, { 0.5, 0 }, { 1, 0 }, { 0, 0.5 }, { 1, 0.5 }, { 0, 1 }, { 0.5, 1 }, { 1, 1 } }) do
+			local n, nid = Zone(X0 + at[1] * bw, Y0 + at[2] * bh)
+			if n and not seen[nid] then
+				seen[nid] = true
+				Lay(n, 2)
+			end
+		end
+		local whole = G.UiMap and G.UiMap(map)
+		local c = whole and ns.FlatDescribe and ns.FlatDescribe(whole)
+		if c and c.map == map then
+			Lay(c, 1)
+			name = name or c.name
+		end
+	end
+	if z then Lay(z, 3) end
+	for _, pool in ipairs(pools) do HideFrom(pool, pool.used) end
+	return name, tilesUsed
+end
+
 DrawOverview = function(d)
 	local f = B.overview
 	local w, h = f:GetWidth(), f:GetHeight()
@@ -176,7 +251,6 @@ DrawOverview = function(d)
 	-- (one of the things asked pointed at: the ground of the others steps back)
 	local only = g and g.many and B.ov.only
 	local function Dim(n) return only and n ~= only and 0.25 or 1 end
-	for _, pool in ipairs(B.ov.tiles) do pool.used = 0 end
 	B.ov.taken = {}                       -- (where something is written on it)
 	B.ov.region, B.ov.zone, B.ov.you, B.ov.turnin, B.ov.box = g, nil, false, false, nil
 	Showing(f.none, g == nil)
@@ -198,72 +272,8 @@ DrawOverview = function(d)
 		local X0, Y0 = cx - bw / 2, cy - bh / 2
 		local function At(wx, wy) return (-wy - X0) / bw * w, -(-wx - Y0) / bh * h end
 		B.ov.box = { X0 = X0, Y0 = Y0, bw = bw, bh = bh }
-		-- the maps under it, inked, their pictures cut to the box: the zone's own on top, the zones round it
-		-- under it where the box runs past its edge, and the continent's under all, where no zone's reaches
-		local function Lay(z, layer)
-			local zx0, zy0 = -z.wy0, -z.wx0                       -- (the zone's top left, as X, Y)
-			local zxw, zyh = z.wy0 - z.wy1, z.wx0 - z.wx1         -- (and its size)
-			local cols, rws = math.ceil(z.lw / z.tw), math.ceil(z.lh / z.th)
-			local pool = B.ov.tiles[layer]
-			for r = 0, rws - 1 do
-				for c = 0, cols - 1 do
-					local file = z.files[r * cols + c + 1]
-					-- the tile's part of the map (pixels), and where that lies (yards)
-					local px0, py0 = c * z.tw, r * z.th
-					local px1, py1 = min(px0 + z.tw, z.lw), min(py0 + z.th, z.lh)
-					local tx0, ty0 = zx0 + px0 / z.lw * zxw, zy0 + py0 / z.lh * zyh
-					local tx1, ty1 = zx0 + px1 / z.lw * zxw, zy0 + py1 / z.lh * zyh
-					local ix0, iy0, ix1, iy1 = max(tx0, X0), max(ty0, Y0), min(tx1, X0 + bw), min(ty1, Y0 + bh)
-					if file and ix1 > ix0 and iy1 > iy0 then
-						tilesUsed = tilesUsed + 1
-						pool.used = pool.used + 1
-						local t = Pool(pool, pool.used, function()
-							local tex = f:CreateTexture(nil, 'BACKGROUND', nil, layer)
-							if tex.SetDesaturated then tex:SetDesaturated(true) end
-							return tex
-						end)
-						t:SetTexture(file)
-						local function U(X) return (X - tx0) / (tx1 - tx0) * (px1 - px0) / z.tw end
-						local function V(Y) return (Y - ty0) / (ty1 - ty0) * (py1 - py0) / z.th end
-						t:SetTexCoord(U(ix0), U(ix1), V(iy0), V(iy1))
-						t:ClearAllPoints()
-						t:SetPoint('TOPLEFT', f, 'TOPLEFT', (ix0 - X0) / bw * w, -(iy0 - Y0) / bh * h)
-						t:SetSize(max(1, (ix1 - ix0) / bw * w), max(1, (iy1 - iy0) / bh * h))
-						t:SetVertexColor(0.92, 0.80, 0.62, 0.9)       -- (sepia: the map in ink on the page)
-						t:Show()
-					end
-				end
-			end
-		end
-		local function Covers(z)
-			return -z.wy0 <= X0 and -z.wx0 <= Y0 and -z.wy1 >= X0 + bw and -z.wx1 >= Y0 + bh
-		end
-		local function Zone(X, Y)
-			local at = Marks.Where(g.map, -Y, -X)
-			local id = at and Marks.ZoneMapAt and (Marks.ZoneMapAt(at))
-			local z = id and ns.FlatDescribe and ns.FlatDescribe(id)
-			return z and z.map == g.map and z or nil, id
-		end
-		local z, id = Zone(cx, cy)
-		if z then B.ov.zone = z.name end
-		if not (z and Covers(z)) then
-			-- (the zones at the box's corners and the middles of its sides)
-			local seen = { [id or false] = true }
-			for _, at in ipairs({ { 0, 0 }, { 0.5, 0 }, { 1, 0 }, { 0, 0.5 }, { 1, 0.5 }, { 0, 1 }, { 0.5, 1 }, { 1, 1 } }) do
-				local n, nid = Zone(X0 + at[1] * bw, Y0 + at[2] * bh)
-				if n and not seen[nid] then
-					seen[nid] = true
-					Lay(n, 2)
-				end
-			end
-			local whole = G.UiMap and G.UiMap(g.map)
-			local c = whole and ns.FlatDescribe and ns.FlatDescribe(whole)
-			if c and c.map == g.map then
-				Lay(c, 1)
-				B.ov.zone = B.ov.zone or c.name
-			end
-		end
-		if z then Lay(z, 3) end
+		-- the maps under it, inked
+		B.ov.zone, tilesUsed = B.InkGround(f, B.ov.tiles, g.map, B.ov.box)
 		-- its areas: shaded, with a line round each
 		for _, a in ipairs(g.areas) do
 			local sx, sy = {}, {}
@@ -366,7 +376,7 @@ DrawOverview = function(d)
 	end
 	PutYou()
 	PutScale()
-	for _, pool in ipairs(B.ov.tiles) do HideFrom(pool, pool.used) end
+	if not g then for _, pool in ipairs(B.ov.tiles) do HideFrom(pool, 0) end end
 	HideFrom(B.ov.fills, fillsUsed)
 	HideFrom(B.ov.lines, linesUsed)
 	HideFrom(B.ov.dots, dotsUsed)
@@ -484,23 +494,27 @@ function B.Out(d, p, go)
 end
 
 -- The overview and the portrait, on the right page.
+-- The paper of a map on the page, with a line round it.
+function B.MapPaper(f)
+	if f.SetClipsChildren then f:SetClipsChildren(true) end
+	f.paper = f:CreateTexture(nil, 'BACKGROUND', nil, 0)
+	f.paper:SetAllPoints(f)
+	f.paper:SetTexture(PLAIN)
+	f.paper:SetVertexColor(0.55, 0.42, 0.25, 0.16)
+	for i, side in ipairs({ { 'TOPLEFT', 'TOPRIGHT' }, { 'BOTTOMLEFT', 'BOTTOMRIGHT' }, { 'TOPLEFT', 'BOTTOMLEFT' }, { 'TOPRIGHT', 'BOTTOMRIGHT' } }) do
+		local e = f:CreateTexture(nil, 'OVERLAY')
+		e:SetTexture(PLAIN)
+		e:SetVertexColor(INK[1], INK[2], INK[3], 0.85)
+		e:SetPoint(side[1], f, side[1], 0, 0)
+		e:SetPoint(side[2], f, side[2], 0, 0)
+		if i <= 2 then e:SetHeight(1.5) else e:SetWidth(1.5) end
+	end
+end
 function B.BuildMap()
 	-- its overview
 	B.overview = CreateFrame('Button', nil, B.right)
-	if B.overview.SetClipsChildren then B.overview:SetClipsChildren(true) end
 	if B.overview.RegisterForClicks then B.overview:RegisterForClicks('LeftButtonUp') end
-	B.overview.paper = B.overview:CreateTexture(nil, 'BACKGROUND', nil, 0)
-	B.overview.paper:SetAllPoints(B.overview)
-	B.overview.paper:SetTexture(PLAIN)
-	B.overview.paper:SetVertexColor(0.55, 0.42, 0.25, 0.16)
-	for i, side in ipairs({ { 'TOPLEFT', 'TOPRIGHT' }, { 'BOTTOMLEFT', 'BOTTOMRIGHT' }, { 'TOPLEFT', 'BOTTOMLEFT' }, { 'TOPRIGHT', 'BOTTOMRIGHT' } }) do
-		local e = B.overview:CreateTexture(nil, 'OVERLAY')
-		e:SetTexture(PLAIN)
-		e:SetVertexColor(INK[1], INK[2], INK[3], 0.85)
-		e:SetPoint(side[1], B.overview, side[1], 0, 0)
-		e:SetPoint(side[2], B.overview, side[2], 0, 0)
-		if i <= 2 then e:SetHeight(1.5) else e:SetWidth(1.5) end
-	end
+	B.MapPaper(B.overview)
 	B.overview.none = B.overview:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
 	B.overview.none:SetPoint('CENTER', B.overview, 'CENTER', 0, 0)
 	B.overview.none:SetText('No map for this quest.')
