@@ -41,7 +41,7 @@ Sparkle hung a light on a thing and knew little about it.
 | 3 | **Too hard for you** | Herbs And Ore I Cannot Gather looks at your skill level too, not only at the profession | done |
 | 4 | **In the game's own words** | Where the tooltip says in red what is missing, that is believed before any table | done |
 | 5 | **Skinning has levels** | A corpse says the Skinning it asks for, and one too hard for you says so | done |
-| 6 | **The tool for it** | No mining pick or skinning knife in your bags: said before you bend down | |
+| 6 | **The tool for it** | No mining pick or skinning knife in your bags: said before you bend down | done |
 | 7 | **Locked** | A locked chest says it is locked | |
 | 8 | **What the quest still wants** | A quest object or quest corpse says what it counts toward: 3/8 | |
 | 9 | **The bobber** | Your fishing bobber is a kind of its own, with its own look | |
@@ -206,6 +206,7 @@ Everything above, and someone who has just installed it.
 - **2.** On to begin with, for everybody: it is the point of this version. One click under Sparkle: Names turns it off.
 - **3.** Who has it on Hide will now see fewer veins. That is what the setting says it does.
 - **5.** One too hard to skin still sparkles: the line says why you leave it.
+- **6.** The list of picks and knives is the first game's. If you mine with something that is not on it, Sparkle sees that and never says so again.
 <!-- choices -->
 
 ## To look at in the game

@@ -1645,7 +1645,7 @@ pcall(ns.On, 'SKILL_LINES_CHANGED', function() have = nil; Refresh() end)
 pcall(ns.On, 'UNIT_SPELLCAST_SENT', function(unit, target)
 	if unit ~= 'player' or not (Plain(target) and type(target) == 'string') then return end
 	if last and last.name == target and not last.lost then
-		working = { name = target, at = GetTime() }
+		working = { name = target, at = GetTime(), was = last }
 		Refresh()
 	end
 end)
@@ -1653,6 +1653,7 @@ for _, event in ipairs({ 'UNIT_SPELLCAST_STOP', 'UNIT_SPELLCAST_FAILED', 'UNIT_S
 	'UNIT_SPELLCAST_SUCCEEDED', 'UNIT_SPELLCAST_CHANNEL_STOP' }) do
 	pcall(ns.On, event, function(unit)
 		if unit == 'player' and working then
+			if event == 'UNIT_SPELLCAST_SUCCEEDED' then ns.Try('what you gathered', ns.Gathered, working.was) end
 			working = nil
 			Refresh()
 		end

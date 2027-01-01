@@ -169,3 +169,45 @@ function ns.Facts(was)
 	return was
 end
 ns.Detail(11, function(was) return was.red, ns.BAD end)
+
+---------------------------------------------------------------------------
+-- The tool for it
+---------------------------------------------------------------------------
+-- What does as a mining pick or a skinning knife in the first game. Should one of Forever's own do that is not
+-- here, gathering without any of these shows it, and it is never said again (PatchwerkForever_Thread_SparkleDB.toolless).
+local TOOLS = {
+	ore = { 2901, 756, 778, 1819, 1893, 1959, 9465, 20723 },
+	skin = { 7005, 12709, 19901 },
+}
+local NAMES = { ore = 'Mining Pick', skin = 'Skinning Knife' }
+
+local function Has(kind)
+	local items = rawget(_G, 'C_Item')
+	local count = type(items) == 'table' and items.GetItemCount
+	if type(count) ~= 'function' then return true end      -- (the game cannot be asked: nothing is said)
+	for _, item in ipairs(TOOLS[kind]) do
+		local ok, n = pcall(count, item)
+		if not ok or not ns.Plain(n) or type(n) ~= 'number' or n > 0 then return true end
+	end
+	return false
+end
+-- What you would need in your bags for this kind and do not have, by its name; nil with nothing missing.
+function ns.ToolMissing(kind)
+	local db = PatchwerkForever_Thread_SparkleDB
+	if not TOOLS[kind] or not ns.SkillOf(kind) or db and db.toolless and db.toolless[kind] or Has(kind) then return nil end
+	local items = rawget(_G, 'C_Item')
+	local ok, name = pcall(items.GetItemNameByID or error, TOOLS[kind][1])
+	return ok and ns.Plain(name) and type(name) == 'string' and name or NAMES[kind]
+end
+-- It was gathered (Sparkle.lua): with no tool of these in the bags, another does.
+function ns.Gathered(was)
+	local db = PatchwerkForever_Thread_SparkleDB
+	if type(db) == 'table' and ns.ToolMissing(was.kind) then
+		db.toolless = type(db.toolless) == 'table' and db.toolless or {}
+		db.toolless[was.kind] = true
+	end
+end
+ns.Detail(20, function(was)
+	local tool = ns.ToolMissing(was.kind)
+	if tool then return 'No ' .. tool, ns.BAD end
+end)

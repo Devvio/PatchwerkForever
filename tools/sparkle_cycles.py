@@ -32,8 +32,8 @@ function CreateFrame(...)
     end
     return frame
 end
-STUB.items, STUB.free = {}, 20
-C_Item.GetItemCount = function(id) return STUB.items[id] or 0 end
+STUB.bag, STUB.free = { [2901] = 1, [7005] = 1 }, 20      -- (a mining pick and a skinning knife)
+C_Item.GetItemCount = function(id) return STUB.bag[id] or 0 end
 C_Container = { GetContainerNumFreeSlots = function(bag) return bag == 0 and STUB.free or 0, 0 end, GetContainerNumSlots = function(bag) return bag == 0 and 20 or 0 end }
 function UnitLevel(unit) if unit == 'player' then return STUB.level or 20 end return STUB.soft and STUB.soft.level or 5 end
 function UnitCastingInfo(unit)
@@ -260,6 +260,28 @@ def c5():
     assert g.words()[1] is None
     g.corpse(skin=True, level=g.stub.SECRET)
     assert g.words()[1] is None
+
+
+def c6():
+    """no mining pick in the bags is said on a vein, for a miner only; gathering without one shows another does, and it is not said again"""
+    g = Game()
+    g.stub.bag[2901], g.stub.bag[7005] = None, None
+    g.point("Copper Vein", 1731, MINE)
+    assert "No Mining Pick" not in g.words()[1]
+    g.skills(ore=10, skin=10)
+    assert "No Mining Pick" in g.words()[1], g.words()
+    g.stub.bag[2901] = 1
+    g.stub.Fire("PLAYER_SOFT_INTERACT_CHANGED")
+    assert "No Mining Pick" not in g.words()[1]
+    g.stub.bag[2901] = None
+    g.corpse(skin=True, level=5)
+    assert "No Skinning Knife" in g.words()[1]
+    g.point("Copper Vein", 1731, MINE)
+    g.stub.Fire("UNIT_SPELLCAST_SENT", "player", "Copper Vein")
+    g.stub.Fire("UNIT_SPELLCAST_SUCCEEDED", "player")
+    assert "No Mining Pick" not in g.words()[1] and g.G.PatchwerkForever_Thread_SparkleDB.toolless.ore
+    g.corpse(skin=True, level=5)
+    assert "No Skinning Knife" in g.words()[1]
 
 
 def main(only):
