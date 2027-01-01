@@ -164,3 +164,92 @@ B.AddChapter({ key = 'done', tab = 'Done', title = 'Quests Done', order = 3, The
 		end
 		if #zone.ids > MANY then P.Say(('And %d more of lower levels. Go To finds each by its name.'):format(#zone.ids - MANY), 'soft', true) end
 	end })
+
+---------------------------------------------------------------------------
+-- To pick up
+---------------------------------------------------------------------------
+local zones, of, at                   -- { { zone, name, now, off }, ... }; the quests and the zone it was made of
+local function Zones()
+	local every = ns.QuestsAll()
+	if not every then return nil end
+	local _, me = G.MyPlace()
+	local here = me and select(2, G.ZoneAt(me)) or nil
+	if every == of and here == at and zones then return zones end
+	of, at = every, here
+	local by = {}
+	zones = {}
+	for _, one in ipairs(every) do
+		if one.now then
+			for zone, spot in pairs(one.zones) do
+				local z = by[zone]
+				if not z and type(zone) == 'table' then
+					z = { zone = zone, name = G.ZoneName(zone), now = 0, off = 9, continent = G.continents[spot[1]] }
+					by[zone], zones[#zones + 1] = z, z
+				end
+				local p = me and ns.QuestOfPlace(one)
+				if z then z.now = z.now + 1 end
+				if z and p then z.off = math.min(z.off, -G.Dot(me, p)) end
+			end
+		end
+	end
+	local mine = G.MyPlace()
+	for _, z in ipairs(zones) do z.rank = z.zone == here and 0 or z.continent == mine and 1 or 2 end
+	table.sort(zones, function(a, b)
+		if a.rank ~= b.rank then return a.rank < b.rank end
+		if a.rank == 1 and a.off ~= b.off then return a.off < b.off end
+		return a.name < b.name
+	end)
+	return zones
+end
+local RANKS = { [0] = 'Where You Are', 'The Nearest First', 'Elsewhere' }
+B.AddChapter({ key = 'offers', tab = 'To Pick Up', title = 'To Pick Up', order = 2, There = Known, says = 'Quests you can take now, by zone, the nearest first.',
+	Rows = function()
+		local out, rank = {}, nil
+		for _, z in ipairs(Zones() or {}) do
+			if z.rank ~= rank then
+				rank = z.rank
+				out[#out + 1] = { head = true, text = RANKS[rank] }
+			end
+			out[#out + 1] = { key = z.zone, text = z.name, right = ns.Count(z.now, '1 quest', '%d quests') }
+		end
+		return out
+	end,
+	empty = function() return not zones and 'The quests are being read ...' or 'Nobody has a quest for you now. More come with your next level.' end,
+	Page = function(zone, P, within)
+		if within then return B.QuestPage(within, P) end
+		local list = ns.QuestsOf(zone) or {}
+		local now, group, later = {}, {}, {}
+		for _, one in ipairs(list) do table.insert(not one.now and later or one.kind == 'group' and group or now, one) end
+		P.Title(G.ZoneName(zone), ('%d to pick up now%s'):format(#now + #group, #later > 0 and (', %d for later'):format(#later) or ''))
+		local function Some(head, some, most, Words)
+			if #some == 0 then return end
+			if head then P.Head(head) end
+			for i, one in ipairs(some) do
+				if i > most then break end
+				local far = ns.QuestFar(ns.QuestOfPlace(one))
+				local who = one.spot.name
+				P.Line(Name(one.id) or 'Quest', LevelSays(one.id), function() B.Turn(one.id) end, 'turn to its page', one.now and 'bang' or nil, Words and Words(one.id) or (who and who .. (far ~= '' and ', ' or '') or '') .. far)
+			end
+			if #some > most then P.Say(('And %d more.'):format(#some - most), 'soft', true) end
+		end
+		Some(nil, ns.QuestsNear(now), MANY)
+		Some('For A Group', ns.QuestsNear(group), MANY)
+		local need = {}
+		for _, one in ipairs(later) do
+			local from = tonumber(Get('Quest', one.id, 'requiredLevel')) or 0
+			need[one] = math.max(from, Level(one.id) or 0) * 100 + from
+		end
+		table.sort(later, function(a, b)
+			if need[a] ~= need[b] then return need[a] < need[b] end
+			return a.id < b.id
+		end)
+		Some('For Later', later, LATER, ns.QuestWaits)
+		P.Button('Show On Globe', function()
+			Out(function()
+				for map, data in pairs(ns.ZONES) do
+					for _, z in ipairs(data.zones) do if z == zone then ns.GoToPlace(ns.ZonePlace(G.continents[map], zone), true) end end
+				end
+				ns.QuestsHere(zone)
+			end)
+		end, 'Closes the book and shows the zone, with the list of them beside it.')
+	end })

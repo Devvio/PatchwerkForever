@@ -1111,6 +1111,8 @@ The queue and the choices are in `GLOBE-CYCLES-5.md`; here is how each was built
 
 **242.** `QuestChapters.lua`: `B.QuestPage(id, P)` writes any quest's page from QuestieDB. `B.Turn(within)` turns from a chapter's page to one it names, `B.TurnBack()` back. Done quests are read with `ns.Slowly`, again when their number changes.
 
+**243.** 'offers' in `QuestChapters.lua`, from `ns.QuestsAll` and `ns.QuestsOf`; its zones are made again when those are read anew or you come to another zone.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

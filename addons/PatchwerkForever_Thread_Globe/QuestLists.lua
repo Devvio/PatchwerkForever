@@ -72,7 +72,7 @@ local function Waits(id)
 	return 'after ' .. Name(first[1]) .. (#first > 1 and (one and ' or another' or (' and %d more'):format(#first - 1)) or '')
 end
 
-ns.QuestWaits = Waits
+ns.QuestWaits, ns.QuestsNear, ns.QuestOfPlace = Waits, Near, P
 
 local function Back(words, Show) return { icon = 'point', turn = math.pi / 2, text = 'Back To ' .. words, does = 'go back', click = Show } end
 local function Show(title, Lines) ns.HereShow({ title = title, flat = false, Lines = Lines }, ns.Using() ~= 'mouse' or nil) end

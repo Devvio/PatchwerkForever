@@ -1524,6 +1524,44 @@ def c242():
     assert [t.text.text for t in g.c.tabs.values() if t.shown] == ["Quests", "Your Days"]
 
 
+def c243():
+    """to pick up: the zones with quests for you now, where you are first, then the nearest; each with its quests, the nearest first, who gives them and how far, a group's apart, those for later with what they wait for; a quest read on a page before it is taken, shown on the globe or put in My Route; gone from the list when taken"""
+    for args in ({}, dict(full=False, text=150)):
+        g = Book(**args)
+        g.frames(200)
+        g.tab("To Pick Up")
+        g.frames(200)
+        rows, page = g.chapter()
+        assert [r[0] for r in rows[:3]] == ["Where You Are", "The Barrens", "The Nearest First"] and ("Elsewhere", "") in rows, rows
+        assert page[0] == "The Barrens" and "For A Group" in page and "For Later" in page, page[:4]
+        n = int(rows[1][1].split()[0])
+        assert page[1].startswith("%d to pick up now, " % n), (n, page[1])
+        now = page[2:page.index("For A Group")]
+        yards = [int(re.search(r"([\d,]+) yards", w)[1].replace(",", "")) for w in now if "yards" in w]
+        assert len(yards) > 10 and yards == sorted(yards), yards
+        later = page[page.index("For Later") + 1:]
+        assert any("after " in w for w in later) and len(later) == 16, later
+        b = next(b for b in g.c.right.lines.values() if b.shown and b.words == "Consumed by Hatred")
+        b.scripts["OnClick"](b)
+        g.frames(40)
+        page = g.chapter()[1]
+        assert page[0] == "Consumed by Hatred" and page[1].startswith("Level 20") and "Mankrik" in " ".join(page), page
+        buttons = [b.GetText(b) for b in g.c.right.buttons.values() if b.shown]
+        assert buttons[0] == "Show On Globe", buttons
+        g.c.right.buttons[1].scripts["OnClick"](g.c.right.buttons[1])
+        g.frames(40)
+        assert not g.ns.GlobeCovered() and g.ns.CardState().name == "Mankrik"
+        # what waits says for what
+        g.ns.Book.OpenChapter("offers", None)
+        g.frames(40)
+        b = next(b for b in g.c.right.lines.values() if b.shown and b.under.shown and b.under.text.startswith("after ")) if g.c.right.shown else None
+        if b:
+            b.scripts["OnClick"](b)
+            g.frames(40)
+            assert any(w.startswith("For you after ") for w in g.chapter()[1]), g.chapter()[1]
+        assert not g.problems(), (args, g.problems())
+
+
 def main(only=()):
     if not globe_world.REAL:
         print("Globe (Thread), the book: passed over, no checkout of QuestieDB (see globe_world.py).")

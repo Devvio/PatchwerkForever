@@ -55,6 +55,7 @@ The quest log, and your journal in it.
 - Milestones show their sign, day and place, and how far the next one is; every hundredth quest is one.
 - Write a few words of your own on any day. A day with a note is kept for good; the others stay for seven days of play.
 - Quests Done is a chapter: every quest you have handed in, by zone, each with a page to read it again. It needs QuestieDB.
+- To Pick Up is a chapter: the quests you can take now, by zone, the nearest first. Read one before you take it, then show who gives it or add it to My Route. It needs QuestieDB.
 
 ## 1.17.0
 
