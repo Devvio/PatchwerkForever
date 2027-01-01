@@ -19,6 +19,9 @@
 -- is kept by its icon, so the wisp can take the item's quality color, fly bigger for a Rare one, and
 -- carry a quest item to its quest in the tracker (Tracker (Thread)'s PatchwerkForever_Thread_Tracker_QuestBlock,
 -- else the game's ObjectiveTrackerFrame). Looted money flies to the backpack as a gold wisp.
+--
+-- 1.7.0: several of one thing are one wisp that says how many; as it lands the bag can say the item's name, and how
+-- many free slots are left when they are few; the tail, the flight and the place it lands can be chosen.
 local ADDON, ns = ...
 if not ns.linked then return end
 

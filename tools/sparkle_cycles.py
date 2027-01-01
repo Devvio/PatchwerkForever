@@ -1293,6 +1293,20 @@ def c69():
         assert abs(g.ns.lastWisp.bx - want) < 1e-6, to
 
 
+def c70():
+    """twelve things at once in every mix of tail, flight, motion, name and place: all land, all go, nothing is left showing"""
+    for tail in ("specks", "stardust", "none"):
+        for mix in range(8):
+            g = Game({"wispTail": tail, "wispStraight": bool(mix & 1), "sparkleStill": bool(mix & 2), "wispName": bool(mix & 4), "wispTo": "left" if mix & 1 else "bag"}, before=LOOT)
+            g.stub.free = 2
+            loot(g, *[{"icon": i, "name": "Thing %d" % i, "n": i + 1, "quality": i % 5} for i in range(12)])
+            g.run(0.4, 0.1)
+            g.run(7, 0.1)
+            assert g.ns.WispsInAir() == (0, 0), (tail, mix)
+            for w in g.ns.WispsAll().values():
+                assert not any(p.shown for p in (w.glow, w.core, w.land, w.icon, w.count, w.words, *w.tail.values())), (tail, mix)
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:
