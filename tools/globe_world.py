@@ -1069,6 +1069,42 @@ def c133():
     assert "Your Places" in g.find("marks", 5)[0]
 
 
+def c134():
+    """a place by the numbers others write: after /globe and /way, and in Find A Place; of the zone named, the map by its number, or the zone you are in"""
+    g = World(level=16, at=(1, -450, -2650))
+    here(g)
+    by = g.ns.PlaceByNumbers
+    a = by("52 30")
+    assert a and a.zone == "The Barrens", a and a.zone
+    b = by("The Barrens 52.0, 30.0 The Crossroads")
+    assert b.name == "The Crossroads" and abs(a.x - b.x) < 1 and abs(a.y - b.y) < 1
+    c = by("#1413 52 30 The Crossroads")
+    assert abs(a.x - c.x) < 1
+    # the same as the game's own numbers of it
+    o = by("Orgrimmar 50 50")
+    assert o is None or o.zone == "Orgrimmar"
+    for no in ("", "52", "Nowhere 52 30", "520 30", "a 2 handed sword", "#9999 50 50"):
+        assert by(no) is None, no
+    g.ns.Toggle(False)
+    slash = g.lua.eval("SlashCmdList")
+    slash.PATCHWERKFOREVER_GLOBE("The Barrens 52 30 The Crossroads")
+    g.frames(40)
+    s = g.ns.CardState()
+    assert g.ns.GlobeShown() and s.name == "The Crossroads", s and s.name
+    rows = g.find("52 30", 5)
+    assert rows[0].startswith("The Barrens"), rows
+    # /way is taken where nobody has it
+    g.event("PLAYER_LOGIN")
+    assert g.lua.eval("SLASH_PATCHWERKFOREVER_GLOBEWAY1") == "/way"
+    slash.PATCHWERKFOREVER_GLOBEWAY("60 60 Camp")
+    g.frames(40)
+    assert g.ns.CardState().name == "Camp"
+    h = World(level=16, before="SlashCmdList = SlashCmdList or {} SlashCmdList.OTHER = function() end SLASH_OTHER1 = '/way'")
+    h.event("PLAYER_LOGIN")
+    assert h.lua.eval("SLASH_PATCHWERKFOREVER_GLOBEWAY1") is None
+    assert not g.problems() and not h.problems()
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

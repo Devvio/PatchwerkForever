@@ -224,6 +224,8 @@ local function Matching(list, text)
 	-- (nothing by that name: a slip in the spelling is forgiven)
 	local offered = ns.ServicesFor and #want >= 2 and ns.ServicesFor(want) or {}
 	local lists = Pages(want)
+	local by = ns.PlaceByNumbers(text)                -- (45.2 61.3: YourPlaces.lua)
+	if by then table.insert(lists, 1, { name = by.named and by.name or by.zone or by.name, kind = 'Place', p = by.p, reach = SPOT }) end
 	local lore = ns.LoreFor(want, LISTED / 3)   -- (creatures, items and things: Lore.lua)
 	if #found == 0 and #offered == 0 and #lore == 0 and #lists == 0 and #want >= 4 then
 		for _, one in ipairs(list) do

@@ -313,6 +313,7 @@ local function Help()
 	ns.Print('  /globe levels: color the zones by level, or stop')
 	ns.Print('  /globe quests: open or close the quest log')
 	ns.Print('  /globe find: find a place on the globe')
+	ns.Print('  /globe 45.2 61.3: show the place at these numbers of the map (or /globe The Barrens 45.2 61.3)')
 	ns.Print('  /globe easy: larger words and marks, a plain ground and nothing moving; again to put it back')
 	ns.Print('  /globe photo: take a photo of the globe')
 	ns.Print("  /globe ledger: open the Explorer's Ledger")
@@ -372,7 +373,7 @@ SlashCmdList.PATCHWERKFOREVER_GLOBE = function(text)
 		ns.Try('the globe', ns.Probe, (text or ''):lower():match('^%s*%S+%s+(%S+)'))
 	elseif word == 'config' or word == 'settings' or word == 'options' then
 		ns.GlobeOptions()
-	else
+	elseif not ns.GoByNumbers(text) then             -- (YourPlaces.lua)
 		Help()
 	end
 end

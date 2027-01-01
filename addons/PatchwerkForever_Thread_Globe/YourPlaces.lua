@@ -165,3 +165,55 @@ end
 function ns.PlacesOpen() ns.HereShow(page, ns.Using() ~= 'mouse' or nil) end
 function ns.PlacesAny() return #List() > 0 end
 ns.FindPage('Your Places', 'marks flags notes kept', function() return ns.PlacesAny() and '' end, ns.PlacesOpen)
+
+---------------------------------------------------------------------------
+-- By numbers
+---------------------------------------------------------------------------
+-- What others write: "45.2 61.3", "The Barrens 45, 61 a cave", "#1413 45.2 61.3 a cave" (the game's number of the map), and the
+-- same after /way. In hundredths across and down the zone's map: the one named, else the one in the picture, else yours.
+-- Gives { name, map, x, y, p, zone }, or nil.
+local Guides = ns.Base and ns.Base.Guides
+function ns.PlaceByNumbers(text)
+	if not (Guides and Guides.WorldOf) then return nil end
+	local before, across, down, name = (' ' .. (text or '') .. ' '):match('^(.-)%s(%d+%.?%d*)%s*[,%s]%s*(%d+%.?%d*)%s(.*)$')
+	across, down = tonumber(across), tonumber(down)
+	if not across or across > 100 or down > 100 then return nil end
+	before = before:match('^%s*(.-)[%s:]*$')
+	local ui, zone = tonumber(before:match('^#(%d+)$')), nil
+	if not ui and before ~= '' then
+		for _, data in pairs(ns.ZONES or {}) do
+			for _, z in ipairs(data.zones) do if G.ZoneName(z):lower() == before:lower() then zone = z end end
+		end
+		if not zone then return nil end
+	end
+	ui = ui or ns.MapOfZone(zone or ns.ZoneMeant() or {})
+	local map, x, y
+	if ui then map, x, y = Guides.WorldOf(ui, across / 100, down / 100) end
+	local p = map and Marks.Where(map, x, y)
+	if not p then return nil end
+	name = Clean(name)
+	zone = zone or select(2, G.ZoneAt(p))
+	return { name = name ~= '' and name or ('%s, %s'):format(across, down), named = name ~= '', map = map, x = x, y = y, p = p, zone = zone and G.ZoneName(zone) or nil }
+end
+-- Shown on the globe; false where the words are no such place.
+function ns.GoByNumbers(text)
+	local one = ns.PlaceByNumbers(text)
+	if not one then return false end
+	ns.Toggle(true)
+	ns.GoToPlace({ name = one.name, kind = 'Place', p = one.p, reach = 0.006 }, true)
+	return true
+end
+-- (/way is what other addons use: taken only where nobody has it)
+Marks.On('PLAYER_LOGIN', function()
+	for key in pairs(SlashCmdList) do
+		for i = 1, 9 do
+			local word = rawget(_G, 'SLASH_' .. tostring(key) .. i)
+			if word == nil then break end
+			if ns.Plain(word) and type(word) == 'string' and word:lower() == '/way' then return end
+		end
+	end
+	SLASH_PATCHWERKFOREVER_GLOBEWAY1 = '/way'
+	SlashCmdList.PATCHWERKFOREVER_GLOBEWAY = function(text)
+		if not ns.Try('the globe', ns.GoByNumbers, text) then ns.Print('Write /way and the numbers of a place on the map of the zone: /way 45.2 61.3, or /way The Barrens 45.2 61.3 and what is there.') end
+	end
+end)

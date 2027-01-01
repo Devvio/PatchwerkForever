@@ -46,6 +46,7 @@ What you would look up elsewhere.
 - **Keep This Place**, on the card of any spot on the globe, puts a mark of your own there with the name you give it. All your characters have it.
 - **Change**, on its card: another name, another sign (a chest, danger, a mine, a bed ...), or off with it.
 - **Your Places** in the Go To menu lists all of them by zone, the nearest first.
+- **By numbers**: `/globe 45.2 61.3` (or with a zone before them, and a name after) shows that place; so does `/way` where no other addon uses it, and typing them into Find A Place.
 
 ### Quests
 

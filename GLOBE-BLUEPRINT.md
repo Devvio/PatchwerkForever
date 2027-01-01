@@ -889,6 +889,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **133.** `ns.PlacesOfMine(zone)` gives them in order; the page is a plain list of What Is Here's panel. Go To has the line only once there is a place.
 
+**134.** `ns.PlaceByNumbers(text)` reads a zone's name or `#` and the number of a map, two numbers, and a name; with no zone it is the one in the picture, else yours.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

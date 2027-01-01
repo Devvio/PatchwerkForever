@@ -235,8 +235,9 @@ Less, lighter, clear.
 | 130 | done | The ten as one thing: every one of these lists is found by name in Find A Place (herbs, rares, mining, leather ...), for the zone in view; without QuestieDB none of them is there | `9a43cb1` |
 | 131 | done | Every card of a place has Keep This Place: it takes a name, lies on the globe and its flat maps as a flag, for all your characters, and Undo takes it back | `9a21084` |
 | 132 | done | Its card's Change gives it another name or one of eight signs (a chest, danger, a bed ...), or takes it off; each can be taken back, and the card that is open follows | `2e5e1aa` |
-| 133 | done | Your Places, a list by zone with the nearest first and how far each is; from Go To once there is one, and by name in Find A Place | (cycle 133) |
-| 134 to 200 | to do | | |
+| 133 | done | Your Places, a list by zone with the nearest first and how far each is; from Go To once there is one, and by name in Find A Place | `40925c0` |
+| 134 | done | /globe 45.2 61.3, /globe The Barrens 45.2 61.3 The Cave, and the same after /way where no other addon has it; Find A Place takes the numbers too | (cycle 134) |
+| 135 to 200 | to do | | |
 
 ## Choices taken
 
@@ -250,5 +251,6 @@ Less, lighter, clear.
 - **125.** The numbers are those of the game's first days. If Forever has changed them this is where it shows.
 - **127.** The steps (50, 125 and 200) are the old ones. No level they ask for is told: Forever may have its own.
 - **131.** The mark is put down from the card and not from a menu of its own: the press that opens the card is the one everybody makes already. On the maps of dungeons the older marks of cycle 60 stay as they are.
+- **134.** /way is taken only at login and only where no addon has it: it is what people paste to each other, and the globe is one more addon that understands it.
 
 ## End
