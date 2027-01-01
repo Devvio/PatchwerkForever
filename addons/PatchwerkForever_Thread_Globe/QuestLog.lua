@@ -137,7 +137,9 @@ local function Read()
 		end)
 	end
 	local heading
-	for _, one in ipairs(listed) do
+	B.order = {}
+	for i, one in ipairs(listed) do
+		B.order[i] = one.id
 		if one.zone and not (heading and heading.text == one.zone) then
 			heading = { kind = 'heading', text = one.zone, key = 'h:' .. one.zone, count = 0 }
 			out[#out + 1] = heading
@@ -425,8 +427,8 @@ local function DrawList()
 	end
 	local routed = ns.QuestPicked and ns.QuestPicked()
 	local following = FollowingList()
-	local room = Ask(log.GetMaxNumQuestsCanAccept)
-	B.countText:SetText(tonumber(room) and room > 0 and ('%d/%d'):format(count, room) or tostring(count))
+	local most = Ask(log.GetMaxNumQuestsCanAccept)
+	B.countText:SetText(tonumber(most) and most > 0 and ('%d/%d'):format(count, most) or tostring(count))
 	local by = B.left.order
 	by.text:SetText(ByZone() and 'By Zone' or 'By What To Do')
 	by:SetSize(ns.TextWide(by.text) + 4, Room(18))
@@ -490,9 +492,10 @@ local function DrawList()
 		r.right:SetPoint('TOPRIGHT', r, 'TOPRIGHT', -2, lift - Down(r.right, h))
 		r.dot:SetPoint('CENTER', r, 'TOPLEFT', 4, -h / 2)
 		local bar = ns.LineMarks(r.text, r, row.kind == 'line' and { text = row.text, done = row.done, middle = h / 2 } or nil, 2)
-		r.text:SetWidth(max(40, width - indent - from - (word ~= '' and ns.TextWide(r.right) + 12 or bar and ns.LineRoom() or 2)))
+		local room = max(40, width - indent - from - (word ~= '' and ns.TextWide(r.right) + 12 or bar and ns.LineRoom() or 2))
+		r.text:SetWidth(room)
 		r.roomy = word == ''
-		h = max(h, floor(ns.TextHigh(r.text, nil, r.text:GetWidth()) + 2 * Down(r.text, h) + 0.5))
+		h = max(h, floor(ns.TextHigh(r.text, nil, room) + 2 * Down(r.text, h) + 0.5))
 		r.tab:SetSize(7, h)
 		Ink(r.right, rightColour)
 		r.fold:SetTexture(B.folded[row.key] and 'Interface\\Buttons\\UI-PlusButton-Up' or 'Interface\\Buttons\\UI-MinusButton-Up')

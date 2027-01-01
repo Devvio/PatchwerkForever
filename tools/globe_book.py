@@ -314,6 +314,30 @@ def c208():
     g.said()
 
 
+def c209():
+    """how far in: the leaves at the book's sides, more at the left the further down the list the open page is, always as many together"""
+    g = Book()
+    def leaves():
+        out = {-1: 0, 1: 0}
+        for t in g.s.depth.leaves.values():
+            if t.rec.alpha > 0.5:
+                out[int(t.side)] += 1
+        return out[-1], out[1]
+    first = list(r.id for r in g.s.rows.values() if r.kind == "quest")
+    g.ns.QuestDetails(first[0])
+    g.frames(40)
+    a = leaves()
+    g.ns.QuestStep("down", True, g.lua.eval("{ 1, 'end' }"))
+    g.frames(40)
+    b = leaves()
+    assert a[0] < b[0] and a[1] > b[1] and sum(a) == sum(b) == 6 and min(a + b) >= 1, (a, b)
+    g.ns.GlobeFull(False)
+    g.frames(40)
+    assert leaves()[0] == 0 and g.s.one
+    g.shut()
+    g.said()
+
+
 def main(only=()):
     if not globe_world.REAL:
         print("Globe (Thread), the book: passed over, no checkout of QuestieDB (see globe_world.py).")

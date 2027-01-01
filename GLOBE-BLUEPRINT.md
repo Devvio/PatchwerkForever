@@ -1043,6 +1043,8 @@ The queue and the choices are in `GLOBE-CYCLES-5.md`; here is how each was built
 
 **208.** `B.Kept()` is `ns.Mine().book`: `at`, the quest, and `folded`. How far each page was read (`B.read`) is for the sitting. `B.ScrollTo` reckons a page's end from its new height itself: the game's own scroll range is right only a frame later.
 
+**209.** Twelve plain lines on the boards, six a side, laid once by `DepthLayout`; `DepthPose` shows as many at the left as the open quest's place among `B.order` says (`B.through`) and the rest at the right. No picture is added.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

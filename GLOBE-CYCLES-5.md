@@ -114,8 +114,9 @@ Looked at in the large picture, in the window as it comes, and with Text Size at
 | 205 | done | No name is cut in the list: a long one goes on below on a second line, and level and distance stand beside its first. The word at the right takes only the room it needs; long objectives wrap too | `51e0647` |
 | 206 | done | All that is written on a page begins at one edge and ends at one: the head, the list, the words, the rewards and the buttons. The scroll bars stand in the margin. The story has a little air between its lines, and the parts of a page stand further apart | `810bf6b` |
 | 207 | done | The cover sounds as it opens and shuts, and a leaf as it turns: the game's own sounds for a quest log and a page, under Map Sounds; held down, the pages do not rattle | `f9948d5` |
-| 208 | done | The book opens where you left it: at the quest you read last, as far down its page as you were, its line in view in the list, the headings folded that you folded. The quest and the folds are kept over a reload, for each character | (cycle 208) |
-| 209 to 250 | to do | | |
+| 208 | done | The book opens where you left it: at the quest you read last, as far down its page as you were, its line in view in the list, the headings folded that you folded. The quest and the folds are kept over a reload, for each character | `5fcb071` |
+| 209 | done | The edges of the leaves under the open pages are seen at both sides of the book, six together: the further down the list the open quest is, the more of them lie at the left | (cycle 209) |
+| 210 to 250 | to do | | |
 
 ## Reserve
 

@@ -48,6 +48,7 @@ local NARROW = 300                    -- a page whose words have less room than 
 local WIDEST = 1.12                   -- a page alone, its width to its height at most
 local RIM = 0.024                     -- the boards round the pages (parts of the book's width)
 local OPEN, CLOSE, TURN = 0.6, 0.3, 0.3   -- seconds: the book opening, shutting, and a page turning
+local LEAVES = 6                      -- leaves seen under the two pages together
 local DIM = 0.5                       -- how dark the globe is behind the open book
 local EVERY = 3                       -- the book is read again this often while it is open (seconds)
 local INK = { 0.20, 0.12, 0.05 }
@@ -259,6 +260,16 @@ local function BuildDepth()
 	-- the pages' corners a little darker: the light falls on their middle
 	B.depth.cornersL = Shadow(B.book, 'vignette', 'BORDER', 1)
 	B.depth.cornersR = Shadow(B.book, 'vignette', 'BORDER', 1)
+	-- the leaves under each page, a little of each seen at its outer edge
+	B.depth.leaves = {}
+	for side = -1, 1, 2 do
+		for n = 1, LEAVES do
+			local t = B.book:CreateTexture(nil, 'BACKGROUND', nil, 7 - n)
+			t:SetTexture(PLAIN)
+			t.side, t.n = side, n
+			B.depth.leaves[#B.depth.leaves + 1] = t
+		end
+	end
 	-- the leaves' shadows on the pages under them, as they turn
 	B.depth.castCover = Shadow(B.lid, 'gutter', 'OVERLAY', 0)
 	B.depth.castSheet = Shadow(B.lid, 'gutter', 'OVERLAY', 0)
@@ -307,6 +318,14 @@ local function DepthLayout(W, rim, pw, ph)
 	B.depth.foldL:SetPoint('TOPRIGHT', B.pageL, 'TOPRIGHT', 0, 0)
 	B.depth.foldR:SetSize(pw * 0.2, ph)
 	B.depth.foldR:SetPoint('TOPLEFT', B.pageR, 'TOPLEFT', 0, 0)
+	local step = max(1, rim * (B.one and 0.05 or 0.1))
+	for _, t in ipairs(B.depth.leaves) do
+		local page, edge = t.side < 0 and B.pageL or B.pageR, t.side < 0 and 'LEFT' or 'RIGHT'
+		t:ClearAllPoints()
+		t:SetPoint('TOP' .. edge, page, 'TOP' .. edge, t.side * step * t.n, -ph * 0.006 * t.n - 3)
+		t:SetPoint('BOTTOM' .. edge, page, 'BOTTOM' .. edge, t.side * step * t.n, ph * 0.006 * t.n + 3)
+		t:SetWidth(step * 3)
+	end
 	B.depth.cornersL:SetAllPoints(B.pageL)
 	B.depth.cornersR:SetAllPoints(B.pageR)
 end
@@ -318,6 +337,13 @@ local function DepthPose(W, H, rim, l, r, theta)
 	B.depth.cornersL:SetVertexColor(0, 0, 0, 0.22 * l)
 	B.depth.cornersR:SetVertexColor(0, 0, 0, 0.22 * r)
 	B.depth.ribbon:SetShown(B.ribbon:IsShown())
+	-- (the further down the list, the more of them lie at the left)
+	local left = floor((B.through or 0) * (LEAVES - 2) + 0.5) + 1
+	for _, t in ipairs(B.depth.leaves) do
+		local there = t.n <= (B.one and (t.side < 0 and B.side == 'list' and 0 or LEAVES - left) or t.side < 0 and left or LEAVES - left)
+		local light = 0.94 - 0.05 * t.n - (t.n % 2) * 0.16
+		t:SetVertexColor(light, light * 0.77, light * 0.42, there and (t.side < 0 and l or r) or 0)
+	end
 	if l < 1 and not B.one and theta > 0 then Cast(B.depth.castCover, theta, W / 2, 0, W / 2, H) else B.depth.castCover:Hide() end
 	if B.turn < 1 and not B.one then
 		Cast(B.depth.castSheet, pi * Smooth(B.turn), W / 2, rim, W / 2 - rim, H - 2 * rim)
@@ -505,6 +531,10 @@ local function Draw()
 	if not Shown() then return end
 	B.DrawList()
 	B.DrawDetails()
+	-- (how far down the list the page is that lies open)
+	local at
+	for i, one in ipairs(B.order) do if one == B.picked then at = i end end
+	B.through = at and #B.order > 1 and (at - 1) / (#B.order - 1) or 0
 end
 
 B.Refresh = function()
