@@ -75,6 +75,8 @@ ns.PREVIEW_NAMES = PREVIEW_NAMES
 -- How /sparkle status names each kind. ('dead': a corpse with nothing for you, which never sparkles.)
 local TYPES = { herb = 'Herb', ore = 'Ore', loot = 'Chest', quest = 'Quest Object', other = 'Other Object',
 	questcorpse = 'Quest Corpse', corpse = 'Corpse With Loot', skin = 'Skinnable Corpse', bobber = 'Fishing Bobber', dead = 'Corpse', waypoint = 'Waypoint' }
+ns.TYPES = TYPES
+ns.Detail(0, function(was) return ns.Get('nameKind') and TYPES[was.kind] or nil end)
 -- Each kind's heading on the Appearance page, for the reasons /sparkle status gives.
 local HEADINGS = {}
 for _, kind in ipairs(ns.KINDS) do HEADINGS[kind[1]] = kind[2] end

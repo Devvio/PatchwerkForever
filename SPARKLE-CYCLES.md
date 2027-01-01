@@ -58,7 +58,7 @@ A name on grass, snow and sand.
 | 13 | **Letters your language has** | A font without your language's letters is not used | done |
 | 14 | **Color by skill** | Names in the color of what a thing would teach you | done |
 | 15 | **Colors for color blindness** | One button: nine colors that stay apart for color blind eyes | done |
-| 16 | **What kind it is, in words** | Herb, Ore, Chest under the name, for who cannot go by color | |
+| 16 | **What kind it is, in words** | Herb, Ore, Chest under the name, for who cannot go by color | done |
 | 17 | **How far** | Yards to a node Routes remembers, counting down as you walk | |
 | 18 | **Previewed whole** | The preview shows the second line too | |
 | 19 | **In the right order** | Above the icon, the name stays over its second line and both clear the icon | |

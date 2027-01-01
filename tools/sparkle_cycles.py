@@ -415,6 +415,17 @@ def c15():
     assert g.ns.Get("look.herb.colour") == "ff123456" and g.ns.Get("look.ore.colour") == "ffff9e33"
 
 
+def c16():
+    """Show Object Type begins the second line with the kind in words, for every kind there is"""
+    g = Game({"nameKind": True})
+    g.skills(ore=70)
+    g.point("Tin Vein", 1732, MINE)
+    assert g.words()[1].startswith("|cffe8e0d0Ore|r  |cffff9a4d"), g.words()
+    assert all(g.ns.TYPES[k[1]] for k in g.ns.KINDS.values())
+    g.corpse(loot=True)
+    assert "Corpse With Loot" in g.words()[1]
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

@@ -91,6 +91,8 @@ ns.settings = {
 	{ page = 'Sparkle: Names', key = 'nameDetail', default = 'all', name = 'Second Line', parent = 'sparkleName',
 		choices = { { 'all', 'Everything' }, { 'need', 'Only What Stops You' }, { 'off', 'Off' } },
 		desc = 'A smaller line under the name: the skill an herb or ore needs, in the color of what it would teach you, and more about what you point at. Only What Stops You: only what keeps you from taking it.' },
+	{ page = 'Sparkle: Names', key = 'nameKind', default = false, name = 'Show Object Type', parent = 'sparkleName',
+		desc = 'Begin the second line with what kind of thing it is, in words: Herb, Ore, Chest. For when the color does not tell you.' },
 	{ page = 'Sparkle: Names', key = 'nameSize', default = 13, min = 8, max = 32, step = 1, name = 'Font Size', parent = 'sparkleName',
 		desc = 'Font size of the name.' },
 	{ page = 'Sparkle: Names', key = 'nameFont', default = 'game', name = 'Font', parent = 'sparkleName',
