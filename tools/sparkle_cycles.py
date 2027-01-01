@@ -662,6 +662,26 @@ def c30():
         assert g.ns.EFFECTS[g.ns.Get("look.%s.effect" % kind[1])] and g.ns.Get("look.%s.size" % kind[1]) == 160
 
 
+def c31():
+    """a sparkle let go of is gone at once, and another like it fades out where it stood; where its place is not known, it is just gone"""
+    g = Game()
+    m = g.point("Peacebloom", 1618)
+    m.cx, m.cy = 640, 400
+    g.run(1)
+    g.point()
+    ghost = g.ns.Moments.ghost
+    assert g.mark() is None and ghost.shown and ghost.look.effect == m.look.effect and ghost.alpha == 1
+    g.run(0.1)
+    assert 0.3 < ghost.alpha < 0.9, ghost.alpha
+    g.run(0.3)
+    assert not ghost.shown
+    g.point("Peacebloom", 1618)
+    m.cx = g.stub.SECRET
+    g.run(2)
+    g.point()
+    assert not ghost.shown
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

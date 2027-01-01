@@ -41,6 +41,10 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 - **Share Your Looks** gives your looks as a line of text, and **Use Shared Looks** puts on somebody else's.
 - **Apply Bright Preset**, beside Subtle and Themed: large, loud, and hard to miss.
 
+### How it comes and goes
+
+- A sparkle **fades out** when you turn away, as it has always faded in.
+
 ## 1.6.1
 
 - Ready for patch 1.60.2: the game no longer lists this addon as out of date there. It works on 1.60.1 as before.

@@ -679,6 +679,7 @@ local function NewMark()
 		end
 		if self.behind then Tuck(self) end
 		if self.spotted then pcall(Spotted, self) end
+		if self.Every then self:Every(elapsed) end
 	end)
 	return m
 end
@@ -839,7 +840,10 @@ ns.NewMark, ns.Dress, ns.WriteName, ns.Arrive, ns.Tuck = NewMark, Dress, Write, 
 local live
 
 local function Hide()
-	if live and live:IsShown() then live:Hide() end
+	if live and live:IsShown() then
+		live:Hide()
+		ns.Try('a sparkle leaving', ns.Leave, live)
+	end
 end
 
 -- A thing of a known kind always; one whose kind the game did not tell as well (better a sparkle too

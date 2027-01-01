@@ -17,6 +17,7 @@ Core.lua
 Known.lua
 Sparkle.lua
 Looks.lua
+Moments.lua
 Cue.lua
 Waypoint.lua
 Passed.lua

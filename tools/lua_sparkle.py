@@ -328,7 +328,8 @@ def main():
         point_at("Silverleaf", "GameObject-0-1-1-1-1617-0", HERB)
 
     def marks():
-        return [f for f in stub.frames.values() if f.pieces is not None]
+        passing = list((sp.Moments or {}).values())                # (a sparkle leaving, a burst: not the sparkle itself)
+        return [f for f in stub.frames.values() if f.pieces is not None and not any(same(f, p) for p in passing)]
 
     herb()
     s = marks()[0]
