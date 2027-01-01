@@ -138,8 +138,9 @@ Looked at in the large picture, in the window as it comes, and with Text Size at
 | 229 | done | The page ends with the quest's place in its tale: Part 2 of 4, or how many came before it and how many follow where the tale branches, and the quest before it, the next ones and the last, each pressed to read its page | `32a270a` |
 | 230 | done | What a quest tells stands in paragraphs with air between them, and a long one begins with a large letter in the headings' ink, two lines deep | `1286e5c` |
 | 231 | done | A page has two buttons, Route To Quest and Show On Globe. Add To My Route, Track, Share and Abandon are words in a row under them, no wider than the page at any text size; Share is there only in a group | `9082ce1` |
-| 232 | done | Abandon says what it costs before it is done: what you have done of the quest, what is destroyed, and from whom it can be taken again and how far that is, or that it began with an item. The page makes room for it, and the first answer is Keep It | (cycle 232) |
-| 233 to 250 | to do | | |
+| 232 | done | Abandon says what it costs before it is done: what you have done of the quest, what is destroyed, and from whom it can be taken again and how far that is, or that it began with an item. The page makes room for it, and the first answer is Keep It | `d274e0e` |
+| 233 | done | A note of your own on a quest's page, written there in blue ink, as long as three hundred letters; it is kept by character, said in the list where the quest is pointed at, and read aloud with the page. Enter, Escape, another page or the book shut end the writing; empty, it is gone | (cycle 233) |
+| 234 to 250 | to do | | |
 
 ## Reserve
 
@@ -170,5 +171,6 @@ Looked at in the large picture, in the window as it comes, and with Text Size at
 - **230.** A short text has no large letter.
 - **231.** What cannot be done now and will not be soon is left away (Share alone); what you might wonder about stays, greyed, and says why.
 - **232.** The buttons say what they do, Keep It and Abandon It, in place of Yes and No.
+- **233.** It is kept when the quest is handed in, for the chapter of quests done.
 
 ## End

@@ -546,3 +546,6 @@ Cycles 201 to 250 (`GLOBE-CYCLES-5.md`), built and checked outside the game and 
 | 231 | Look at the foot of a page, alone and in a group | Two gold buttons, under them Add To My Route, Track, Abandon; Share between them in a group |
 | 231 | By gamepad go right along them | Each is lit in turn, the words too |
 | 232 | Press Abandon on a quest you have begun | What you have done of it is lost: ...; It can be taken again from ...; Keep It and Abandon It |
+| 233 | Press Write A Note under what a quest asks, write two lines and press Enter | It stands there in blue; the lines under it make room as you write |
+| 233 | Point at the quest in the list | Your note: ... |
+| 233 | While you write press W, 1 or M | Letters, and nothing else happens |

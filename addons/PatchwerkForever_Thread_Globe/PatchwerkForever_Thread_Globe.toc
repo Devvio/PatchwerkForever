@@ -34,6 +34,7 @@ QuestAreas.lua
 Page.lua
 Book.lua
 BookMap.lua
+BookNote.lua
 BookPage.lua
 QuestLog.lua
 Slip.lua

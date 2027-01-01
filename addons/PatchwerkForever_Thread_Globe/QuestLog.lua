@@ -475,6 +475,8 @@ local function Enter(self)
 	end
 	if quest.kinds and quest.kinds[1] then table.insert(lines, 1, (quest.kinds[1]:gsub('^%l', string.upper)) .. (quest.kinds[2] and ', ' .. quest.kinds[2] or '')) end
 	if quest.with and quest.with[1] then lines[#lines + 1] = Named(quest.with) .. (quest.with[2] and ' have' or ' has') .. ' it too' end
+	local note = quest.kind == 'quest' and ns.NoteOf('quests', quest.id)
+	if note then lines[#lines + 1] = 'Your note: ' .. note end
 	if quest.kind == 'quest' and Watched(quest.id) then lines[#lines + 1] = 'In your quest tracker' end
 	if quest.kind == 'quest' and ns.QuestPicked and ns.QuestPicked() == quest.id then lines[#lines + 1] = 'Your route leads to it' end
 	if quest.kind == 'quest' and quest.done then lines[#lines + 1] = 'Ready to hand in' end

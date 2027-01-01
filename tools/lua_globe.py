@@ -226,7 +226,7 @@ function CreateFrame(kind, name, parent, template)
         f[fn] = f[fn] or function() end
     end
     if kind == 'EditBox' then
-        for _, fn in ipairs({ 'SetMultiLine', 'SetFontObject', 'HighlightText', 'SetFocus', 'ClearFocus', 'SetFont', 'SetTextColor', 'SetShadowColor', 'SetShadowOffset' }) do
+        for _, fn in ipairs({ 'SetMultiLine', 'SetFontObject', 'HighlightText', 'SetFocus', 'ClearFocus', 'SetMaxLetters', 'SetFont', 'SetTextColor', 'SetShadowColor', 'SetShadowOffset' }) do
             f[fn] = f[fn] or function() end
         end
     end
@@ -603,7 +603,19 @@ function CreateFrame(kind, name, parent, template)
         table.insert(parent.kids, f)
     end
     function f:GetChildren() return unpack(self.kids or {}) end
-    function f:SetFocus() end
+    -- (one box is written in at a time; it is told when it begins and when it ends)
+    function f:HasFocus() return STUB.writes == self end
+    function f:ClearFocus()
+        if STUB.writes ~= self then return end
+        STUB.writes = nil
+        if self.scripts.OnEditFocusLost then self.scripts.OnEditFocusLost(self) end
+    end
+    function f:SetFocus()
+        if STUB.writes == self then return end
+        if STUB.writes then STUB.writes:ClearFocus() end
+        STUB.writes = self
+        if self.scripts.OnEditFocusGained then self.scripts.OnEditFocusGained(self) end
+    end
     f.SetScale = f.SetScale or function(self, s) assert(s > 0) self.scale = s end
     f.SetText = f.SetText or function(self, text) self.text = text end
     local fsMake = f.CreateFontString

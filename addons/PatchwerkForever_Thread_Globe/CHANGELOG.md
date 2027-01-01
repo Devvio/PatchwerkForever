@@ -43,6 +43,7 @@ The quest log, and your journal in it.
 - The story is set as in an old book: a large first letter, and paragraphs that stand apart.
 - Two large buttons for what is done most; the rest are words under them, and Share is there only in a group.
 - Abandon says what you would lose and where the quest can be taken again; Keep It comes first.
+- Write a note of your own on any quest; the list shows it where you point at the quest.
 
 ## 1.17.0
 

@@ -1032,6 +1032,51 @@ def c232():
         g.said()
 
 
+def c233():
+    """in the margin: a note of your own to a quest, written on the page itself and kept; a longer one makes room for itself; Enter, Escape and another page end it; empty, it is gone; the list says it where it is pointed at"""
+    for full, text in ((True, 100), (False, 150)):
+        g = Book(full=full, text=text)
+        g.click("The Zhevra")
+        note = lambda: g.ns.Book.note
+        ask = note().button
+        assert ask.shown and ask.text.text == "Write A Note"
+        ask.scripts["OnEnter"](ask)
+        ask.scripts["OnLeave"](ask)
+        ask.scripts["OnClick"](ask)
+        edit = note().edit
+        assert edit.shown and not ask.shown and g.stub.writes is not None
+        high = note().high
+        edit.SetText(edit, "Ask Torben, he knows where the hides are. " * 5)
+        edit.scripts["OnTextChanged"](edit)
+        assert note().high > high * 2, "it does not grow"
+        g.frames(260)
+        assert edit.shown, "the page drawn anew ends the writing"
+        edit.scripts["OnEnterPressed"](edit)
+        assert not edit.shown and ask.shown and g.stub.writes is None
+        assert ask.text.text == ("Ask Torben, he knows where the hides are. " * 5).strip()
+        g.tidy()
+        assert "Your note: Ask Torben" in str(g.ns.QuestWords(True))
+        ask.scripts["OnClick"](ask)
+        edit.SetText(edit, "  Near the well.  ")
+        g.click("Raptor Thieves")                     # (another page: it is kept with the one it was written on)
+        assert not edit.shown and ask.text.text == "Write A Note" and g.ns.NoteOf("quests", 845) == "Near the well.", g.ns.NoteOf("quests", 845)
+        assert g.ns.NoteOf("quests", 869) is None
+        row = g.row("The Zhevra")
+        row.scripts["OnEnter"](row)
+        assert "Your note: Near the well." in [plain(l) for l in g.stub.tip.lines.values()]
+        row.scripts["OnLeave"](row)
+        g.click("The Zhevra")
+        ask.scripts["OnClick"](ask)
+        edit.SetText(edit, "")
+        edit.scripts["OnEscapePressed"](edit)
+        assert ask.text.text == "Write A Note" and g.ns.NoteOf("quests", 845) is None
+        ask.scripts["OnClick"](ask)
+        g.shut()
+        g.open()
+        assert not edit.shown and g.stub.writes is None, "the book shut, and still written in"
+        g.said()
+
+
 def main(only=()):
     if not globe_world.REAL:
         print("Globe (Thread), the book: passed over, no checkout of QuestieDB (see globe_world.py).")

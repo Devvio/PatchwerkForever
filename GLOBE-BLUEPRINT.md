@@ -1091,6 +1091,8 @@ The queue and the choices are in `GLOBE-CYCLES-5.md`; here is how each was built
 
 **232.** `PageFoot` keeps the height of what stands under the page: the buttons, or the question as high as it is written. `ns.QuestAgain(id)` (QuestPage.lua) says where a quest begins.
 
+**233.** BookNote.lua: `B.Note(child, again)` is a place for a note on any page; `Lay(kind, id, width, y)` draws it and gives its height, `again` lays the page anew when it grows. Kept in `ns.Mine().notes[kind][id]`; `ns.NoteOf(kind, id)` reads it.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

@@ -732,6 +732,9 @@ local function DrawDetails()
 		Put(Word('REQUIRED_MONEY', 'Required Money:') .. ' ' .. Money(d.cost), 'QuestFontNormalSmall', 'GameFontHighlightSmall',
 			d.cost > (tonumber(Ask(rawget(_G, 'GetMoney'))) or 0) and INK_RED or INK_SOFT, 2)
 	end
+	B.note = B.note or B.Note(B.dchild, function() B.Refresh() end)
+	y = y + 4 + B.note.Lay('quests', d.id, width, y + 4)
+	if ns.NoteOf('quests', d.id) then say[#say + 1] = 'Your note: ' .. ns.NoteOf('quests', d.id) end
 	if d.text and d.text ~= '' then
 		y = y + PART
 		Put(Word('QUEST_DESCRIPTION', 'Description'), 'QuestTitleFont', 'GameFontNormal', RUBRIC)
