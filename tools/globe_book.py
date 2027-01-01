@@ -771,6 +771,41 @@ def c224():
     g.said()
 
 
+def c225():
+    """each of them: the portrait goes through all that is asked and not done, by its arrows or by the line pointed at, and stays where it was left; pressed, its page opens and the slip leads back; of a ready quest it is who takes it"""
+    g = Book()
+    g.three()
+    p = lambda: g.s.portrait
+    ways = list(p().frame.ways.values())
+    assert p().name == "1.  Razormane Water Seeker" and all(w.shown for w in ways), p().name
+    ways[1].scripts["OnClick"](ways[1])
+    assert p().name == "2.  Razormane Thornweaver"
+    ways[1].scripts["OnClick"](ways[1])
+    assert p().name == "1.  Razormane Water Seeker", "the hunters are done, and still shown"
+    asks = list(g.ns.Book.asks.values())
+    asks[1].scripts["OnEnter"](asks[1])
+    asks[1].scripts["OnLeave"](asks[1])
+    g.frames(260)
+    assert p().name == "2.  Razormane Thornweaver", "it does not stay"
+    g.tidy()
+    press = p().frame.press
+    press.scripts["OnEnter"](press)
+    press.scripts["OnClick"](press)
+    g.frames(30)
+    page = g.ns.HereState()
+    assert not g.s.shown and page.title == "Razormane Thornweaver", page.title
+    slip = g.ns.SlipState()
+    assert slip and slip.back and slip.shown, slip
+    slip.frame.scripts["OnClick"](slip.frame)
+    g.frames(100)
+    assert g.s.title == "Disrupt the Attacks"
+    g.click("Plainstrider Menace")
+    assert p().shown and p().name == "Sergra Darkthorn" and p().under == "takes it" and not any(w.shown for w in ways), (p().name, p().under)
+    g.click("Raptor Thieves")
+    assert p().name == "Sunscale Lashtail" and p().under.startswith("Level ") and "Drops Raptor Head" in p().under, (p().name, p().under)
+    g.said()
+
+
 def main(only=()):
     if not globe_world.REAL:
         print("Globe (Thread), the book: passed over, no checkout of QuestieDB (see globe_world.py).")

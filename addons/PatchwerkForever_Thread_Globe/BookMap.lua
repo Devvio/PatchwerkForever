@@ -139,15 +139,30 @@ local function PutYou()
 	B.ov.you = inside
 end
 
--- A scale: a round number of yards, no more than a third of the map's width.
+-- A scale: a round number of yards, no more than a third of the map's width; in the corner at the foot where nothing else is.
 local function PutScale()
 	local f, box = B.overview, B.ov.box
 	for _, t in ipairs({ f.rule, f.yards }) do Showing(t, box ~= nil) end
 	if not box then return end
 	local most, n = box.bw / 3, 10
 	for _, one in ipairs(ROUND) do if one <= most then n = one end end
-	f.rule:SetWidth(n / box.bw * f:GetWidth())
 	f.yards:SetText(ns.Grouped(n) .. ' yards')
+	local w, h = f:GetWidth(), f:GetHeight()
+	local long = n / box.bw * w
+	f.rule:SetWidth(long)
+	local wide, high = max(long, ns.TextWide(f.yards)) + 18, B.Room(30)
+	local left, right = 0, 0
+	for _, at in ipairs(B.ov.taken) do
+		if at[2] < high - h then
+			if at[1] < wide then left = left + 1 elseif at[1] > w - wide then right = right + 1 end
+		end
+	end
+	local side = left > right and 'RIGHT' or 'LEFT'
+	local in_ = side == 'LEFT' and 6 or -6
+	f.rule:ClearAllPoints()
+	f.yards:ClearAllPoints()
+	f.rule:SetPoint('BOTTOM' .. side, f, 'BOTTOM' .. side, in_, 5)
+	f.yards:SetPoint('BOTTOM' .. side, f, 'BOTTOM' .. side, in_, 8)
 end
 
 DrawOverview = function(d)
@@ -159,6 +174,7 @@ DrawOverview = function(d)
 	local only = g and g.many and B.ov.only
 	local function Dim(n) return only and n ~= only and 0.25 or 1 end
 	for _, pool in ipairs(B.ov.tiles) do pool.used = 0 end
+	B.ov.taken = {}                       -- (where something is written on it)
 	B.ov.region, B.ov.zone, B.ov.you, B.ov.turnin, B.ov.box = g, nil, false, false, nil
 	Showing(f.none, g == nil)
 	f.turnin:Hide()
@@ -299,9 +315,20 @@ DrawOverview = function(d)
 			t:SetVertexColor(INK[1], INK[2], INK[3], 0.9 * Dim(s.n))
 			t:Show()
 		end
+		-- where it is turned in
+		local function Put(region, wx, wy)
+			local x, y = At(wx, wy)
+			if x < 0 or x > w or y > 0 or y < -h then return false end
+			region:ClearAllPoints()
+			region:SetPoint('CENTER', f, 'TOPLEFT', x, y)
+			region:Show()
+			B.ov.taken[#B.ov.taken + 1] = { x, y }
+			return true
+		end
+		if g.turnin then B.ov.turnin = Put(f.turnin, g.turnin[2], g.turnin[3]) end
 		-- the number of what is asked there, where more than one thing is (beside
 		-- its place where another lies there already; one where several of the same would lie close together)
-		local put, apart = {}, B.Room(15)
+		local put, apart = B.ov.taken, B.Room(15)
 		for _, a in ipairs(g.many and g.areas or {}) do
 			local x0, y0 = At(a.x, a.y)
 			local x, y, free
@@ -333,16 +360,6 @@ DrawOverview = function(d)
 				m:Show()
 			end
 		end
-		-- where it is turned in, and where you are
-		local function Put(region, wx, wy)
-			local x, y = At(wx, wy)
-			if x < 0 or x > w or y > 0 or y < -h then return false end
-			region:ClearAllPoints()
-			region:SetPoint('CENTER', f, 'TOPLEFT', x, y)
-			region:Show()
-			return true
-		end
-		if g.turnin then B.ov.turnin = Put(f.turnin, g.turnin[2], g.turnin[3]) end
 	end
 	PutYou()
 	PutScale()
@@ -389,8 +406,11 @@ local function DrawPortrait(d)
 	f.icon:SetTexture(icon)
 	local loaded = t and t.npc and f.loaded == t.npc
 	Showing(f.icon, t ~= nil and not loaded)
-	f.name:SetText(t and t.name or '')
-	local under = ''
+	local many = #(d.targets or {}) > 1
+	f.name:SetText(t and (many and t.n .. '.  ' or '') .. (t.name or '') or '')
+	for _, b in ipairs(f.ways) do b:SetShown(many) end
+	f.press:SetShown(t ~= nil and (t.taker or t.kind ~= nil) and ns.LoreOpen ~= nil)
+	local under = t and t.taker and 'takes it' or ''
 	if t and t.low then
 		under = (t.high and t.high ~= t.low) and ('%s %d-%d'):format(Word('LEVEL', 'Level'), t.low, t.high) or ('%s %d'):format(Word('LEVEL', 'Level'), t.low)
 	end
@@ -406,6 +426,27 @@ local function DrawPortrait(d)
 	f.turnin:SetText(to and 'Hand in to ' .. to.name .. (yards and ', ' .. far or zone and ', ' .. zone or '') or '')
 	f.taker:SetShown(to ~= nil)
 	f:SetShown(t ~= nil)
+end
+
+-- The portrait of another of the things asked: that by its number, or the one so many on.
+function B.Look(n, by)
+	local d = B.shown
+	local all = d and d.targets or {}
+	local at
+	for i, t in ipairs(all) do if t == d.target then at = i end end
+	local to = nil
+	if by and at then to = all[(at - 1 + by) % #all + 1] end
+	for _, t in ipairs(by and {} or all) do if t.n == n then to = t end end
+	if not to or to == d.target then return end
+	d.target, B.look.n = to, to.n
+	DrawPortrait(d)
+end
+-- What the portrait is of, or a line asks for, on its own page over the globe.
+function B.OpenThing(t)
+	local d = B.shown
+	if not (d and t) then return end
+	if t.taker then return B.portrait.taker:GetScript('OnClick')(B.portrait.taker) end
+	if t.kind and ns.LoreOpen then B.Out(d, nil, function() ns.LoreOpen(t.kind, { t.id }, t.title) end) end
 end
 
 -- (a model whose creature the game had not loaded yet is there a moment later, or never: its picture stays)
@@ -469,9 +510,7 @@ function B.BuildMap()
 	B.overview.rule:SetTexture(PLAIN)
 	B.overview.rule:SetVertexColor(INK[1], INK[2], INK[3], 0.9)
 	B.overview.rule:SetHeight(2)
-	B.overview.rule:SetPoint('BOTTOMLEFT', B.overview, 'BOTTOMLEFT', 6, 5)
 	B.overview.yards = B.overview:CreateFontString(nil, 'OVERLAY', 'GameFontNormalSmall')
-	B.overview.yards:SetPoint('BOTTOMLEFT', B.overview.rule, 'TOPLEFT', 0, 1)
 	B.overview:EnableMouseWheel(true)
 	B.overview:SetScript('OnMouseWheel', Zoom)
 	B.overview.caption = B.right:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
@@ -518,6 +557,36 @@ function B.BuildMap()
 	B.portrait.under = over:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
 	B.portrait.under:SetPoint('TOP', B.portrait.name, 'BOTTOM', 0, -1)
 	B.portrait.under:SetJustifyH('CENTER')
+	-- pressed, its page; an arrow at each side to the next thing asked
+	local press = CreateFrame('Button', nil, over)
+	press:SetPoint('TOPLEFT', B.portrait.ring, 'TOPLEFT', 0, 0)
+	press:SetPoint('BOTTOMRIGHT', B.portrait.name, 'BOTTOMRIGHT', 0, -2)
+	press:SetScript('OnClick', function() B.OpenThing(B.shown and B.shown.target) end)
+	press:SetScript('OnEnter', function(self)
+		local t = B.shown and B.shown.target
+		if t then ns.Tip(self, 'ANCHOR_LEFT', { name = t.title or t.name, does = { t.taker and 'show it on the globe' or 'open its page: where it is, and who has it' } }) end
+	end)
+	press:SetScript('OnLeave', ns.TipOff)
+	B.portrait.press = press
+	B.portrait.ways = {}
+	for i, by in ipairs({ -1, 1 }) do
+		local b = CreateFrame('Button', nil, over)
+		b:SetFrameLevel(press:GetFrameLevel() + 1)
+		b:SetSize(24, 24)
+		b:SetPoint('CENTER', B.portrait.ring, by < 0 and 'BOTTOMLEFT' or 'BOTTOMRIGHT', by * -3, 7)
+		b.icon = b:CreateTexture(nil, 'ARTWORK')
+		b.icon:SetTexture('Interface\\AddOns\\' .. ADDON .. '\\Media\\mark_point')
+		b.icon:SetRotation(-by * pi / 2)
+		b.icon:SetSize(18, 18)
+		b.icon:SetPoint('CENTER', b, 'CENTER', 0, 0)
+		b:SetScript('OnClick', function()
+			B.Look(nil, by)
+			ns.TableSound('paper')
+		end)
+		b:SetScript('OnEnter', function(self) ns.Tip(self, 'ANCHOR_TOP', { name = by > 0 and 'Next' or 'Before', does = { 'show the ' .. (by > 0 and 'next' or 'one before') .. ' of what it asks' } }) end)
+		b:SetScript('OnLeave', ns.TipOff)
+		B.portrait.ways[i] = b
+	end
 	B.portrait.turnin = B.right:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
 	B.portrait.turnin:SetJustifyH('RIGHT')
 	-- (pressed, the book shuts and the globe turns to who takes it)

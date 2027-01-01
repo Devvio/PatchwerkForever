@@ -1075,6 +1075,8 @@ The queue and the choices are in `GLOBE-CYCLES-5.md`; here is how each was built
 
 **224.** `B.Out(d, p, go)` is how anything on the page leads out onto the globe: the view kept, the book shut, `go()`, and the slip (Slip.lua) put out. What can be pressed on a page is written in the headings' ink.
 
+**225.** `Targets(d)` gives all of QuestieDB's objectives that are not done, each with the line it belongs to (`n`) and the page it opens (`kind`, `id`); `B.look` is the one last looked at. The map's scale moves to the other corner where something lies in its own (`B.ov.taken`).
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

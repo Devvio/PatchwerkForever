@@ -29,7 +29,7 @@ local TURNIN = { 0.86, 0.62, 0.05 }   -- the turn-in's question mark, the game's
 ---------------------------------------------------------------------------
 -- The right page: the quest selected
 ---------------------------------------------------------------------------
-B.texts, B.prizes, B.asks = {}, {}, {}
+B.texts, B.prizes, B.asks, B.look = {}, {}, {}, {}
 -- (their widths are the page's: their words as large as fit)
 local function ButtonsFit()
 	for _, b in ipairs({ B.routeButton, B.mineButton, B.showButton, B.abandonButton, B.trackButton, B.shareButton, B.yesButton, B.noButton }) do ns.ButtonFit(b) end
@@ -62,33 +62,48 @@ local function NpcName(npc)
 	return type(spots) == 'table' and spots[1] and spots[1].name or nil
 end
 
--- What the quest asks you to slay, or what drops what it asks for, as QuestieDB knows it: { npc =, name =,
--- low =, high = (its levels), item =, itemName =, rate = (the drop's percent), object = }; nil without it.
-local function Target(id, lines)
-	if not (type(db) == 'table' and db.Objectives and Ask(db.Ready, db)) then return nil end
-	for _, o in ipairs(Ask(db.Objectives, id) or {}) do
-		local done = false
-		for _, line in ipairs(lines) do
-			if type(o.name) == 'string' and o.name ~= '' and line.text:find(o.name, 1, true) then done = line.done end
+-- All the quest asks for and is not done, as QuestieDB knows it, in its order: { n = (which of the lines it is), npc =,
+-- name =, low =, high = (its levels), item =, itemName =, rate = (the drop's percent), object = }; none without it. Where
+-- the quest is ready, who takes it.
+local KNOWN = { 'Npc', 'Object', 'Item' }
+local function Targets(d)
+	local out = {}
+	if not (type(db) == 'table' and db.Objectives and Ask(db.Ready, db)) then return out end
+	if d.done then
+		local by = db.Get and db.Get('Quest', d.id, 'finishedBy')
+		for _, npc in ipairs(type(by) == 'table' and type(by[1]) == 'table' and by[1] or {}) do
+			if d.turnin and #out == 0 and db.Get('Npc', npc, 'name') == d.turnin.name then
+				out[1] = { npc = npc, name = d.turnin.name, taker = true }
+			end
 		end
-		if not done then
-			local t
-			if (o.slot == 1 or o.slot == 4) and type(o.id) == 'number' then
-				t = { npc = o.id, name = o.name or NpcName(o.id) }
-			elseif o.slot == 3 and type(o.id) == 'number' then
-				local top = (Ask(db.ItemDrops, o.id) or {})[1]
-				t = { item = o.id, itemName = o.name, npc = top and top.npc, rate = top and top.rate }
-				t.name = t.npc and NpcName(t.npc) or o.name
-			elseif o.slot == 2 then
-				t = { object = o.id, name = o.name }
-			end
-			if t then
-				if t.npc then t.low, t.high = Ask(db.NpcLevels, t.npc) end
-				return t
-			end
+		return out
+	end
+	for i, o in ipairs(Ask(db.Objectives, d.id) or {}) do
+		local line
+		for _, one in ipairs(d.lines) do
+			if type(o.name) == 'string' and o.name ~= '' and one.text:lower():find(o.name:lower(), 1, true) then line = one end
+		end
+		local t
+		if line and line.done then
+			t = nil
+		elseif (o.slot == 1 or o.slot == 4) and type(o.id) == 'number' then
+			t = { npc = o.id, name = o.name or NpcName(o.id) }
+		elseif o.slot == 3 and type(o.id) == 'number' then
+			local top = (Ask(db.ItemDrops, o.id) or {})[1]
+			t = { item = o.id, itemName = o.name, npc = top and top.npc, rate = top and top.rate }
+			t.name = t.npc and NpcName(t.npc) or o.name
+		elseif o.slot == 2 then
+			t = { object = o.id, name = o.name }
+		end
+		if t then
+			if t.npc then t.low, t.high = Ask(db.NpcLevels, t.npc) end
+			-- (its page: what is known of the thing itself)
+			if o.slot <= 3 and db.Get and db.Get(KNOWN[o.slot], o.id, 'name') then t.kind, t.id, t.title = KNOWN[o.slot], o.id, o.name end
+			t.n = line and line.n or i
+			out[#out + 1] = t
 		end
 	end
-	return nil
+	return out
 end
 
 -- Everything the right page shows of a quest, or nil when it is not in your log.
@@ -153,8 +168,12 @@ local function Gather(id)
 		d.named = type(named) == 'string' and named ~= '' and named or nil
 	end)
 	-- what QuestieDB adds: what to slay, and where the quest is turned in
-	d.target = Target(id, d.lines)
 	d.turnin = B.Taker(id)
+	d.targets = Targets(d)
+	-- (that of them last looked at, or the first)
+	if B.look.id ~= id then B.look = { id = id } end
+	d.target = d.targets[1]
+	for _, t in ipairs(d.targets) do if t.n == B.look.n then d.target = t end end
 	return d
 end
 
@@ -176,6 +195,7 @@ local function AskedEnter(self)
 	if B.ov.only == self.line.n then return end
 	B.ov.only = self.line.n
 	B.DrawOverview(B.shown)
+	B.Look(self.line.n)
 end
 local function AskedLeave()
 	if not B.ov.only then return end

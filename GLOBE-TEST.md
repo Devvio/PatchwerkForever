@@ -534,3 +534,6 @@ Cycles 201 to 250 (`GLOBE-CYCLES-5.md`), built and checked outside the game and 
 | 223 | Turn the wheel over the map of a quest | The place under the pointer stays where it is as the map comes nearer; the scale follows |
 | 223 | Bring it nearer until you are out of the picture, and walk | A gold arrow at the edge points to where you are; back in the picture you are the blue arrow |
 | 224 | On a quest's page press Hand in to ... | The globe turns to that person; Back To Its Page at the foot brings you back |
+| 225 | On a quest that asks for several things press the arrows beside the portrait | The next creature, with its number; its name and level below |
+| 225 | Press the portrait | The book shuts and the page of that creature opens; Back To Its Page at the foot brings you back |
+| 225 | Open a quest that is ready | The portrait is of who takes it |
