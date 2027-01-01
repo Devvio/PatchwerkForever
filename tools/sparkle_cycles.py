@@ -1374,6 +1374,21 @@ def c75():
         assert len(list(g.stub.sounds.values())) == rings, (again, list(g.stub.sounds.values()))
 
 
+def c76():
+    """No Alerts In Combat: quiet while you fight, and the same thing may ring once it is over"""
+    g = Game({"cueCombat": True, "look.herb.sound": "ping"})
+    g.stub.sounds = g.lua.table()
+    g.lua.execute("function InCombatLockdown() return STUB.fight == true end")
+    g.stub.fight = True
+    g.point("Peacebloom", 1618)
+    assert g.mark() and len(list(g.stub.sounds.values())) == 0
+    g.point()
+    g.stub.fight = False
+    g.stub.time += 1
+    g.point("Peacebloom", 1618)
+    assert list(g.stub.sounds.values()) == [3175]
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

@@ -160,7 +160,7 @@ One beep for everything.
 | 73 | **Say its name** | The name spoken aloud, by the game's own text to speech | done |
 | 74 | **A rumble for each kind** | Herbs, ore, chests and quests feel different in the hand | done |
 | 75 | **How soon again** | How long the same thing keeps quiet | done |
-| 76 | **Not in a fight** | Alerts can rest while you fight | |
+| 76 | **Not in a fight** | Alerts can rest while you fight | done |
 | 77 | **Only what you can take** | No alert for what you cannot gather | |
 | 78 | **Rare finds** | Black Lotus is always worth a sound | |
 | 79 | **Seen, not heard** | A soft flash at the screen's edge | |
