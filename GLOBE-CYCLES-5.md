@@ -119,8 +119,9 @@ Looked at in the large picture, in the window as it comes, and with Text Size at
 | 210 | done | Looked over at ten sizes of window, screen and text. No line is cut in two any more at the foot or head of a page: a line comes once all of it is in view | `0bdaccd` |
 | 211 | done | Under a quest that is ready stands who takes it, with the zone where it is not the one you are in, and no longer what was asked; pointed at, it still tells all. Of several who take it, the nearest is named, on its page too | `56048a5` |
 | 212 | done | Every heading says how many quests are under it, folded or not; its sign is an arrow in the headings' own ink, down where it is open and to the right where it is folded, and grows with the words | `0e25f8e` |
-| 213 | done | A quest for a group, a dungeon, a raid, one class or every day says so beside its name, in words, with how hard it is: Echeyakee (dungeon, hard) | (cycle 213) |
-| 214 to 250 | to do | | |
+| 213 | done | A quest for a group, a dungeon, a raid, one class or every day says so beside its name, in words, with how hard it is: Echeyakee (dungeon, hard) | `3cd0ea4` |
+| 214 | done | What is new in your log since you last had the book open says new, and an objective that went on says by how much: 7/12 +3. It stays while the book is open, and is gone the next time | (cycle 214) |
+| 215 to 250 | to do | | |
 
 ## Reserve
 
@@ -137,5 +138,6 @@ Looked at in the large picture, in the window as it comes, and with Text Size at
 - **208.** The quest read last goes before the one the route leads to: the route's has its own mark in the list.
 - **210.** A paragraph may still be cut at the foot: the game cannot draw a part of one, and hiding it whole would hide too much.
 - **213.** Words, not signs: a sign for each kind would have to be learned first, and is small at 100%.
+- **214.** The first time the book is opened nothing is marked: all of it would be new.
 
 ## End

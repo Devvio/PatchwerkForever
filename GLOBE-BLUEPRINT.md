@@ -1053,6 +1053,8 @@ The queue and the choices are in `GLOBE-CYCLES-5.md`; here is how each was built
 
 **213.** `Kinds(id, info)`: the tag's number in words of our own (`TAGS`), else the game's word; a group with the players the game suggests; daily or weekly by `frequency`.
 
+**214.** `B.Kept().seen` holds how far each objective was as `4,0,1`, written at each drawing of the open book; `B.was` is what it held as the book was opened. Kept for each character, and forgotten with the quest.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

@@ -20,6 +20,7 @@ The quest log, and your journal in it.
 - A quest that is ready says who takes it, and in which zone if it is another one, in place of what it asked for.
 - Each heading says how many quests are under it, and has an arrow for open and folded in the book's own ink.
 - A quest for a dungeon, a raid, a group or your class, or a daily one, says so beside its name.
+- Quests taken since you last looked say **new**, and objectives say how far they came: Raptor Head: 7/12 +3.
 
 ### A quest's page
 

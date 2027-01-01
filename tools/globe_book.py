@@ -422,6 +422,28 @@ def c213():
     g.said()
 
 
+def c214():
+    """what moved: what you took since you last had the book open says new, what went on says by how much; nothing the first time, and nothing once it is seen"""
+    g = Book()
+    words = lambda: [r[1] for r in g.rows()]
+    assert not any("new" in w or "+" in w for w in words()), words()
+    g.shut()
+    g.lua.execute("STUB.quests[869].objectives[1].text = 'Raptor Head: 7/12'")
+    g.stub.Fire("QUEST_LOG_UPDATE")
+    seen = g.ns.Mine().book.seen
+    seen[845] = None
+    g.open()
+    assert "- Raptor Head: 7/12  +3" in words() and "The Zhevra  new" in words(), words()
+    assert sum("+" in w for w in words()) == 1 and sum("  new" in w for w in words()) == 1
+    g.frames(300)
+    assert "The Zhevra  new" in words(), "it is gone while it is read"
+    g.tidy()
+    g.shut()
+    g.open()
+    assert not any("new" in w or "+" in w for w in words()), words()
+    g.said()
+
+
 def main(only=()):
     if not globe_world.REAL:
         print("Globe (Thread), the book: passed over, no checkout of QuestieDB (see globe_world.py).")

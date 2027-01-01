@@ -24,7 +24,8 @@ local B = { side = 'list', rows = {}, list = {}, quests = {}, read = {}, laid = 
 --   turn                 the right page turning: 0 to 1, 1 at rest
 --   laid                 the size the book was laid out for
 ns.Book = B
--- What is kept of the book for this character: { at = the quest it lay open at, folded = { [heading] = true } }.
+-- What is kept of the book for this character: { at = the quest it lay open at, folded = { [heading] = true }, seen = { [quest] = how far
+-- each of its objectives was, '4,0' } }. B.was: what was seen before it was opened, this time.
 function B.Kept()
 	local mine = ns.Mine()
 	if type(mine.book) ~= 'table' then mine.book = {} end
@@ -560,6 +561,7 @@ local function Apply()
 			B.phase, B.turn = 0, 1
 			B.listed = B.side == 'list'
 			ns.TableSound('open')
+			B.was = B.Kept().seen
 			-- (opened with nothing selected: the quest it lay open at when you left, the one your route leads to, or the first
 			-- of the list)
 			if B.picked == nil or (type(B.picked) == 'number' and not Ask(log.GetLogIndexForQuestID, B.picked)) then

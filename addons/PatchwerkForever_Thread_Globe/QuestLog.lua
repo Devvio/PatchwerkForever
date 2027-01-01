@@ -105,6 +105,13 @@ end
 local function ByZone() return ns.Kept().questsByZone == true end
 local WHAT = { 'Ready To Hand In', 'Near You', 'Further Away', 'On Another Continent', 'No Place On The Map', 'Failed' }
 
+-- How far each objective of a quest is, as it is kept: '4,0,1'.
+local function Far(lines)
+	local out = {}
+	for i, line in ipairs(lines) do out[i] = line.text:match('(%d+)%s*/%s*%d+') or line.done and '1' or '0' end
+	return table.concat(out, ',')
+end
+
 -- What kind of quest it is, where it is not one to do alone at any time, in small words: the game's own numbers for
 -- them, else the game's own word.
 local TAGS = { [1] = 'group', [21] = 'class', [41] = 'against players', [62] = 'raid', [81] = 'dungeon', [85] = 'dungeon', [88] = 'raid', [89] = 'raid' }
@@ -170,8 +177,16 @@ local function Read()
 	end
 	local heading
 	B.order = {}
+	-- (what there is now is what you have seen as you open the book again; what is new since the last time says so)
+	local seen = {}
+	if Open() then B.Kept().seen = seen end
 	for i, one in ipairs(listed) do
 		B.order[i] = one.id
+		seen[one.id] = Far(one.lines)
+		local was = B.was and B.was[one.id]
+		one.new = B.was ~= nil and not was
+		local before = {}
+		for have in (was or ''):gmatch('%d+') do before[#before + 1] = tonumber(have) end
 		if one.zone and not (heading and heading.text == one.zone) then
 			heading = { kind = 'heading', text = one.zone, key = 'h:' .. one.zone, count = 0 }
 			out[#out + 1] = heading
@@ -185,8 +200,9 @@ local function Read()
 				local zone = Elsewhere(to)
 				out[#out + 1] = { kind = 'line', id = one.id, key = one.id, text = 'Hand in to ' .. to.name .. (zone and ', ' .. zone or ''), plain = true }
 			end
-			for _, line in ipairs(to and {} or one.lines) do
-				out[#out + 1] = { kind = 'line', id = one.id, key = one.id, text = line.text, done = line.done or one.done }
+			for n, line in ipairs(to and {} or one.lines) do
+				local more = before[n] and (tonumber(line.text:match('(%d+)%s*/%s*%d+')) or line.done and 1 or 0) - before[n] or 0
+				out[#out + 1] = { kind = 'line', id = one.id, key = one.id, text = line.text, done = line.done or one.done, more = more > 0 and more or nil }
 			end
 		end
 	end
@@ -521,6 +537,7 @@ local function DrawList()
 				level, from = Coloured(LevelInk(row.level), ('[%d]'):format(row.level)), 9 + Room(LEVEL_W)
 				about[#about + 1] = ns.HowHard(row.level)
 			end
+			if row.new then text = text .. Coloured(RUBRIC, '  new') end
 			if #about > 0 then text = text .. Coloured(INK_SOFT, '  (' .. table.concat(about, ', ') .. ')') end
 			if row.failed then
 				word, colour, rightColour = 'Failed', INK_RED, INK_RED
@@ -533,6 +550,7 @@ local function DrawList()
 			h, indent, font, fallback, scale = Room(LINE), INDENT * 2 + Room(LEVEL_W), 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1
 			colour = INK_SOFT
 			text = (row.done or row.plain) and row.text or '- ' .. row.text
+			if row.more then text = text .. Coloured(RUBRIC, '  +' .. row.more) end
 			if row.done then from = from + ns.TickRoom() end
 		else
 			indent = INDENT
