@@ -97,6 +97,7 @@ What you would look up elsewhere.
 ### Days and looks
 
 - **Today In The World** (Find A Place, and a line in What Is Here): the holidays of the game's calendar, where they are held, and their quests that are yours to do.
+- Coming Up: the holidays of the next thirty days, on the same page.
 
 ### For everybody
 

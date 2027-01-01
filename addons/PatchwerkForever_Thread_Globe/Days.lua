@@ -217,6 +217,17 @@ PARTS[1] = function(add)
 	end
 	if n == 0 then add({ text = GREY:format(list and 'No holiday today.' or 'This game client has no calendar.') }) end
 end
+-- Coming Up: each holiday of the days ahead, once.
+PARTS[2] = function(add)
+	local seen, head = {}, false
+	for _, one in ipairs(ns.Holidays() or {}) do
+		if one.from > 0 and not seen[one.title] then
+			if not head then add({ head = true, text = 'Coming Up' }) end
+			head, seen[one.title] = true, true
+			add(Day(one))
+		end
+	end
+end
 function PAGE.Lines()
 	local out = {}
 	for i = 1, 9 do if PARTS[i] then PARTS[i](function(line) out[#out + 1] = line end) end end

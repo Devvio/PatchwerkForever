@@ -2503,6 +2503,34 @@ def c171():
     assert not g.problems(), g.problems()
 
 
+def c172():
+    """coming up: the holidays of the next thirty days under a heading, each once, with its day; over the end of a month and of a year; what goes on today is not among them"""
+    g = World(level=60, at=(1, -450, -2650))
+    here(g)
+    days = span("Feast of Winter Veil", (2026, 12, 15), 19)
+    span("New Year's Eve", (2026, 12, 31), 1, days)
+    for d in ((2026, 12, 27), (2027, 1, 3), (2027, 1, 10)):
+        span("Stranglethorn Fishing Extravaganza", d, 1, days)
+    span("Darkmoon Faire", (2027, 1, 4), 7, days)
+    span("Lunar Festival", (2027, 2, 16), 14, days)
+    calendar(g, (2026, 12, 26, 15), days)
+    g.ns.DaysOpen()
+    g.frames(5)
+    title, lines = g.here()
+    assert lines[0] == "Feast of Winter Veil  7 more days", lines
+    i = lines.index("Coming Up")
+    assert lines[i + 1:i + 4] == ["Stranglethorn Fishing Extravaganza  tomorrow", "New Year's Eve  Thursday, in 5 days", "Darkmoon Faire  Monday, in 9 days"], lines
+    assert not any("Lunar" in l for l in lines), lines
+    title, lines = g.press("Stranglethorn Fishing")
+    g.frames(40)
+    assert "Tomorrow" in g.here()[1] and any("Stranglethorn Vale" in l for l in g.here()[1]), g.here()
+    calendar(g, (2026, 11, 10, 15), {})
+    g.ns.DaysOpen()
+    g.frames(5)
+    assert "Coming Up" not in g.here()[1]
+    assert not g.problems(), g.problems()
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

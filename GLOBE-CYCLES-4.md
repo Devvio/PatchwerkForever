@@ -273,8 +273,9 @@ Less, lighter, clear.
 | 168 | done | When you are there: a pin set for a place by name carries that name on the globe and as what is next, and once it has led you there (25 yards) it goes by itself, which is said and can be taken back; pins of the bare map and those set where you stand stay | `95228a8` |
 | 169 | done | Meet In The Middle (the Group menu and Find A Place): the eight towns your party is soonest at, by the time of whoever takes longest, with each one's own time when pointed at; who the game does not place is named; the other side's towns are left out | `1af26d9` |
 | 170 | done | Review of 161 to 169: the card's times agree (a walk is taken as straight everywhere), a way that saves less than a tenth is not offered; docks are named as docks; Meet In The Middle offers towns with a flight point or an inn of your side and no keeps; a check finds two functions given one name | `ef2df09` |
-| 171 | done | Today In The World (Find A Place): the holidays of today by the game's own calendar, each with how long it goes on and a page of its own: where it is held, and its quests that are yours to do now, the nearest first; What Is Here names the holiday in the zone you are in | (cycle 171) |
-| 172 to 200 | to do | | |
+| 171 | done | Today In The World (Find A Place): the holidays of today by the game's own calendar, each with how long it goes on and a page of its own: where it is held, and its quests that are yours to do now, the nearest first; What Is Here names the holiday in the zone you are in | `369ad63` |
+| 172 | done | Coming up: under today's holidays those of the next thirty days, each once, with the weekday and in how many days, over the end of a month or a year | (cycle 172) |
+| 173 to 200 | to do | | |
 
 ## Choices taken
 

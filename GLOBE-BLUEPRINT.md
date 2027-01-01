@@ -965,6 +965,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **171.** `Days.lua`. `ns.Holidays()` reads the calendar 30 days ahead, whatever month its own window was left at, and keeps it ten minutes. Which quests are a holiday's: by QuestieDB's sort, and where five holidays share one sort, by their numbers.
 
+**172.** A weekly contest is listed once, at its next day.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

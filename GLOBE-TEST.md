@@ -441,3 +441,4 @@ Cycles 101 to 200 (`GLOBE-CYCLES-4.md`), built and checked outside the game and 
 | 169 | In a party spread over a zone or two, Group, Meet In The Middle | The first town is one all can reach soon; its card sends it to the group |
 | 170 | Open cards of places near and far | Where a line says Quickest, its time is clearly shorter than on foot |
 | 171 | During a holiday open What Is Here where you stand | Its name and how many days it goes on; pressed, its quests by distance |
+| 172 | Today In The World, Coming Up | The same as the game's calendar shows for the next weeks |
