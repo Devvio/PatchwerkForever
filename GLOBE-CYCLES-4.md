@@ -250,8 +250,9 @@ Less, lighter, clear.
 | 145 | done | A zone's list says how many of its quests for your race and class are done; Zones By Quests Done lists the zones you have begun, the one nearest to done first, with how many are left | `664cda7` |
 | 146 | done | Quests Of Your Class in Find A Place: those only your class has, yours now, to be had, for later with what each waits for, and done | `c0d9110` |
 | 147 | done | Quests for more than one player stand under For A Group in a zone's list, each with the dungeon it is for, and a quest's page says for a group or in which dungeon | `32a92a6` |
-| 148 | done | A quest's page says what it gives before you take it: experience, and its items with their pictures, those you can use first, with the item level beside that of what you wear | (cycle 148) |
-| 149 to 200 | to do | | |
+| 148 | done | A quest's page says what it gives before you take it: experience, and its items with their pictures, those you can use first, with the item level beside that of what you wear | `7668d37` |
+| 149 | done | In One Round puts your quests of the zone and those to pick up beside the way into My Route, each next to the one before; a quest you have not taken can be added to My Route from its page, and becomes yours there when you take it | (cycle 149) |
+| 150 to 200 | to do | | |
 
 ## Choices taken
 

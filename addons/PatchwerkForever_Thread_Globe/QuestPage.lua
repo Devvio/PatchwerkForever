@@ -152,6 +152,7 @@ function ns.LorePages.Quest(page, add)
 	local from, to = Who(id, 'startedBy'), Who(id, 'finishedBy')
 	Person(add, from, 'From ', 'bang')
 	if to and not (from and to.kind == from.kind and to.id == from.id) then Person(add, to, 'To ', 'ask') end
+	if ns.QuestRoutes(id) then add({ icon = 'next', text = 'Add It To My Route', does = 'put it at the end of My Route', click = function() ns.QuestToRoute(id) end }) end
 	for i, o in ipairs(db.Objectives(id)) do
 		if i == 1 then add({ head = true, text = 'What It Asks' }) end
 		if i <= EACH and o.name then

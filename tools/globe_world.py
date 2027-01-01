@@ -1334,7 +1334,7 @@ def c141():
     title, lines = g.take("counterattack", "Quest")
     g.frames(60)
     lines = g.whole()
-    assert title == "Counterattack!" and lines[:3] == ["Level 20, from level 11", "From Regthar Deathgate  690 yards west", "What It Asks"] and lines[-2] == "After", lines
+    assert title == "Counterattack!" and lines[:3] == ["Level 20, from level 11", "From Regthar Deathgate  690 yards west", "Add It To My Route"] and lines[-2] == "After", lines
     g.press("Hezrul Bloodmark")
     lines = g.whole()
     i = lines.index("What It Leads To")
@@ -1594,6 +1594,43 @@ GetInventoryItemID = function(_, slot) return WORNITEM[slot] end
     assert any(l.endswith(" experience") for l in whole), whole
     g.press(got[0])
     assert g.here()[0] == got[0]
+    assert not g.problems(), g.problems()
+
+
+def c149():
+    """in one round: your quests of the zone you are in and those to pick up beside the way, in My Route in an order that is shorter than any other way round of it; one to pick up becomes yours when it is taken"""
+    g = World(level=16, at=(1, -450, -2650))
+    db, route = g.ns.Base.QuestDB, g.ns.Base.MyRoute
+    here(g)
+    reading(g, 80)
+    barrens = zone_of(g, "The Barrens")
+    stops = list(g.ns.QuestRound(barrens).values())
+    kinds = [s.kind for s in stops]
+    assert 5 < len(stops) <= 12 and "offer" in kinds and kinds.count("quest") >= 4, kinds
+    walk = lambda some: sum(((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** 0.5 for a, b in zip([(-450, -2650)] + some, some))
+    way = [(s.x, s.y) for s in stops]
+    assert walk(way) <= walk(sorted(way)) and walk(way) <= walk(way[::-1]), walk(way)
+    g.ns.QuestsHere(barrens)
+    g.frames(5)
+    g.ns.HereState().all
+    line = next(l for l in g.ns.HereState().all.values() if l.text == "In One Round")
+    line.click()
+    g.frames(5)
+    names = [e.name for e in route.Entries(route).values()]
+    assert len(names) == len(stops) and g.ns.SayState().words.startswith("%d stops are in My Route" % len(stops)), (names, g.ns.SayState().words)
+    g.ns.Undo()
+    assert not list(route.Entries(route).values())
+    # one alone, from its page
+    one = next(q.id for q in g.ns.QuestsOf(barrens)[0].values() if q.now)
+    g.ns.QuestOpen(one)
+    g.frames(5)
+    g.press("Add It To My Route")
+    e = route.Entries(route)[1]
+    assert e.kind == "offer" and e.name == db.Get("Quest", one, "name") and e.map == 1, (e.kind, e.name)
+    # elsewhere there is no round
+    g.ns.QuestsHere(zone_of(g, "Ashenvale"))
+    g.frames(5)
+    assert "In One Round" not in g.whole()
     assert not g.problems(), g.problems()
 
 

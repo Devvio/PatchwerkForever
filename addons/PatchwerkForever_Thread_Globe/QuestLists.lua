@@ -349,3 +349,52 @@ ns.FindPage('Quests Of Your Class', 'class quests ' .. ((UnitClass and UnitClass
 		return out
 	end)
 end)
+
+---------------------------------------------------------------------------
+-- In one round
+---------------------------------------------------------------------------
+-- A quest to pick up as a stop of My Route: at its giver, and once it is taken the base makes it that quest's own stop.
+local route = ns.Base.MyRoute
+route = type(route) == 'table' and route.Kind and route.Add and route or nil
+if route then
+	route:Kind('offer', { Name = function(stop) return Get('Quest', stop.id, 'name') end, Place = function(stop) return db.Place(stop.id, 'giver') end })
+end
+function ns.QuestToRoute(id)
+	if ns.RouteAdd({ { kind = 'offer', id = id, name = Name(id) } }, function() return Name(id) .. ' is in My Route.' end) == 0 then ns.Say(Name(id) .. ' is in My Route already.') end
+end
+function ns.QuestRoutes(id) return route ~= nil and not db.Done(id) and not db.InLog(id) and db.Place(id, 'giver') ~= nil end
+
+-- Your quests in a zone, the nearest first, and those to pick up that lie beside the way, in the order to walk them.
+local MOST, BESIDE = 12, 200          -- stops; yards
+function ns.QuestRound(zone)
+	local c, _, x, y = G.MyPlace()
+	if not (c and route) then return {} end
+	local stops, near = {}, {}
+	for _, one in ipairs(ns.QuestPlaces()) do
+		if G.continents[one.map] == c and select(2, G.ZoneAt(one.p)) == zone then near[#near + 1] = { kind = 'quest', id = one.id, map = one.map, x = one.x, y = one.y } end
+	end
+	local function Off(one) return (one.x - x) ^ 2 + (one.y - y) ^ 2 end
+	table.sort(near, function(a, b)
+		if Off(a) ~= Off(b) then return Off(a) < Off(b) end
+		return a.id < b.id
+	end)
+	for i = 1, math.min(MOST - 4, #near) do stops[i] = near[i] end
+	local own = #stops
+	for _, one in ipairs(Near(Of(ns.QuestsOf(zone) or {}, function(q) return q.now and q.kind ~= 'group' end))) do
+		local sx, sy = one.spot[2], one.spot[3]
+		local by = (sx - x) ^ 2 + (sy - y) ^ 2 < BESIDE ^ 2
+		for i = 1, own do by = by or (stops[i].x - sx) ^ 2 + (stops[i].y - sy) ^ 2 < BESIDE ^ 2 end
+		if by and #stops < MOST then stops[#stops + 1] = { kind = 'offer', id = one.id, name = Name(one.id), map = one.spot[1], x = sx, y = sy } end
+	end
+	return ns.Base.Guides.ShortOrder(stops, function(stop) return stop.map, stop.x, stop.y end) or stops
+end
+SECTIONS[6] = function(add, _, zone)
+	local _, me = G.MyPlace()
+	if not (route and me and select(2, G.ZoneAt(me)) == zone) then return end
+	add({ icon = 'ring', apart = true, text = 'In One Round', tip = { 'Your quests here and those to pick up beside the way, nearest first, each next to the one before.' }, does = 'put them into My Route in that order', click = function()
+		local stops = ns.QuestRound(zone)
+		if #stops == 0 then return ns.Say('You have no quest here, and none to pick up is near.') end
+		for _, stop in ipairs(stops) do stop.map, stop.x, stop.y = nil, nil, nil end
+		if ns.RouteAdd(stops, function(n) return ns.Count(n, '1 stop is in My Route.', '%d stops are in My Route, in the order to walk them.') end) == 0 then ns.Say('They are in My Route already.') end
+	end })
+end
