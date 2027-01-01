@@ -300,6 +300,24 @@ def c7():
     assert g.words()[1] is None
 
 
+def c8():
+    """a quest object and a quest corpse say what they count toward, from the tooltip or the quest log, green when it is enough; other things do not"""
+    g = Game()
+    g.point("Milly's Harvest", 161557, "Cursor_Quest_64", tips=[{"leftText": "Milly's Harvest"}, {"leftText": "Milly's Harvest"}, {"leftText": " - Milly's Harvest: 3/8"}])
+    assert g.words()[1] == "|cffffe14dMilly's Harvest: 3/8|r", g.words()
+    g.corpse("Kobold Worker", 257, loot=True, related=True, tips=[{"leftText": "Kobold Worker"}, {"leftText": "- Large Candle: 8/8"}])
+    assert g.mark().kind == "questcorpse" and g.words()[1] == "|cff6fd06fLarge Candle: 8/8|r", g.words()
+    g.lua.execute("""
+        C_QuestLog.GetNumQuestLogEntries = function() return 2 end
+        C_QuestLog.GetInfo = function(i) return i == 1 and { isHeader = true } or { questID = 5 } end
+        C_QuestLog.GetQuestObjectives = function() return { { text = 'Wolf slain: 1/4' }, { text = "Milly's Harvest: 2/8", finished = false } } end
+    """)
+    g.point("Milly's Harvest", 161557, "Cursor_Quest_64")
+    assert "2/8" in g.words()[1]
+    g.point("Battered Chest", 2843, "Cursor_LootAll")
+    assert g.words()[1] is None
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

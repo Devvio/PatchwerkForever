@@ -13,6 +13,7 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 - **A corpse says the Skinning it needs**, by its level, in red when you have less.
 - **No Mining Pick** or **No Skinning Knife** in your bags is said on the vein or the corpse, before you try.
 - **A locked chest says Locked**, and to a character who knows Pick Lock that it can be picked.
+- **Quest objects and quest corpses say what they count toward**: "Large Candle: 3/8".
 
 ## 1.6.1
 

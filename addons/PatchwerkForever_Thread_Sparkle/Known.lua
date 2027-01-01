@@ -160,8 +160,8 @@ end
 local Before = ns.Facts
 function ns.Facts(was)
 	Before(was)
+	was.lines = (not was.corpse or was.kind == 'questcorpse') and Lines('softinteract') or nil
 	if not was.corpse then
-		was.lines = Lines('softinteract')
 		was.red = Red(was.lines)
 		-- (the game says you cannot, whatever the table says; and it has nothing in red: you can)
 		if was.red and (was.kind == 'herb' or was.kind == 'ore') then was.low = was.rank ~= nil end
@@ -233,4 +233,38 @@ ns.Detail(5, function(was)
 	local ok, can = pcall(knows or error, PICK_LOCK)
 	if ok and can == true then return was.locked .. ': you can pick it', 'ffffe14d' end
 	return was.locked, ns.BAD
+end)
+
+---------------------------------------------------------------------------
+-- What the quest still wants
+---------------------------------------------------------------------------
+-- The line of the tooltip with a count in it ("Kobold Candle: 3/8"); else the first thing a quest in your
+-- log asks for that has this thing's name in it. Its words, how many, of how many.
+local function Counted(text)
+	local have, want = text:match('(%d+)%s*/%s*(%d+)')
+	if have then return (text:gsub('^[%s%-]+', '')), tonumber(have), tonumber(want) end
+end
+local function Wants(was)
+	for i = 2, #(was.lines or {}) do
+		local text, have, want = Counted(was.lines[i].text)
+		if text then return text, have, want end
+	end
+	local log, Plain = rawget(_G, 'C_QuestLog'), ns.Plain
+	if not (type(log) == 'table' and log.GetNumQuestLogEntries and log.GetInfo and log.GetQuestObjectives and was.name) then return nil end
+	local name = was.name:lower()
+	for i = 1, log.GetNumQuestLogEntries() or 0 do
+		local info = log.GetInfo(i)
+		local id = type(info) == 'table' and not info.isHeader and info.questID
+		for _, one in ipairs(id and log.GetQuestObjectives(id) or {}) do
+			if Plain(one.text) and type(one.text) == 'string' and not one.finished and one.text:lower():find(name, 1, true) then
+				local text, have, want = Counted(one.text)
+				if text then return text, have, want end
+			end
+		end
+	end
+end
+ns.Detail(1, function(was)
+	if was.kind ~= 'quest' and was.kind ~= 'questcorpse' then return nil end
+	local ok, text, have, want = pcall(Wants, was)
+	if ok and text then return text, have >= want and 'ff6fd06f' or 'ffffe14d' end
 end)
