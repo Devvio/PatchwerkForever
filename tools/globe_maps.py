@@ -1564,8 +1564,8 @@ def c70():
 
 
 def c71():
-    """the house a building's map is of is clear; the ground and the houses round it are quieter, on parchment and in the minimap's colours"""
-    for style, own, beside, ground in (("parchment", "ink", "beside ink", "half ground ink"), ("minimap", "plain", "beside", "half ground")):
+    """the house a building's map is of is clear; the ground and the houses round it are quieter, in the land's own colours with either Map Style"""
+    for style, own, beside, ground in (("parchment", "plain", "beside", "half ground"), ("minimap", "plain", "beside", "half ground")):
         g = Maps(inside=INN, style=style)
         d = g.ns.FlatNow()
         d.k = 1.2
@@ -1579,11 +1579,12 @@ def c71():
         mine = d.inside.list[d.index].model.n
         assert looks.count(own) == mine, (looks.count(own), mine)
         assert state.ground > 0 and state.groundLook == ground, (style, state.groundLook)
+        assert not g.ns.InsideState().ink, "in a building, the land outside is gray"
         # (a floor picked: the house's own others are faint, the neighbours still quiet)
         g.ns.InsideFloorTo(2)
         g.frames(3)
         looks = set(g.ns.InsideLooks().values())
-        assert looks == {own, beside, "faint ink" if style == "parchment" else "faint"}, looks
+        assert looks == {own, beside, "faint"}, looks
 
 
 SPOTS = """function(ns, id, index, steps)
@@ -1755,7 +1756,7 @@ def c74():
     g.mouse(x, y)
     g.frames(8)
     lit = looks(g)
-    assert lit.get("light ink", 0) == d.inside.list[other].model.n and lit["ink"] == before["ink"], (before, lit)
+    assert lit.get("lit", 0) == d.inside.list[other].model.n and lit["plain"] == before["plain"], (before, lit)
     g.mouse(x + 900, y)
     g.frames(8)
     assert looks(g) == before
@@ -1764,7 +1765,7 @@ def c74():
     assert g.ns.FlatNow().index == other and g.ns.FlatNow().k <= 1.6 + 1e-6, (g.ns.FlatNow().index, g.ns.FlatNow().k)
     place = d.inside.list[other]
     assert abs(d.cn - place.mn) < 1 and abs(d.cw - place.mw) < 1
-    assert looks(g).get("ink") == place.model.n and g.scroll()[0] != "Lion's Pride Inn", (looks(g), g.scroll())
+    assert looks(g).get("plain") == place.model.n and g.scroll()[0] != "Lion's Pride Inn", (looks(g), g.scroll())
     # the open ground is no house: the map stays
     empty = next((a, b) for a in range(-700, 701, 50) for b in range(-300, 301, 50) if at(a, b) is None and not g.ns.Marks.At(a, b))
     g.click(*empty, n=20)
@@ -1867,7 +1868,9 @@ def c76():
     d.k = 2.6
     g.ns.InsideGo(INN[1], INN[2], None)
     g.frames(40)
-    assert set(looks(g)) == {"ink"}, looks(g)
+    assert set(looks(g)) == {"plain"}, looks(g)
+    # in the land's own colours, as the globe had it, on parchment too: nothing of it gray
+    assert g.ns.Get("globeStyle") == "parchment" and g.ns.InsideState().groundLook == "open ground", g.ns.InsideState().groundLook
     # the zone's own list is there, and what the globe marks
     g.ns.HereToggle()
     g.frames(20)
