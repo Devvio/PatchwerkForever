@@ -1053,8 +1053,23 @@ end
 
 -- For the voice (Aloud.lua): the quest whose page is open; its number and its words, in short or the whole page;
 -- and what the button beside them does now.
-function ns.QuestPageId() return Open() and (B.chapter and B.ChapterPage() or not B.chapter and B.shown and B.shown.id) or nil end
+-- (where one page lies open at a time and it is the list: the list, line by line)
+local function ListOpen() return Open() and B.one and B.side == 'list' end
+function ns.QuestPageId()
+	if ListOpen() then return 'list ' .. (B.chapter and B.chapter.key or 'quests') end
+	return Open() and (B.chapter and B.ChapterPage() or not B.chapter and B.shown and B.shown.id) or nil
+end
 function ns.QuestWords(all)
+	if all and ListOpen() then
+		local out = { B.chapter and B.chapter.title or 'Quest Log' }
+		for _, r in ipairs(B.chapter and B.pages.left.rows or B.rows) do
+			if r:IsShown() then
+				local right = r.right:GetText() or ''
+				out[#out + 1] = (r.row and r.row.text or r.text:GetText() or '') .. (right ~= '' and ', ' .. right or '')
+			end
+		end
+		return ns.QuestPageId(), ns.Sentences(out), out[1]
+	end
 	if Open() and B.chapter then return B.ChapterPage(), ns.Sentences(B.ChapterWords(all)), B.chapter.title end
 	if not (Open() and B.shown) then return nil end
 	local out = { B.head:GetText() or '', B.kinds:GetText() or '', B.right.now:GetText() or '' }

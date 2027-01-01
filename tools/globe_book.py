@@ -1786,6 +1786,66 @@ def c247():
     assert not g.problems(), g.problems()
 
 
+def c248():
+    """to be read: with Aged Paper off, so with Easy To Read, plain light paper lies over both pages, as the page comes and goes, and is away with it on; Read Aloud reads every page of every chapter whole, and the list where it lies open alone"""
+    g = Book()
+    g.frames(60)
+    plain = g.ns.Book.plain
+    lies = lambda: [round(plain[i].rec.alpha, 2) for i in (1, 2)]
+    assert lies() == [0, 0], lies()
+    g.ns.EasySet(True)
+    g.frames(60)
+    assert sorted(lies()) == [0, 0.85] if g.s.one else lies() == [0.85, 0.85], lies()
+    g.ns.EasySet(False)
+    g.frames(60)
+    assert lies() == [0, 0] and not g.problems(), (lies(), g.problems())
+    for args in ({}, dict(full=False, text=150)):
+        g = Book(**args)
+        g.lua.execute(globe_hands.VOICE)
+        g.stub.voices = g.lua.eval("{ { voiceID = 3 } }")
+        g.stub.Fire("VOICE_CHAT_TTS_VOICES_UPDATE")
+        g.frames(60)
+        g.days()
+        g.handed(12)
+        g.ns.Mine().notes = None
+        g.stub.over = True                    # (the keys are the globe's while it is pointed at)
+
+        def read(how):
+            """Everything read from now to the end."""
+            n = len(list(g.stub.spoken.values()))
+            how()
+            for _ in range(60):
+                if not g.ns.Reading():
+                    break
+                g.stub.Fire("VOICE_CHAT_TTS_PLAYBACK_FINISHED", g.stub.utter)
+            return " ".join(list(g.stub.spoken.values())[n:])
+
+        key = lambda: g.key("R", ctrl=True)
+        if g.s.one:
+            g.ns.Book.Side("list")
+            g.frames(60)
+            words = read(key)
+            assert words.startswith("Quest Log. ") and "The Zhevra" in words and "Raptor Thieves" in words, words
+        for name, pick in (("days", "Yesterday"), ("days", "Seven Days"), ("days", "Milestones"), ("done", "The Barrens"), ("offers", "The Barrens")):
+            g.ns.Book.OpenChapter(name)
+            g.frames(60)
+            if g.s.one:
+                g.ns.Book.Side("list")
+                g.frames(60)
+                rows = [r[0] for r in g.chapter()[0]]
+                words = read(key)
+                assert words.startswith(g.ns.Book.chapter.title + ". " + rows[0]) and rows[-1] in words, words
+            g.pick(pick)
+            page = g.chapter()[1]
+            button = g.c.right.read
+            assert button.shown, pick
+            words = read(lambda: button.scripts["OnClick"](button))
+            plainer = lambda t: re.sub(r"\W+", "", t).lower()
+            missing = [w for w in page if plainer(w) not in plainer(words)]
+            assert len(missing) <= 0.2 * len(page) and words.startswith(pick), (pick, missing, words)
+        assert not g.problems(), (args, g.problems())
+
+
 def main(only=()):
     if not globe_world.REAL:
         print("Globe (Thread), the book: passed over, no checkout of QuestieDB (see globe_world.py).")

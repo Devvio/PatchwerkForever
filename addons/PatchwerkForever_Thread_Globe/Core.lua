@@ -138,7 +138,7 @@ ns.settings = {
 
 	{ page = MAP, header = true, name = 'Ink And Paper' },
 	{ page = MAP, key = 'globeAge', default = true, name = 'Aged Paper',
-		desc = 'The paper of an old globe: stains, foxing and rubbed patches, and closer to, hairline cracks and the seams between the strips of paper. It fades away as you zoom in to the ground. Parchment style only.' },
+		desc = 'The paper of an old globe: stains, foxing and rubbed patches, and closer to, hairline cracks and the seams between the strips of paper. It fades away as you zoom in to the ground. Parchment style only. Without it the pages of the quest log are plain and lighter too.' },
 	{ page = MAP, key = 'globeChart', default = true, name = 'Chart Lines',
 		desc = "The ink of a sea chart: parallels and meridians every 15 degrees, the equator dashed, a fan of rhumb lines from the compass rose, and ripple lines off every coast. They fade as you zoom in to a zone. Parchment style only." },
 	{ page = MAP, key = 'globeRaise', default = true, name = 'Raised Land',

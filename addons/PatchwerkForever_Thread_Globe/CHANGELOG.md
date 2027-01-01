@@ -62,6 +62,7 @@ The quest log, and your journal in it.
 
 - On a gamepad the upper buttons turn the book's chapters, and everything on a page can be reached and pressed.
 - Right-click anything in the book to go back a page; the wheel scrolls whichever page it is over.
+- Easy To Read gives the quest log plain, lighter pages.
 
 ## 1.17.0
 

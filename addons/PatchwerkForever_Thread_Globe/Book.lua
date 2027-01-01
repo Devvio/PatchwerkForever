@@ -353,6 +353,9 @@ local function DepthPose(W, H, rim, l, r, theta)
 	end
 end
 
+-- With Aged Paper off (so with Easy To Read) the pages are plain too: no stains behind the words, and lighter.
+local SHEET = { 0.97, 0.90, 0.72, 0.85 }
+
 -- The book as it stands at this moment of its opening (phase: 0 shut, 1 open) and of a page's turning.
 local function Pose()
 	local W, H = B.laid.W, B.laid.H
@@ -382,6 +385,9 @@ local function Pose()
 	Tint(B.boardL, 1, one and 0 or land)
 	Tint(B.pageL, 1, l)
 	Tint(B.pageR, 1, r)
+	local plain = not ns.Get('globeAge') and SHEET[4] or 0
+	B.plain[1]:SetVertexColor(SHEET[1], SHEET[2], SHEET[3], plain * l)
+	B.plain[2]:SetVertexColor(SHEET[1], SHEET[2], SHEET[3], plain * r)
 	-- (the two pages of your quests, or those the other chapters share)
 	local left, right = B.left, B.right
 	if B.pages.left then
@@ -441,6 +447,7 @@ local function Layout()
 	B.boardR:SetTexCoord(one and 0 or 0.5, 1, 0, 1)
 	B.pageL:SetSize(pw, ph)
 	B.pageR:SetSize(pw, ph)
+	for _, t in ipairs(B.plain) do t.mask:SetSize(pw * 2.1, ph * 2.1) end      -- (the picture of it is soft at half its size)
 	B.pageL:SetPoint('TOPLEFT', B.book, 'TOPLEFT', rim, -rim)
 	B.pageR:SetPoint('TOPLEFT', B.book, 'TOPLEFT', pageAt, -rim)
 	-- (the words keep off the pages' edges, and further off the spine, where the page curves down)
@@ -506,6 +513,19 @@ local function Build()
 	B.pageL:SetTexture(ART .. 'page_l')
 	B.pageR = B.book:CreateTexture(nil, 'BORDER')
 	B.pageR:SetTexture(ART .. 'page_r')
+	-- (a sheet of plain light paper over each, for words that are easier to read: Plainer)
+	B.plain = {}
+	for i, page in ipairs({ B.pageL, B.pageR }) do
+		local t = B.book:CreateTexture(nil, 'BORDER', nil, 1)
+		t:SetTexture(PLAIN)
+		t:SetAllPoints(page)
+		local m = B.book:CreateMaskTexture()
+		m:SetTexture(ART .. 'soft', 'CLAMPTOBLACKADDITIVE', 'CLAMPTOBLACKADDITIVE')
+		m:SetPoint('CENTER', page, 'CENTER', 0, 0)
+		t:AddMaskTexture(m)
+		t.mask = m
+		B.plain[i] = t
+	end
 	B.BuildLeft()
 	B.BuildRight()
 	-- the ribbon, and the leaves that turn: over the pages
@@ -687,6 +707,7 @@ ns.GlobeOn('hide', function()
 end)
 ns.OnSetting(function(key)
 	if key == 'globeQuestLog' then Apply() end
+	if key == 'globeAge' and B.laid.W then Pose() end
 	if (key == 'globeBold' or key == 'globeTextSize') and B.dim then
 		B.dirty, B.laid.W = true, nil
 		B.Inks()

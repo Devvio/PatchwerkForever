@@ -218,7 +218,7 @@ function CreateFrame(kind, name, parent, template)
         return fs
     end
     function f:CreateMaskTexture()
-        return { mask = true, SetTexture = function(_, path) assert(type(path) == 'string') end, SetAllPoints = function() end }
+        return { mask = true, SetTexture = function(_, path) assert(type(path) == 'string') end, SetAllPoints = function() end, SetPoint = function() end, SetSize = function() end }
     end
     for _, fn in ipairs({ 'SetClipsChildren', 'EnableMouseWheel', 'SetMovable', 'SetClampedToScreen', 'RegisterForDrag',
         'StartMoving', 'StopMovingOrSizing', 'SetResizable', 'SetResizeBounds', 'StartSizing', 'SetNormalTexture',
