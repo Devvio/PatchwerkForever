@@ -120,6 +120,8 @@ ns.APPEARANCE = 'Sparkle: Appearance'
 ns.settings[#ns.settings + 1] = { page = ns.APPEARANCE, voice = 'Every shiny thing gets a shine of its own. Patchwerk is fair.' }
 ns.settings[#ns.settings + 1] = { page = ns.APPEARANCE, button = 'Preview', name = 'Preview All Types', click = function() ns.SparkleTestAll() end,
 	desc = 'Preview every object type\'s sparkle side by side for a few seconds, so you can compare them.' }
+ns.settings[#ns.settings + 1] = { page = ns.APPEARANCE, button = 'Apply', name = 'Color Blind Friendly Colors', click = function() ns.SparkleColours() end,
+	desc = 'Give every object type a color that stays apart from the others with any kind of color blindness. Press it again to put your colors back.' }
 -- (what each kind is called in a sentence: "a sparkle on herbs")
 local SAID = { herb = 'herbs', ore = 'ore', loot = 'chests', quest = 'quest objects', questcorpse = 'corpses with loot for one of your quests',
 	other = 'other objects (and, with Include All Interactable Objects, mailboxes, doors and the like)',

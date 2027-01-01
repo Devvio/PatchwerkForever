@@ -399,6 +399,22 @@ def c14():
     assert hexed() == "80ccff"
 
 
+def c15():
+    """ten colors apart from each other for three kinds of color blindness, at one press; a second press brings your own back, a changed one starts over"""
+    g = Game({"look.herb.colour": "ff123456"})
+    assert "Press the button again" in g.press("Color Blind Friendly Colors")
+    kinds = [k[1] for k in g.ns.KINDS.values()]
+    rgb = [[int(g.ns.Get("look.%s.colour" % k)[i:i + 2], 16) / 255 for i in (2, 4, 6)] for k in kinds]
+    # (Machado 2009, at full strength: red, green and blue blind)
+    eyes = ([[.152, 1.053, -.205], [.115, .786, .099], [-.004, -.048, 1.052]], [[.367, .861, -.228], [.280, .673, .047], [-.012, .043, .969]], [[1.256, -.077, -.179], [-.078, .931, .148], [.005, .691, .304]])
+    for eye in eyes:
+        seen = [[sum(a * b for a, b in zip(row, c)) for row in eye] for c in rgb]
+        least = min(sum((a - b) ** 2 for a, b in zip(seen[i], seen[j])) ** 0.5 for i in range(10) for j in range(i))
+        assert least > 0.35, least
+    assert "Your own colors are back" in g.press("Color Blind Friendly Colors")
+    assert g.ns.Get("look.herb.colour") == "ff123456" and g.ns.Get("look.ore.colour") == "ffff9e33"
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

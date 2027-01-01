@@ -23,6 +23,7 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 - A very long name is cut short with dots.
 - In Russian, Korean and Chinese the name always uses the game's own font: the others have no letters for it and showed boxes.
 - **Color Mode: By Skill** (Sparkle: Names) writes an herb's or a vein's name in the color of what it would teach you.
+- **Color Blind Friendly Colors** (Sparkle: Appearance): one button gives every object type a color that stays apart from the others; pressed again, yours are back.
 
 ## 1.6.1
 
