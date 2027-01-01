@@ -19,6 +19,18 @@ local WEIGHED = 60                    -- of many that drop one, so many are look
 local OFTEN = 100                     -- what more than so many drop, and nobody knows how often, is not what one goes to them for
 local REACH = 0.004
 
+-- The line that marks all its places on the globe, or puts them away again (LoreShown.lua).
+local function ShowAll(page, groups)
+	groups.page = page
+	local on, n = ns.LoreShows()
+	on = on == page.name
+	return { icon = 'ring', tint = { 1.00, 0.62, 0.16 }, text = on and 'Show Them No Longer' or 'Show Them All', far = on and ns.PlacesSaid(n) or '',
+		does = on and 'take its places off the globe' or 'mark every place of it on the globe', click = function()
+			if on then ns.LoreShow(nil) else ns.LoreShow(page.name, groups) end
+			ns.HereFresh()
+		end }
+end
+
 local stack = {}                      -- the pages gone through: { kind, ids, name }, the one shown last
 local PAGE = { flat = false }
 
@@ -77,6 +89,13 @@ local function Line(one, kind, icon, words)
 		does = 'show it on the globe', click = Show(one, kind) }
 end
 
+-- Whether a thing has a word of an item's name in its own (Copper Vein and Copper Ore).
+function ns.NamedFor(id, name)
+	name = name:lower()
+	for word in (Get('Item', id, 'name') or ''):lower():gmatch('%a%a%a+') do if name:find(word, 1, true) then return true end end
+	return false
+end
+
 local WAYS = {}
 function WAYS.vendors(add, list)
 	local near = Nearest('Npc', list, db.Friendly)
@@ -89,15 +108,10 @@ function WAYS.objectDrops(add, list, id)
 	local near = Nearest('Object', list)
 	if #near == 0 then return end
 	-- (a vein of copper before a chest with some in it: one that has a word of the item's name)
-	local words = {}
-	for word in (Get('Item', id, 'name') or ''):lower():gmatch('%a%a%a+') do words[#words + 1] = word end
 	local own = {}
-	for i, one in ipairs(near) do
-		one.at = i
-		for _, word in ipairs(words) do own[one] = own[one] or one.name:lower():find(word, 1, true) ~= nil end
-	end
+	for i, one in ipairs(near) do one.at, own[one] = i, ns.NamedFor(id, one.name) end
 	table.sort(near, function(a, b)
-		if (own[a] or false) ~= (own[b] or false) then return own[a] or false end
+		if own[a] ~= own[b] then return own[a] end
 		return a.at < b.at
 	end)
 	add({ head = true, text = 'Gathered Or Found In' })
@@ -188,9 +202,26 @@ local function About(id, add)
 	end
 end
 
-local function Item(id, add)
+-- What of an item's is worth marking on the land: the veins and herbs it is named for, else whatever it is found in; and who
+-- drops it, where that is known to be worth the while.
+local function Marked(id)
+	local groups, own, all_of = {}, {}, Get('Item', id, 'objectDrops') or {}
+	for _, object in ipairs(all_of) do if ns.NamedFor(id, Get('Object', object, 'name') or '') then own[#own + 1] = object end end
+	if #own == 0 then own = all_of end
+	if #own > 0 then groups[1] = { kind = 'Object', ids = own } end
+	local drop = {}
+	for _, one in ipairs(db.ItemDrops(id)) do if one.rate and one.rate >= 5 then drop[#drop + 1] = one.npc end end
+	if #drop == 0 and #groups == 0 and #(Get('Item', id, 'npcDrops') or {}) <= OFTEN then drop = Get('Item', id, 'npcDrops') or {} end
+	if #drop > 0 then groups[#groups + 1] = { kind = 'Npc', ids = drop } end
+	return groups
+end
+
+local function Item(page, add)
 	local any
+	local id = page.ids[1]
 	About(id, add)
+	local groups = Marked(id)
+	if #groups > 0 then add(ShowAll(page, groups)) end
 	for _, way in ipairs(ns.ItemWays(id)) do
 		local more = WAYS[way.what](add, way.list, id)
 		any = any or more ~= nil
@@ -240,10 +271,11 @@ local function Places(page, add)
 	local near = { name = page.name, spot = spot, yards = yards }
 	local far = Far(near)
 	add({ icon = 'pin', text = 'The Nearest', far = far, does = 'show it on the globe', click = Show(near, page.kind == 'Npc' and 'Creature' or 'Thing') })
+	add(ShowAll(page, { { kind = page.kind, ids = page.ids } }))
 	add({ head = true, text = 'Where It Is' })
 	for i, one in ipairs(ByZone(page.kind, page.ids)) do
 		if i <= EACH then
-			add({ icon = 'place', text = one.name, key = one.name, far = ns.Count(one.n, '1 place', '%d places'), does = 'show all of them there', click = function()
+			add({ icon = 'place', text = one.name, key = one.name, far = ns.PlacesSaid(one.n), does = 'show all of them there', click = function()
 				ns.UndoLook()
 				G.GlideTo(one.p, G.FitRadius(one.reach))
 			end })
@@ -310,7 +342,7 @@ end
 -- The page
 ---------------------------------------------------------------------------
 local PAGES = {
-	Item = function(page, add) Item(page.ids[1], add) end,
+	Item = Item,
 	Npc = function(page, add)
 		add({ text = Says(page.ids[1]) })
 		Places(page, add)
@@ -328,12 +360,14 @@ local PAGES = {
 		end
 	end,
 }
-ns.LorePages = PAGES
 
 function PAGE.Lines()
 	local out = {}
 	local page = stack[#stack]
-	local function add(line) out[#out + 1] = line end
+	local function add(line)
+		out[#out + 1] = line
+		return line
+	end
 	if stack[#stack - 1] then
 		local before = stack[#stack - 1]
 		add({ icon = 'point', turn = math.pi / 2, text = 'Back To ' .. before.name, does = 'go back to it', click = function()
@@ -344,6 +378,3 @@ function PAGE.Lines()
 	if page then PAGES[page.kind](page, add) end
 	return out
 end
-
--- For the checks outside the game.
-function ns.LorePageState() return ns.HereShowing() == PAGE and stack or nil end

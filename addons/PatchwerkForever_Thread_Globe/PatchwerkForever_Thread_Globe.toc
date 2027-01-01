@@ -81,6 +81,7 @@ Here.lua
 Beyond.lua
 Met.lua
 TownPage.lua
+LoreShown.lua
 LorePage.lua
 Gates.lua
 City.lua

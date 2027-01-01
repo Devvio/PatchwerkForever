@@ -1559,7 +1559,7 @@ def c45():
             code = re.sub(r"--.*", "", line)
             for words in re.findall(r"'((?:[^'\\]|\\.)*)'|\"((?:[^\"\\]|\\.)*)\"", code):
                 words = words[0] or words[1]
-                assert not bad.search(words), (path.name, n, words)
+                assert words == "waypoints" or not bad.search(words), (path.name, n, words)      # (a field of QuestieDB's)
 
 
 VOICE = """

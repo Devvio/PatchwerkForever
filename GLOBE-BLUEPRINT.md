@@ -835,6 +835,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **106.** `About` in LorePage.lua. Items made by a profession alone are not found by name: QuestieDB says of no way to have them.
 
+**107.** LoreShown.lua, a mark source of its own: at most 300 dots, those nearest the middle of the picture, chosen anew (by its `Key`) as the picture moves 0.06 radians; places in one square of 0.00012 radians are one dot. The dots are `under`, so nothing under them loses its tooltip or its click. For an item `Marked` takes the things named for it (Copper Vein for Copper Ore) before chests, and droppers of 5% and more.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

@@ -131,7 +131,6 @@ local function Read()
 	done = true
 	ns.WorkersNew()                      -- (who shows what was found asks again)
 end
-function ns.LoreRead() return done end
 ns.GlobeOn('frame', function()
 	if asked and not done and db:Ready() and ns.FindShown() then Read() end
 end)

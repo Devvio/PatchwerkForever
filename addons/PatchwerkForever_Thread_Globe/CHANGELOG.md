@@ -12,6 +12,7 @@ What you would look up elsewhere.
 - A creature's page: its levels and what it is to you, the nearest one, every zone it is in, which of your quests want it, and the quests it gives.
 - Your target is the first line of Find A Place.
 - An item's page also tells what it is for, the level it needs, how many you have (your bank's too) and which of your quests ask for it.
+- Show Them All on a page marks every place on the globe at once: all the copper of Durotar, all of a creature's haunts, where an item is had. They stay, over closing the globe too, until you press Show Them No Longer.
 
 ### What lives and grows there
 

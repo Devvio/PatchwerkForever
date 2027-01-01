@@ -367,3 +367,5 @@ Cycles 101 to 200 (`GLOBE-CYCLES-4.md`), built and checked outside the game and 
 | 105 | Target a creature and open Find A Place | It is the first line, 'your target'; pressed, its page opens |
 | 105 | Look up a creature one of your quests asks for | The quest stands under Wanted For |
 | 106 | Look up an item you carry | 'You have' and the number in your bags and bank together |
+| 107 | Copper Vein's page, Show Them All, then press Durotar | Orange dots all over Durotar, the nearest to you ringed |
+| 107 | Close the globe and open it again | They are still there; What Is Here's first line tells of them |

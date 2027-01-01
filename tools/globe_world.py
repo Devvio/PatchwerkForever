@@ -290,6 +290,38 @@ def c106():
     g.said()
 
 
+def c107():
+    """all its places on the land: marked until put away, chosen round the middle of the picture, and never in the pointer's way"""
+    g = World(level=16)
+    g.take("copper vein", "Thing")
+    g.press("Show Them All")
+    dots = lambda: [m for m in g.ns.Marks.State().marks.values() if m.under and m.mark.size == 13]
+    g.press("Durotar")
+    g.frames(60)
+    near = len(dots())
+    assert near > 120 and not any(m.mark.click or m.mark.name for m in dots()), near
+    # far from you they are there too: on the other continent
+    g.take("copper ore", "Item")
+    g.press("Show Them All")
+    g.ns.G.GlideTo(g.lua.eval("function(ns) return ns.Marks.Where(0, -9000, -300) end")(g.ns), 9000)
+    g.frames(80)
+    assert len(dots()) > 20, len(dots())
+    # over shutting the globe they stay; What Is Here tells of them and opens the page; and away
+    g.ns.HereShow(None)
+    g.ns.Kept().here = True
+    g.ns.Toggle(False)
+    g.frames(5)
+    g.ns.Toggle(True)
+    g.frames(20)
+    title, lines = g.here()
+    assert lines[0].startswith("Copper Ore, 1,"), lines
+    assert g.press("Copper Ore, ")[0] == "Copper Ore"
+    g.press("Show Them No Longer")
+    g.frames(10)
+    assert not dots() and "Show Them All" in g.here()[1]
+    g.said()
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")
