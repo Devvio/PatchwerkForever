@@ -295,3 +295,49 @@ local function ByZone()
 	return out
 end
 ns.FindPage('Zones By Quests Done', 'how far complete quests loremaster', function() return ns.LoreKnown() and '' end, function() Show('Zones By Quests Done', ByZone) end)
+
+---------------------------------------------------------------------------
+-- Your class
+---------------------------------------------------------------------------
+-- The quests only your class has: what is to be had, what waits, and what is done. Which ones they are is looked up once.
+local classes
+local function OfClass()
+	if classes then return classes end
+	local _, class = db.Me()
+	classes = {}
+	for _, id in ipairs(class and db.Ids('Quest') or {}) do
+		local mask = Get('Quest', id, 'requiredClasses')
+		-- (one that other classes may have too is not its own)
+		if mask == class and ns.QuestForMe(id) then classes[#classes + 1] = id end
+	end
+	return classes
+end
+ns.FindPage('Quests Of Your Class', 'class quests ' .. ((UnitClass and UnitClass('player')) or ''), function() return ns.LoreKnown() and '' end, function()
+	Show('Quests Of Your Class', function()
+		local all = ns.QuestsAll()
+		if not all then return { READING } end
+		local left, out, later, done = {}, {}, {}, {}
+		for _, one in ipairs(all) do left[one.id] = one end
+		local now = {}
+		for _, id in ipairs(OfClass()) do
+			if db.Done(id) then done[#done + 1] = id elseif left[id] then table.insert(left[id].now and now or later, left[id]) end
+		end
+		local function add(line) out[#out + 1] = line end
+		for _, one in ipairs(ns.QuestPlaces()) do
+			for _, id in ipairs(OfClass()) do if id == one.id then add(ns.QuestLine(one)) end end
+		end
+		Head(add, 'To Pick Up Now', Near(now))
+		table.sort(later, function(a, b)
+			if Need(a.id) ~= Need(b.id) then return Need(a.id) < Need(b.id) end
+			return a.id < b.id
+		end)
+		Head(add, 'For Later', later)
+		table.sort(done, function(a, b) return Need(a) < Need(b) end)
+		for i, id in ipairs(done) do
+			if i == 1 then add({ head = true, text = 'Done' }) end
+			add({ icon = 'done', key = id, text = Name(id), far = Level(id) and ('level %d'):format(Level(id)) or '', does = 'open its page', click = function() ns.QuestOpen(id) end })
+		end
+		if #out == 0 then add({ text = GREY:format('Nobody has told of a quest for your class alone.') }) end
+		return out
+	end)
+end)

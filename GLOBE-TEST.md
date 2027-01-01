@@ -411,3 +411,4 @@ Cycles 101 to 200 (`GLOBE-CYCLES-4.md`), built and checked outside the game and 
 | 143 | Find A Place: type 'soon' | The list of the next two levels; one level later those are among the quests to pick up |
 | 144 | Find A Place: type 'detour', or open a zone's quests and press Worth A Detour | A list of towns with how many quests, how much experience and how far; a press shows the town and its quests |
 | 145 | Find A Place: type 'zones by quests' | The zones where you have done quests, with how many of how many; a press shows the zone and what is left |
+| 146 | Find A Place: type 'class quests' | The quests of your class alone, those to have now first |

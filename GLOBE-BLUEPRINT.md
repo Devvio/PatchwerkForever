@@ -913,6 +913,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **145.** Counted in the same reading: a quest belongs to the zone where its first giver stands. Daily and holiday quests are in neither number.
 
+**146.** Only quests whose mask is your class and no other; looked up once a session.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

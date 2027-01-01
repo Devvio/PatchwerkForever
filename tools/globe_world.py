@@ -1502,6 +1502,30 @@ def c145():
     assert not g.problems(), g.problems()
 
 
+def c146():
+    """your class: its own quests, to have now, for later with what they wait for, and done; of a warrior, a shaman and a hunter, each their own"""
+    def of(race, klass, *over, level=16):
+        g = World(level=level, at=(1, -450, -2650), race=race, klass=klass)
+        here(g)
+        done(g, *over)
+        reading(g, 80)
+        g.take("class quests", "List")
+        g.frames(3)
+        assert not g.problems(), g.problems()
+        return g, g.whole()
+    g, warrior = of(('Tauren', 6), ('Warrior', 'WARRIOR', 1))
+    assert g.here()[0] == "Quests Of Your Class" and any("from level" in l or ", after " in l for l in warrior), warrior
+    s, shaman = of(('Tauren', 6), ('Shaman', 'SHAMAN', 7))
+    assert any("Call of " in l for l in shaman) and not any("Call of " in l for l in warrior), shaman
+    both = set(l for l in warrior if "  " in l) & set(l for l in shaman if "  " in l)
+    assert all("from level 58" in l for l in both), both      # (one for each class, under one name)
+    first = next(q for q in s.ns.Base.QuestDB.Ids("Quest").values() if s.ns.Base.QuestDB.Get("Quest", q, "name") == "Call of Earth" and s.ns.QuestForMe(q))
+    _, after = of(('Tauren', 6), ('Shaman', 'SHAMAN', 7), first)
+    assert after[after.index("Done") + 1].startswith("Call of Earth"), after
+    h, hunter = of(('Tauren', 6), ('Hunter', 'HUNTER', 3))
+    assert any("Taming the Beast" in l for l in hunter), hunter
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

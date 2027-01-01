@@ -63,6 +63,7 @@ What you would look up elsewhere.
 - **Quests That Open Soon** (Find A Place: soon): what you can have at your next two levels, and what follows when you hand in what you carry.
 - **Worth A Detour**: the places where several quests for you start together, those first that give most for the way and the time.
 - **How far a zone is done**: 12 of 96, over its list; and Zones By Quests Done in Find A Place, the one nearest to done first.
+- **Quests Of Your Class** (Find A Place: class): what there is to have, what waits for which level, and what is done.
 
 ### On the road
 
