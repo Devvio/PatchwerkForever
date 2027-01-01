@@ -282,8 +282,9 @@ Less, lighter, clear.
 | 177 | done | What the weather does: the page of the days lists the zones with weather as you or your guild saw it in the last half hour, yours first; how long a kind of weather lasts is learned where you see it begin and end, and where you are it then says how long it goes on still | `0989095` |
 | 178 | done | Your Last Days (Find A Place): for the last seven days you played, the zones you were in, the quests you handed in, levels, deaths and dungeons, each to its page; and while a day is open the way you went lies on the globe as a dotted red line | `f8df032` |
 | 179 | done | Milestones (Find A Place, and below Your Last Days): every tenth level, the first steps on each continent, the first ride, flight, dungeon, raid, rare slain and death of this character, with the day, each to the place where it was | `62a2d52` |
-| 180 | done | The days as one thing: the sun and the weather stand together as The Sky, the fair's page counts the prizes for tickets instead of listing twenty of them, hours lose their .0, the milestones have a way back, a boss of one place says when you slew it | (cycle 180) |
-| 181 to 200 | to do | | |
+| 180 | done | The days as one thing: the sun and the weather stand together as The Sky, the fair's page counts the prizes for tickets instead of listing twenty of them, hours lose their .0, the milestones have a way back, a boss of one place says when you slew it | `aca113a` |
+| 181 | done | A second look at every view, in pictures: the five worst named for the next five cycles: names written over their own sign; names and pointers hidden by the scroll, the scale and the panels; the thick golden bar beside long lists; the next step's words across its area's outline; ship lines louder than the map | (cycle 181) |
+| 182 to 200 | to do | | |
 
 ## Choices taken
 

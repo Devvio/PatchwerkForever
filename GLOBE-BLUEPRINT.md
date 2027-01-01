@@ -983,6 +983,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **180.** Found from pictures. A tip with a hole in its list lost its later lines: mended for the bosses.
 
+**181.** Twenty views drawn by globe_shot.py and looked at side by side. The zones' level lines at the edge looked weak in small pictures and read well at their true size: left as they are.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

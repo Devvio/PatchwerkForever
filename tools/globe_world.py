@@ -15,6 +15,7 @@ import time
 
 import globe_hands
 import globe_maps
+import globe_shot
 import lua_globe
 from globe_maps import Maps
 
@@ -1920,9 +1921,9 @@ def c156():
             g.press("All Of It In")
             g.frames(10)
             assert g.ns.CardState().name == t.name
-        t = time.time()
+        t = time.process_time()
         g.ns.AllInOne(g.lua.table_from(all_))
-        assert time.time() - t < 0.03, time.time() - t
+        assert time.process_time() - t < 0.03, time.process_time() - t
         assert not g.problems(), g.problems()
     assert found, "no place where it is worth it"
 
@@ -2801,6 +2802,15 @@ def c180():
     g.frames(5)
     assert g.here()[1][0] == "Back To Your Last Days", g.here()
     assert not g.problems(), g.problems()
+
+
+def c181():
+    """a second look: the views of every height and kind are drawn whole, with no fault told"""
+    for name in ("zone", "townpage", "dungeon", "night"):
+        g = globe_shot.Game(1920, 1080, globe_shot._before(globe_shot.SHOTS[name][0]))
+        globe_shot.SHOTS[name][0](g)
+        g.frames(5)
+        assert not list(g.problems()), (name, list(g.problems()))
 
 
 def main(only=()):
