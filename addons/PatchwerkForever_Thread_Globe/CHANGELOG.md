@@ -33,6 +33,7 @@ The quest log, and your journal in it.
 - Nothing is written over anything else: a long name takes two lines, and with large text the map and the portrait make room for the words.
 - The first line says what to do now, with an arrow that points the way and follows you as you walk.
 - Where a quest asks for several things, each has its number on the map; point at one, and its ground stands out.
+- The map goes nearer and further with the wheel, has a scale, and shows which way you face, or which way you are when you are out of it.
 
 ## 1.17.0
 

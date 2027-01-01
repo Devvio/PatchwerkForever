@@ -128,8 +128,9 @@ Looked at in the large picture, in the window as it comes, and with Text Size at
 | 219 | done | The right-click on a quest lists all that can be done with it, in the order of the page's buttons: details, the globe, the route, tracking, sharing, its link in chat, and Abandon, which is asked on its page first. A gamepad has the same along the page's buttons | `1a10499` |
 | 220 | done | The list looked over with a full log of 25, with one quest and with none: whole at each place it is scrolled to. An empty log says so, and that quests to pick up are marked on the globe | `a306a26` |
 | 221 | done | The line under a quest's name says what to do now and how far it is, with an arrow that lies the way it is on a map; both follow you as you walk. On another land its zone is named in place of the distance | `48efb2d` |
-| 222 | done | Where a quest asks for more than one thing, each has its number, on its line and on its ground on the map; a line pointed at, its ground stands out and the rest steps back | (cycle 222) |
-| 223 to 250 | to do | | |
+| 222 | done | Where a quest asks for more than one thing, each has its number, on its line and on its ground on the map; a line pointed at, its ground stands out and the rest steps back | `1e5554f` |
+| 223 | done | The wheel over the map brings the place pointed at nearer, down to 60 yards across, or shows more round it; a scale in its corner says how wide it is. You are an arrow the way you face, and when you are out of the picture an arrow at its edge points to where you are, both as you walk | (cycle 223) |
+| 224 to 250 | to do | | |
 
 ## Reserve
 

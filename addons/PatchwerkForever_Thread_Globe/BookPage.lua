@@ -340,7 +340,7 @@ function B.NowFrame(elapsed)
 	B.right.since = (B.right.since or 0) + elapsed
 	if B.right.since < SAY_EVERY or not B.shown or not B.right:IsVisible() then return end
 	B.right.since = 0
-	if SayNow() then B.Refresh() end
+	if SayNow() then B.Refresh() else B.PutYou() end
 end
 
 -- The head of the page laid out for what is written in it, each part under the one before: the name on as many lines as it
@@ -707,6 +707,8 @@ local function Inks()
 	Font(B.head, 'QuestTitleFont', 'GameFontNormalLarge', 1.15)
 	Font(B.kinds, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1)
 	Font(B.overview.turnin, 'GameFontNormalHuge', 'GameFontNormalLarge')
+	Font(B.overview.yards, 'GameFontNormalSmall', 'GameFontNormalSmall', 1)
+	Ink(B.overview.yards, INK)
 	Font(B.overview.caption, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1)
 	Font(B.portrait.name, 'GameFontNormal', 'GameFontNormal', 1.05)
 	Font(B.portrait.under, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.08)

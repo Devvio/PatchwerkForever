@@ -2,7 +2,7 @@
 --
 -- The overview is the zone's own map, inked, round where the quest is done, with its ground shaded on it, the spots of what it
 -- asks for, where you stand and where it is turned in; the portrait, what it asks you to slay or what drops it, in a gold ring.
-local _, ns = ...
+local ADDON, ns = ...
 if not ns.Book then return end
 local G, Marks = ns.G, ns.Marks
 local Guides = ns.Base.Guides
@@ -15,6 +15,9 @@ local MOST_SPOTS = 150                -- spots drawn on the overview at most
 local AT_LEAST = 500                  -- yards the overview shows across at least
 local SPIN = 0.5                      -- the portrait turns this fast (radians a second)
 local BESIDE = { { 0, 0 }, { 1.05, 0 }, { -1.05, 0 }, { 0, 1.05 }, { 0, -1.05 } }      -- where a number lies, by its own size
+local NEAREST, FURTHEST, STEP = 12, 0.25, 1.35      -- how near and how far the wheel goes, and by how much each time
+local CLOSEST = 60                    -- yards across at the nearest
+local ROUND = { 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000 }
 local AREA = { 0.12, 0.26, 0.58 }     -- a quest's area on the overview: the game's quest blue, as ink
 
 ---------------------------------------------------------------------------
@@ -34,6 +37,8 @@ end
 local function HideFrom(pool, n)
 	for i = n + 1, #pool do pool[i]:Hide() end
 end
+
+local DrawOverview
 
 -- Where a quest is done, for its overview: the continent, its areas and spots in the world, the box round
 -- them all (in yards: X east, Y south, as a map is drawn), and where it is turned in when that is near.
@@ -88,7 +93,63 @@ function B.Region(d)
 	return { map = map, many = many, areas = areas, spots = spots, turnin = turnin, X0 = X0, Y0 = Y0, X1 = X1, Y1 = Y1 }
 end
 
-local function DrawOverview(d)
+-- The map nearer or further (the wheel), about the place pointed at; each quest's begins as all of it.
+local function Zoom(f, by)
+	local v, box = B.ov.view, B.ov.box
+	if not (v and box) then return end
+	local to = max(FURTHEST, min(NEAREST, v.k * (by > 0 and STEP or 1 / STEP)))
+	local most = box.bw * v.k / CLOSEST               -- (no nearer than so many yards across)
+	to = min(to, max(1, most))
+	if to == v.k then return end
+	local s, x, y = f:GetEffectiveScale(), GetCursorPosition()
+	local u, t = (x / s - f:GetLeft()) / f:GetWidth(), (f:GetTop() - y / s) / f:GetHeight()
+	if u < 0 or u > 1 or t < 0 or t > 1 then u, t = 0.5, 0.5 end
+	local X, Y, k = box.X0 + u * box.bw, box.Y0 + t * box.bh, v.k / to
+	v.cx, v.cy, v.k = X + (0.5 - u) * box.bw * k, Y + (0.5 - t) * box.bh * k, to
+	DrawOverview(B.shown)
+end
+
+-- You on the map: an arrow the way you face; out of the picture, at its edge, pointing to where you are.
+local function PutYou()
+	local f, box, g = B.overview, B.ov.box, B.ov.region
+	B.ov.you, B.ov.out = false, nil
+	f.you:Hide()
+	f.way:Hide()
+	local px, py, here = Guides.Here()
+	if not (g and box and px and here == g.map) then return end
+	local w, h = f:GetWidth(), f:GetHeight()
+	local x, y = (-py - box.X0) / box.bw * w, -(-px - box.Y0) / box.bh * h
+	local inside = x >= 0 and x <= w and y <= 0 and y >= -h
+	local t, size = inside and f.you or f.way, B.Room(inside and 16 or 14)
+	t:SetSize(size, size)
+	t:ClearAllPoints()
+	if inside then
+		local facing = ns.NumberOf(Ask(rawget(_G, 'GetPlayerFacing')))
+		t:SetRotation(facing or 0)
+		t:SetPoint('CENTER', f, 'TOPLEFT', x, y)
+	else
+		local dx, dy, in_ = x - w / 2, y + h / 2, size / 2 + 2
+		local k = min((w / 2 - in_) / max(0.01, abs(dx)), (h / 2 - in_) / max(0.01, abs(dy)))
+		t:SetRotation(math.atan2(dy, dx) - pi / 2)
+		t:SetPoint('CENTER', f, 'TOPLEFT', w / 2 + dx * k, -h / 2 + dy * k)
+		B.ov.out = true
+	end
+	t:Show()
+	B.ov.you = inside
+end
+
+-- A scale: a round number of yards, no more than a third of the map's width.
+local function PutScale()
+	local f, box = B.overview, B.ov.box
+	for _, t in ipairs({ f.rule, f.yards }) do Showing(t, box ~= nil) end
+	if not box then return end
+	local most, n = box.bw / 3, 10
+	for _, one in ipairs(ROUND) do if one <= most then n = one end end
+	f.rule:SetWidth(n / box.bw * f:GetWidth())
+	f.yards:SetText(ns.Grouped(n) .. ' yards')
+end
+
+DrawOverview = function(d)
 	local f = B.overview
 	local w, h = f:GetWidth(), f:GetHeight()
 	local tilesUsed, fillsUsed, linesUsed, dotsUsed, numsUsed = 0, 0, 0, 0, 0
@@ -100,12 +161,20 @@ local function DrawOverview(d)
 	B.ov.region, B.ov.zone, B.ov.you, B.ov.turnin, B.ov.box = g, nil, false, false, nil
 	Showing(f.none, g == nil)
 	f.turnin:Hide()
-	f.you:Hide()
 	if g then
 		-- the box: a quarter more round them, at least AT_LEAST across, to the overview's shape
 		local cx, cy = (g.X0 + g.X1) / 2, (g.Y0 + g.Y1) / 2
 		local bw, bh = max(AT_LEAST, (g.X1 - g.X0) * 1.25), max(AT_LEAST * h / w, (g.Y1 - g.Y0) * 1.25)
 		if bw / bh < w / h then bw = bh * w / h else bh = bw * h / w end
+		-- (nearer or further than that, as it was left)
+		local v = B.ov.view
+		if not v or v.id ~= d.id then
+			v = { id = d.id, k = 1 }
+			B.ov.view = v
+		end
+		if v.k ~= 1 then
+			cx, cy, bw, bh = v.cx, v.cy, bw / v.k, bh / v.k
+		end
 		local X0, Y0 = cx - bw / 2, cy - bh / 2
 		local function At(wx, wy) return (-wy - X0) / bw * w, -(-wx - Y0) / bh * h end
 		B.ov.box = { X0 = X0, Y0 = Y0, bw = bw, bh = bh }
@@ -273,9 +342,9 @@ local function DrawOverview(d)
 			return true
 		end
 		if g.turnin then B.ov.turnin = Put(f.turnin, g.turnin[2], g.turnin[3]) end
-		local px, py, here = Guides.Here()
-		if px and here == g.map then B.ov.you = Put(f.you, px, py) end
 	end
+	PutYou()
+	PutScale()
 	for _, pool in ipairs(B.ov.tiles) do HideFrom(pool, pool.used) end
 	HideFrom(B.ov.fills, fillsUsed)
 	HideFrom(B.ov.lines, linesUsed)
@@ -377,15 +446,27 @@ function B.BuildMap()
 	B.overview.turnin = B.overview:CreateFontString(nil, 'OVERLAY', 'GameFontNormalLarge')
 	B.overview.turnin:SetText('?')
 	B.overview.you = B.overview:CreateTexture(nil, 'OVERLAY')
-	B.overview.you:SetTexture(PLAIN)
-	B.overview.you:SetSize(6, 6)
-	B.overview.you:SetVertexColor(INK_RED[1], INK_RED[2], INK_RED[3], 1)
+	B.overview.you:SetTexture('Interface\\AddOns\\' .. ADDON .. '\\Media\\mark_you')
+	B.overview.way = B.overview:CreateTexture(nil, 'OVERLAY')
+	B.overview.way:SetTexture('Interface\\AddOns\\' .. ADDON .. '\\Media\\mark_point')
+	-- (its scale, in the corner)
+	B.overview.rule = B.overview:CreateTexture(nil, 'OVERLAY')
+	B.overview.rule:SetTexture(PLAIN)
+	B.overview.rule:SetVertexColor(INK[1], INK[2], INK[3], 0.9)
+	B.overview.rule:SetHeight(2)
+	B.overview.rule:SetPoint('BOTTOMLEFT', B.overview, 'BOTTOMLEFT', 6, 5)
+	B.overview.yards = B.overview:CreateFontString(nil, 'OVERLAY', 'GameFontNormalSmall')
+	B.overview.yards:SetPoint('BOTTOMLEFT', B.overview.rule, 'TOPLEFT', 0, 1)
+	B.overview:EnableMouseWheel(true)
+	B.overview:SetScript('OnMouseWheel', Zoom)
 	B.overview.caption = B.right:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
 	B.overview.caption:SetPoint('TOPLEFT', B.overview, 'BOTTOMLEFT', 0, -3)
 	B.overview:SetScript('OnClick', function() if B.shown and B.ov.region then B.ShowQuest(B.shown.id) end end)
 	B.overview:SetScript('OnEnter', function(self)
-		ns.Tip(self, 'ANCHOR_RIGHT', { name = B.ov.zone or 'Show On Globe', does = { 'close the quest log and show it on the globe' },
-			lines = { B.ov.turnin and '|cffdb9e0d?|r  Where it is turned in' or '', B.ov.you and '|cffc02010*|r  Where you are' or '' } })
+		local lines = { 'The wheel brings it nearer and further.' }
+		if B.ov.turnin then lines[2] = '|cffdb9e0d?|r  Where it is handed in' end
+		if B.ov.out then lines[#lines + 1] = 'The arrow at its edge points to where you are.' end
+		ns.Tip(self, 'ANCHOR_RIGHT', { name = B.ov.zone or 'Show On Globe', does = { 'close the quest log and show it on the globe' }, lines = lines })
 	end)
 	B.overview:SetScript('OnLeave', B.Leave)
 	-- its portrait
@@ -443,4 +524,4 @@ function B.RingSize(ring)
 end
 
 -- For the other parts of the book.
-B.DrawOverview, B.DrawPortrait, B.PortraitFrame = DrawOverview, DrawPortrait, PortraitFrame
+B.DrawOverview, B.DrawPortrait, B.PortraitFrame, B.PutYou = DrawOverview, DrawPortrait, PortraitFrame, PutYou

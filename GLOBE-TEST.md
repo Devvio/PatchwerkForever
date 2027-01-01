@@ -531,3 +531,5 @@ Cycles 201 to 250 (`GLOBE-CYCLES-5.md`), built and checked outside the game and 
 | 221 | Open a quest near you, and walk with the book open | The distance under the name counts down, and the arrow turns as you pass the place; north is up |
 | 221 | Open a quest of the other continent | In Durotar, or the like, and no arrow |
 | 222 | Open a quest that asks for two or three things, and point at each line | 1. and 2. before the lines and on the map; the ground of the one pointed at is darker, the others faint |
+| 223 | Turn the wheel over the map of a quest | The place under the pointer stays where it is as the map comes nearer; the scale follows |
+| 223 | Bring it nearer until you are out of the picture, and walk | A gold arrow at the edge points to where you are; back in the picture you are the blue arrow |

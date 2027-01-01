@@ -1071,6 +1071,8 @@ The queue and the choices are in `GLOBE-CYCLES-5.md`; here is how each was built
 
 **222.** `B.Region` keeps with each area and spot which objective it is for (`n`, the game's own count); the numbers are laid beside their place where another lies there, and left out where the same number is near. `B.asks` are the lines' buttons, `B.ov.only` the one pointed at.
 
+**223.** `B.ov.view` (`k`, `cx`, `cy`) is the quest's own until another is opened; `Zoom` keeps the point under the pointer. `PutYou` is drawn twice a second with the line above, `PutScale` takes the largest of the round numbers within a third of the width.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

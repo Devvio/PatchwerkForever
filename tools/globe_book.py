@@ -706,6 +706,45 @@ def c222():
     g.said()
 
 
+def c223():
+    """the map nearer: the wheel brings the place pointed at nearer and keeps it under the pointer, back to all of it and further; a scale of a round number of yards; you as an arrow the way you face, and out of the picture at its edge the way you are"""
+    g = Book()
+    g.click("The Zhevra")
+    f = g.s.overview.frame
+    ov = g.ns.Book.ov
+    L, B_, R, T = g.rect(f)
+    at = (L + (R - L) * 0.7, B_ + (T - B_) * 0.6)
+    g.stub.cursor[1], g.stub.cursor[2] = at
+    def under():
+        b = ov.box
+        return b.X0 + 0.7 * b.bw, b.Y0 + 0.4 * b.bh
+    was, wide = under(), ov.box.bw
+    wheel = f.scripts["OnMouseWheel"]
+    def scale():
+        yards = int(f.yards.text.split()[0].replace(",", ""))
+        assert abs(f.rule.rec.w - yards / ov.box.bw * (R - L)) < 0.5 and 8 < f.rule.rec.w <= (R - L) / 3 + 0.1, (yards, f.rule.rec.w)
+    scale()
+    for _ in range(4):
+        wheel(f, 1)
+        scale()
+    now = under()
+    assert abs(ov.box.bw - wide / 1.35 ** 4) < 1 and abs(now[0] - was[0]) < 1 and abs(now[1] - was[1]) < 1, (wide, ov.box.bw, was, now)
+    for _ in range(20):
+        wheel(f, 1)
+    assert ov.box.bw >= 59.9 or ov.view.k == 1, ov.box.bw
+    scale()
+    assert not ov.you and ov.out and f.way.shown and not f.you.shown, "nothing says where you are"
+    for _ in range(30):
+        wheel(f, -1)
+    scale()
+    assert ov.box.bw > wide * 3.5 and ov.you and f.you.shown and not f.way.shown
+    g.frames(200)
+    assert ov.box.bw > wide * 3.5, "the map jumps back as the page is drawn anew"
+    g.click("Raptor Thieves")
+    assert ov.view.k == 1
+    g.said()
+
+
 def main(only=()):
     if not globe_world.REAL:
         print("Globe (Thread), the book: passed over, no checkout of QuestieDB (see globe_world.py).")
