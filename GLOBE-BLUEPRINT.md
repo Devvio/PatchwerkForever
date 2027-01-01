@@ -979,6 +979,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **178.** `Mine().days`, seven at most, a point each 120 yards, 400 at most; `ns.DayStep` is called by Story.lua's look, so nothing new runs. Mended too: 171 had taken the name `ns.QuestLine`, which the lists of towns and dungeons use; the check of 170 now finds such a name however it is given.
 
+**179.** `Mine().firsts`; levels and the first death come from what Story.lua has kept since the first versions.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.
