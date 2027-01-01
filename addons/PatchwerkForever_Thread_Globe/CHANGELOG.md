@@ -43,6 +43,8 @@ What you would look up elsewhere.
 
 ### Your own places
 
+- **Keep This Place**, on the card of any spot on the globe, puts a mark of your own there with the name you give it. All your characters have it.
+
 ### Quests
 
 - A Skyborne character sees the quests there are to pick up. Nearly all were missing (with QuestieDB).

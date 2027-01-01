@@ -232,8 +232,9 @@ Less, lighter, clear.
 | 127 | done | Each trade's page says from what skill on you can learn more, and the three nearest who teach that step; for cooking, fishing and first aid the book and the quest they are learned by | `ac97e18` |
 | 128 | done | A Round Of Them puts the ten nearest you can gather and learn by into My Route, each from the last the nearest, and Undo takes them out again | `028ca9c` |
 | 129 | done | For one who skins, Leather lists the beasts of a zone with the skill each asks for in the color yours gives it, and the page of Skinning says up to what level you can skin and where such beasts are | `fd0225a` |
-| 130 | done | The ten as one thing: every one of these lists is found by name in Find A Place (herbs, rares, mining, leather ...), for the zone in view; without QuestieDB none of them is there | (cycle 130) |
-| 131 to 200 | to do | | |
+| 130 | done | The ten as one thing: every one of these lists is found by name in Find A Place (herbs, rares, mining, leather ...), for the zone in view; without QuestieDB none of them is there | `9a43cb1` |
+| 131 | done | Every card of a place has Keep This Place: it takes a name, lies on the globe and its flat maps as a flag, for all your characters, and Undo takes it back | (cycle 131) |
+| 132 to 200 | to do | | |
 
 ## Choices taken
 
@@ -246,5 +247,6 @@ Less, lighter, clear.
 - **121.** What teaches you nothing more is left off the land: with it the Barrens have some three hundred marks. It is in the list, and each kind can be shown from its page.
 - **125.** The numbers are those of the game's first days. If Forever has changed them this is where it shows.
 - **127.** The steps (50, 125 and 200) are the old ones. No level they ask for is told: Forever may have its own.
+- **131.** The mark is put down from the card and not from a menu of its own: the press that opens the card is the one everybody makes already. On the maps of dungeons the older marks of cycle 60 stay as they are.
 
 ## End

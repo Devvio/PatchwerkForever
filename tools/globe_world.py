@@ -936,6 +936,68 @@ def c130():
     g.said()
 
 
+def ground(g, dx=60, dy=40):
+    """A press on the open ground of the zone in the picture: its card."""
+    for x, y in ((dx, dy), (-90, 70), (110, -60), (-120, -80), (30, 120), (-150, 20)):
+        g.click(x, y, n=6)
+        s = g.ns.CardState()
+        if s and s.what.startswith("Place") and "keep" in dict(s.buttons):
+            return s
+    raise AssertionError("no open ground")
+
+
+def push(g, button):
+    """A button of the card that is open."""
+    b = g.ns.CardState().buttons[button]
+    b.scripts["OnClick"](b)
+    g.frames(4)
+
+
+def named(g, name):
+    """The name asked for, written."""
+    box = g.ns.FindBox()
+    assert box.ask, "no name is asked for"
+    box.edit.SetText(box.edit, name)
+    box.List()
+    box.Go()
+    g.frames(6)
+
+
+def mine(g):
+    return [(o.name, o.sign) for o in g.ns.Kept().places.values()] if g.ns.Kept().places else []
+
+
+def seen(g):
+    """The marks of your own places that are drawn."""
+    return [m.mark for m in g.ns.Marks.State().marks.values() if m.source == "mine"]
+
+
+def c131():
+    """a place of your own: any card keeps its place under a name; it is there again for every character, on the globe and its maps; Undo takes it back"""
+    g = World(level=16)
+    here(g)
+    s = ground(g)
+    push(g, "keep")
+    named(g, "The Hidden Cave|cff")
+    s = g.ns.CardState()
+    assert s.name == "The Hidden Cavecff" and s.what.startswith("Your Place") and "keep" not in dict(s.buttons), (s.name, s.what, list(s.buttons))
+    assert mine(g) == [("The Hidden Cavecff", "flag")]
+    g.ns.CardClose()
+    g.frames(3)
+    assert len(seen(g)) == 1
+    g.ns.Undo()
+    g.frames(5)
+    assert mine(g) == [] and not seen(g)
+    # a mark with a card of its own is kept as well, under its name
+    g.ns.GoToPlace(next(f for f in g.ns.FlightPoints().values() if "Crossroads" in f.name))
+    g.frames(6)
+    s = g.ns.CardState()
+    push(g, "keep")
+    named(g, "")
+    assert mine(g)[0][0] == s.name, mine(g)
+    assert not g.problems(), g.problems()
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

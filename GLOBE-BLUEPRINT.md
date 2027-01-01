@@ -883,6 +883,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **130.** `ns.FindPage(name, words, Here, Open)` in Find.lua: any list may say by what words it is found and whether there is one now.
 
+**131.** `YourPlaces.lua`; kept as `places` for the account: name, sign, land, x, y. The card asks `ns.MyPlaceAt` whether its spot is one of yours, so a place remembered by Find A Place or reached by any other way has the right card without being told.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

@@ -86,6 +86,8 @@ local BUTTONS = {
 	{ id = 'map', words = 'Its Map', click = function() ns.InsideOpen(at.inside) end, tip = "Opens the map of the dungeon that is behind this door.", on = function() return at.inside ~= nil end },
 	{ id = 'page', words = 'What Is There', click = function() ns.TownPage(at.name, lit and true or nil) end, tip = 'Lists what is in this place, and who works there.',
 		on = function() return at.what == 'Place' and not at.flat and ns.TownNamed ~= nil and ns.TownNamed(at.name) ~= nil end },
+	{ id = 'keep', words = 'Keep This Place', click = function() ns.KeepPlace(at) end, tip = 'Puts a mark of your own there, with a name you give it.',
+		on = function() return ns.KeepPlace ~= nil and not at.mine and G.continents[at.map] ~= nil end },
 	{ id = 'share', words = 'Share', click = Share, tip = 'Ping it on the globes of your group, or link it in chat.' },
 	{ id = 'clear', words = 'Remove Pin', click = function() ns.PinClear() if at and at.pin then Close() else Lay() end end, on = function() return (Pinned()) end },
 }
@@ -269,8 +271,9 @@ function ns.Card(place)
 	if not (map and p) then return false end
 	G.PrepareArt()
 	local _, zone = G.ZoneAt(p)
+	local mine = ns.MyPlaceAt and ns.MyPlaceAt(map, x, y)
 	at = { name = place.name, what = place.what, p = p, map = map, x = x, y = y, lines = type(place.lines) == 'table' and place.lines or {},
-		ring = place.ring, pin = place.pin, inside = place.inside, ground = place.ground and zone or nil, flat = ns.FlatNow and ns.FlatNow(), zone = zone and G.ZoneName(zone) or nil }
+		ring = place.ring and not mine, mine = mine, pin = place.pin, inside = place.inside, ground = place.ground and zone or nil, flat = ns.FlatNow and ns.FlatNow(), zone = zone and G.ZoneName(zone) or nil }
 	Marks.Changed('card')
 	Lay()
 	Place()
