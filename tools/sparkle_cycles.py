@@ -770,6 +770,20 @@ def c35():
     assert g.ns.Moments.burst is None
 
 
+def c36():
+    """Hide While Mounted: gone as you mount, back as you get off, and status says why"""
+    g = Game({"sparkleMounted": True})
+    g.point("Peacebloom", 1618)
+    assert g.mark()
+    g.lua.execute("function IsMounted() return STUB.riding == true end")
+    g.stub.riding = True
+    g.stub.Fire("PLAYER_MOUNT_DISPLAY_CHANGED")
+    assert g.mark() is None and "you are mounted and Hide While Mounted is enabled" in g.slash("status")
+    g.stub.riding = False
+    g.stub.Fire("PLAYER_MOUNT_DISPLAY_CHANGED")
+    assert g.mark()
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

@@ -48,6 +48,7 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 - **Burst When Gathered**: a short burst of light when the herb, the ore or the skin is yours.
 - **Show Gathering Progress** (off): a ring that closes around the object while you gather.
 - **Reduce Motion** (off): every sparkle at rest, light without movement.
+- **Hide While Mounted** (off).
 
 ## 1.6.1
 

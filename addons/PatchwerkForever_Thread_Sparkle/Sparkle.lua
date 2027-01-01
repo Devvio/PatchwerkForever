@@ -1090,6 +1090,7 @@ local function Barred()
 	if ns.Get('sparkleCombat') and (fighting or (InCombatLockdown and InCombatLockdown())) then
 		return 'you are in combat and Hide In Combat is enabled'
 	end
+	if ns.Get('sparkleMounted') and Says('IsMounted') == true then return 'you are mounted and Hide While Mounted is enabled' end
 	if ns.Get('sparkleInstance') and IsInInstance and IsInInstance() then
 		return 'you are in an instance and Hide In Instances is enabled'
 	end
@@ -1843,6 +1844,7 @@ ns.On('NAME_PLATE_UNIT_REMOVED', function(token)
 	Refresh()
 end)
 ns.On('PLAYER_ENTERING_WORLD', Refresh)
+pcall(ns.On, 'PLAYER_MOUNT_DISPLAY_CHANGED', Refresh)
 ns.On('PLAYER_REGEN_DISABLED', function() fighting = true; Refresh() end)
 ns.On('PLAYER_REGEN_ENABLED', function() fighting = false; Refresh() end)
 -- (a game that does not know an event refuses to listen for it: then that is simply not watched)

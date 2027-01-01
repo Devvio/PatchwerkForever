@@ -85,6 +85,8 @@ ns.settings = {
 		desc = 'Fade the sparkle and name while you gather from, open or loot the object, so it does not cover what you are doing.' },
 	{ key = 'sparkleCombat', default = false, name = 'Hide In Combat', parent = 'sparkle',
 		desc = 'Hide sparkles and names while you are in combat.' },
+	{ key = 'sparkleMounted', default = false, name = 'Hide While Mounted', parent = 'sparkle',
+		desc = 'Hide sparkles and names while you ride.' },
 	{ key = 'sparkleInstance', default = false, name = 'Hide In Instances', parent = 'sparkle',
 		desc = 'Hide sparkles and names in dungeons, raids and battlegrounds.' },
 	{ header = true, name = 'Motion' },

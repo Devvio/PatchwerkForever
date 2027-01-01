@@ -92,7 +92,7 @@ It was there, and then it was not.
 | 33 | **Yours** | A burst of light when you have gathered it | done |
 | 34 | **How long yet** | A ring that closes while you gather | done |
 | 35 | **Reduce Motion** | Every effect at rest: light, without movement | done |
-| 36 | **While you ride** | Hide While Mounted | |
+| 36 | **While you ride** | Hide While Mounted | done |
 | 37 | **As far as the camera** | Farther out with the camera, the sparkle is smaller with the world | |
 | 38 | **Slow machines** | Where the game runs slowly the effects are drawn half as often | |
 | 39 | **Nothing done twice** | A look at the same thing in the same state does no work | |
