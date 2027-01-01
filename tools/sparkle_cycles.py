@@ -1608,6 +1608,22 @@ def c88():
     assert [alerts(level=30), alerts(level=31), alerts(level=5, elite=True), alerts(level=-1)] == [0, 1, 1, 1]
 
 
+def c89():
+    """speech goes down with the music if you like, and is put back; off, it is left alone"""
+    for speech, want in ((True, "0.00"), (False, "0.9")):
+        g = Game({"fishLoud": True, "fishSpeech": speech}, before="""
+            CV = { Sound_DialogVolume = '0.9', Sound_MusicVolume = '0.8', Sound_SFXVolume = '0.5', Sound_AmbienceVolume = '0.4', Sound_EnableSFX = '1' }
+            local get, set = GetCVar, SetCVar
+            function GetCVar(n) if CV[n] then return CV[n] end return get(n) end
+            function SetCVar(n, v) if CV[n] then CV[n] = v return end return set(n, v) end
+        """)
+        g.stub.Fire("UNIT_SPELLCAST_CHANNEL_START", "player", None, 7620)
+        assert g.G.CV.Sound_DialogVolume == want and g.G.CV.Sound_MusicVolume == "0.00"
+        g.stub.Fire("UNIT_SPELLCAST_CHANNEL_STOP", "player", None, 7620)
+        g.afters()
+        assert g.G.CV.Sound_DialogVolume == "0.9" and g.G.CV.Sound_MusicVolume == "0.8"
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

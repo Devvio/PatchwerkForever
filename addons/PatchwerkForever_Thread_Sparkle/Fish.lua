@@ -23,7 +23,8 @@ local BOBBER = ns.BOBBER      -- (Known.lua's)
 local FISHING = { [7620] = true, [7731] = true, [7732] = true, [18248] = true, [33095] = true, [51294] = true,
 	[88868] = true, [131474] = true, [131476] = true, [131490] = true }
 local EFFECTS, ENABLE = 'Sound_SFXVolume', 'Sound_EnableSFX'
-local QUIET = { 'Sound_MusicVolume', 'Sound_AmbienceVolume' }
+local SPEECH = 'Sound_DialogVolume'
+local QUIET = { 'Sound_MusicVolume', 'Sound_AmbienceVolume', SPEECH }
 
 local fishing                 -- the cast running: { start =, landed = }
 local counted = true          -- what this cast brought in has been counted
@@ -94,7 +95,7 @@ local function Loud()
 	local share = (tonumber(ns.Get('fishBackground')) or 0) / 100
 	for _, name in ipairs(QUIET) do
 		local own = Own(name)
-		if own then Change(db, name, ('%.2f'):format(own * share)) end
+		if own and (name ~= SPEECH or ns.Get('fishSpeech')) then Change(db, name, ('%.2f'):format(own * share)) end
 	end
 end
 
@@ -172,7 +173,8 @@ ns.On('PLAYER_SOFT_INTERACT_CHANGED', function(_, guid)
 end)
 
 ns.OnSetting(function(key)
-	if key == 'fishLoud' or key == 'fishEffects' or key == 'fishBackground' then
+	if key == 'fishSpeech' and not ns.Get('fishSpeech') and fishing then Restore() end
+	if key == 'fishSpeech' or key == 'fishLoud' or key == 'fishEffects' or key == 'fishBackground' then
 		if fishing and ns.Get('fishLoud') then Loud() elseif key == 'fishLoud' then Restore() end
 	end
 end)
