@@ -554,6 +554,37 @@ def c218():
     g.said()
 
 
+def c219():
+    """what can be done with it: the whole of it behind a right-click, in the order of the page's buttons, Abandon last and asked on the page; what cannot be done is not there; a gamepad has the same on the page"""
+    g = Book()
+    g.lua.execute(WATCH)
+    g.lua.execute("ChatFrameUtil.OpenChat = function(text) STUB.opened = text end")
+    def menu(name):
+        g.click(name, "RightButton")
+        return {k.text: k for k in g.stub.menu.kids.values()}
+    kids = menu("Echeyakee")
+    names = list(kids)
+    assert g.stub.menu.title == "Echeyakee" and names[:2] == ["Quest Details", "Show On Globe"] and names[-1] == "Abandon Quest" and "Link In Chat" in names and "Share Quest" not in names, names
+    pick = next(k for k in ("fn", "click", "callback", "func", "onClick") if kids["Link In Chat"][k] is not None)
+    kids["Link In Chat"][pick]()
+    assert g.stub.opened and "Echeyakee" in g.stub.opened
+    kids["Abandon Quest"][pick]()
+    g.frames(40)
+    assert g.s.title == "Echeyakee" and g.s.asking and "Echeyakee" in g.s.ask, (g.s.title, g.s.ask)
+    g.ns.GlobeBackOver()
+    g.frames(5)
+    # the same by the page's buttons, one step after another
+    g.lua.execute("STUB.group = { party1 = { name = 'Anna' } } C_QuestLog.IsPushableQuest = function() return true end")
+    g.click("Echeyakee")
+    lit = []
+    for _ in range(8):
+        g.ns.QuestStep("right")
+        lit.append(plain(g.ns.QuestLit() or ""))
+    for name in ("Show On Globe", "Route To Quest", "Add To My Route", "Track", "Share", "Abandon"):
+        assert any(name in l for l in lit), (name, lit)
+    g.said()
+
+
 def main(only=()):
     if not globe_world.REAL:
         print("Globe (Thread), the book: passed over, no checkout of QuestieDB (see globe_world.py).")

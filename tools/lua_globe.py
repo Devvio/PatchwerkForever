@@ -2199,27 +2199,27 @@ def main():
     pools = row("The Forgotten Pools")
     pools.frame.scripts["OnClick"](pools.frame, "RightButton")
     names = [k.text for k in stub.menu.kids.values()]
-    assert stub.menu.title == "The Forgotten Pools" and names == ["Show On Globe", "Route To Quest", "Quest Details", "Track Quest", "Add To My Route"], names
-    stub.menu.kids[2].click()
+    assert stub.menu.title == "The Forgotten Pools" and names == ["Quest Details", "Show On Globe", "Route To Quest", "Add To My Route", "Track Quest", "Abandon Quest"], names
+    stub.menu.kids[3].click()
     frames(90)
     assert Ch.Get(Ch) and Ch.Get(Ch).id == 870, "Route To Quest did not route to it"
     assert row("The Forgotten Pools").routed and not row("Disrupt the Attacks").routed, "the quest routed to is not marked in the list"
     pools.frame.scripts["OnClick"](pools.frame, "RightButton")
-    assert stub.menu.kids[2].text == "Stop Routing To Quest"
-    stub.menu.kids[2].click()
+    assert stub.menu.kids[3].text == "Stop Routing To Quest"
+    stub.menu.kids[3].click()
     assert Ch.Get(Ch) is None, "Stop Routing To Quest did not go back"
     pools.frame.scripts["OnClick"](pools.frame, "RightButton")
-    stub.menu.kids[3].click()
+    stub.menu.kids[1].click()
     ql = ns.QuestLogState()
     assert ql.detail == 870 and ql.open and stub.details is None, "Quest Details did not turn the book's page to it"
-    stub.menu.kids[4].click()
+    stub.menu.kids[5].click()
     assert 870 in list(stub.watched.values()), "Track Quest did not track it"
     pools.frame.scripts["OnClick"](pools.frame, "RightButton")
-    assert stub.menu.kids[4].text == "Untrack Quest"
-    stub.menu.kids[4].click()
+    assert stub.menu.kids[5].text == "Untrack Quest"
+    stub.menu.kids[5].click()
     assert 870 not in list(stub.watched.values()), "Untrack Quest did not untrack it"
     pools.frame.scripts["OnClick"](pools.frame, "RightButton")
-    stub.menu.kids[5].click()
+    stub.menu.kids[4].click()
     stops = list(R.Entries(R).values())
     assert len(stops) == 1 and stops[0].kind == "quest" and stops[0].id == 870, "Add To My Route did not add it"
     pools.frame.scripts["OnClick"](pools.frame, "RightButton")

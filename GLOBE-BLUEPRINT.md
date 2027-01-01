@@ -1063,6 +1063,8 @@ The queue and the choices are in `GLOBE-CYCLES-5.md`; here is how each was built
 
 **218.** `Free()` is the game's own number less yours, `Least()` the two that would be missed least: failed, then far below you, then the lowest that is not for a group; never one that is ready. A row of the list of its own kind (`note`).
 
+**219.** `QuestMenu`: what cannot be done is left out, as in the globe's other menus. `LinkInChat` opens a line of chat where none is open (`OpenChat`).
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

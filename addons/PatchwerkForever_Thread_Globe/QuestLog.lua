@@ -344,7 +344,13 @@ local function Link(id)
 	local util = rawget(_G, 'ChatFrameUtil')
 	local insert = type(util) == 'table' and util.InsertLink or rawget(_G, 'ChatEdit_InsertLink')
 	local link = ns.TextOf(Ask(rawget(_G, 'GetQuestLink'), id))
-	return link and Ask(insert, link) and true or false
+	return link and Ask(insert, link) and true or false, link
+end
+-- That, or a new line of chat begun with it.
+local function LinkInChat(id)
+	local done, link = Link(id)
+	local util = rawget(_G, 'ChatFrameUtil')
+	if link and not done then Ask(type(util) == 'table' and util.OpenChat or rawget(_G, 'ChatFrame_OpenChat'), link) end
 end
 
 local function Share(id)
@@ -374,8 +380,10 @@ end
 
 local function QuestMenu(row, owner)
 	local id = row.id
+	local name = Ask(log.GetTitleForQuestID, id) or row.text
 	G.Menu(owner, function(root)
-		root:CreateTitle(row.text)
+		root:CreateTitle(name)
+		root:CreateButton('Quest Details', function() B.Select(id) end)
 		root:CreateButton('Show On Globe', function() ShowQuest(id) end)
 		if ns.QuestRoute then
 			local on = ns.QuestChosen and ns.QuestChosen(id)
@@ -384,7 +392,7 @@ local function QuestMenu(row, owner)
 				B.Refresh()
 			end)
 		end
-		root:CreateButton('Quest Details', function() B.Select(id) end)
+		RouteEntry(root, 'quest', id, name)
 		local watched = Watched(id)
 		if watched ~= nil then
 			root:CreateButton(watched and 'Untrack Quest' or 'Track Quest', function() Track(id) end)
@@ -392,7 +400,16 @@ local function QuestMenu(row, owner)
 		if Ask(rawget(_G, 'IsInGroup')) and Ask(log.IsPushableQuest, id) then
 			root:CreateButton('Share Quest', function() Share(id) end)
 		end
-		RouteEntry(root, 'quest', id, row.text)
+		if Ask(rawget(_G, 'GetQuestLink'), id) then root:CreateButton('Link In Chat', function() LinkInChat(id) end) end
+		-- (asked first, on its page)
+		if Ask(log.CanAbandonQuest, id) ~= false then
+			root:CreateButton('Abandon Quest', function()
+				if B.Select(id) then
+					B.asking = true
+					B.Refresh()
+				end
+			end)
+		end
 	end)
 end
 

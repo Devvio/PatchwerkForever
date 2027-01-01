@@ -25,6 +25,7 @@ The quest log, and your journal in it.
 - Shift-click a quest to track it, or to link it where you are writing in chat. Tracked quests have a stroke in the margin.
 - In a group, each quest says who of your group has it too.
 - When your log is nearly full it says so first, with the quests worth least to you.
+- A right-click on a quest offers everything you can do with it, **Link In Chat** and **Abandon Quest** (asked first) too.
 
 ### A quest's page
 

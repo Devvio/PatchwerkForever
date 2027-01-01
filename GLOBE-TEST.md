@@ -525,3 +525,5 @@ Cycles 201 to 250 (`GLOBE-CYCLES-5.md`), built and checked outside the game and 
 | 216 | Press Enter to write in chat, then Shift-click a quest | Its link is in your line of chat, and the tracker stays as it was |
 | 217 | In a group with a quest in common, open the book | (with Anna) or (with 2 of your group) beside its name; on its page: Anna and Borim have it too |
 | 218 | With 23 or more quests, open the book | Room for 2 more quests (or fewer) in red at the top of the list, with two names; a click opens the first |
+| 219 | Right-click a quest, Link In Chat, with no line of chat open | A line of chat opens with the link in it |
+| 219 | Right-click a quest, Abandon Quest | Its page opens with the question; nothing is abandoned until you say so there |
