@@ -2856,6 +2856,22 @@ def c183():
         assert not list(g.problems()), list(g.problems())
 
 
+def c184():
+    """the bar beside a long list is slender and quiet, wide and bright under the pointer, and as easy to hit as before"""
+    g = World(level=16, at=(1, -450, -2650))
+    here(g)
+    g.ns.HereToggle() if not g.ns.HereState().shown else None
+    g.frames(40)
+    rail = g.ns.HereState().panel.rail
+    assert rail.IsShown(rail) and rail.piece.GetWidth(rail.piece) == 4 and rail.quiet
+    assert rail.GetWidth(rail) >= 10
+    rail.scripts["OnEnter"](rail)
+    assert rail.piece.GetWidth(rail.piece) == 8 and not rail.quiet
+    rail.scripts["OnLeave"](rail)
+    assert rail.piece.GetWidth(rail.piece) == 4
+    assert not g.problems(), g.problems()
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

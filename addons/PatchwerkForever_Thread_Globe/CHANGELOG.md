@@ -107,6 +107,7 @@ What you would look up elsewhere.
 - **Milestones** (Find A Place): what this character did first, when and where.
 - Names of mines and caves stand beside their signs, not across them.
 - Names and arrows at the edge keep clear of the scroll, the scale and open panels.
+- A slender bar beside long lists; it widens under the pointer.
 
 ### For everybody
 

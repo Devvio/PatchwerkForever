@@ -989,6 +989,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **183.** `ns.EachOver(fn)` in Chart.lua gives the boxes of all that lies over the picture; Marks.Room takes them first at each drawing, and Next.lua moves its arrows by them.
 
+**184.** `ns.Rail` in Panels.lua; the room that takes a click is unchanged (`ns.Reach`, 7 points round it).
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.
