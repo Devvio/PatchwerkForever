@@ -21,7 +21,7 @@ if not ns.linked then return end
 local KINDS = { herb = 'Herb', ore = 'Ore', loot = 'Chest' }
 local SAME = 20               -- yards within which two of one name are the same one
 local GLANCE = 1              -- seconds an object must be in reach to count as passed (not a flicker)
-local KEEP_DAYS = 7           -- days an entry is kept
+local KEEP_DAYS = 7           -- days an entry is kept (Keep For)
 local MOST = 80               -- entries kept at most; the oldest go first
 local NEARBY = 1000           -- yards within which the distance is said, and not the zone
 local LISTED = 8              -- entries /sparkle passed lists
@@ -60,9 +60,10 @@ end
 -- Old entries go, and the oldest past MOST.
 local function Tidy()
 	local list, now = List(), Now()
+	local days = tonumber(ns.Get('passedKeep')) or KEEP_DAYS
 	for i = #list, 1, -1 do
 		local entry = list[i]
-		if type(entry) ~= 'table' or type(entry.x) ~= 'number' or (now > 0 and (entry.at or 0) > 0 and now - entry.at > KEEP_DAYS * 86400) then
+		if type(entry) ~= 'table' or type(entry.x) ~= 'number' or (now > 0 and (entry.at or 0) > 0 and now - entry.at > days * 86400) then
 			table.remove(list, i)
 		end
 	end

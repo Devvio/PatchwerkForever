@@ -264,6 +264,9 @@ do
 	add({ key = 'passedKinds', default = 'all', name = 'What To Remember', parent = 'passed',
 		choices = { { 'all', 'Chests, Herbs And Ore' }, { 'chests', 'Chests Only' }, { 'can', 'Only What I Can Take' } },
 		desc = 'Chests Only: herbs and ore you pass are not listed. Only What I Can Take: nothing that is locked or needs more skill than you have. What is listed already stays.' })
+	add({ key = 'passedKeep', default = '7', name = 'Keep For', parent = 'passed',
+		choices = { { '1', '1 Day' }, { '3', '3 Days' }, { '7', '7 Days' }, { '30', '30 Days' } },
+		desc = 'How long what you passed stays on the list.' })
 	add({ key = 'passedRoutes', default = true, name = 'Share Herb And Ore Spots With Routes', parent = 'passed',
 		desc = 'Give the herbs and ore you pass to Patchwerk Forever: Routes (Thread), so they show on its maps with the ones you have gathered and a gathering run can go to them. The spot is where you stood, a few yards from the node. Needs Routes (Thread) 1.4.0 and Patchwerk Forever 2.9.0 or later.' })
 	if LISTS then

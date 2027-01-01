@@ -1105,6 +1105,13 @@ def c56():
     assert "15 places added" in said, said
 
 
+def c57():
+    """kept a week as ever, or as long as you say"""
+    for keep, want in (("7", 1), ("1", 0), ("3", 0), ("30", 2)):
+        g = Game({"passedKeep": keep}, saved="{ passed = { { name = 'A', kind = 'loot', map = 1, x = 1, y = 1, at = 1800000000 - 5 * 86400 }, { name = 'B', kind = 'loot', map = 1, x = 1, y = 1, at = 1800000000 - 20 * 86400 } } }")
+        assert len(list(g.ns.PassedRows().values())) == want, keep
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

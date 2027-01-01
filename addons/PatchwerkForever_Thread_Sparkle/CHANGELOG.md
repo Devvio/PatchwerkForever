@@ -73,6 +73,7 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 - When your skill has grown enough for something you passed, you are told.
 - **What To Remember**: everything, chests only, or only what you can take.
 - **Add All Nearby To My Route**, and `/sparkle passed all`.
+- **Keep For**: 1, 3, 7 or 30 days.
 
 ## 1.6.1
 
