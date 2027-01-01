@@ -123,6 +123,7 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 - `/sparkle on` and `/sparkle off`, and a key for it: **Turn Sparkles On Or Off**.
 - Two more keys: **Nearest Passed Chest To My Route**, and **Say What Is In Front Of Me**, in chat and aloud.
 - **`/sparkle check`**: nothing sparkles? It goes through everything that could be in the way, and says what to do.
+- Share Your Looks has a button to close it with, for who plays with a gamepad.
 - One line in chat at the very first login says what Sparkle does. Who has it already does not see it.
 - In a game in another language the professions, tools and locks are named in that language.
 

@@ -236,3 +236,9 @@ None of it has been seen in the game. What to look at, by cycle:
 - **73.** Say The Name: does a voice speak, and is it fast and loud enough?
 - **79.** Flash The Screen Edge: soft enough, and behind the interface?
 <!-- look -->
+
+## The end
+
+All hundred are built, each with its check in `tools/sparkle_cycles.py` and its own commit on the branch `sparkle-cycles-100`, as Sparkle 1.7.0 (not released).
+
+What the checks are: the addon run against a stand-in for the game (`tools/wowstub.lua`), not the game. They show that it does what was meant when the game answers as its own source says it does. They cannot show what it looks like, sounds like, or whether the game answers so. That is the list above.

@@ -1861,7 +1861,13 @@ def c100():
         if i % 3 == 0:
             g.gather(name, ends="SUCCEEDED" if i % 2 == 0 else "INTERRUPTED")
         g.stub.free = i % 5
+        # (every tenth in a dungeon, where Hide In Instances keeps it dark)
+        g.stub.instance = i % 10 == 9
+        if g.stub.instance:
+            g.point(name, entry, cursor, serial="in%d" % i)
+            assert g.mark() is None, "a sparkle in a dungeon"
         g.point()
+        g.stub.instance = False
         g.run(0.4, 0.1)
         g.stub.time += 3
     g.cast([{"icon": 1, "name": "Raw Smallfish"}])

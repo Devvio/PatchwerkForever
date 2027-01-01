@@ -982,8 +982,9 @@ def main():
     assert "Sparkle (Thread)" in pages and "Sparkle (Thread) > Appearance" in pages, pages
     for page in pages:
         on_it = [n for n, s in by_name.items() if s.page == page]
-        # (a Sparkle page may hold only a list and a button: Sparkle: Ignore List)
-        assert len(on_it) == WANT.get(page, len(on_it)) and (on_it or page == "Sparkle (Thread) > Ignore List"), \
+        # (a Sparkle page may hold only a list or buttons: Sparkle: Ignore List, Sparkle: Saved Looks)
+        bare = page in ("Sparkle (Thread) > Ignore List", "Sparkle (Thread) > Saved Looks") and any(b.page == page for b in stub.buttons.values())
+        assert len(on_it) == WANT.get(page, len(on_it)) and (on_it or bare), \
             "%s has %d settings, expected %s" % (page, len(on_it), WANT.get(page))
     # headings: Routes' own, in order, then the Sparkle's
     headers = list(stub.headers.values())
@@ -1077,8 +1078,9 @@ def main():
     # long enough that every speck goes through several of its turns)
     pieces = {"star": 2, "glow": 1, "ring": 3, "beam": 2, "swirl": 3, "brackets": 4, "none": 0,
               "glints": 5, "fireflies": 6, "shimmer": 2, "ripple": 3, "wisp": 4,
-              "leaves": 5, "embers": 6, "coins": 5, "rays": 3}
-    subtle = ("glints", "fireflies", "shimmer", "ripple", "wisp", "leaves", "embers", "coins")
+              "leaves": 5, "embers": 6, "coins": 5, "rays": 3,
+              "petals": 6, "crystals": 7, "runes": 6, "bubbles": 5, "arrow": 2, "stardust": 7}
+    subtle = ("glints", "fireflies", "shimmer", "ripple", "wisp", "leaves", "embers", "coins", "petals", "crystals", "bubbles", "stardust")
     assert sorted(c.value for c in by_name["look_herb_effect"].choices.values()) == sorted(pieces), "the list of effects does not match the effects there are"
     for effect, count in pieces.items():
         setv("look_herb_effect", effect)
@@ -1175,7 +1177,7 @@ def main():
     lua.globals().PatchwerkForever_Thread_Sparkle_Ignore()                       # the bound key
     assert not s.shown
     stub.asked = None
-    [b for b in buttons if b.text == "Clear"][0].click()
+    [b for b in buttons if b.name == "Clear Ignore List"][0].click()
     if stub.asked:                                                # (Sparkle asks first, from the button)
         stub.Answer(True)
     assert s.shown, "the Forget button did not clear the list"
@@ -1263,7 +1265,7 @@ def main():
     assert s.shown, "the test took the real sparkle away"
     # the button that gives every kind a subtle effect: only the effect changes
     size_before, colour_before = by_name["look_herb_size"].get(), by_name["look_herb_colour"].get()
-    [b for b in buttons if b.text == "Apply"][0].click()
+    [b for b in buttons if b.name == "Apply Subtle Preset"][0].click()
     got = {k: by_name["look_%s_effect" % k].get() for k in ("herb", "ore", "loot", "quest", "other")}
     assert got == {"herb": "glints", "ore": "glints", "loot": "shimmer", "quest": "ripple", "other": "fireflies"}, got
     assert by_name["look_herb_size"].get() == size_before and by_name["look_herb_colour"].get() == colour_before, "the button changed more than the effect"
