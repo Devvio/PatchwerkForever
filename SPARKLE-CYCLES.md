@@ -195,7 +195,7 @@ Everything above, and someone who has just installed it.
 | 94 | **Why does nothing sparkle?** | /sparkle check goes through everything that can be wrong | done |
 | 95 | **The first time** | One line in chat at the first login, and never again | done |
 | 96 | **In other languages** | Everything above with German names and no English word to go by | done |
-| 97 | **By gamepad** | Every key in the binding list, every page reachable | |
+| 97 | **By gamepad** | Every key in the binding list, every page reachable | done |
 | 98 | **An evening** | Speed and memory over four hours | |
 | 99 | **The words** | README, commands and options say what is so | |
 | 100 | **The end** | One sitting from login to logout with all of it | |

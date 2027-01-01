@@ -36,7 +36,7 @@ function CreateFrame(...)
         function tex:SetRotation(a) Turn(self, a) self.turn = a end
         return tex
     end
-    if frame.kind == 'EditBox' then
+    if frame.kind == 'EditBox' or frame.kind == 'Button' then
         function frame:SetText(text) assert(type(text) == 'string') self.text = text end
         for _, fn in ipairs({ 'HighlightText', 'SetFocus', 'SetFontObject' }) do frame[fn] = frame[fn] or function() end end
     end
@@ -1740,6 +1740,28 @@ def c96():
     assert "Verschlossen" in g.words()[1]
     passing(g, "Eisenvorkommen", 1735, 0.0, None)
     assert "Eisenvorkommen (Ore), 0 yd, needs Bergbau 125" in g.slash("passed"), g.slash("passed")
+
+
+def c97():
+    """every key in Bindings.xml has a name and a function that runs; every setting and button a name and a description; each page a heading line; the text box a button to press"""
+    import re
+    g = Game()
+    xml = open(os.path.join(ADDONS, SPARKLE, "Bindings.xml"), encoding="utf-8").read()
+    names = re.findall(r'<Binding name="(\w+)"', xml)
+    assert len(names) == 4 and xml.count('category="BINDING_CATEGORY_PatchwerkForever"') == 4
+    for name, fn in zip(names, re.findall(r"then (\w+)\(\) end", xml)):
+        assert g.G["BINDING_NAME_" + name] and g.G[fn], name
+        g.G[fn]()
+        g.chat()
+    voiced = {d.page for d in g.ns.settings.values() if d.voice}
+    for d in g.ns.settings.values():
+        if not (d.voice or d.header):
+            assert d.name and d.desc and len(d.desc) > 12, (d.key, d.name)
+            assert not d.page or d.page in voiced, d.page
+    g.press("Share Your Looks")
+    box = g.G.PatchwerkForeverSparkleLooks
+    box.done.scripts.OnClick(box.done)
+    assert not box.shown
 
 
 def main(only):
