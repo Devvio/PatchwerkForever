@@ -603,6 +603,21 @@ def c27():
     assert bright() == 0.8
 
 
+def c28():
+    """a set of looks saved and brought back whole, by button and by command; sounds stay; an empty place says so; it is kept in the saved file"""
+    g = Game({"look.herb.effect": "petals", "look.ore.size": 200})
+    assert "Look 2 is empty" in g.slash("look 2")
+    assert "saved as look 2" in g.slash("look save 2")
+    g.press("Apply Subtle Preset")
+    g.ns.Set("look.ore.size", 60)
+    g.ns.Set("look.herb.sound", "ping")
+    assert "Look 2 applied" in g.press("Use Look 2")
+    assert (g.ns.Get("look.herb.effect"), g.ns.Get("look.ore.size"), g.ns.Get("look.herb.sound")) == ("petals", 200, "ping")
+    assert "what you have now" in g.slash("look 2")
+    assert g.G.PatchwerkForever_Thread_SparkleDB.looks[2]["ore.size"] == 200
+    assert "Type /sparkle look 1, 2 or 3" in g.slash("look 7") and "Type /sparkle look" in g.slash("look save")
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

@@ -37,6 +37,7 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 - **Bouncing Arrow**: the plainest of all, for who keeps missing things.
 - **Stardust**: a spiral of fine lights, narrowing as it climbs.
 - **Dimmer At Night** (off): by night the sparkles are two thirds as bright.
+- **Sparkle: Saved Looks** keeps three whole sets of looks; `/sparkle look 1` brings one back.
 
 ## 1.6.1
 

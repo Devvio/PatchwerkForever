@@ -1183,7 +1183,7 @@ def main():
     rows, nav = shown()
     names = [l.Text.text for l in nav]
     print("      left: " + " | ".join(names))
-    assert names == ["Patchwerk Forever", "Sparkle (Thread)", "Names", "Appearance", "Alerts", "Ignore List", "Passed",
+    assert names == ["Patchwerk Forever", "Sparkle (Thread)", "Names", "Appearance", "Saved Looks", "Alerts", "Ignore List", "Passed",
                      "Behind My Character", "Loot Wisps"], names
     assert [l.Fold.text for l in nav[:2]] == ["", "-"], [l.Fold.text for l in nav[:2]]
     assert rows[0].kind == "intro" and rows[0].Title.text == "Sparkle (Thread)" and rows[0].Voice.text, "the page has no intro"
@@ -1276,7 +1276,7 @@ def main():
     part.Click(part)
     assert [l.Text.text for l in shown()[1]] == ["Patchwerk Forever", "Sparkle (Thread)"]
     part.Click(part)
-    assert len(shown()[1]) == 9
+    assert len(shown()[1]) == len(names)
     # opened again: the page last shown; it is kept for the account
     O.Close(O)
     assert not win.shown

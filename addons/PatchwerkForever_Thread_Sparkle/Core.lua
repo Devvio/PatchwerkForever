@@ -169,6 +169,19 @@ for _, kind in ipairs(ns.KINDS) do
 		desc = 'Give every other object type this effect, size, brightness, vertical offset and animation speed. Each type keeps its own color, alert sound and Show setting, and the waypoint its own vertical offset.' })
 end
 
+-- whole sets of looks, kept and brought back (Looks.lua)
+do
+	local page = 'Sparkle: Saved Looks'
+	local add = function(def) def.page = page; ns.settings[#ns.settings + 1] = def end
+	add({ voice = 'Patchwerk has three coats. Every coat is his favorite.' })
+	for i = 1, 3 do
+		add({ button = 'Save', name = ('Save Look %d'):format(i), click = function() ns.LookSave(i) end,
+			desc = ('Keep every object type\'s effect, color, size, brightness, vertical offset and animation speed as look %d, in place of what was there.'):format(i) })
+		add({ button = 'Use', name = ('Use Look %d'):format(i), click = function() ns.LookUse(i) end,
+			desc = ('Give every object type the look kept as look %d. Alert sounds and Show settings stay as they are.'):format(i) })
+	end
+end
+
 -- alerts: rumble (the sounds are set for each kind on the Appearance page), threat (Threat.lua) and
 -- fishing (Fish.lua)
 do
@@ -307,6 +320,7 @@ local function Help()
 	ns.Print('  /sparkle wisp: preview a loot wisp, and say whether they are shown')
 	ns.Print('  /sparkle passed: list the chests, herbs and ore you passed, nearest first')
 	ns.Print('  /sparkle passed route: add the nearest chest you passed to My Route')
+	ns.Print('  /sparkle look 1: use saved look 1, 2 or 3 (/sparkle look save 1 keeps the looks you have now)')
 	ns.Print('  /sparkle debug: show the game settings, professions and tooltip Sparkle reads, for a bug report')
 	ns.Print('  /sparkle config: open the options')
 end
@@ -333,6 +347,14 @@ SlashCmdList.PATCHWERKFOREVER_SPARKLE = function(text)
 		ns.Try('ignore', ns.IgnoreClear)
 	elseif word == 'wisp' or word == 'wisps' then
 		ns.Try('the loot wisp', ns.WispSay)
+	elseif word == 'look' or word == 'looks' then
+		local save, slot = rest:match('^(save)%s+(%d)$')
+		slot = tonumber(slot or rest:match('^(%d)$'))
+		if not slot or slot < 1 or slot > 3 then
+			ns.Print('Type /sparkle look 1, 2 or 3 to use a saved look, or /sparkle look save 1, 2 or 3 to keep the looks you have now.')
+		else
+			ns.Try('the saved looks', save and ns.LookSave or ns.LookUse, slot)
+		end
 	elseif word == 'passed' then
 		if rest == 'route' then
 			ns.Try('what you passed', ns.PassedRoute)
