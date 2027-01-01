@@ -284,8 +284,8 @@ local function Follow(id)
 	if type(to) == 'number' and to > 0 then Add(id, to) end
 end
 local function Read(id, me, cells, zones)
-	if scan.after then Follow(id) end
 	if not Yours(id, me) then return end
+	if scan.after then Follow(id) end         -- (of those you may have: what another class's quests lead to is nothing to you)
 	local spots = Starts(id, me)
 	if #spots == 0 then return end
 	local first = ZoneOf(spots[1])

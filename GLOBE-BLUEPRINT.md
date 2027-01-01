@@ -1011,6 +1011,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **194.** `ns.HereRead(down, words)` in Here.lua gives the words, Aloud.lua when: a list newly come to or stepped down counts as down.
 
+**195.** `NearTo` in Inside.lua: squares of 400 yards, each knowing the houses that come within 40 yards of it. Checked against all houses. QuestieDB's caches are shared with Questie and are not dropped.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

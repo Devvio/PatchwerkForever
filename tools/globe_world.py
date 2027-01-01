@@ -3166,6 +3166,61 @@ def c194():
     assert not g.problems(), g.problems()
 
 
+OPS_TOO = r"""
+function STUB.Ops(run)                 -- thousands of the machine's steps, those within a coroutine too
+    local n = 0
+    local function hook() n = n + 1 end
+    local resume = coroutine.resume
+    coroutine.resume = function(co, ...) debug.sethook(co, hook, '', 100) return resume(co, ...) end
+    debug.sethook(hook, '', 100)
+    run()
+    debug.sethook()
+    coroutine.resume = resume
+    return n / 10
+end
+"""
+
+
+def c195():
+    """lighter: which house a vendor stands in is asked of the houses near only, with the same answer as of all; a search by letters has no frame that costs more than three drawings; what the globe itself keeps is little"""
+    g = World(level=60, at=(1, -450, -2650))
+    here(g)
+    ns = g.ns
+    g.lua.execute(OPS_TOO)
+    # the grid against all of them, at the houses of a continent and beside them
+    off = g.lua.eval("""function(ns)
+        local mp, n, bad = ns.InsideMapOf(0), 0, 0
+        for index = 1, #mp.list, 7 do
+            local one = mp.list[index]
+            for _, by in ipairs({ 0, 11, 35 }) do
+                local north, west, slack = one.mn + by, one.mw - by / 2, by == 35 and 12 or 2
+                local got = select(2, ns.InsideRoomAt(mp, north, west, slack))
+                local grid = mp.grid
+                local all = {}
+                for i = 1, #mp.list do all[i] = i end
+                mp.grid = setmetatable({}, { __index = function() return all end })
+                local want = select(2, ns.InsideRoomAt(mp, north, west, slack))
+                mp.grid = grid
+                n = n + 1
+                if got ~= want then bad = bad + 1 end
+            end
+            if n > 300 then break end
+        end
+        return n * 1000 + bad
+    end""")(ns)
+    assert off > 100000 and off % 1000 == 0, off
+    ns.Base.QuestDB.Get("Item", 117, "name")          # (QuestieDB lays out its items when the first is asked for: its own work, once)
+    ns.FindAPlace()
+    box = ns.FindBox()
+    drawing = g.stub.Ops(lambda: (ns.G.Changed(), g.frames(1)))
+    for typed in ("def", "defias"):
+        box.edit.SetText(box.edit, typed)
+        box.List()
+        worst = max(g.stub.Ops(lambda: g.frames(1)) for _ in range(50))
+        assert worst < 3 * drawing, (typed, worst, drawing)
+    assert not g.problems(), g.problems()
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

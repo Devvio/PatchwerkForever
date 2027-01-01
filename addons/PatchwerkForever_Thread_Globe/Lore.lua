@@ -70,10 +70,22 @@ local function ItemWords(id)
 	return 'item, ' .. table.concat(words, ' or ')
 end
 
+-- (asked of every name with the letters in it that were typed: remembered, and no list is fetched that is not needed)
+local has = {}
+local function Had(id)
+	if has[id] == nil then
+		has[id] = false
+		for _, way in ipairs(WAYS) do
+			if Any(Get('Item', id, way[1])) then has[id] = true break end
+		end
+	end
+	return has[id]
+end
+
 local KINDS = {
 	{ kind = 'Npc', name = 'Creature', There = function(id) return Any(Get('Npc', id, 'spawns')) or Any(Get('Npc', id, 'waypoints')) end, Words = ns.CreatureWords },
 	{ kind = 'Object', name = 'Thing', There = function(id) return Any(Get('Object', id, 'spawns')) end, Words = function() return 'stands there' end },
-	{ kind = 'Item', name = 'Item', There = function(id) return #ns.ItemWays(id) > 0 end, Words = ItemWords },
+	{ kind = 'Item', name = 'Item', There = Had, Words = ItemWords },
 }
 ns.LoreKinds = KINDS
 

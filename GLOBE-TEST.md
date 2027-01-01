@@ -463,3 +463,4 @@ Cycles 101 to 200 (`GLOBE-CYCLES-4.md`), built and checked outside the game and 
 | 192 | Open the globe for the first time after the update | One line says Tools, What Is New; the page has up to seven lines, each opens what it names, and the line in Tools is gone afterwards |
 | 193 | Go To, All Pages, any page, then Back (B or Circle, or Backspace) | All Pages again, with the page you came from lit; a second Back lets go of the list |
 | 194 | With Read To Me on and a gamepad or keys, open a creature's page and step down | Its facts are spoken between the lines that can be pressed; stepping back up they are not said again |
+| 195 | Type three letters in Find A Place right after logging in, and turn the globe | No stutter worth the name; the first search of a session may pause once for a moment while QuestieDB lays out its items |
