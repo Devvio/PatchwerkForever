@@ -248,6 +248,8 @@ do
 	add({ key = 'threatWhen', default = 'group', name = 'Alert For Threat',
 		choices = { { 'group', 'In A Group, Not As A Tank' }, { 'always', 'Always' } },
 		desc = 'In A Group, Not As A Tank: only in a party or raid, and not while your group role is Tank, where pulling threat is a warning. Always: solo too, each time an enemy comes for you.' })
+	add({ key = 'threatSoon', default = false, name = 'Rumble Before I Pull Threat',
+		desc = 'One light rumble when you have more threat on an enemy than the one it is attacking, and are about to pull it. Only in a group, and not as a tank.' })
 	add({ button = 'Test', name = 'Preview Threat Alert', click = function() ns.ThreatTest() end,
 		desc = 'Play the threat alert once: the sound, and the rumble.' })
 	add({ header = true, name = 'Fishing' })

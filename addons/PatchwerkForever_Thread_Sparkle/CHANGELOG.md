@@ -108,6 +108,10 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 - What you fish up is counted with the rest, on **Sparkle: Gathered** and in `/sparkle today`.
 - And how many casts brought something: "31 casts, 24 with a catch".
 
+### Threat
+
+- **Rumble Before I Pull Threat** (off): one light rumble while there is still time.
+
 ## 1.6.1
 
 - Ready for patch 1.60.2: the game no longer lists this addon as out of date there. It works on 1.60.1 as before.

@@ -175,7 +175,7 @@ Two alerts that knew one thing each.
 | 81 | **The lure** | Your lure is about to run out | done |
 | 82 | **What you caught** | Fish counted with the rest | done |
 | 83 | **Got away** | Casts, and how many gave something | done |
-| 84 | **Before it turns** | A light rumble as you come near to pulling threat | |
+| 84 | **Before it turns** | A light rumble as you come near to pulling threat | done |
 | 85 | **Who it is** | The enemy's name on the screen | |
 | 86 | **The tank's side** | A tank is told of an enemy lost | |
 | 87 | **A red edge** | Threat seen at the screen's edge | |

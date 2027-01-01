@@ -1512,6 +1512,52 @@ def c83():
     assert "1 cast, 0 with a catch." in g.slash("today")
 
 
+THREAT = """
+    STUB.mobs, STUB.group, STUB.role = {}, true, 'DAMAGER'
+    local guid, name, level, class = UnitGUID, UnitName, UnitLevel, UnitClassification
+    function UnitGUID(u) local m = STUB.mobs[u] if m then return m.guid end return guid(u) end
+    function UnitName(u) local m = STUB.mobs[u] if m then return m.name end return name(u) end
+    function UnitLevel(u) local m = STUB.mobs[u] if m then return m.level or 20 end return level(u) end
+    function UnitClassification(u) local m = STUB.mobs[u] return m and m.elite and 'elite' or 'normal' end
+    function UnitThreatSituation(_, u) local m = STUB.mobs[u] return m and m.status end
+    function UnitExists(u) return STUB.mobs[u] ~= nil end
+    function IsInGroup() return STUB.group end
+    function UnitGroupRolesAssigned() return STUB.role end
+"""
+
+
+def threat(g, n, status, name="Kobold Vermin", **more):
+    """Enemy n's threat is this now."""
+    g.stub.mobs["nameplate%d" % n] = g.lua.table_from({"guid": "Creature-0-1-1-1-6-%d" % n, "name": name, "status": status, **more})
+    g.stub.Fire("UNIT_THREAT_LIST_UPDATE", "nameplate%d" % n)
+
+
+def felt(g):
+    """Rumbles so far, and sounds."""
+    return sum(1 for k in g.stub.rumbles.keys() if isinstance(k, int)), len(list(g.stub.sounds.values()))
+
+
+def c84():
+    """one light rumble as you come near to pulling it, before the two that say you have; not as the tank, not alone, not when it has just left you"""
+    g = Game({"threatSoon": True}, before=THREAT)
+    g.stub.pad = True
+    threat(g, 1, 0)
+    assert felt(g)[0] == 0
+    threat(g, 1, 1)
+    threat(g, 1, 1)
+    assert felt(g)[0] == 1 and abs(g.stub.rumbles[1][2] - 0.32) < 1e-6
+    g.stub.time += 5
+    threat(g, 1, 3)
+    threat(g, 1, 1)
+    assert felt(g)[0] == 1
+    for role, group in (("TANK", True), ("DAMAGER", False)):
+        g.stub.Fire("PLAYER_REGEN_ENABLED")
+        g.stub.time += 5
+        g.stub.role, g.stub.group = role, group
+        threat(g, 1, 1)
+        assert felt(g)[0] == 1, role
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

@@ -19,7 +19,10 @@ local GAP = 1.5               -- seconds in which further enemies turning on you
 local PULSE, BETWEEN = 0.15, 0.27   -- each rumble's length, and from the start of one to the next
 
 local on = {}                 -- [the enemy's GUID] = true while it is attacking you
+local near = {}               -- [the same] = true while you are about to pull it
 local last = -math.huge       -- when the last alert was
+local nearly = -math.huge     -- and the last light one
+local LIGHT = 0.4             -- of Threat Rumble Strength, for a light one
 
 local function Ask(fn, ...)
 	if type(fn) ~= 'function' then return nil end
@@ -33,18 +36,26 @@ local function Enemy(unit)
 		or unit == 'target' or unit == 'focus' or unit == 'softenemy') and true or false
 end
 
--- Is an alert wanted just now? (Alert For)
-local function Wanted()
-	if not ns.Get('threatRumble') and (ns.Get('threatSound') or 'none') == 'none' then return false end
-	if ns.Get('threatWhen') == 'always' then return true end
+-- Are you in a group?
+local function Grouped()
 	local group = Ask(rawget(_G, 'IsInGroup'))
 	if not Plain(group) or not group then
 		local count = Ask(rawget(_G, 'GetNumGroupMembers'))
 		group = Plain(count) and type(count) == 'number' and count > 0
 	end
-	if not group then return false end
+	return group and true or false
+end
+-- Is your role in it the tank's?
+local function Tank()
 	local role = Ask(rawget(_G, 'UnitGroupRolesAssigned'), 'player')
-	return not (Plain(role) and role == 'TANK')
+	return Plain(role) and role == 'TANK'
+end
+
+-- Is an alert wanted just now? (Alert For)
+local function Wanted()
+	if not ns.Get('threatRumble') and (ns.Get('threatSound') or 'none') == 'none' then return false end
+	if ns.Get('threatWhen') == 'always' then return true end
+	return Grouped() and not Tank()
 end
 
 -- The alert: the sound, and two short rumbles. `test`: whatever the settings say.
@@ -65,6 +76,16 @@ local function Check(unit)
 	local status = Ask(rawget(_G, 'UnitThreatSituation'), 'player', unit)
 	if not Plain(status) then return end
 	local mine = type(status) == 'number' and status >= 2
+	-- (1: more threat than the one it attacks, and not yet yours)
+	if status == 1 and not near[guid] then
+		near[guid] = true
+		if not on[guid] and ns.Get('threatSoon') and GetTime() - nearly >= GAP and Grouped() and not Tank() then
+			nearly = GetTime()
+			ns.Rumble((tonumber(ns.Get('threatStrength')) or 80) / 100 * LIGHT, PULSE)
+		end
+	elseif status ~= 1 then
+		near[guid] = nil
+	end
 	if not mine then
 		on[guid] = nil
 	elseif not on[guid] then
@@ -88,7 +109,7 @@ ns.On('UNIT_THREAT_SITUATION_UPDATE', function(unit)
 	Check('target')
 end)
 -- (out of combat: nothing is attacking you any more)
-ns.On('PLAYER_REGEN_ENABLED', function() on = {} end)
+ns.On('PLAYER_REGEN_ENABLED', function() on, near = {}, {} end)
 
 -- The Preview Threat Alert button.
 function ns.ThreatTest()
