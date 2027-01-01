@@ -289,10 +289,10 @@ def main():
     for made in stub.settings.values():
         if made.variable.startswith(SPARKLE + "_"):
             on_page[made.page] = on_page.get(made.page, 0) + 1
-    assert on_page == {"Sparkle (Thread)": 12, "Sparkle (Thread) > Names": 11, "Sparkle (Thread) > Behind My Character": 7,
+    assert on_page == {"Sparkle (Thread)": 13, "Sparkle (Thread) > Names": 11, "Sparkle (Thread) > Behind My Character": 7,
                        "Sparkle (Thread) > Appearance": 78, "Sparkle (Thread) > Loot Wisps": 11, "Sparkle (Thread) > Alerts": 11, "Sparkle (Thread) > Passed": 2}, on_page
     headers = list(stub.headers.values())
-    assert headers == ["Herbs", "Ore", "Chests", "Quest Objects", "Quest Corpses", "Corpses With Loot", "Skinnable Corpses",
+    assert headers == ["Motion", "Herbs", "Ore", "Chests", "Quest Objects", "Quest Corpses", "Corpses With Loot", "Skinnable Corpses",
                        "Fishing Bobber", "Other Objects", "Waypoint", "Threat", "Fishing", "Defaults"], headers
     # 1.5.0: a Show tick box for each kind but the two corpses (theirs are on the first page), the rest grayed out with it
     for k in kinds:

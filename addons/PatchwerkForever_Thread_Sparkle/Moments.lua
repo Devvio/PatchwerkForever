@@ -53,3 +53,43 @@ end
 function ns.Unleave()
 	if marks.ghost then marks.ghost:Hide() end
 end
+
+---------------------------------------------------------------------------
+-- Burst When Gathered
+---------------------------------------------------------------------------
+-- A ring going out, and six lights flying from the middle and falling a little.
+local BURST = 0.7             -- seconds
+local RAYS = { 'a', 'b', 'c', 'd', 'e', 'f' }
+local burst = { pieces = { { 'g', 'glow' }, { 'r', 'ring' }, { 'a', 'glint' }, { 'b', 'glint' }, { 'c', 'glint' }, { 'd', 'glint' }, { 'e', 'glint' }, { 'f', 'glint' } },
+	white = { g = true },
+	tick = function(m, p, _, s, a)
+		local u = ns.Fade((m.since or 0) / BURST)
+		local out, left = u * (2 - u), (1 - u) * (1 - u)
+		p.g:SetSize(s * (0.3 + 0.4 * out), s * (0.3 + 0.4 * out))
+		p.g:SetAlpha(ns.Fade(a * left))
+		p.r:SetSize(s * (0.2 + 1.0 * out), s * (0.2 + 1.0 * out))
+		p.r:SetAlpha(ns.Fade(a * 0.8 * left))
+		for i, key in ipairs(RAYS) do
+			local way = i * math.pi / 3 + 0.4
+			p[key]:SetSize(s * (0.06 + 0.16 * (1 - u)), s * (0.06 + 0.16 * (1 - u)))
+			p[key]:SetAlpha(ns.Fade(a * (1 - u * u)))
+			p[key]:ClearAllPoints()
+			p[key]:SetPoint('CENTER', m, 'CENTER', math.cos(way) * out * s * 0.6, math.sin(way) * out * s * 0.6 - u * u * s * 0.15)
+		end
+	end }
+local function Bursting(self, elapsed)
+	self.since = self.since + elapsed
+	if self.since >= BURST then self:Hide() end
+end
+
+-- It was gathered (Sparkle.lua).
+function ns.Burst(was)
+	if not (ns.Get('sparkleBurst') and was and was.shown) or ns.Barred() then return end
+	local m = Mark('burst')
+	if not m then return end
+	local look = ns.Look(was.kind)
+	look.effect, look.def, look.bright, m.Every = 'burst', burst, 1, Bursting
+	ns.Dress(m, look)
+	m.age = 1
+	m:Show()
+end

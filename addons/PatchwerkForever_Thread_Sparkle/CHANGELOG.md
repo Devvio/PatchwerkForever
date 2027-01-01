@@ -45,6 +45,7 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 
 - A sparkle **fades out** when you turn away, as it has always faded in.
 - No more flicker where the game lets go of a thing for a blink.
+- **Burst When Gathered**: a short burst of light when the herb, the ore or the skin is yours.
 
 ## 1.6.1
 

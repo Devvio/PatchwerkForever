@@ -195,6 +195,15 @@ class Game:
             out.append(now)
         return out[10:]
 
+    def gather(self, name, ends="SUCCEEDED", seconds=0):
+        """Gathers the thing pointed at: the cast is sent, runs, and ends so."""
+        self.stub.cast = self.lua.table_from({"name": "Gathering", "start": self.stub.time * 1000, "ends": (self.stub.time + 3) * 1000, "id": "c"})
+        self.stub.Fire("UNIT_SPELLCAST_SENT", "player", name)
+        self.stub.Fire("UNIT_SPELLCAST_START", "player")
+        self.run(seconds)
+        self.stub.cast = None
+        self.stub.Fire("UNIT_SPELLCAST_" + ends, "player")
+
     def press(self, name):
         found = [b for b in self.stub.buttons.values() if b.name == name]
         assert found, "no button " + name
@@ -700,6 +709,26 @@ def c32():
     g.point()
     g.point("Silverleaf", 1617)
     assert m.age == 0
+
+
+def c33():
+    """a burst in the kind's color where the thing stood, once it is gathered: not when the cast is broken off, or with the setting off"""
+    def go(ends, **settings):
+        g = Game(settings)
+        m = g.point("Peacebloom", 1618)
+        m.cx, m.cy = 640, 400
+        g.run(1)
+        g.gather("Peacebloom", ends)
+        return g, g.ns.Moments.burst
+    g, b = go("SUCCEEDED")
+    assert b.shown and round(b.look.g, 2) == 1.0 and b.look.r < 0.5
+    before = b.parts.r.w
+    g.run(0.3)
+    assert b.parts.r.w > before and b.shown
+    g.run(0.6)
+    assert not b.shown
+    assert go("INTERRUPTED")[1] is None
+    assert go("SUCCEEDED", sparkleBurst=False)[1] is None
 
 
 def main(only):

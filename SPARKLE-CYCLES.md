@@ -89,7 +89,7 @@ It was there, and then it was not.
 |---|---|---|---|
 | 31 | **It leaves softly** | A sparkle fades out, as it fades in | done |
 | 32 | **No flicker** | The game letting go for a blink does not start it over | done |
-| 33 | **Yours** | A burst of light when you have gathered it | |
+| 33 | **Yours** | A burst of light when you have gathered it | done |
 | 34 | **How long yet** | A ring that closes while you gather | |
 | 35 | **Reduce Motion** | Every effect at rest: light, without movement | |
 | 36 | **While you ride** | Hide While Mounted | |
@@ -210,6 +210,7 @@ Everything above, and someone who has just installed it.
 - **9.** On to begin with. It was an Other Object before, which shows only with Include All Interactable Objects.
 - **11.** Off to begin with: the outline is enough in most places.
 - **20.** Three parts at most on the line. What stops you comes before how far it is.
+- **33.** On to begin with; it lasts 0.7 s and covers nothing.
 <!-- choices -->
 
 ## To look at in the game
@@ -226,4 +227,5 @@ None of it has been seen in the game. What to look at, by cycle:
 - **21.** All six new effects, by Preview Sparkle: which are worth keeping?
 - **23.** Runes: does the ring lie flat, and turn the right way round (not mirrored)?
 - **29.** Share Your Looks: does the box open over the options window, and does Ctrl+C work in it?
+- **33.** Burst When Gathered: does it come at the right moment and place?
 <!-- look -->

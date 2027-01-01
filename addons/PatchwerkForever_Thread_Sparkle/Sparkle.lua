@@ -1852,7 +1852,7 @@ for _, event in ipairs({ 'UNIT_SPELLCAST_STOP', 'UNIT_SPELLCAST_FAILED', 'UNIT_S
 	'UNIT_SPELLCAST_SUCCEEDED', 'UNIT_SPELLCAST_CHANNEL_STOP' }) do
 	pcall(ns.On, event, function(unit)
 		if unit == 'player' and working then
-			if event == 'UNIT_SPELLCAST_SUCCEEDED' then ns.Try('what you gathered', ns.Gathered, working.was) end
+			if event == 'UNIT_SPELLCAST_SUCCEEDED' then ns.Try('what you gathered', ns.Gathered, working.was); ns.Try('the burst', ns.Burst, working.was) end
 			working = nil
 			Refresh()
 		end
