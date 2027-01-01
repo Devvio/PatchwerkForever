@@ -58,6 +58,7 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 - **What you gather is counted**, for each character: herbs, ore, chests, quest objects, skins and corpses. **Sparkle: Gathered** has the switch.
 - `/sparkle today` says what you gathered since you logged in.
 - The page **Sparkle: Gathered** lists all of it, the most first.
+- After ten minutes of gathering it says how many an hour, leaving out the time you did something else.
 
 ## 1.6.1
 

@@ -139,3 +139,27 @@ function ns.TallyClearAsk()
 	}
 	show('PATCHWERKFOREVER_SPARKLE_TALLY')
 end
+
+---------------------------------------------------------------------------
+-- By the hour
+---------------------------------------------------------------------------
+-- The time spent gathering: from each thing taken to the next, where that is not more than REST seconds (longer, and you
+-- did something else).
+local REST, LEAST = 300, 600  -- (and the least of it, in seconds, before a number by the hour means anything)
+ns.OnTally(function(was)
+	if was.kind ~= 'herb' and was.kind ~= 'ore' and was.kind ~= 'skin' then return end
+	local today, now = Today(), GetTime()
+	local gap = now - (today.last or now)
+	if gap > 0 and gap <= REST then today.worked = (today.worked or 0) + gap end
+	today.taken, today.last = (today.taken or 0) + 1, now
+end)
+local Say = ns.TallySay
+function ns.TallySay()
+	if not Say() then return false end
+	local today = Today()
+	if (today.worked or 0) >= LEAST then
+		ns.Print(('  About %d herbs, veins and skins an hour, over %d minutes of gathering.'):format(
+			math.floor(today.taken / today.worked * 3600 + 0.5), math.floor(today.worked / 60 + 0.5)))
+	end
+	return true
+end

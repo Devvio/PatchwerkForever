@@ -922,6 +922,19 @@ def c43():
     assert tally(g) == {} and g.G.PatchwerkForever_Thread_SparkleDB.tally["Player-9"].Peacebloom.n == 5
 
 
+def c44():
+    """so many an hour, counting only the time spent gathering; nothing said before ten minutes of it"""
+    g = Game()
+    for i in range(21):
+        g.point("Peacebloom", 1618, serial=str(i))
+        g.gather("Peacebloom")
+        if i == 5:
+            assert "an hour" not in g.slash("today")
+        g.stub.time += 3000 if i == 10 else 60          # (fifty minutes at the auction house)
+    said = g.slash("today")
+    assert "About 66 herbs, veins and skins an hour, over 19 minutes" in said, said
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:
