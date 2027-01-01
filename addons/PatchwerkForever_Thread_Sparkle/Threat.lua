@@ -51,6 +51,16 @@ local function Tank()
 	return Plain(role) and role == 'TANK'
 end
 
+-- An enemy far below you, and no elite (Ignore Weak Enemies). One whose level the game does not say is not weak.
+local WEAK = 10               -- levels
+local function Weak(unit)
+	if not ns.Get('threatWeak') then return false end
+	local level, mine = Ask(rawget(_G, 'UnitLevel'), unit), Ask(rawget(_G, 'UnitLevel'), 'player')
+	if not (Plain(level) and Plain(mine) and type(level) == 'number' and type(mine) == 'number') or level < 1 then return false end
+	local class = Ask(rawget(_G, 'UnitClassification'), unit)
+	return mine - level >= WEAK and (not Plain(class) or class == 'normal' or class == 'minus' or class == 'trivial')
+end
+
 -- Is an alert wanted just now? (Alert For)
 local function Wanted()
 	if not (ns.Get('threatRumble') or (ns.Get('threatSound') or 'none') ~= 'none' or ns.Get('threatName') or ns.Get('threatFlash')) then return false end
@@ -101,7 +111,7 @@ local function Check(unit)
 	elseif not on[guid] then
 		on[guid] = true
 		local now = GetTime()
-		if now - last >= GAP and Wanted() then
+		if now - last >= GAP and Wanted() and not Weak(unit) then
 			last = now
 			Alert(false, unit)
 		end

@@ -256,6 +256,8 @@ do
 		desc = 'The same alert the other way round: while your group role is Tank, when an enemy that was attacking you turns to somebody else.' })
 	add({ key = 'threatFlash', default = false, name = 'Flash The Screen Edge Red',
 		desc = 'A soft red light at the edges of the screen with the threat alert, once.' })
+	add({ key = 'threatWeak', default = false, name = 'Ignore Weak Enemies',
+		desc = 'No threat alert for an enemy ten or more levels below you, unless it is an elite.' })
 	add({ button = 'Test', name = 'Preview Threat Alert', click = function() ns.ThreatTest() end,
 		desc = 'Play the threat alert once: the sound, and the rumble.' })
 	add({ header = true, name = 'Fishing' })

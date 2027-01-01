@@ -114,6 +114,7 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 - **Show The Enemy's Name** (off): "Defias Pillager attacks you", over the middle of the screen.
 - **Alert When I Lose Threat As A Tank** (off).
 - **Flash The Screen Edge Red** (off).
+- **Ignore Weak Enemies** (off).
 
 ## 1.6.1
 

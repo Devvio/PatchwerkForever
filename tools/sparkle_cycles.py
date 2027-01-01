@@ -1598,6 +1598,16 @@ def c87():
     assert "No gamepad" not in g.press("Preview Threat Alert") and f.shown
 
 
+def c88():
+    """no alert for one ten levels below you; an elite, a boss whose level is hidden, and one nearer your level still alert"""
+    def alerts(**mob):
+        g = Game({"threatWeak": True, "threatSound": "ping"}, before=THREAT + "STUB.level = 40")
+        g.stub.sounds = g.lua.table()
+        threat(g, 1, 3, **mob)
+        return felt(g)[1]
+    assert [alerts(level=30), alerts(level=31), alerts(level=5, elite=True), alerts(level=-1)] == [0, 1, 1, 1]
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:
