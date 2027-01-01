@@ -1838,6 +1838,55 @@ def c99():
     assert not unknown, unknown
 
 
+def c100():
+    """one sitting, with everything turned on: login, walking, gathering, a dungeon, a fight, fishing, a broken-off cast, full bags, options and every button, off and on, logout; no problem said, nothing left showing, the game's settings as they were"""
+    before = "CV0 = { GetCVar('SoftTargetNameplateInteract'), GetCVar('SoftTargetIconGameObject'), GetCVar('SoftTargetInteract') }"
+    g = Game(before=FISHING + THREAT + before)
+    on = [d for d in g.ns.settings.values() if d.key and not d.key.startswith(("look.", "fontless"))]
+    for d in on:
+        if d.default is False:
+            g.ns.Set(d.key, True)
+        elif d.choices:
+            g.ns.Set(d.key, list(d.choices.values())[-1][1])
+    g.ns.Set("sparkleCannot", "dim")
+    g.stub.pad = True
+    g.skills(herb=40, ore=70)
+    effects = sorted(g.ns.EFFECTS.keys())
+    for i in range(len(effects) * 3):
+        g.stub.player.x, g.stub.player.y, g.stub.player.map = float(i * 30), 0.0, 1
+        name, entry, cursor = (("Peacebloom", 1618, HERBS), ("Iron Deposit", 1735, MINE), ("Battered Chest", 2843, "Cursor_LootAll"), ("Mailbox", 32349, "Cursor_Interact_64"))[i % 4]
+        g.ns.Set("look.herb.effect", effects[i % len(effects)])
+        g.point(name, entry, cursor, serial=str(i))
+        g.run(0.3, 0.05)
+        if i % 3 == 0:
+            g.gather(name, ends="SUCCEEDED" if i % 2 == 0 else "INTERRUPTED")
+        g.stub.free = i % 5
+        g.point()
+        g.run(0.4, 0.1)
+        g.stub.time += 3
+    g.cast([{"icon": 1, "name": "Raw Smallfish"}])
+    threat(g, 1, 1)
+    threat(g, 1, 3)
+    g.stub.time += 5
+    threat(g, 1, 0)
+    for b in list(g.stub.buttons.values()):
+        g.press(b.name)
+        g.run(0.1, 0.05)
+    for word in ("", "status", "check", "debug", "today", "passed", "passed all", "list", "wisp", "off", "on"):
+        g.slash(word)
+    assert g.ns.Get("sparkle")
+    g.point("Peacebloom", 1618)
+    g.point()
+    for _ in range(4):
+        g.afters()
+    g.run(12, 0.1)
+    assert g.mark() is None and g.ns.WispsInAir()[0] == 0
+    assert not (g.ns.ScreenFlash and g.ns.ScreenFlash.shown) and not (g.ns.ScreenShout and g.ns.ScreenShout.shown)
+    g.stub.Fire("PLAYER_LOGOUT")
+    now = [g.G.GetCVar(n) for n in ("SoftTargetNameplateInteract", "SoftTargetIconGameObject", "SoftTargetInteract")]
+    assert now == list(g.G.CV0.values()), now
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:
