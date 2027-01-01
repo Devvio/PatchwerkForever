@@ -527,10 +527,10 @@ def c31():
         # along the buttons, round, and the globe does not turn meanwhile
         was = g.at()
         seen = []
-        for _ in range(3):
+        for _ in range(4):
             way("RIGHT")
             seen.append(card().lit)
-        assert seen == ["route", "share", "lead"] and g.at() == was, (hands, seen)
+        assert seen == ["route", "keep", "share", "lead"] and g.at() == was, (hands, seen)
         way("LEFT")
         assert card().lit == "share" and not c.buttons.lead.isLit
         said = {o[1]: o[2] for o in ns.HintsState().all.values()}

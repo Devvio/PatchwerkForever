@@ -1,0 +1,187 @@
+-- Globe (Thread): a quest by its name: a page for each, yours or not, done or still to come (LorePage.lua's pages).
+--
+--     The Zhevra
+--     Level 13, from level 9
+--     From Sergra Darkthorn            40 yards east     who gives it, and who takes it
+--     What It Asks
+--     Zhevra Hooves                    300 yards south   each thing, with its own page
+--     What It Leads To
+--     Prowlers of the Barrens          level 15          the next, and how long the chain goes on
+--
+-- Found by its name in Find A Place, and behind every list of quests. All of it is QuestieDB's.
+local _, ns = ...
+if not (ns.linked and ns.LorePages and ns.QuestAfter and ns.FindPage) then return end
+local G, Marks = ns.G, ns.Marks
+local db = ns.Base.QuestDB
+local Get = db.Get
+local GREY = ns.SOFT
+
+local EACH, DEEP = 6, 40              -- quests named of each part; steps of a chain looked at
+local REACH = 0.004
+
+local function Name(id) return Get('Quest', id, 'name') end
+local function Level(id)
+	local level = Get('Quest', id, 'questLevel')
+	return type(level) == 'number' and level > 0 and level or nil
+end
+function ns.QuestOpen(id) ns.LoreOpen('Quest', { id }, Name(id) or 'Quest') end
+
+-- Who gives it or takes it: { name, kind, id, p, map, x, y }; the nearest, or nil.
+local function Who(id, field)
+	local by, best = Get('Quest', id, field) or {}, nil
+	for slot, kind in ipairs({ 'Npc', 'Object' }) do
+		local ids = {}
+		for _, one in ipairs(type(by[slot]) == 'table' and by[slot] or {}) do if kind == 'Object' or db.Friendly(one) then ids[#ids + 1] = one end end
+		for _, one in ipairs(ids) do
+			local spot, yards = ns.LoreNearest(kind, { one })
+			local inside = not spot and ns.LoreInside(kind, { one }) or nil
+			local off = yards or spot and 1e6 or 1e7
+			if not best or off < best.off then
+				best = { kind = kind, id = one, name = Get(kind, one, 'name') or '', off = off, inside = inside, p = spot and Marks.Where(spot[1], spot[2], spot[3]) or inside and inside.p }
+			end
+		end
+	end
+	return best
+end
+-- How far a place is, or in which zone on another continent.
+local function Far(p)
+	if not p then return '' end
+	local far, yards = ns.AwayFrom(p)
+	if yards then return far end
+	local zone = select(2, G.ZoneAt(p))
+	return zone and 'in ' .. G.ZoneName(zone) or ''
+end
+
+---------------------------------------------------------------------------
+-- What comes after it, and what before
+---------------------------------------------------------------------------
+-- The quests it opens for you, by level.
+function ns.QuestNext(id)
+	local out = {}
+	for _, q in ipairs(ns.QuestAfter(id) or {}) do if Name(q) and ns.QuestForMe(q) then out[#out + 1] = q end end
+	table.sort(out, function(a, b)
+		local la, lb = Level(a) or 0, Level(b) or 0
+		if la ~= lb then return la < lb end
+		return a < b
+	end)
+	return out
+end
+-- The whole of it: how many more there are after the next ones, and the last of them (only where it is one).
+function ns.QuestChain(id)
+	local now, seen, steps, n, last = ns.QuestNext(id), { [id] = true }, 0, 0, nil
+	while #now > 0 and steps < DEEP do
+		local more = {}
+		last = #now == 1 and now[1] or nil
+		for _, q in ipairs(now) do
+			if not seen[q] then
+				seen[q], n = true, n + 1
+				for _, to in ipairs(ns.QuestNext(q)) do if not seen[to] then more[#more + 1] = to end end
+			end
+		end
+		now, steps = more, steps + 1
+	end
+	return n, last
+end
+-- In words, for the quest log's page: "The Zhevra, and 3 more after it."; nil where it leads to nothing.
+function ns.QuestLeads(id)
+	local first = ns.LoreKnown() and ns.QuestNext(id) or {}
+	if #first == 0 then return nil end
+	local names = {}
+	for i = 1, math.min(3, #first) do names[i] = Name(first[i]) end
+	local n, last = ns.QuestChain(id)
+	local more = n - #names
+	return table.concat(names, ', ') .. (more > 0 and (', and %s%s'):format(ns.Count(more, '1 more after it', '%d more after it'), last and last ~= first[1] and (', the last of them ' .. Name(last)) or '') or '') .. '.'
+end
+-- What must be done before it and is not: a list, and whether one of them is enough.
+function ns.QuestNeeds(id)
+	local single, out = Get('Quest', id, 'preQuestSingle') or {}, {}
+	local any = #single == 0
+	for _, q in ipairs(single) do any = any or db.Done(q) end
+	if not any then
+		for _, q in ipairs(single) do if Name(q) and ns.QuestForMe(q) then out[#out + 1] = q end end
+		if #out > 0 then return out, #out > 1 end
+	end
+	for _, q in ipairs(Get('Quest', id, 'preQuestGroup') or {}) do if Name(q) and not db.Done(q) then out[#out + 1] = q end end
+	return out, false
+end
+
+-- A quest as a line: pressed, its page.
+local function Line(id)
+	local done, level = db.Done(id), Level(id)
+	return { icon = done and 'done' or db.InLog(id) and 'badge' or 'bang', key = id, text = Name(id) .. (done and GREY:format(', done') or db.InLog(id) and GREY:format(', yours') or ''), far = level and ('level %d'):format(level) or '',
+		does = 'open its page', click = function() ns.QuestOpen(id) end }
+end
+ns.QuestPageLine = Line
+local function Some(add, title, ids)
+	if #ids == 0 then return end
+	add({ head = true, text = title })
+	for i = 1, math.min(EACH, #ids) do add(Line(ids[i])) end
+	if #ids > EACH then add({ text = GREY:format(('and %d more'):format(#ids - EACH)) }) end
+end
+
+---------------------------------------------------------------------------
+-- The page
+---------------------------------------------------------------------------
+local ICON = { 'dead', 'place', 'chest', 'dead', 'pin' }
+local KIND = { 'Npc', 'Object', 'Item', 'Npc' }
+-- "Level 13, from level 9", red where you are not there yet.
+local function Says(id)
+	local level, need, me = Level(id), Get('Quest', id, 'requiredLevel'), ns.MyLevel()
+	local words = { level and ('Level %d'):format(level) or 'For every level' }
+	if type(need) == 'number' and need > 1 then words[2] = me and need > me and ('|cffff7a5cfrom level %d|r'):format(need) or ('from level %d'):format(need) end
+	return table.concat(words, ', ') .. (db.Done(id) and GREY:format(', done') or '')
+end
+-- What the quest says it wants, in a line of its tooltip.
+local function Aim(id)
+	local text = Get('Quest', id, 'objectivesText')
+	text = type(text) == 'table' and table.concat(text, ' ') or text
+	return type(text) == 'string' and text ~= '' and { text } or nil
+end
+local function Person(add, who, words, kind)
+	if not who then return end
+	add({ icon = kind, text = words .. who.name .. (who.inside and GREY:format(', in ' .. who.inside.name) or ''), key = kind .. who.id, far = Far(who.p), does = who.p and 'show it on the globe' or nil, click = who.p and function()
+		ns.GoToPlace({ name = who.name, kind = kind == 'bang' and 'Gives A Quest' or 'Takes A Quest', p = who.p, reach = REACH }, true)
+	end or nil })
+end
+local PARTS = {}                      -- what the parts below put between what it asks and what it leads to: functions of add, id
+function ns.LorePages.Quest(page, add)
+	local id = page.ids[1]
+	add({ text = Says(id), tip = Aim(id) })
+	if db.InLog(id) then add({ icon = 'badge', text = 'Open It In The Quest Log', does = 'open the book at its page', click = function() ns.QuestDetails(id) end }) end
+	local from, to = Who(id, 'startedBy'), Who(id, 'finishedBy')
+	Person(add, from, 'From ', 'bang')
+	if to and not (from and to.kind == from.kind and to.id == from.id) then Person(add, to, 'To ', 'ask') end
+	for i, o in ipairs(db.Objectives(id)) do
+		if i == 1 then add({ head = true, text = 'What It Asks' }) end
+		if i <= EACH and o.name then
+			local kind, far = KIND[o.slot], nil
+			if o.spots[1] and o.slot ~= 3 then
+				local near, yards = o.spots[1], nil
+				if kind and o.slot ~= 4 then near, yards = ns.LoreNearest(kind, { o.id }) end
+				far = near and (yards or o.slot >= 4) and Far(Marks.Where(near[1], near[2], near[3])) or near and Far(Marks.Where(near[1], near[2], near[3])) or nil
+			end
+			local open = kind and o.slot ~= 4 and Get(kind, o.id, 'name') ~= nil
+			add({ icon = ICON[o.slot], text = o.name, far = far or '', does = open and 'open its page' or nil, click = open and function() ns.LoreOpen(kind, { o.id }, o.name) end or nil })
+		end
+	end
+	for _, Part in ipairs(PARTS) do Part(add, id) end
+	if not db.Done(id) then
+		local needs, one = ns.QuestNeeds(id)
+		Some(add, one and 'After One Of These' or 'After', needs)
+	end
+	if not ns.QuestAfter(id) then return add({ text = GREY:format('What it leads to is being read ...') }) end
+	local first = ns.QuestNext(id)
+	Some(add, 'What It Leads To', first)
+	local n, last = ns.QuestChain(id)
+	if n > #first then
+		add({ icon = 'next', text = ns.Count(n - #first, 'Then 1 more', 'Then %d more') .. (last and ', the last: ' .. Name(last) or ''), does = last and 'open the page of the last' or nil, click = last and function() ns.QuestOpen(last) end or nil })
+	end
+end
+
+-- Found by its name (Lore.lua).
+ns.LoreKinds[#ns.LoreKinds + 1] = { kind = 'Quest', name = 'Quest',
+	There = function(id)
+		local by = Get('Quest', id, 'startedBy')
+		return type(by) == 'table' and next(by) ~= nil and ns.QuestForMe(id) and not db.InLog(id)
+	end,
+	Words = function(id) return (Level(id) and ('quest, level %d'):format(Level(id)) or 'quest') .. (db.Done(id) and ', done' or '') end }

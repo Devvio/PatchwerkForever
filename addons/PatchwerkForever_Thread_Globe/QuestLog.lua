@@ -1300,6 +1300,12 @@ local function DrawDetails()
 		end
 		if (d.xp or 0) > 0 then Put(Word('EXPERIENCE_COLON', 'Experience:') .. ' ' .. tostring(d.xp), 'QuestFont', 'GameFontHighlight', INK) end
 	end
+	local leads = ns.QuestLeads and ns.QuestLeads(d.id)            -- (QuestPage.lua)
+	if leads then
+		y = y + 8
+		Put('What It Leads To', 'QuestTitleFont', 'GameFontNormal', RUBRIC)
+		Put(leads, 'QuestFont', 'GameFontHighlight', INK, 4)
+	end
 	for i = t + 1, #texts do
 		texts[i]:Hide()
 		ns.LineMarks(texts[i], dchild, nil, 4)

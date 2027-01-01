@@ -26,7 +26,7 @@ local Guides = ns.Base and ns.Base.Guides
 
 local floor, sqrt, min = math.floor, math.sqrt, math.min
 
-local SLICE = 200                     -- quests read in one frame
+local SLICE = 120                     -- quests read in one frame
 local CELL = 350                      -- yards: quests of a kind that start in one square this wide are one light
 local LATER = 0.35                    -- how much a quest for later counts toward a light's brightness (one for now: 1)
 local BRIGHT = 5                      -- a light with this many quests to take now is as bright as it gets
@@ -53,6 +53,8 @@ local stale = true                    -- they are to be read again
 local scan                            -- a reading under way: { ids, at, me, cells }
 
 local asked = false                   -- the quests left in each zone are wanted (ns.QuestsLeft), lights or not
+local after                           -- which quests come after which: { [id] = { ids } }, read once
+local every, tally                    -- all that are left for you, and how many of each zone's are done (ns.QuestsOf)
 local left, leftInto, leftIn          -- those, as last read: by zone, { now, later }; by the dungeon they are done in; and by the smaller place they start in
 local zoneOf = setmetatable({}, { __mode = 'k' })     -- the zone each spot lies in (false: none), kept: many quests share one
 
@@ -100,16 +102,20 @@ local function Me()
 	}
 end
 
--- Whether a quest is left for you, and how much it counts: 1 to take now, LATER for later, nil not at all.
+-- Whether a quest is one of yours to do, once: of your race and class, no daily one and none of a holiday's.
+local function Yours(id, me)
+	local races = db.Get('Quest', id, 'requiredRaces')
+	if type(races) == 'number' and races > 0 and me.race and not ns.Fits(races, me.race) then return false end
+	local classes = db.Get('Quest', id, 'requiredClasses')
+	if type(classes) == 'number' and classes > 0 and me.class and not ns.Fits(classes, me.class) then return false end
+	if (Band(db.Get('Quest', id, 'specialFlags'), 1) or 0) ~= 0 then return false end
+	if (Band(db.Get('Quest', id, 'questFlags'), FLAG_AGAIN) or 0) ~= 0 then return false end
+	return not SORT_HOLIDAY[db.Get('Quest', id, 'zoneOrSort') or 0]
+end
+
+-- Whether one of those is left for you, and how much it counts: 1 to take now, LATER for later, nil not at all.
 local function Left(id, me)
 	if Done(id) or InLog(id) then return nil end
-	local races = db.Get('Quest', id, 'requiredRaces')
-	if type(races) == 'number' and races > 0 and me.race and not ns.Fits(races, me.race) then return nil end
-	local classes = db.Get('Quest', id, 'requiredClasses')
-	if type(classes) == 'number' and classes > 0 and me.class and not ns.Fits(classes, me.class) then return nil end
-	if (Band(db.Get('Quest', id, 'specialFlags'), 1) or 0) ~= 0 then return nil end
-	if (Band(db.Get('Quest', id, 'questFlags'), FLAG_AGAIN) or 0) ~= 0 then return nil end
-	if SORT_HOLIDAY[db.Get('Quest', id, 'zoneOrSort') or 0] then return nil end
 	local level = db.Get('Quest', id, 'questLevel')
 	if type(level) == 'number' and level > 0 and level < me.level - me.green then return nil end
 	local most = db.Get('Quest', id, 'requiredMaxLevel')
@@ -250,11 +256,44 @@ local function Starts(id, me)
 end
 
 local areaOf = setmetatable({}, { __mode = 'k' })     -- the smaller place each spot lies in (false: none), kept
+local function ZoneOf(spot)
+	local zone = zoneOf[spot]
+	if zone == nil then
+		local p = Marks.Where(spot[1], spot[2], spot[3])
+		local _, area = nil, nil
+		if p then _, zone, area = G.ZoneAt(p) end
+		zone = zone or false
+		zoneOf[spot], areaOf[spot] = zone, area or false
+	end
+	return zone
+end
+-- (what comes after what: the quests that must be done first say so, and the chain's next)
+local function Follow(id)
+	local function Add(from, to)
+		local list = scan.after[from] or {}
+		scan.after[from] = list
+		for _, q in ipairs(list) do if q == to then return end end
+		list[#list + 1] = to
+	end
+	for _, field in ipairs({ 'preQuestSingle', 'preQuestGroup' }) do
+		for _, q in ipairs(db.Get('Quest', id, field) or {}) do Add(q, id) end
+	end
+	local to = db.Get('Quest', id, 'nextQuestInChain')
+	if type(to) == 'number' and to > 0 then Add(id, to) end
+end
 local function Read(id, me, cells, zones)
-	local counts = Left(id, me)
-	if not counts then return end
+	if scan.after then Follow(id) end
+	if not Yours(id, me) then return end
 	local spots = Starts(id, me)
 	if #spots == 0 then return end
+	local first = ZoneOf(spots[1])
+	if first then
+		local n = scan.tally[first] or { done = 0, all = 0 }
+		scan.tally[first] = n
+		n.all, n.done = n.all + 1, n.done + (Done(id) and 1 or 0)
+	end
+	local counts = Left(id, me)
+	if not counts then return end
 	local into = ns.DungeonOfArea(db.Get('Quest', id, 'zoneOrSort'))
 	if into then
 		local list = scan.into[into] or {}
@@ -264,14 +303,7 @@ local function Read(id, me, cells, zones)
 	-- (counted once for each zone it starts in)
 	local seen = {}
 	for _, spot in ipairs(spots) do
-		local zone = zoneOf[spot]
-		if zone == nil then
-			local p = Marks.Where(spot[1], spot[2], spot[3])
-			local _, area = nil, nil
-			if p then _, zone, area = G.ZoneAt(p) end
-			zone = zone or false
-			zoneOf[spot], areaOf[spot] = zone, area or false
-		end
+		local zone = ZoneOf(spot)
 		local area = areaOf[spot]
 		if area and not seen[area] then
 			seen[area] = true
@@ -293,6 +325,7 @@ local function Read(id, me, cells, zones)
 		end
 	end
 	local kind = Kind(id)
+	scan.every[#scan.every + 1] = { id = id, spot = spots[1], spots = spots, zones = seen, now = counts == 1, kind = kind, area = areaOf[spots[1]] or nil }
 	local part = 1 / #spots
 	for _, spot in ipairs(spots) do
 		local map, wx, wy = spot[1], spot[2], spot[3]
@@ -336,7 +369,7 @@ local function Start()
 		return
 	end
 	triedAt = nil                         -- (the dungeons are asked for anew, should they be there by now)
-	scan = { ids = ids, at = 0, me = Me(), cells = {}, zones = {}, into = {}, areas = {} }
+	scan = { ids = ids, at = 0, me = Me(), cells = {}, zones = {}, into = {}, areas = {}, every = {}, tally = {}, after = not after and {} or nil }
 end
 
 ns.GlobeOn('frame', function()
@@ -351,7 +384,8 @@ ns.GlobeOn('frame', function()
 	end
 	scan.at = upto
 	if upto >= #ids then
-		left, leftInto, leftIn = scan.zones, scan.into, scan.areas
+		left, leftInto, leftIn, every, tally = scan.zones, scan.into, scan.areas, scan.every, scan.tally
+		after = after or scan.after
 		if ns.HereStale then ns.HereStale() end
 		scan = nil
 		lights = Finish(cells)
@@ -372,6 +406,25 @@ end
 function ns.QuestsLeft(zone)
 	asked = true
 	return left and (left[zone] or { now = 0, later = 0 }) or nil
+end
+
+-- All the quests left for you: { { id, spot (where it starts), spots, zones = { [zone] = true }, area, now (to take now), kind }, ... };
+-- of a zone: those that start in it, with { done, all } of it. Nil until they are read, as above.
+function ns.QuestsAll()
+	asked = true
+	return every
+end
+function ns.QuestsOf(zone)
+	asked = true
+	if not every then return nil end
+	local out = {}
+	for _, one in ipairs(every) do if one.zones[zone] then out[#out + 1] = one end end
+	return out, tally[zone] or { done = 0, all = 0 }
+end
+-- The quests that come after one: their numbers. Nil until they are read.
+function ns.QuestAfter(id)
+	asked = true
+	return after and (after[id] or {}) or nil
 end
 
 -- The quests left for you in one of the smaller places (its area's number): { { name, p (where it starts) }, ... } for those you

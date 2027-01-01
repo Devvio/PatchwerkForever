@@ -377,7 +377,7 @@ end
 ---------------------------------------------------------------------------
 -- The page
 ---------------------------------------------------------------------------
-local PAGES = {
+local PAGES = {                       -- (a quest's: QuestPage.lua)
 	Item = Item,
 	Npc = function(page, add)
 		add({ text = Says(page.ids[1]) })
@@ -398,6 +398,8 @@ local PAGES = {
 		end
 	end,
 }
+
+ns.LorePages = PAGES
 
 function PAGE.Lines()
 	local out = {}

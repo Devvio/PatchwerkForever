@@ -242,8 +242,9 @@ Less, lighter, clear.
 | 137 | done | Your places are in What Is Here of their zone (two by name, more as one line that opens the list), in Find A Place, and go into My Route from their card | `ab05b63` |
 | 138 | done | Tell Me When I Am Near, in a place's Change menu: called out once with a soft sound as you come within 80 yards, the globe closed too, and again only after you have been 200 yards away | `3d31988` |
 | 139 | done | More than fourteen places are listed by zone with their number, each zone with a page and Take All Off (with Undo); with more than forty they make room for other marks; Your Places in the Show menu hides them all | `7863fa3` |
-| 140 | done | The ten as one thing: What The Marks Mean names them, a place is kept by gamepad under the name it has in three presses, and the lists stay quick with five hundred of them | (cycle 140) |
-| 141 to 200 | to do | | |
+| 140 | done | The ten as one thing: What The Marks Mean names them, a place is kept by gamepad under the name it has in three presses, and the lists stay quick with five hundred of them | `72d8b12` |
+| 141 | done | Every quest has a page, yours or not: who gives and takes it, what it asks, what must come first, what it leads to and how long the chain goes on; found by name in Find A Place, and What It Leads To stands on the quest log's page as well | (cycle 141) |
+| 142 to 200 | to do | | |
 
 ## Choices taken
 
@@ -260,5 +261,6 @@ Less, lighter, clear.
 - **134.** /way is taken only at login and only where no addon has it: it is what people paste to each other, and the globe is one more addon that understands it.
 - **136.** A line of text and not a code: it can be read, mended by hand, and used by those who do not have the globe. A player with a gamepad in hand is not offered it, since letters are copied and put in with a keyboard.
 - **138.** The rule that nothing runs while the globe is closed is kept for everybody who does not ask for this. It is off for every place until asked for, a place marked Danger too.
+- **141.** A chain that branches is counted as a whole; the last quest is named only where there is one last quest.
 
 ## End

@@ -84,6 +84,7 @@ TownPage.lua
 LoreShown.lua
 LorePage.lua
 LoreBag.lua
+QuestPage.lua
 RaresMet.lua
 Wild.lua
 Land.lua

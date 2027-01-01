@@ -1320,6 +1320,46 @@ def c140():
     assert not g.problems()
 
 
+def reading(g, n=70):
+    """Until the quests are read."""
+    g.ns.QuestsAll()
+    g.frames(n)
+    assert g.ns.QuestsAll()
+
+
+def c141():
+    """what a quest leads to: a page for every quest by its name, with who gives it, what it asks, what must come first and what comes after; and the same in words on the quest log's page"""
+    g = World(level=16, at=(1, -450, -2650))
+    here(g)
+    title, lines = g.take("counterattack", "Quest")
+    g.frames(60)
+    lines = g.whole()
+    assert title == "Counterattack!" and lines[:3] == ["Level 20, from level 11", "From Regthar Deathgate  690 yards west", "What It Asks"] and lines[-2] == "After", lines
+    g.press("Hezrul Bloodmark")
+    lines = g.whole()
+    i = lines.index("What It Leads To")
+    assert lines[0] == "Back To Counterattack!" and lines[i + 1].startswith("Counterattack!") and "level 20" in lines[i + 1], lines
+    # the chain as it really is: each of them names the next; nothing of another side or class is named
+    db = g.ns.Base.QuestDB
+    some = 0
+    for q in list(db.Ids("Quest").values())[:1500]:
+        for to in g.ns.QuestNext(q).values():
+            some += 1
+            assert g.ns.QuestForMe(to)
+            pre = list((db.Get("Quest", to, "preQuestSingle") or {}).values()) + list((db.Get("Quest", to, "preQuestGroup") or {}).values())
+            assert q in pre or db.Get("Quest", q, "nextQuestInChain") == to, (q, to)
+    assert some > 200, some
+    n, last = g.ns.QuestChain(next(q for q in db.Ids("Quest").values() if g.ns.QuestForMe(q) and g.ns.QuestChain(q)[0] > 4 and g.ns.QuestChain(q)[1]))
+    assert n > 4 and last
+    # the quest log says it too, of a quest that leads somewhere
+    own = next((q.id for q in g.ns.QuestPlaces().values() if g.ns.QuestLeads(q.id)), None)
+    assert own, "none of these quests leads anywhere"
+    g.ns.QuestDetails(own)
+    g.frames(5)
+    assert "What It Leads To" in str(g.ns.QuestWords(True)) and g.ns.QuestLeads(own) in str(g.ns.QuestWords(True)), g.ns.QuestWords(True)
+    assert not g.problems(), g.problems()
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

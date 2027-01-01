@@ -903,6 +903,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **140.** Which zone a place lies in is asked once for each: the list, What Is Here and the sorting read it from there.
 
+**141.** `QuestPage.lua` adds a fourth kind of page to LorePage.lua and a fourth kind of name to Lore.lua. What comes after what is read once, along with the quests' lights (QuestLights.lua): the quests name what must come before them, and that is turned round.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

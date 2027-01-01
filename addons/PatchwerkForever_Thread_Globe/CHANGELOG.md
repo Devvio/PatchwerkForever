@@ -57,6 +57,8 @@ What you would look up elsewhere.
 ### Quests
 
 - A Skyborne character sees the quests there are to pick up. Nearly all were missing (with QuestieDB).
+- **Any quest by its name** in Find A Place: who gives it and where, what it asks, what must be done before it, and what it leads to.
+- The quest log's page says **What It Leads To**: the next quest, how many follow, and the last of them.
 
 ### On the road
 

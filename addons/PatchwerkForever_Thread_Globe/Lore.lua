@@ -20,7 +20,7 @@ function ns.LoreTarget() end
 if type(db) ~= 'table' or type(db.Ids) ~= 'function' then return end
 
 local min, sqrt = math.min, math.sqrt
-local EACH = 1200                     -- names read in one frame
+local EACH = 1400                     -- names read in one frame
 local LOOKED = 400                    -- names with the letters in them that are looked at, at most (of each kind)
 local SPOT = 0.004                    -- how close to go to one (as a zone's reach)
 local Get = db.Get
@@ -80,6 +80,13 @@ ns.LoreKinds = KINDS
 -- All the places of a few of a kind, those on your own continent first asked for with `here`.
 function ns.LoreSpots(kind, ids, here)
 	local out = {}
+	if kind == 'Quest' then              -- (where its giver stands)
+		for _, id in ipairs(ids) do
+			local map, x, y = db.Place(id, 'giver')
+			if map and (not here or map == here) then out[#out + 1] = { map, x, y } end
+		end
+		return out
+	end
 	local Of = kind == 'Npc' and db.NpcSpots or db.ObjectSpots
 	for _, id in ipairs(ids) do
 		for _, spot in ipairs(Of(id)) do

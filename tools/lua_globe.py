@@ -6329,7 +6329,7 @@ def newer():
         return [(re.sub(r"[|]c\w{8}|[|]r", "", k.text), k) for k in b.stub.menu.kids.values()]
     top = [t for t, _ in menu()]
     assert top[0] == "Where I Am" and top[1].startswith("Next Stop: Raptor Thieves  ") and top[1].endswith(" yards south"), top
-    assert top[2].startswith("Hearthstone: Ratchet  ") and top[3:6] == ["Ways From Here", "Find A Place", "Save This View"] and top[7] == "Kalimdor", top
+    assert top[2].startswith("Hearthstone: Ratchet  ") and top[3:7] == ["Ways From Here", "Find A Place", "Your Places", "Save This View"] and top[8] == "Kalimdor", top
     zones = [k for t, k in menu() if t == "Kalimdor"][0]
     levels = {re.sub(r"[|]c\w{8}|[|]r", "", k.text): k for k in zones.kids.values()}
     assert "Mulgore  1-10" in levels and "Tanaris  40-50" in levels, list(levels)
@@ -6368,7 +6368,7 @@ def newer():
     assert lead_at() and lead_at().shown, "a click on the ground of a zone in view opened none"
     c = lead_at()
     assert "The Barrens" in c.name + c.what and "yards south-east" in c.far and "on foot" in c.far and not c.lit, (c.name, c.what, c.far)
-    assert set(c.buttons) == {"lead", "route", "share"}, list(c.buttons)
+    assert set(c.buttons) == {"lead", "route", "keep", "share"}, list(c.buttons)
     c.buttons.lead.scripts["OnClick"](c.buttons.lead)
     c = lead_at()
     assert b.stub.pin and b.stub.tracked is True and c.buttons.lead.text == "Stop Leading Me" and c.buttons.clear, "it did not lead there"
