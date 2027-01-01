@@ -68,7 +68,7 @@ local function Followed()
 	if type(info.quest) == 'number' then return Quest(info.quest, map, x, y) end
 	if info.kind == 'guide' then return Step(info.source) end
 	if not map then return nil end
-	local name = info.kind == 'pin' and 'Map Pin' or info.kind == 'gather' and 'Gathering' or 'Your Next Stop'
+	local name = info.kind == 'pin' and (ns.PinName and ns.PinName(map, x, y) or 'Map Pin') or info.kind == 'gather' and 'Gathering' or 'Your Next Stop'
 	for _, e in ipairs(Stops()) do
 		if e.map == map and Number(e.x) and abs(e.x - x) < 3 and abs(e.y - y) < 3 then name = e.name or e.label or name break end
 	end
@@ -88,7 +88,7 @@ function ns.Next()
 		if at then return at end
 		if ns.TrackedPin then
 			local map, x, y = ns.TrackedPin()
-			if map then return Made('Map Pin', map, x, y) end
+			if map then return Made(ns.PinName(map, x, y) or 'Map Pin', map, x, y) end
 		end
 		local choice = type(Choice) == 'table' and Choice.Get and Choice:Get()
 		if type(choice) == 'table' and choice.kind == 'quest' then at = Quest(choice.id) end
@@ -295,6 +295,19 @@ Marks.Source('next', {
 })
 
 local label
+-- How long to the next place by the quickest way: 'about 4 min'; asked again every few seconds, since you walk.
+local ASKED = 3
+local longAt, longFor, long = -100, nil, ''
+local function Long(at)
+	if not ns.Way or not at.map then return '' end
+	local key = at.map .. ':' .. floor(at.x) .. ':' .. floor(at.y)
+	if longFor ~= key or GetTime() - longAt > ASKED then
+		longAt, longFor = GetTime(), key
+		local way = ns.Way(at)
+		long = way and way.secs >= 20 and 'about ' .. ns.Took(way.secs) or ''
+	end
+	return long
+end
 local state = {}
 -- where its words are tried: under the ring, over it, beside it, at its corners, further off
 local SIDES = { { 0, -1 }, { 0, 1 }, { 1, 0 }, { -1, 0 }, { 0.9, 1 }, { -0.9, 1 }, { 0.9, -1 }, { -0.9, -1 }, { 0, -1.7 }, { 0, 1.7 } }
@@ -302,6 +315,8 @@ ns.GlobeOn('paint', function()
 	local at = ns.Get('globeRoute') and ns.Next() or nil
 	state.at, state.seen, state.box = at, nil, nil
 	local words = at and ns.Away(at.map, at.x, at.y) or ''
+	local took = at and Long(at) or ''
+	if took ~= '' then words = words == '' and took or words .. ', ' .. took end
 	-- (the pointers, all in one go)
 	drawing = drawing + 1
 	for i = #laidOut, 1, -1 do laidOut[i] = nil end

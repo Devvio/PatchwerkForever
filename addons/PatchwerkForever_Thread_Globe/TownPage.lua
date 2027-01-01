@@ -62,7 +62,7 @@ local function Lines(town)
 	if ns.TownTheirs and ns.TownTheirs(town) then add({ icon = 'dead', text = '|cffff8a6aIts people will attack you|r', tip = { 'A town of the other side.' } }) end
 	if ns.PlaceMissed and ns.PlaceMissed(town.name) then add({ icon = 'ask', tint = { 0.7, 0.66, 0.58 }, text = GREY:format('Not discovered yet') }) end
 	add({ icon = 'pin', text = 'Take Me There', far = ns.Away(map, x, y), does = 'set your map pin there and lead you to it', click = function()
-		if ns.PinIsAt(map, x, y) or ns.PinAt(map, x, y) then
+		if ns.PinIsAt(map, x, y) or ns.PinAt(map, x, y, town.name) then
 			ns.PinTrack(true)
 		else
 			ns.Say('The game takes no map pin there, so it cannot lead you to it.')

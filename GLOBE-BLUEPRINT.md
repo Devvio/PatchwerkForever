@@ -955,6 +955,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **166.** Spots at the flight masters and docks one leaves from; the hearthstone and the walks are no stops.
 
+**167.** `Long()` in Next.lua on top of `ns.Way`; nothing under 20 seconds.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

@@ -2293,6 +2293,63 @@ def c166():
     assert not g.problems(), g.problems()
 
 
+def c167():
+    """how long now: the next place on the globe says how long it is by the quickest way beside how far; as you go it gets less, without the globe drawn for it"""
+    g = World(level=16, at=(1, -450, -2650))
+    here(g)
+    fly(g)
+    g.lua.execute("PatchwerkForever.Following:Set(nil)")
+    g.ns.PinAt(1, -1280, 127, "Bluff")
+    g.ns.PinTrack(True)
+    g.frames(30)
+    at = g.ns.Next()
+    assert at.name == "Bluff", at and at.name
+    said = [plain(f.text) for f in g.stub.fontStrings.values() if f.text and "about " in str(f.text) and "yards" in str(f.text)]
+    assert any(re.search(r"2,900 yards \w+, about 2 min", s) for s in said), said
+    # over the sea there is no distance, and there is still a time
+    g.ns.PinAt(0, -14448, 506, "Booty Bay")
+    g.ns.PinTrack(True)
+    g.frames(30)
+    said = [plain(f.text) for f in g.stub.fontStrings.values() if f.text and "about " in str(f.text)]
+    assert any(re.search(r"about \d+ min", s) for s in said), said
+    assert not g.problems(), g.problems()
+
+
+def c168():
+    """when you are there: a pin set for a place by name has its name, and goes when you have come to it, which is said and can be taken back; a pin set where you stand, and one of the bare map, stay"""
+    g = World(level=16, at=(1, -450, -2650))
+    here(g)
+    g.lua.execute("PatchwerkForever.Following:Set(nil)")
+    p = g.stub.player
+    pin = lambda: g.lua.eval("C_Map.GetUserWaypoint()")
+    g.ns.Card(g.lua.table(name="The Nest", what="Place", map=1, x=-900, y=-2650))
+    g.frames(3)
+    push(g, "lead")
+    g.frames(10)
+    assert pin() and g.ns.Next().name == "The Nest"
+    p.x = -700
+    g.frames(90)
+    assert pin()
+    p.x = -890
+    g.frames(90)
+    assert not pin() and "You are there: The Nest." in g.ns.SayState().words, g.ns.SayState().words
+    g.ns.Undo()
+    g.frames(90)
+    assert pin(), "taken back, it stays"
+    # set where one stands: it stays
+    g.ns.PinAt(1, -895, -2650, "Here")
+    g.ns.PinTrack(True)
+    g.frames(90)
+    assert pin()
+    # and one without a name
+    g.ns.PinAt(1, -450, -2650)
+    g.ns.PinTrack(True)
+    p.x = -450
+    g.frames(90)
+    assert pin()
+    assert not g.problems(), g.problems()
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

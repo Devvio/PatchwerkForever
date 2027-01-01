@@ -24,6 +24,7 @@ local VIEW = G.VIEW
 local FLIGHTS_FROM = VIEW * 1.4       -- flight points are shown from this zoom in (the globe's radius, points)
 local NODES_FROM = VIEW * 5           -- and herb and ore spots from this
 local NEAR = 14                       -- with keys, the pin this near the middle of the picture is the one meant
+local THERE, AWAY = 25, 60            -- yards: this near you are there; and from this far a pin leads you
 local STOP_TINT = { 0.56, 0.80, 1.0 }
 -- how each kind of crossing looks and reads (one this file does not know looks like a boat)
 local KINDS = {
@@ -356,9 +357,15 @@ function ns.TrackedPin()
 	return Pin()
 end
 
+-- The name of the place the pin was set for (Card.lua, TownPage.lua), while it lies there still.
+function ns.PinName(map, x, y)
+	local one = ns.Mine().pin
+	return type(one) == 'table' and one.map == map and math.abs(one.x - x) < 5 and math.abs(one.y - y) < 5 and ns.TextOf(one.name) or nil
+end
+
 -- Set the pin at a place in the world: on the zone's own map where the game knows one there, else on the
--- continent's. Whether it was set: the game takes none in some places.
-local function PinAt(map, wx, wy)
+-- continent's. Whether it was set: the game takes none in some places. name: of the place it is set for, if it has one.
+local function PinAt(map, wx, wy, name)
 	if not (map and C_Map and C_Map.SetUserWaypoint and C_Map.GetMapPosFromWorldPos) then return false end
 	local uiMap, px, py
 	local ok, found, pos = pcall(C_Map.GetMapPosFromWorldPos, map, CreateVector2D(wx, wy))
@@ -377,6 +384,8 @@ local function PinAt(map, wx, wy)
 	if not (uiMap and px and CanSet(uiMap)) then return false end
 	local back, was = PinBack()
 	if not pcall(C_Map.SetUserWaypoint, { uiMapID = uiMap, position = CreateVector2D(px, py) }) then return false end
+	local _, off = ns.Away(map, wx, wy)
+	ns.Mine().pin = { map = map, x = wx, y = wy, name = name, off = not off or off > AWAY }
 	Track(false)
 	Sound('UI_MAP_WAYPOINT_CONTROL_CLICK')
 	Marks.Changed('pin')
@@ -423,6 +432,25 @@ function ns.PinIsAt(map, x, y)
 end
 ns.PinAt, ns.PinTrack, ns.PinClear, ns.PinLink = PinAt, Lead, ClearPin, Link
 
+-- Led to a place by name, and there: the pin has done its work and goes, as is said (and it can be had back). Only one that
+-- was set from here, for a place, from some way off; the game's own pins and those set on the bare map stay.
+local looked = 0
+ns.GlobeOn('frame', function(elapsed)
+	looked = looked + (elapsed or 0)
+	if looked < 1 then return end
+	looked = 0
+	local one = ns.Mine().pin
+	if type(one) ~= 'table' or not (one.name and one.off) or not Tracked() then return end
+	local map, x, y = Pin()
+	local name = map and ns.PinName(map, x, y)
+	local _, off = ns.Away(map, x, y)
+	if not (name and off and off < THERE) or UnitOnTaxi and ns.Ask(UnitOnTaxi, 'player') then return end
+	local back = PinBack()
+	one.off = false
+	NoPin()
+	ns.Did(('You are there: %s. The map pin is removed.'):format(name), 'the map pin where it was', back)
+end)
+
 local function PinClick(_, m)
 	if IsModifiedClick and IsModifiedClick('CHATLINK') then
 		Link()
@@ -441,7 +469,7 @@ Marks.Source('pin', {
 		if not map then return end
 		local tracked = Tracked()
 		mark({ map = map, x = x, y = y, icon = Marks.Icon(tracked and 'pin' or 'pinoff'), size = 26, dy = 10, rank = 90, keep = true,
-			name = 'Map Pin', tracked = tracked,
+			name = ns.PinName(map, x, y) or 'Map Pin', what = ns.PinName(map, x, y) and 'Map Pin' or nil, tracked = tracked,
 			lines = { tracked and 'You are being led to it.' or nil },
 			does = { 'how to get there', ctrl = 'remove it', shift = 'link it in chat' },
 			click = PinClick })

@@ -53,7 +53,7 @@ local function Lead()
 	local here, tracked = Pinned()
 	if here and tracked then
 		ns.PinTrack(false)
-	elseif here or ns.PinAt(at.map, at.x, at.y) then
+	elseif here or ns.PinAt(at.map, at.x, at.y, at.name) then
 		ns.PinTrack(true)
 	else
 		ns.Say('The game takes no map pin there, so it cannot lead you to it.')
@@ -75,7 +75,7 @@ local function Share(self)
 		if ns.PingSeen and ns.PingSeen() then root:CreateButton('Ping It For Your Group', function() if at then ns.PingAt(at.p) end end) end
 		root:CreateButton('Link It In Chat', function()
 			if not at then return end
-			local _ = Pinned() or ns.PinAt(at.map, at.x, at.y)
+			local _ = Pinned() or ns.PinAt(at.map, at.x, at.y, at.name)
 			ns.PinLink(ns.PlaceWords and G.continents[at.map] and ns.PlaceWords(at) or nil)
 			if at then Lay() end
 		end)
