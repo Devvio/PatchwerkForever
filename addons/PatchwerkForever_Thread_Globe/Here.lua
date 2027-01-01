@@ -218,6 +218,8 @@ local function Next()
 	local mine = G.MyPlace()
 	for i, one in ipairs(ns.ZonesForMe()) do
 		local tip = {}
+		local land = ns.LandKind(one.zone)
+		if land then tip[1] = land:gsub('^%l', string.upper) end
 		if one.now and one.now > 0 then tip[#tip + 1] = Count(one.now, '1 quest to pick up now', '%d quests to pick up now') end
 		if one.own > 0 then tip[#tip + 1] = Count(one.own, 'You have 1 quest there', 'You have %d quests there') end
 		if one.c ~= mine then tip[#tip + 1] = 'On another continent' end

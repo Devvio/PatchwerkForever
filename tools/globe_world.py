@@ -2903,6 +2903,24 @@ def c186():
     assert not g.problems(), g.problems()
 
 
+def c187():
+    """what kind of land a zone is, in its line of the search and in the tips of the zones for you; and a zone is found by it, those for your level first"""
+    g = World(level=45, at=(1, -450, -2650))
+    here(g)
+    lines = g.find("desert", 60)
+    assert [l.split("  ")[0] for l in lines[:2]] == ["Badlands", "Tanaris"] or {l.split("  ")[0] for l in lines[:2]} == {"Badlands", "Tanaris"}, lines
+    assert any(l.startswith("Silithus  Zone, sand desert") for l in lines) and any(l.startswith("Durotar  Zone, red desert") for l in lines), lines
+    lines = g.find("snow", 60)
+    assert {"Winterspring", "Dun Morogh", "Alterac Mountains"} <= {l.split("  ")[0] for l in lines}, lines
+    assert any(l.startswith("The Barrens  Zone, dry savanna") for l in g.find("the barrens", 60))
+    # every zone that has levels has its land
+    for m, data in g.ns.ZONES.items():
+        for z in data.zones.values():
+            if g.ns.ZoneLevels(z) and g.ns.ZoneLevels(z)[0] if isinstance(g.ns.ZoneLevels(z), tuple) else g.ns.ZoneLevels(z):
+                assert g.ns.LandKind(z) or z.id > 16000 or z.id == 408, (z.id, z.name)
+    assert not g.problems(), g.problems()
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

@@ -455,3 +455,4 @@ Cycles 101 to 200 (`GLOBE-CYCLES-4.md`), built and checked outside the game and 
 | 184 | Open Settings and point at the bar at the right | It grows brighter and wider; a click under it goes a page on |
 | 185 | A route to a quest with an area, zoomed to the zone | Its name and how far are read on plain ground |
 | 186 | The globe with Boats, Zeppelins And Trams on | The courses are seen, and the land is seen first |
+| 187 | Type snow in Find A Place | Dun Morogh, Winterspring and the Alterac Mountains, those near your level first |

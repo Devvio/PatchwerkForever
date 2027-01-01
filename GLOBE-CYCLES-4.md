@@ -288,8 +288,9 @@ Less, lighter, clear.
 | 183 | done | Nothing is written under the scroll, the scale or an open panel any more: names find another place, and an arrow at the edge that would stand behind one moves beside it, its words with it | `a628cd4` |
 | 184 | done | The bar beside a long list is half as wide and a quieter gold, so the list is read and not its bar; under the pointer it is as broad and bright as before, and it is as easy to hit | `ac570fc` |
 | 185 | done | The words of your next step stand clear of its quest area's outline: over it, under it or further off, whichever side is freest, still close to its ring | `f54e7c9` |
-| 186 | done | The ships' and zeppelins' courses are quieter: their dashes stand further apart, under half of the way is ink, and each dash is as plain against the sea as the contrast check asks | (cycle 186) |
-| 187 to 200 | to do | | |
+| 186 | done | The ships' and zeppelins' courses are quieter: their dashes stand further apart, under half of the way is ink, and each dash is as plain against the sea as the contrast check asks | `9fd928b` |
+| 187 | done | Each zone's kind of land in plain words (dry savanna, swamp, snow and mountains): in its line of Find A Place and in the tips of the zones for your level; and a zone is found by it, desert or snow typed gives those zones, the ones for your level first | (cycle 187) |
+| 188 to 200 | to do | | |
 
 ## Choices taken
 
@@ -326,5 +327,6 @@ Less, lighter, clear.
 - **175.** Nothing says whether one is alive: the game does not tell it.
 - **178.** Noted always, since it is small and only for you; shown only when asked for.
 - **179.** A character already at a high level begins its firsts from now: the line at the end says since when.
+- **187.** Words and not pictures for the land: the relief is drawn already, and the map stays calm.
 
 ## End

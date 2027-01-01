@@ -72,6 +72,7 @@ Quarters.lua
 Measure.lua
 Services.lua
 Lore.lua
+Lands.lua
 Find.lua
 Letters.lua
 GoTo.lua

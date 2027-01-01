@@ -995,6 +995,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **186.** Thinner lines were tried and fell under 3 to 1 against the sea, so the width stays and the gaps grow.
 
+**187.** `Lands.lua`: our own words by the zones' numbers. Small drawn hills and trees beside names were weighed and left out: about one name in seven tells its land, so most hills would have gone without.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

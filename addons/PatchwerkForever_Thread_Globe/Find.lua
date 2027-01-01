@@ -117,6 +117,7 @@ local function Everything()
 			for _, zone in ipairs(c and data.zones or {}) do
 				local one = ns.ZonePlace(c, zone)
 				Add(one.name, one.p, one.reach, one.kind)
+				out[#out].zone, out[#out].land = zone, ns.LandKind(zone)
 			end
 		end
 		for _, place in ipairs(ns.NamedPlaces and ns.NamedPlaces() or {}) do Add(place.name, place.p, SPOT, 'Place') end
@@ -241,7 +242,7 @@ local function Matching(list, text)
 	if a and b and a ~= b then table.insert(lists, 1, { name = ('From %s To %s'):format(a.name, b.name), kind = 'Way', Open = function() ns.WayOpen(b, a) end }) end
 	if by then table.insert(lists, 1, { name = by.named and by.name or by.zone or by.name, kind = 'Place', p = by.p, reach = SPOT }) end
 	local lore = ns.LoreFor(want, LISTED / 3)   -- (creatures, items and things: Lore.lua)
-	if #found == 0 and #offered == 0 and #lore == 0 and #lists == 0 and #want >= 4 then
+	if not ns.LandNamed(want) and #found == 0 and #offered == 0 and #lore == 0 and #lists == 0 and #want >= 4 then
 		for _, one in ipairs(list) do
 			local slips = Slips(one.low, want)
 			if slips then found[#found + 1] = { one = one, rank = 3 + slips } end
@@ -252,11 +253,24 @@ local function Matching(list, text)
 		if #a.one.name ~= #b.one.name then return #a.one.name < #b.one.name end
 		return a.one.name < b.one.name
 	end)
+	-- (desert, snow: the zones of such a land, those for your level first)
+	local lands, mine = {}, ns.MyLevel()
+	for _, one in ipairs(#want >= 4 and list or {}) do
+		if one.land and (' ' .. one.land):find(' ' .. want, 1, true) then
+			local low, high = ns.ZoneLevels(one.zone)
+			lands[#lands + 1] = { one = one, off = low and mine and max(low - mine, mine - high, 0) or 99 }
+		end
+	end
+	table.sort(lands, function(a, b)
+		if a.off ~= b.off then return a.off < b.off end
+		return a.one.name < b.one.name
+	end)
 	-- (a name that is or begins with what was typed, then who offers it, then the rest; and of each of these places first)
 	local out = {}
 	local function Put(one) if #out < LISTED then out[#out + 1] = one end end
 	for _, f in ipairs(found) do if f.rank <= 1 then Put(f.one) end end
 	for _, one in ipairs(lists) do Put(one) end
+	for _, l in ipairs(lands) do Put(l.one) end
 	for _, one in ipairs(offered) do Put(one) end
 	for _, one in ipairs(lore) do if one.rank <= 1 then Put(one) end end
 	for _, f in ipairs(found) do if f.rank > 1 then Put(f.one) end end
@@ -321,7 +335,8 @@ local function About(one)
 		if not one.filled or GetTime() - one.filled > 20 then ns.LoreFill(one) end
 		return one.about or one.kind
 	end
-	if one.kind == 'Zone' or not one.p then return one.kind end
+	if one.kind == 'Zone' then return one.land and 'Zone, ' .. one.land or 'Zone' end
+	if not one.p then return one.kind end
 	local far = ns.AwayFrom(one.p)
 	return far ~= '' and (one.kind .. ', ' .. far) or one.kind
 end
