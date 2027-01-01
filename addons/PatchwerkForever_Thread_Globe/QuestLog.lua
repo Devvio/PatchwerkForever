@@ -231,6 +231,9 @@ local function Read()
 			return a.at < b.at
 		end)
 	end
+	if #B.quests == 0 then
+		out[1] = { kind = 'note', key = 'note', text = 'Your log is empty.' .. (ns.LoreKnown and ns.LoreKnown() and ' The quests to pick up near you are marked on the globe with a gold !' or '') }
+	end
 	-- (nearly full: that comes first)
 	local free = Free()
 	if free and free <= FEW then
@@ -631,7 +634,7 @@ local function DrawList()
 		local heading = row.kind == 'heading'
 		if row.kind == 'note' then
 			h, font, fallback, scale = Room(LINE), 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1
-			colour, from = INK_RED, 0
+			colour, from = row.id and INK_RED or INK_SOFT, 0
 		elseif heading then
 			h, font, fallback, scale = Room(HEAD), 'QuestTitleFont', 'GameFontNormalLarge', 0.8
 			if y > 0 then y = y + GAP end
@@ -713,30 +716,6 @@ local function DrawList()
 	-- (a list grown shorter is scrolled back into range)
 	B.ScrollTo(B.scroll, y, B.scroll:GetVerticalScroll())
 	B.left.foot:Anew()
-	if #out == 0 then
-		local r = Row(1)
-		r.row = nil
-		Font(r.text, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1)
-		r.level:SetText('')
-		ns.LineMarks(r.text, r, nil, 2)
-		Fold(r, false)
-		for _, t in ipairs(r.rules) do t:Hide() end
-		r.text:SetText('No quests.')
-		Ink(r.text, INK_FADED)
-		r.right:SetText('')
-		r.text:ClearAllPoints()
-		r.text:SetPoint('LEFT', r, 'LEFT', 9, 0)
-		r.text:SetWidth(max(40, B.child:GetWidth() - 20))
-		r.back:Hide()
-		r.tab:Hide()
-		r.dot:Hide()
-		r.watch:Hide()
-		r:ClearAllPoints()
-		r:SetPoint('TOPLEFT', B.child, 'TOPLEFT', 8, 0)
-		r:SetPoint('RIGHT', B.child, 'RIGHT', 0, 0)
-		r:SetHeight(Room(ROW))
-		r:Show()
-	end
 end
 
 -- The left page: its head, and the list that scrolls.

@@ -26,6 +26,7 @@ The quest log, and your journal in it.
 - In a group, each quest says who of your group has it too.
 - When your log is nearly full it says so first, with the quests worth least to you.
 - A right-click on a quest offers everything you can do with it, **Link In Chat** and **Abandon Quest** (asked first) too.
+- An empty log says where there are quests to pick up.
 
 ### A quest's page
 

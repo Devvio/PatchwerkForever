@@ -338,7 +338,7 @@ local function DrawDetails()
 	Showing(B.right.read, d ~= nil and ns.CanRead())
 	local say = {}
 	B.right.say = say
-	Showing(B.emptyText, d == nil)
+	Showing(B.emptyText, d == nil and #B.quests > 0)
 	if not d then
 		B.asking = false
 		B.askText:Hide()

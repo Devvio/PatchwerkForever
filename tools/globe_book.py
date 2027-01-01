@@ -585,6 +585,60 @@ def c219():
     g.said()
 
 
+MANY = """-- a full log: 25 quests, the twelve there are and thirteen more like them
+    do
+        local n = #STUB.questOrder
+        for i = 1, 25 - n do
+            local like, id = STUB.questOrder[(i - 1) % n + 1], 90000 + i
+            STUB.quests[id] = { title = 'A Long Way From Home ' .. i, objectives = { { text = 'Thing ' .. i .. ': ' .. i .. '/20', finished = false }, { text = 'Other: 0/1', finished = false } }, level = 8 + i }
+            STUB.questOrder[n + i] = id
+        end
+    end"""
+
+
+def c220():
+    """looked over: a full log, one quest, none; each whole, the count right, the empty one says where quests are; drawn in little time"""
+    import time
+    g = Book()
+    g.lua.execute(MANY)
+    g.lua.execute("""
+        local order = {} for id in pairs(STUB.quests) do order[#order + 1] = id end table.sort(order)
+        C_QuestLog.GetNumQuestLogEntries = function() return STUB.many or #order end
+        C_QuestLog.GetInfo = function(i) local id = order[i] return id and { title = STUB.quests[id].title, questID = id, level = STUB.quests[id].level, isHeader = false, isHidden = false } or nil end""")
+    g.frames(260)
+    n = len([r for r in g.rows() if r[0] == "quest"])
+    assert n >= 25, n
+    for at in (0, 300, 5000):
+        sc = g.s.scroll
+        sc.SetVerticalScroll(sc, min(at, sc.GetVerticalScrollRange(sc)))
+        g.frames(3)
+        g.tidy()
+    began = time.perf_counter()
+    for _ in range(5):
+        g.ns.Book.Refresh()
+    took = (time.perf_counter() - began) / 5 * 1000
+    print("      a full log read and drawn in %.1f ms here" % took)
+    assert took < 250, took
+    g.stub.many = 1
+    g.frames(260)
+    assert len([r for r in g.rows() if r[0] == "quest"]) == 1
+    g.tidy()
+    g.stub.many = 0
+    g.lua.execute("C_QuestLog.GetLogIndexForQuestID = function() end")
+    g.frames(260)
+    rows = g.rows()
+    assert len(rows) == 1 and rows[0][1].startswith("Your log is empty.") and "gold !" in rows[0][1], rows
+    assert g.s.title is None and not g.s.empty
+    row = next(iter(g.s.rows.values())).frame
+    row.scripts["OnEnter"](row)
+    row.scripts["OnClick"](row, "LeftButton")
+    row.scripts["OnClick"](row, "RightButton")
+    for what in ("down", "right", "press"):
+        g.ns.QuestStep(what)
+        g.frames(3)
+    g.said()
+
+
 def main(only=()):
     if not globe_world.REAL:
         print("Globe (Thread), the book: passed over, no checkout of QuestieDB (see globe_world.py).")

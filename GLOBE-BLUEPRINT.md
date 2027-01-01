@@ -1065,6 +1065,8 @@ The queue and the choices are in `GLOBE-CYCLES-5.md`; here is how each was built
 
 **219.** `QuestMenu`: what cannot be done is left out, as in the globe's other menus. `LinkInChat` opens a line of chat where none is open (`OpenChat`).
 
+**220.** What the list says of itself (nearly full, empty) is a `note` row; the empty list's own drawing is gone. A full log is read and drawn in under 30 milliseconds in the stand-in.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

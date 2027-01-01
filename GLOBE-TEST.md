@@ -527,3 +527,4 @@ Cycles 201 to 250 (`GLOBE-CYCLES-5.md`), built and checked outside the game and 
 | 218 | With 23 or more quests, open the book | Room for 2 more quests (or fewer) in red at the top of the list, with two names; a click opens the first |
 | 219 | Right-click a quest, Link In Chat, with no line of chat open | A line of chat opens with the link in it |
 | 219 | Right-click a quest, Abandon Quest | Its page opens with the question; nothing is abandoned until you say so there |
+| 220 | A character with no quests: open the book | Your log is empty, and where to find quests; the right page is blank |
