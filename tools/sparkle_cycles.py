@@ -1661,6 +1661,18 @@ def c91():
     g.run(2)
 
 
+def c92():
+    """/sparkle off and on, and the key for both; the game's own settings are put back with it"""
+    g = Game(before="CV0 = GetCVar('SoftTargetNameplateInteract')")
+    g.point("Peacebloom", 1618)
+    assert "Sparkles are off" in g.slash("off") and g.mark() is None and g.G.GetCVar("SoftTargetNameplateInteract") == g.G.CV0
+    assert "Sparkles are on." in g.slash("on") and g.mark() and g.G.GetCVar("SoftTargetNameplateInteract") == "1"
+    g.G.PatchwerkForever_Thread_Sparkle_Switch()
+    assert g.mark() is None
+    g.G.PatchwerkForever_Thread_Sparkle_Switch()
+    assert g.mark()
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

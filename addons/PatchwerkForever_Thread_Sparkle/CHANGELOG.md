@@ -120,6 +120,7 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 ### The whole
 
 - On patch 1.60.2, which closes the waypoint's place on screen to addons, its settings are no longer shown; `/sparkle status` still says why.
+- `/sparkle on` and `/sparkle off`, and a key for it: **Turn Sparkles On Or Off**.
 
 ## 1.6.1
 

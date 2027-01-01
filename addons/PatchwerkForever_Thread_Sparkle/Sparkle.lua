@@ -1761,6 +1761,13 @@ end
 
 function ns.SparkleMark(preview) return preview and test or live end          -- (for the checks in tools/sparkle_cycles.py)
 
+-- /sparkle on and off, and the key binding (the other way round from now).
+function ns.SparkleSwitch(on)
+	if on == nil then on = not ns.Get('sparkle') end
+	ns.Set('sparkle', on)
+	ns.Print(on and 'Sparkles are on.' or 'Sparkles are off. /sparkle on turns them on again.')
+end
+
 -- /sparkle status: what the game is pointing at just now, and why it does or does not sparkle.
 function ns.SparkleSay()
 	Refresh()

@@ -409,6 +409,7 @@ end
 ---------------------------------------------------------------------------
 local function Help()
 	ns.Print('Sparkle commands (/sparkle or /pfs):')
+	ns.Print('  /sparkle on, /sparkle off: turn sparkles on or off')
 	ns.Print('  /sparkle status: show the targeted object or corpse, and why it does or does not sparkle')
 	ns.Print('  /sparkle ignore: add the targeted object to the ignore list')
 	ns.Print('  /sparkle undo: take the last ignore back')
@@ -432,7 +433,9 @@ SlashCmdList.PATCHWERKFOREVER_SPARKLE = function(text)
 		word = rest                                   -- (/sparkle ignore undo, as it was under the route planner)
 	end
 	-- ('say' and 'sparkle' are the older words for status)
-	if word == 'status' or word == 'say' or word == 'sparkle' then
+	if word == 'on' or word == 'off' then
+		ns.Try('sparkle', ns.SparkleSwitch, word == 'on')
+	elseif word == 'status' or word == 'say' or word == 'sparkle' then
 		ns.Try('sparkle', ns.SparkleSay)
 	elseif word == 'debug' then
 		ns.Try('sparkle', ns.SparkleDebug)
@@ -480,4 +483,6 @@ end
 -- list, or takes it off again when it is already there.
 BINDING_HEADER_PATCHWERKFOREVER_SPARKLE = ns.TITLE
 BINDING_NAME_PATCHWERKFOREVER_SPARKLE_IGNORE = ns.BINDING
+BINDING_NAME_PATCHWERKFOREVER_SPARKLE_SWITCH = 'Turn Sparkles On Or Off'
+function PatchwerkForever_Thread_Sparkle_Switch() ns.Try('sparkle', ns.SparkleSwitch) end
 function PatchwerkForever_Thread_Sparkle_Ignore() ns.Try('ignore', ns.IgnoreToggle) end

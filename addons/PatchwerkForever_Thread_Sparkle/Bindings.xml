@@ -2,4 +2,7 @@
 	<Binding name="PATCHWERKFOREVER_SPARKLE_IGNORE" header="PATCHWERKFOREVER_SPARKLE" category="BINDING_CATEGORY_PatchwerkForever">
 		if PatchwerkForever_Thread_Sparkle_Ignore then PatchwerkForever_Thread_Sparkle_Ignore() end
 	</Binding>
+	<Binding name="PATCHWERKFOREVER_SPARKLE_SWITCH" category="BINDING_CATEGORY_PatchwerkForever">
+		if PatchwerkForever_Thread_Sparkle_Switch then PatchwerkForever_Thread_Sparkle_Switch() end
+	</Binding>
 </Bindings>
