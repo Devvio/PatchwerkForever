@@ -248,6 +248,20 @@ def c4():
     assert "Ore craft 65" in g.words()[1]
 
 
+def c5():
+    """a corpse to skin says the Skinning its level asks for, red where you have less; a level the game keeps (-1, or secret) says nothing"""
+    g = Game()
+    g.skills(skin=60)
+    for level, want in ((8, "Skin craft 1"), (15, "Skin craft 50"), (20, "Skin craft 100 (you have 60)"), (40, "Skin craft 200 (you have 60)")):
+        g.corpse(skin=True, level=level)
+        assert g.mark().kind == "skin" and want + "|r" in g.words()[1], (level, g.words())
+    assert "ffff6a5c" in g.words()[1]
+    g.corpse(skin=True, level=-1)
+    assert g.words()[1] is None
+    g.corpse(skin=True, level=g.stub.SECRET)
+    assert g.words()[1] is None
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

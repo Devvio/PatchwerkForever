@@ -1024,6 +1024,7 @@ local function Update()
 	local kind, known, cursor, why, number
 	local corpse = not IsThing(UNIT)
 	if corpse then
+		number = ns.NumberOf(UnitGUID(UNIT))
 		kind, why, cursor = Corpse(UNIT)
 		known = true
 	else
@@ -1039,7 +1040,8 @@ local function Update()
 	local name = UnitName(UNIT)
 	if not Plain(name) or type(name) ~= 'string' then name = nil end
 	local ignored = Ignored(name)
-	local was = ns.Facts({ name = name, kind = kind, number = number, cursor = cursor, corpse = corpse })
+	local level = corpse and UnitLevel and UnitLevel(UNIT) or nil
+	local was = ns.Facts({ name = name, kind = kind, number = number, cursor = cursor, corpse = corpse, level = Plain(level) and level or nil })
 	local cannot = Cannot(was)                            -- (an herb or a vein you cannot gather: 'dim' or 'hide')
 	local hidden = kind ~= 'dead' and not Shown(kind)      -- (its Show tick box is off)
 	local wanted

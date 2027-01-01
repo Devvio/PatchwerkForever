@@ -10,6 +10,7 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 - **A second line under the name** says the skill an herb or ore needs, in the color of what it would teach you (red: not yet; orange, yellow, green, gray). **Second Line** on **Sparkle: Names** keeps it to what stops you, or turns it off.
 - **Herbs And Ore I Cannot Gather** looks at your skill level too: set to Dim or Hide, a vein that needs more Mining than you have is dimmed or hidden, and `/sparkle status` says what it needs.
 - Where the game's own tooltip says in red what you lack, the second line says it in the same words, for any object.
+- **A corpse says the Skinning it needs**, by its level, in red when you have less.
 
 ## 1.6.1
 

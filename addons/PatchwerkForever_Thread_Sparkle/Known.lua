@@ -99,9 +99,17 @@ function ns.DetailsOf(was)
 	return out
 end
 
+-- The Skinning a creature of a level asks for: 1 to level 10, then ten a level to 20, then five times its level.
+function ns.SkinNeed(level)
+	if type(level) ~= 'number' or level < 1 then return nil end
+	if level <= 10 then return 1 end
+	return level <= 20 and (level - 10) * 10 or level * 5
+end
+
 -- The record of the thing pointed at, with what is known of it written in.
 function ns.Facts(was)
 	local craft = ns.CRAFTS[was.kind]
+	if was.kind == 'skin' then was.need = ns.SkinNeed(was.level) end
 	if craft then
 		local _, need = ns.KnownAs(was.number, was.name)
 		was.rank, was.craft = ns.SkillOf(was.kind)
