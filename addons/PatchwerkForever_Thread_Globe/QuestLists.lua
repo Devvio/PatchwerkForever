@@ -109,7 +109,15 @@ local function Head(add, title, list)
 		add(Line(one, not one.now and Waits(one.id) or nil))
 	end
 end
-SECTIONS[1] = function(add, list) Head(add, 'To Pick Up Now', Near(Of(list, function(one) return one.now end))) end
+-- (those for more than one player are kept apart: a group's, a dungeon's or a raid's)
+SECTIONS[1] = function(add, list) Head(add, 'To Pick Up Now', Near(Of(list, function(one) return one.now and one.kind ~= 'group' end))) end
+SECTIONS[2] = function(add, list)
+	for i, one in ipairs(Near(Of(list, function(one) return one.now and one.kind == 'group' end))) do
+		if i == 1 then add({ head = true, text = 'For A Group' }) end
+		local dungeon, level = ns.DungeonOfArea(Get('Quest', one.id, 'zoneOrSort')), Level(one.id)
+		add(Line(one, (level and ('level %d'):format(level) or '') .. (dungeon and (', in %s'):format(ns.InsideMapOf(dungeon).name) or '')))
+	end
+end
 SECTIONS[9] = function(add, list, zone)
 	local n = #Of(list, function(one) return not one.now end)
 	if n > 0 then add({ icon = 'bang', apart = true, tint = { 0.7, 0.66, 0.58 }, text = ns.Count(n, '1 More For Later', '%d More For Later'), does = 'list them, with what each waits for', click = function() Later(zone) end }) end

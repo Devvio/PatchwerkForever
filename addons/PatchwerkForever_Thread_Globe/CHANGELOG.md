@@ -64,6 +64,7 @@ What you would look up elsewhere.
 - **Worth A Detour**: the places where several quests for you start together, those first that give most for the way and the time.
 - **How far a zone is done**: 12 of 96, over its list; and Zones By Quests Done in Find A Place, the one nearest to done first.
 - **Quests Of Your Class** (Find A Place: class): what there is to have, what waits for which level, and what is done.
+- Quests for a group are kept apart in a zone's list, with the dungeon they are for.
 
 ### On the road
 

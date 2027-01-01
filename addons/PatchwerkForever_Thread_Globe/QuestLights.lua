@@ -212,6 +212,8 @@ local function Kind(id)
 	return 'quest'
 end
 
+ns.QuestKind = Kind
+
 local function Friendly(npc, me)
 	local to = db.Get('Npc', npc, 'friendlyToFaction')
 	if type(to) ~= 'string' then return true end

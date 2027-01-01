@@ -128,6 +128,8 @@ local function Says(id)
 	local level, need, me = Level(id), Get('Quest', id, 'requiredLevel'), ns.MyLevel()
 	local words = { level and ('Level %d'):format(level) or 'For every level' }
 	if type(need) == 'number' and need > 1 then words[2] = me and need > me and ('|cffff7a5cfrom level %d|r'):format(need) or ('from level %d'):format(need) end
+	local dungeon = ns.DungeonOfArea(Get('Quest', id, 'zoneOrSort'))
+	words[#words + 1] = dungeon and 'in ' .. ns.InsideMapOf(dungeon).name or ns.QuestKind(id) == 'group' and 'for a group' or nil
 	return table.concat(words, ', ') .. (db.Done(id) and GREY:format(', done') or '')
 end
 -- What the quest says it wants, in a line of its tooltip.

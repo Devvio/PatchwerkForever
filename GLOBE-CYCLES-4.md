@@ -248,8 +248,9 @@ Less, lighter, clear.
 | 143 | done | In a zone's list, what opens with your next two levels and after the quests you have; Quests That Open Soon in Find A Place has the same for the whole world, the nearest first | `951543e` |
 | 144 | done | Worth A Detour: the places on your continent where three or more quests for you start together, by the experience they give for the time they take with the way there counted; each shown with its quests | `abdee87` |
 | 145 | done | A zone's list says how many of its quests for your race and class are done; Zones By Quests Done lists the zones you have begun, the one nearest to done first, with how many are left | `664cda7` |
-| 146 | done | Quests Of Your Class in Find A Place: those only your class has, yours now, to be had, for later with what each waits for, and done | (cycle 146) |
-| 147 to 200 | to do | | |
+| 146 | done | Quests Of Your Class in Find A Place: those only your class has, yours now, to be had, for later with what each waits for, and done | `c0d9110` |
+| 147 | done | Quests for more than one player stand under For A Group in a zone's list, each with the dungeon it is for, and a quest's page says for a group or in which dungeon | (cycle 147) |
+| 148 to 200 | to do | | |
 
 ## Choices taken
 

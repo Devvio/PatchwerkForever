@@ -915,6 +915,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **146.** Only quests whose mask is your class and no other; looked up once a session.
 
+**147.** What is for a group: the game's own tag for the quest, a raid's flag, or that it is done in a dungeon (the lights at night tell them the same way).
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

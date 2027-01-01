@@ -1360,6 +1360,14 @@ def c141():
     assert not g.problems(), g.problems()
 
 
+def groups(g, whole):
+    """How many quests stand under For A Group."""
+    if "For A Group" not in whole:
+        return 0
+    rest = whole[whole.index("For A Group") + 1:]
+    return next((i for i, l in enumerate(rest) if "  " not in l), len(rest))
+
+
 def c142():
     """quests to pick up: What Is Here's line opens a list of its own, the nearest first, each with its giver on the globe and its page, and those for later with what they wait for; never one that is not there to take"""
     g = World(level=16, at=(1, -450, -2650))
@@ -1377,7 +1385,7 @@ def c142():
             break
         now.append(l)
     whole.pop(0)
-    assert title == "Quests In The Barrens" and whole[0] == "To Pick Up Now" and len(now) == int(line.split()[0]), (line, len(now))
+    assert title == "Quests In The Barrens" and whole[0] == "To Pick Up Now" and len(now) + groups(g, whole) == int(line.split()[0]), (line, len(now))
     yards = [int(l.split("  ")[1].split()[0].replace(",", "")) for l in now if "yards" in l]
     assert yards == sorted(yards) and len(yards) > 10, yards
     name = now[3].split(", level")[0]
@@ -1524,6 +1532,32 @@ def c146():
     assert after[after.index("Done") + 1].startswith("Call of Earth"), after
     h, hunter = of(('Tauren', 6), ('Hunter', 'HUNTER', 3))
     assert any("Taming the Beast" in l for l in hunter), hunter
+
+
+def c147():
+    """for a group: quests for more than one player stand apart in a zone's list, with the dungeon they are for, and their page says so"""
+    g = World(level=18, at=(1, -450, -2650))
+    db = g.ns.Base.QuestDB
+    here(g)
+    reading(g, 80)
+    g.ns.QuestsHere(zone_of(g, "The Barrens"))
+    g.frames(5)
+    whole = g.whole()
+    i = whole.index("For A Group")
+    n = groups(g, whole)
+    assert n > 0 and "in Wailing Caverns" in " ".join(whole[i + 1:i + 1 + n]), whole[i:i + n + 1]
+    assert "Wailing Caverns" not in " ".join(whole[1:i]), whole[:i]
+    name = next(l for l in whole[i + 1:i + 1 + n] if "in Wailing Caverns" in l).split(", level")[0]
+    g.ns.QuestOpen(next(q.id for q in g.ns.QuestsAll().values() if db.Get("Quest", q.id, "name") == name))
+    g.frames(5)
+    assert ", in Wailing Caverns" in g.whole()[1] or ", in Wailing Caverns" in g.whole()[0], g.whole()
+    # one the game itself marks for a group
+    one = next(q.id for q in g.ns.QuestsAll().values() if q.kind == "quest")
+    g.lua.eval("function(id) local was = C_QuestLog.GetQuestTagInfo C_QuestLog.GetQuestTagInfo = function(q) if q == id then return { tagID = 1, tagName = 'Group' } end return was and was(q) end end")(one)
+    g.ns.QuestOpen(one)
+    g.frames(5)
+    assert any("for a group" in l for l in g.whole()[:3]), g.whole()
+    assert not g.problems(), g.problems()
 
 
 def main(only=()):
