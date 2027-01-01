@@ -859,6 +859,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **118.** `ns.WildNear(map, x, y, yards, zone)`; sight is 120 yards. It tells where creatures live, not where one stands at this moment.
 
+**119.** `ns.GroundSays(map, x, y, zone)`; only for ground that was clicked (`ground = true`), not for cards of marks.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

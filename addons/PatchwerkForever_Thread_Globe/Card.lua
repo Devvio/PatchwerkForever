@@ -180,6 +180,9 @@ function Lay()
 	c.what:SetText(at.what and zone and (at.what .. ', ' .. zone) or at.what or zone or '')
 	local words = Way()
 	for i = 1, min(2, #at.lines) do words = words .. '\n' .. at.lines[i] end
+	-- (a spot of ground, in no town of yours: who lives there. Fight.lua)
+	local live = at.ground and ns.GroundSays and ns.GroundSays(at.map, at.x, at.y, at.ground)
+	if live then words = words .. '\n' .. live end
 	c.far:SetText(words)
 	local y = PAD
 	local wide = max(WIDE * s, ns.TextWide(c.title) + 18)
@@ -267,7 +270,7 @@ function ns.Card(place)
 	G.PrepareArt()
 	local _, zone = G.ZoneAt(p)
 	at = { name = place.name, what = place.what, p = p, map = map, x = x, y = y, lines = type(place.lines) == 'table' and place.lines or {},
-		ring = place.ring, pin = place.pin, inside = place.inside, flat = ns.FlatNow and ns.FlatNow(), zone = zone and G.ZoneName(zone) or nil }
+		ring = place.ring, pin = place.pin, inside = place.inside, ground = place.ground and zone or nil, flat = ns.FlatNow and ns.FlatNow(), zone = zone and G.ZoneName(zone) or nil }
 	Marks.Changed('card')
 	Lay()
 	Place()
@@ -313,7 +316,7 @@ local function Ground(x, y)
 		return false
 	end
 	local _, zone, area = G.ZoneAt(p)
-	return ns.Card({ name = area and ns.AreaName and ns.AreaName(area) or G.ZoneName(zone), what = 'Place', p = p, ring = true })
+	return ns.Card({ name = area and ns.AreaName and ns.AreaName(area) or G.ZoneName(zone), what = 'Place', p = p, ring = true, ground = true })
 end
 
 -- (a click that nothing else took: Globe.lua)

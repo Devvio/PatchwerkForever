@@ -382,3 +382,4 @@ Cycles 101 to 200 (`GLOBE-CYCLES-4.md`), built and checked outside the game and 
 | 116 | Who Lives Here, Where To Fight | Places you would go to yourself; the first is not far and has plenty of your level |
 | 117 | Point at a town of the other side, in a zone you share with them | Its sign instead of the dot, and: Its people will attack you |
 | 118 | What Is Here, Around You, out in the wild | What you see round you is on the list; a skull for what is too strong |
+| 119 | Zoom in to a zone and click the open ground | Here: two creatures with their levels, and how many more; in red if some are too strong |

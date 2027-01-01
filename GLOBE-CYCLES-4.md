@@ -220,8 +220,9 @@ Less, lighter, clear.
 | 115 | done | Where They Are, in For More Than One, lists a zone's elite ground by the names of its places, with who is there | `0ca34df` |
 | 116 | done | Where To Fight, in Who Lives Here, lists the ground with most creatures of your level near together and few too strong, the best for the way there first | `e1c83d0` |
 | 117 | done | Towns of the other side have their sign on the map in place of the dot, and say when pointed at and on their page that their people will attack you | `1b25aa5` |
-| 118 | done | Around You, in What Is Here, lists the creatures within sight of you, the nearest first; its line says how many are too strong for you | (cycle 118) |
-| 119 to 200 | to do | | |
+| 118 | done | Around You, in What Is Here, lists the creatures within sight of you, the nearest first; its line says how many are too strong for you | `eeb8717` |
+| 119 | done | The card of a spot of ground says who lives there, with their levels, and when they are too strong for you | (cycle 119) |
+| 120 to 200 | to do | | |
 
 ## Choices taken
 

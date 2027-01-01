@@ -171,6 +171,16 @@ function ns.AroundLine(zone)
 end
 ns.WildNew(function() if ns.HereShowing() == AROUND then ns.HereStale() end end)
 
+-- What a card of a spot of ground says of it (Card.lua): 'Here: Kolkar Marauder 15-16, Savannah Prowler 14-15'.
+function ns.GroundSays(map, x, y, zone)
+	local near = ns.WildNear(map, x, y, SIGHT, zone)
+	if not near or #near == 0 then return nil end
+	table.sort(near, function(a, b) return a[2] > b[2] end)
+	local words = Kinds(near, 2)
+	local bad = Bad(near)
+	return 'Here: ' .. table.concat(words, ', ') .. (#near > 2 and (' and %d more'):format(#near - 2) or '') .. (bad > 0 and ('\n|cffff8a6a%s|r'):format(bad == #near and 'Too strong for you' or ('%d of them too strong for you'):format(bad)) or '')
+end
+
 ---------------------------------------------------------------------------
 -- Towns of the other side
 ---------------------------------------------------------------------------

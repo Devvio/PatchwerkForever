@@ -650,6 +650,24 @@ def c118():
     g.said()
 
 
+def c119():
+    """the land says who lives there: on the card of a spot of ground, with a word when it is too much for you"""
+    g = World(level=16)
+    here(g)
+    g.ns.G.GlideTo(g.lua.eval("function(ns) return ns.Marks.Where(1, -900, -2200) end")(g.ns), g.ns.G.look.r * 3)
+    g.frames(90)
+    g.ns.HereShow(None)
+    ground = lambda x, y: g.lua.eval("function(ns, x, y) ns.Card({ name = 'Here', p = ns.Marks.Where(1, x, y), ring = true, ground = true }) return ns.CardState().far end")(g.ns, x, y)
+    says = ground(-900, -2200)
+    assert re.search(r"Here: [\w' ]+ \d+(-\d+)?, [\w' ]+ \d+(-\d+)? and \d+ more", says), says
+    says = ground(-2100, -3600)                          # Northwatch Hold
+    assert "Theramore" in says and "too strong for you" in says, says
+    # a card of a thing says nothing of the ground
+    g.ns.Card(g.lua.table_from({"name": "A Mark", "p": g.ns.G.MyPlace()[1]}))
+    assert "Here:" not in g.ns.CardState().far
+    g.said()
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

@@ -28,6 +28,7 @@ What you would look up elsewhere.
 - Where To Fight: the ground in a zone with most creatures of your level near together, and few too strong, the best for the way there first.
 - Towns whose people will attack you have the other side's sign on the map and say so, on their page too.
 - Around You: what lives within sight of you, the nearest first, and how many of those are too strong.
+- Click the ground, and the card says who lives there, with their levels, and a word when it is too much for you.
 
 ### Your own places
 
