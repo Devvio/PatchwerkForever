@@ -3115,6 +3115,57 @@ def c193():
         assert not g.problems(), g.problems()
 
 
+def c194():
+    """everything new read aloud: stepped through from top to bottom, each page is spoken whole, its headings and the lines that only tell something too, in plain words; stepping back up they are not said again"""
+    import globe_hands
+    g = World(level=60, at=(1, -450, -2650))
+    here(g)
+    ns = g.ns
+    g.lua.execute(globe_hands.VOICE)
+    g.lua.execute("STUB.tts = true STUB.voices = { { voiceID = 3 } }")
+    def sayall():
+        while ns.AloudState().speaking:
+            g.stub.Fire("VOICE_CHAT_TTS_PLAYBACK_FINISHED", g.stub.utter)
+    ns.Toggle(False)
+    ns.Toggle(True)
+    g.frames(80)
+    ns.Kept().aloud = True
+    flat = lambda t: re.sub(r"[^a-z0-9]+", " ", t.lower())
+    line = lambda: ns.HereLine()
+    def page(name, show):
+        ns.HereShow(None)
+        g.frames(3)
+        g.pad("PADDUP")
+        ns.HereShow(None)
+        n = len(g.stub.spoken)
+        show()
+        g.frames(36)
+        sayall()
+        want = [(l.text, l.far) for l in ns.HereState().all.values()][:40]
+        was = None
+        for _ in range(45):
+            if line() and was == ns.HereSel():
+                break
+            was = ns.HereSel()
+            g.pad("PADDDOWN")
+            g.frames(36)
+            sayall()
+            if ns.HereSel() and was and ns.HereSel() < was:
+                break
+        said = flat(" ".join(list(g.stub.spoken.values())[n:]))
+        assert "|" not in said and "nil" not in said.split(), said
+        for text, far in want:
+            words = flat(re.sub(r"\[(\d+)\]", r"level \1", re.sub(r"(\d)-(\d)", r"\1 to \2", re.sub(r"(\d),(\d{3})", r"\1\2", re.sub(r"(\d+)\s*/\s*(\d+)", r"\1 of \2", plain(text)))))).strip()
+            assert words in said, (name, words, said[:1500])
+        return said
+    ns.PagesOpen()
+    g.frames(5)
+    for name, show in [(l.text, l.click) for l in ns.HereState().all.values() if l.click]:
+        page(name, show)
+    ns.PagesOpen()
+    assert not g.problems(), g.problems()
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

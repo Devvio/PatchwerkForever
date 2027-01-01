@@ -590,6 +590,36 @@ function ns.HereTitle() return panel.title:GetText() or '' end
 function ns.HereLight(at) wish = at end
 function ns.HereFresh() if shown then Lay(shown.what) end end
 function ns.HereLine() return sel and shown and shown.lines[sel] or nil end
+-- What is to be read of the list with the line lit, in order: the headings and the lines that only tell something, from
+-- the last that can be pressed down to it (down: it was come to from above, or the list is new), and those after the
+-- last line of all; and of a list in which nothing can be pressed, all of it. Nil with no list. (Aloud.lua)
+local function Words(line)
+	local far = line.state or line.far ~= '' and line.far or line.p and ns.AwayFrom(line.p)
+	return line.text .. (far and ', ' .. far or '')
+end
+function ns.HereRead(down, words)
+	if not (shown and panel:IsShown()) then return nil end
+	local out, lines = {}, shown.lines
+	if not sel then
+		for _, line in ipairs(lines) do
+			if line.click then return nil end
+			out[#out + 1] = Words(line)
+		end
+		return #out > 0 and table.concat(out, '. ') or nil
+	end
+	local from = sel
+	while down and from > 1 and not lines[from - 1].click do from = from - 1 end
+	if down and from == 1 and (panel.levels:GetText() or '') ~= '' then out[1] = panel.levels:GetText() end
+	for i = from, sel - 1 do out[#out + 1] = Words(lines[i]) end
+	out[#out + 1] = words or Words(lines[sel])
+	local after = {}
+	for i = sel + 1, #lines do
+		if lines[i].click then after = {} break end
+		after[#after + 1] = Words(lines[i])
+	end
+	for _, one in ipairs(after) do out[#out + 1] = one end
+	return table.concat(out, '. ')
+end
 function ns.HereLetGo()
 	if not sel then return false end
 	sel = nil

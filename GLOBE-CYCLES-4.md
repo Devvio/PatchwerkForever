@@ -295,8 +295,9 @@ Less, lighter, clear.
 | 190 | done | The looks as one thing: an open list is laid anew the moment Text Size or Bolder Text changes (its words lay over each other until the next look before), and when a panel comes, goes or grows the map is drawn once more so that its names keep clear of it | `e8b8bd1` |
 | 191 | done | All Pages, one line in Go To: every list the globe has, by what it is about (quests, creatures and things, on the road, you, the world), so none has to be known by its name; the menus and settings themselves were counted and have not grown in this run | `e685c8b` |
 | 192 | done | What Is New: somebody who had the globe before is told once, in one line, that it can do more, and has the page first in Tools until it was opened (Find A Place has it after that); a newcomer gets How To Use The Globe as before, with one line more: Go To finds any place or quest | `c54acca` |
-| 193 | done | Back goes back: a page opened from another page returns to it, with the line lit there that was pressed, by the gamepad's second button, by Backspace and by the left direction; a page with no line of its own that leads back is given one, Back To All Pages, for the mouse too. All of the new pages were opened and left again by gamepad and by keys | (cycle 193) |
-| 194 to 200 | to do | | |
+| 193 | done | Back goes back: a page opened from another page returns to it, with the line lit there that was pressed, by the gamepad's second button, by Backspace and by the left direction; a page with no line of its own that leads back is given one, Back To All Pages, for the mouse too. All of the new pages were opened and left again by gamepad and by keys | `ab5e9cc` |
+| 194 | done | Read To Me reads pages whole: headings and lines that only tell something (levels, how many of it you have, a holiday's days, a day's story) cannot be lit, and so were never spoken; now they are read on the way down to the next line, once, and a page with nothing to press is read as it opens | (cycle 194) |
+| 195 to 200 | to do | | |
 
 ## Choices taken
 

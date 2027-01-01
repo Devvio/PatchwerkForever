@@ -121,6 +121,7 @@ What you would look up elsewhere.
 ### For everybody
 
 - QuestieDB is asked the way its authors now want it. It was about to tell you to update this addon.
+- Read To Me reads the new pages whole, headings and plain facts too.
 
 ## 1.16.0
 

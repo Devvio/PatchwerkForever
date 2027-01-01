@@ -1009,6 +1009,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **193.** Here.lua keeps the lists gone through (`trail`) and where each was lit; `ns.HereBack`, asked by Escape.lua before `HereLetGo`. A line counts as leading back by its turned sign and 'go back'.
 
+**194.** `ns.HereRead(down, words)` in Here.lua gives the words, Aloud.lua when: a list newly come to or stepped down counts as down.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.
