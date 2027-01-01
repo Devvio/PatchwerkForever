@@ -207,7 +207,7 @@ function ns.QuestHubs()
 		if one.now and one.kind ~= 'group' and G.continents[one.spot[1]] == c then
 			local p = P(one)
 			local _, zone, area = G.ZoneAt(p)
-			local key = area or zone
+			local key = area or not ns.MapLevels(ns.MapOfZone(zone)) and zone       -- (open land is no place to ride to; a city has no levels)
 			local hub = key and by[key]
 			if key and not hub then
 				hub = { name = area and ns.AreaName and ns.AreaName(area) or G.ZoneName(zone), zone = zone, list = {}, xp = 0 }

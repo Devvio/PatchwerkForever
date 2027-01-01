@@ -921,6 +921,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **149.** A kind of stop of the globe's own, `offer`, told to the base's MyRoute; the base changes it to `quest` once the quest is in the log. The order is the base's ShortOrder.
 
+**150.** `mark_done.tga` is drawn by tools/globe_marks.py. The checks of these pages now look that each picture named is a file.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

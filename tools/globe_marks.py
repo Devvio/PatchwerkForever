@@ -18,6 +18,7 @@ Every shape is drawn from the numbers in this file: none is copied from anywhere
     person    a small pale disc with an ink rim: one of your group (tinted with their class's colour)
     dead      the person's disc with a cross through it: one of your group, or a rare, that is dead
     grave     a headstone: where you died
+    done      a tick on a green disc: a quest done, a zone done whole
     place     a pale diamond: a place with no picture of its own
     ring      a soft ring: the area a quest is done in (tinted)
     dot       a small soft dot: the end of a stretch of trail (tinted)
@@ -205,6 +206,15 @@ def dead():
     d = ImageDraw.Draw(img)
     line(d, [(-0.30, 0.30), (0.30, -0.30)], 0.17)
     line(d, [(-0.30, -0.30), (0.30, 0.30)], 0.17)
+    return img
+
+
+def done():
+    """A tick on a green disc."""
+    img, d = canvas()
+    disc(d, 0.80, (74, 148, 66, 255), width=0.13)
+    for width, fill in ((0.34, INK), (0.20, PALE)):
+        line(d, [(-0.36, 0.00), (-0.10, -0.28), (0.38, 0.32)], width, fill)
     return img
 
 
@@ -496,6 +506,7 @@ MARKS = {
     "ask": ask,
     "person": person,
     "dead": dead,
+    "done": done,
     "grave": grave,
     "place": place,
     "ring": lambda: soft(0.62, 0.98, 0.86),

@@ -67,6 +67,7 @@ What you would look up elsewhere.
 - Quests for a group are kept apart in a zone's list, with the dungeon they are for.
 - **What It Gives** on a quest's page, before you take it: the experience and the items, those you can use first, with the item level of what you wear there now.
 - **In One Round**, in the list of the zone you are in: your quests and those to pick up beside the way go into My Route in the order to walk them. Any quest's page has Add It To My Route.
+- A green tick stands by what is done, in every list.
 
 ### On the road
 

@@ -415,3 +415,4 @@ Cycles 101 to 200 (`GLOBE-CYCLES-4.md`), built and checked outside the game and 
 | 147 | Open the quests of The Barrens at level 15 to 20 | Those for Wailing Caverns stand under For A Group and not among the others |
 | 148 | Open the page of a quest you do not have | What It Gives lists its rewards; one you can wear says its item level and yours; one you cannot is grey and says not for you |
 | 149 | In a zone with several of your quests: open its quests, press In One Round | My Route has them, nearest first; one to pick up turns into your quest when you take it; Undo takes all of them out |
+| 150 | Open Zones By Quests Done after some quests | A green tick by a zone done whole, no empty square anywhere |

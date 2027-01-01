@@ -946,6 +946,12 @@ def ground(g, dx=60, dy=40):
     raise AssertionError("no open ground")
 
 
+def pictures(g):
+    """Every picture a line of the list shown asks for is there."""
+    have = {f[5:-4] for f in os.listdir(os.path.join(lua_globe.ADDONS, "PatchwerkForever_Thread_Globe", "Media")) if f.startswith("mark_")}
+    return [l.icon for l in g.ns.HereState().all.values() if l.icon and not l.file and l.icon not in have]
+
+
 def push(g, button):
     """A button of the card that is open."""
     b = g.ns.CardState().buttons[button]
@@ -1631,6 +1637,37 @@ def c149():
     g.ns.QuestsHere(zone_of(g, "Ashenvale"))
     g.frames(5)
     assert "In One Round" not in g.whole()
+    assert not g.problems(), g.problems()
+
+
+def c150():
+    """the review: every picture of these pages is there; each is found by name and lit for a gamepad; no open land is called a place worth a detour; they cost little; without QuestieDB none is offered"""
+    g = World(level=16, at=(1, -450, -2650))
+    here(g)
+    reading(g, 80)
+    some = [q.id for q in g.ns.QuestsOf(zone_of(g, "The Barrens"))[0].values()][:30]
+    done(g, *some)
+    g.event("QUEST_TURNED_IN", 1)
+    g.frames(80)
+    g.ns.Using = lambda *a: "pad"
+    names = {"new quests": "Quests To Pick Up", "open soon": "Quests That Open Soon", "detour": "Worth A Detour", "zones by quests": "Zones By Quests Done", "class quests": "Quests Of Your Class"}
+    for text, name in names.items():
+        box = (g.find(text, 20), g.ns.FindBox())[1]
+        box.Take(next(one for one in box.list.values() if one.name == name))
+        g.frames(6)
+        assert len(g.whole()) >= 1 and g.ns.HereLine() is not None and not pictures(g), (name, g.whole()[:4], pictures(g))
+        t = time.time()
+        for i in range(5):
+            g.ns.HereStale()
+            g.ns.HereFresh()
+        assert (time.time() - t) / 5 < 0.06, (name, (time.time() - t) / 5)
+    hubs = [h.name for h in g.ns.QuestHubs().values()]
+    assert "The Barrens" not in hubs and "Ratchet" in hubs and "Orgrimmar" in hubs, hubs
+    g = World(level=16)
+    g.lua.eval('function(ns) ns.Base.QuestDB:SetEnabled(false) end')(g.ns)
+    here(g)
+    for text, name in names.items():
+        assert not any(r.startswith(name) for r in g.find(text, 20)), name
     assert not g.problems(), g.problems()
 
 
