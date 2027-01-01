@@ -426,7 +426,9 @@ local function DrawPortrait(d)
 	local far, yards = nil, nil
 	if to and not d.done then far, yards = ns.Away(to[1], to[2], to[3]) end
 	local zone = to and not d.done and not yards and B.Elsewhere(to)
-	f.turnin:SetText(to and 'Hand in to ' .. to.name .. (yards and ', ' .. far or zone and ', ' .. zone or '') or '')
+	f.turnin.short = to and 'Hand in to ' .. to.name or ''
+	f.turnin.whole = f.turnin.short .. (yards and ', ' .. far or zone and ', ' .. zone or '')
+	f.turnin:SetText(f.turnin.whole)
 	f.taker:SetShown(to ~= nil)
 	f:SetShown(t ~= nil)
 end

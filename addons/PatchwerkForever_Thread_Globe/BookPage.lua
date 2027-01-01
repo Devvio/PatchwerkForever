@@ -513,11 +513,12 @@ end
 
 -- The quest among those last read, and the others not done yet that are close by where it is done.
 local function About(d)
-	local mine, others
+	local mine, others, n = nil, nil, 0
 	for _, one in ipairs(B.quests) do if one.id == d.id then mine = one end end
 	for _, one in ipairs(mine and mine.map and not mine.done and B.quests or {}) do
 		if one ~= mine and one.map == mine.map and not one.done and not one.failed
-			and (one.x - mine.x) ^ 2 + (one.y - mine.y) ^ 2 <= TOGETHER ^ 2 then
+			and (one.x - mine.x) ^ 2 + (one.y - mine.y) ^ 2 <= TOGETHER ^ 2 and n < 3 then
+			n = n + 1
 			others = others and others .. ', ' .. one.text or one.text
 		end
 	end
@@ -571,7 +572,8 @@ local function Place()
 	local lw, lh = at.lw, at.lh
 	local y = ns.TextHigh(B.head, nil, lw) + 3
 	B.kinds:SetPoint('TOPLEFT', B.right, 'TOPLEFT', 0, -y)
-	B.right.read:SetPoint('TOPRIGHT', B.right, 'TOPRIGHT', -2, 2 - y)
+	B.right.read:SetHeight(ns.TextHigh(B.right.read.text))
+	B.right.read:SetPoint('TOPRIGHT', B.right, 'TOPRIGHT', -2, -y)
 	y = y + Room(17)
 	local from = B.right.arrow:IsShown() and Room(18) or 0
 	B.right.arrow:SetSize(Room(16), Room(16))
@@ -594,21 +596,25 @@ local function Place()
 	B.overview:SetSize(p:IsShown() and lw - at.side - 10 or lw, map)
 	local hand, wide = p.turnin, 0
 	hand:SetWidth(0)
+	-- (with no room for the map its zone goes with it, and how far off it is handed in: the words below are read first)
+	hand:SetText(map > 1 and hand.whole or hand.short)
+	B.overview.caption:SetAlpha(map > 1 and 1 or 0)
 	if (hand:GetText() or '') ~= '' then wide = ns.TextWide(hand) end
-	local both = ns.TextWide(B.overview.caption) + wide + 16 <= lw
+	local both = map > 1 and ns.TextWide(B.overview.caption) + wide + 16 <= lw
 	B.overview.caption:ClearAllPoints()
 	hand:ClearAllPoints()
 	B.overview.caption:SetPoint('TOPLEFT', B.overview, 'BOTTOMLEFT', 0, -3)
 	if both or wide == 0 then
+		hand:SetJustifyH('RIGHT')
 		hand:SetPoint('TOPRIGHT', B.right, 'TOPRIGHT', -2, -y - map - 3)
 		y = y + map + Room(18)
 	else
-		hand:SetPoint('TOPLEFT', B.right, 'TOPLEFT', 0, -y - map - Room(16) - 3)
+		local under = map > 1 and map + Room(16) + 3 or 0
+		hand:SetPoint('TOPLEFT', B.right, 'TOPLEFT', 0, -y - under)
 		hand:SetWidth(lw)
 		hand:SetJustifyH('LEFT')
-		y = y + map + Room(16) + ns.TextHigh(hand, nil, lw) + 6
+		y = y + under + ns.TextHigh(hand, nil, lw) + 3
 	end
-	if both then hand:SetJustifyH('RIGHT') end
 	B.dscroll:SetPoint('TOPLEFT', B.right, 'TOPLEFT', 0, -y - 4)
 end
 
@@ -730,7 +736,7 @@ local function DrawDetails()
 		Put(Word('TIME_REMAINING', 'Time Remaining:') .. ' ' .. (Ask(rawget(_G, 'SecondsToTime'), d.left) or (floor(d.left / 60) .. ' min')),
 			'QuestFontNormalSmall', 'GameFontHighlightSmall', INK_RED, 4)
 	end
-	Put(Word('QUEST_OBJECTIVES', 'Quest Objectives'), 'QuestTitleFont', 'GameFontNormal', RUBRIC)
+	if (d.aim or '') ~= '' or d.lines[1] then Put(Word('QUEST_OBJECTIVES', 'Quest Objectives'), 'QuestTitleFont', 'GameFontNormal', RUBRIC) end
 	if d.aim and d.aim ~= '' then Put(d.aim, 'QuestFont', 'GameFontHighlight', INK, 6) end
 	for i, line in ipairs(d.lines) do
 		local done = line.done or d.done

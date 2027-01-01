@@ -34,6 +34,25 @@ THREE = """-- Disrupt the Attacks: three things asked, each done in places of it
         { text = 'Razormane Thornweaver slain: 0/8', type = 'monster', finished = false }, { text = 'Razormane Hunter slain: 3/3', type = 'monster', finished = true } }
     STUB.questOrder[#STUB.questOrder + 1] = 871"""
 
+ODD = """-- the longest quest there could be, and one of which nothing at all is known
+    STUB.QuestAt(6001, 'The Strength of Corruption and the Long Way Home Again', 1, -250, -3200)
+    local long = STUB.quests[6001]
+    long.level = 12
+    long.objectives = {}
+    for i, name in ipairs({ 'Corrupted Brain Stem of the Elder', 'Felslayer slain', 'Rift Spawn captured', 'Sealed Supply Crate', 'Word brought to Keeper Ordanus' }) do
+        long.objectives[i] = { text = name .. ': ' .. i .. '/12', type = 'monster', finished = false }
+    end
+    STUB.QuestAt(6002, 'Errand', 1, -260, -3210)
+    STUB.quests[6002].level = nil
+    STUB.quests[6002].objectives = {}
+    STUB.questOrder[#STUB.questOrder + 1] = 6001
+    STUB.questOrder[#STUB.questOrder + 1] = 6002
+    GetQuestLogQuestText = function(i)
+        local id = C_QuestLog.GetSelectedQuest()
+        if id == 6001 then return ('The roots of the old wood are black, and what drinks of them is no longer what it was. '):rep(9) .. '\\n\\n' .. ('Go, and tell nobody. '):rep(20), 'Bring all of it to the Moonglade, before the moon is full.' end
+        return nil, nil
+    end"""
+
 
 class Book(World):
     """A player with the book of quests open (full: the window as large as the screen)."""
@@ -81,6 +100,14 @@ class Book(World):
         self.stub.Fire("QUEST_LOG_UPDATE")
         self.frames(10)
         self.click("Disrupt the Attacks")
+
+    def odd(self, title):
+        """The longest and the barest quest besides; the page of one of them open."""
+        self.lua.execute(ODD)
+        self.ns.Base.QuestDB.Forget()
+        self.stub.Fire("QUEST_LOG_UPDATE")
+        self.frames(10)
+        self.click(title)
 
     def foot(self):
         """The page scrolled to its end."""
@@ -1115,6 +1142,27 @@ def c234():
         g.frames(40)
         assert back() == home
         g.said()
+
+
+def c235():
+    """looked over: the longest quest there could be and one of which nothing is known, at four sizes: nothing over anything else, nothing cut short; where there is no room for the map its words go too, and a good part of the page is left to read in"""
+    for full, text, W, H in ((True, 100, 0, 0), (True, 200, 0, 0), (False, 70, 620, 600), (False, 150, 760, 600)):
+        for title in ("Strength of Corruption", "Errand"):
+            g = Book(full=full, text=text)
+            if W:
+                win = g.ns.GlobeWindow()
+                win = win[0] if isinstance(win, tuple) else win
+                win.SetSize(win, W, H)
+                win.scripts["OnSizeChanged"](win, W, H)
+                g.frames(60)
+            g.odd(title)
+            g.frames(40)
+            g.tidy()
+            page, whole = g.rect(g.s.dscroll), g.rect(g.ns.Book.right)
+            assert (page[3] - page[1]) > 0.22 * (whole[3] - whole[1]), ("little room to read", title, text, W, page, whole)
+            g.foot()
+            g.tidy()
+            g.said()
 
 
 def main(only=()):

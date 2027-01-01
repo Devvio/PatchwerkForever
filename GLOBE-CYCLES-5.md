@@ -140,8 +140,9 @@ Looked at in the large picture, in the window as it comes, and with Text Size at
 | 231 | done | A page has two buttons, Route To Quest and Show On Globe. Add To My Route, Track, Share and Abandon are words in a row under them, no wider than the page at any text size; Share is there only in a group | `9082ce1` |
 | 232 | done | Abandon says what it costs before it is done: what you have done of the quest, what is destroyed, and from whom it can be taken again and how far that is, or that it began with an item. The page makes room for it, and the first answer is Keep It | `d274e0e` |
 | 233 | done | A note of your own on a quest's page, written there in blue ink, as long as three hundred letters; it is kept by character, said in the list where the quest is pointed at, and read aloud with the page. Enter, Escape, another page or the book shut end the writing; empty, it is gone | `a34a6af` |
-| 234 | done | Opened from another quest's page, a page has the way back to it over its title, and so on back as far as you came; Step Out takes the same way, and only then shuts the book. A quest picked from the list begins anew | (cycle 234) |
-| 235 to 250 | to do | | |
+| 234 | done | Opened from another quest's page, a page has the way back to it over its title, and so on back as far as you came; Step Out takes the same way, and only then shuts the book. A quest picked from the list begins anew | `27e7df7` |
+| 235 | done | The longest quest and the barest looked at in four sizes: with large text in a small window the zone's name goes with the map it belongs to and how far off it is handed in, so that more of the words is read without scrolling; three quests close by are named, not all; no heading stands over nothing | (cycle 235) |
+| 236 to 250 | to do | | |
 
 ## Reserve
 
