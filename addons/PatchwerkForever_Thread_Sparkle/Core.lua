@@ -261,6 +261,9 @@ do
 	add({ voice = 'Patchwerk walked past a chest once. Patchwerk does not walk past chests now.' })
 	add({ key = 'passed', default = true, name = 'Remember What I Pass',
 		desc = 'Remember the chests, herbs and ore that sparkled and that you walked away from without opening or gathering them, and where you were. Nothing leaves your computer.' })
+	add({ key = 'passedKinds', default = 'all', name = 'What To Remember', parent = 'passed',
+		choices = { { 'all', 'Chests, Herbs And Ore' }, { 'chests', 'Chests Only' }, { 'can', 'Only What I Can Take' } },
+		desc = 'Chests Only: herbs and ore you pass are not listed. Only What I Can Take: nothing that is locked or needs more skill than you have. What is listed already stays.' })
 	add({ key = 'passedRoutes', default = true, name = 'Share Herb And Ore Spots With Routes', parent = 'passed',
 		desc = 'Give the herbs and ore you pass to Patchwerk Forever: Routes (Thread), so they show on its maps with the ones you have gathered and a gathering run can go to them. The spot is where you stood, a few yards from the node. Needs Routes (Thread) 1.4.0 and Patchwerk Forever 2.9.0 or later.' })
 	if LISTS then

@@ -1072,6 +1072,18 @@ def c54():
     assert said(126) == "" and "You can gather Mithril Deposit now. You passed one" in said(175)
 
 
+def c55():
+    """only chests, or only what you can take, when you say so"""
+    for which, want in (("all", {"Silverleaf", "Iron Deposit", "Battered Chest"}), ("chests", {"Battered Chest"}), ("can", {"Silverleaf", "Battered Chest"})):
+        g = Game({"passedKinds": which})
+        g.skills(herb=50, ore=40)
+        passing(g, "Silverleaf", 1617, 0.0)
+        passing(g, "Iron Deposit", 1735, 50.0, MINE)
+        passing(g, "Battered Chest", 2843, 100.0, "Cursor_LootAll")
+        got = {e.name for e in (g.G.PatchwerkForever_Thread_SparkleDB.passed or {}).values()}
+        assert got == want, (which, got)
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

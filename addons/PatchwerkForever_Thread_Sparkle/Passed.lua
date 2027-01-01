@@ -116,6 +116,8 @@ end
 -- nothing when it points at nothing.
 function ns.PassedSee(was)
 	local wanted = was and was.name and KINDS[was.kind] and not was.ignored
+	local which = ns.Get('passedKinds')
+	if which == 'chests' and was and was.kind ~= 'loot' or which == 'can' and was and Lacks(was) then wanted = false end
 	if current and not (wanted and was.name == current.name) then
 		local seen = current
 		current = nil

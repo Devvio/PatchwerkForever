@@ -71,6 +71,7 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 - How long ago you passed it is said with it.
 - What you could not take says what it asks for: "needs Mining 125", "locked".
 - When your skill has grown enough for something you passed, you are told.
+- **What To Remember**: everything, chests only, or only what you can take.
 
 ## 1.6.1
 
