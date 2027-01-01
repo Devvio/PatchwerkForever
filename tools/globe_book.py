@@ -101,6 +101,42 @@ class Book(World):
         self.frames(10)
         self.click("Disrupt the Attacks")
 
+    def days(self):
+        """Four days played, as the diary keeps them: the last of them today."""
+        self.lua.execute("""STUB.now = 1790000000 time = function() return STUB.now end date = function(how, t) return os.date('!' .. how, t) end""")
+        day = self.lua.eval("""function(mine, now)
+            local D = 86400
+            local function Way(x, y, n, dx, dy) local out = {} for i = 1, n do out[i] = { 1, x + i * dx, y + i * dy + 60 * math.sin(i) } end out[1][4] = true return out end
+            local function Day(back, more)
+                local one = { day = os.date('!%Y-%m-%d', now - back * D), t = now - back * D, zones = {}, quests = {}, levels = {}, deaths = 0, dungeons = {}, way = {}, stride = 120 }
+                for k, v in pairs(more) do one[k] = v end
+                return one
+            end
+            mine.days = {
+                Day(9, { zones = { 14 }, quests = { 786, 790 }, levels = { 6, 7 }, way = Way(-600, -4300, 20, 30, 20) }),
+                Day(2, { zones = { 17 }, deaths = 2, way = Way(-400, -2600, 6, -90, 30) }),
+                Day(1, { zones = { 17, 14, 1637 }, quests = { 844, 870, 877 }, levels = { 16 }, deaths = 1, dungeons = { 'Wailing Caverns' }, way = Way(-450, -2650, 40, -60, 35) }),
+                Day(0, { zones = { 17 }, quests = { 845 }, way = Way(-450, -2650, 8, 40, 70) }),
+            }
+            mine.firsts = { since = now - 40 * D, flight = { t = now - 9 * D, map = 1, x = -441, y = -2596, words = 'First Flight' }, party = { t = now - D, map = 1, x = -740, y = -2210, words = 'First Dungeon: Wailing Caverns' } }
+            mine.levels = { { level = 10, t = now - 9 * D, map = 1, x = -600, y = -4300 } }
+        end""")
+        day(self.ns.Mine(), 1790000000)
+
+    @property
+    def c(self):
+        return self.ns.ChapterState()
+
+    def tab(self, name):
+        t = next(t for t in self.c.tabs.values() if t.text.text == name)
+        t.scripts["OnClick"](t)
+        self.frames(40)
+
+    def chapter(self):
+        """The chapter as written: (its list's rows, its page's words)."""
+        rows = [(plain(r.text.text), plain(r.right.text)) for r in self.c.rows.values() if r.shown]
+        return rows, [plain(w) for w in self.ns.Book.ChapterWords(True).values()]
+
     def odd(self, title):
         """The longest and the barest quest besides; the page of one of them open."""
         self.lua.execute(ODD)
@@ -114,6 +150,11 @@ class Book(World):
         d = self.s.dscroll
         d.SetVerticalScroll(d, max(0, self.ns.Book.dchild.GetHeight(self.ns.Book.dchild) - d.GetHeight(d)))
         self.frames(3)
+
+    def pick(self, text):
+        r = next(r for r in self.c.rows.values() if r.shown and text in plain(r.text.text))
+        r.scripts["OnClick"](r)
+        self.frames(40)
 
     def written(self):
         """What is written on the book's open pages, line by line as it is seen: (words, left, top, right, bottom), in points from
@@ -1163,6 +1204,50 @@ def c235():
             g.foot()
             g.tidy()
             g.said()
+
+
+def c236():
+    """chapters: tabs at the book's head, each at least 22 high, none over another nor over the page's words; Your Days is a list of days and Milestones with a page each; a quest opened from elsewhere opens the quests; a chapter is stepped, read aloud and shut like the quests are"""
+    for args in ({}, dict(full=False), dict(text=150), dict(full=False, text=150)):
+        g = Book(**args)
+        g.frames(60)
+        g.days()
+        g.tab("Your Days")
+        assert g.c.key == "days", g.c.key
+        rows, page = g.chapter()
+        assert [r[0] for r in rows] == ["Today", "Yesterday", "Saturday", "12 September", "Milestones"], rows
+        tabs = [t for t in g.c.tabs.values() if t.shown]
+        assert tabs[0].text.text == "Quests" and "Your Days" in [t.text.text for t in tabs]
+        at = [g.rect(t) for t in tabs]
+        assert all(b[2] <= a[0] for b, a in zip(at, at[1:])) and all(r[3] - r[1] >= 21.9 for r in at), (args, at)
+        book = g.rect(g.s.book)
+        assert at[0][0] > book[0] and at[-1][2] < book[2] and all(r[3] <= book[3] + 1 for r in at), (args, at, book)
+        if g.c.left.shown:
+            title = g.rect(g.c.left.title)
+            assert all(r[1] >= title[3] - 2 for r in at), (args, at, title)
+        g.pick("Yesterday") if g.c.left.shown else None
+        rows, page = g.chapter()
+        assert page[0] == "Yesterday" and "The Barrens, Durotar and Orgrimmar" in page[2] and "Plainstrider Menace" in page, page
+        assert "Wailing Caverns" in g.ns.QuestWords(True)[1]
+        before = g.c.pick
+        g.ns.QuestStep("down")
+        g.frames(30)
+        assert g.c.pick != before, before
+        g.ns.QuestStep("up", None, g.lua.table(-1, "end"))
+        g.frames(30)
+        assert g.chapter()[1][0] == "Today", g.chapter()
+        # a quest from elsewhere is a page of the quests
+        g.ns.Book.Select(next(iter(g.ns.Book.quests.values())).id)
+        g.frames(40)
+        assert g.c.key == "quests" and g.ns.Book.right.shown and not g.c.right.shown
+        g.tab("Your Days")
+        g.ns.MilestonesOpen()
+        g.frames(40)
+        assert g.chapter()[1][0] == "Milestones" and any(w.startswith("First Flight") for w in g.chapter()[1])
+        g.shut()
+        g.open()
+        assert g.c.key == "quests"
+        assert not g.problems(), (args, g.problems())
 
 
 def main(only=()):

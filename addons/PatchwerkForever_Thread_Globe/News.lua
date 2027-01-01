@@ -19,7 +19,7 @@ local NEWS = {
 	{ 'The quickest way', 'on every card: The Way There' },
 	{ 'Your Places', 'marks of your own on the map', function() ns.PlacesOpen() end },
 	{ 'Today In The World', 'holidays and resets', function() ns.DaysOpen() end },
-	{ 'Your Last Days', 'and the way you went', function() ns.DiaryOpen() end },
+	{ 'Your Days', 'and the way you went', function() ns.DiaryOpen() end },
 }
 local PAGE = { title = 'What Is New', flat = true }
 function PAGE.Lines()

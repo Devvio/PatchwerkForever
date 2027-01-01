@@ -141,8 +141,9 @@ Looked at in the large picture, in the window as it comes, and with Text Size at
 | 232 | done | Abandon says what it costs before it is done: what you have done of the quest, what is destroyed, and from whom it can be taken again and how far that is, or that it began with an item. The page makes room for it, and the first answer is Keep It | `d274e0e` |
 | 233 | done | A note of your own on a quest's page, written there in blue ink, as long as three hundred letters; it is kept by character, said in the list where the quest is pointed at, and read aloud with the page. Enter, Escape, another page or the book shut end the writing; empty, it is gone | `a34a6af` |
 | 234 | done | Opened from another quest's page, a page has the way back to it over its title, and so on back as far as you came; Step Out takes the same way, and only then shuts the book. A quest picked from the list begins anew | `27e7df7` |
-| 235 | done | The longest quest and the barest looked at in four sizes: with large text in a small window the zone's name goes with the map it belongs to and how far off it is handed in, so that more of the words is read without scrolling; three quests close by are named, not all; no heading stands over nothing | (cycle 235) |
-| 236 to 250 | to do | | |
+| 235 | done | The longest quest and the barest looked at in four sizes: with large text in a small window the zone's name goes with the map it belongs to and how far off it is handed in, so that more of the words is read without scrolling; three quests close by are named, not all; no heading stands over nothing | `9890da4` |
+| 236 | done | Tabs at the head of the book, small leaves of its own paper: Quests and, for now, Your Days (To Pick Up and Done join them as they are written). A chapter has its list on the left page and what is picked of it on the right; Your Last Days and Milestones left the small panel and are its first: a day is told in sentences, with the quests handed in under it, and Show On Globe shuts the book and lays the way on the globe | (cycle 236) |
+| 237 to 250 | to do | | |
 
 ## Reserve
 
@@ -174,5 +175,7 @@ Looked at in the large picture, in the window as it comes, and with Text Size at
 - **231.** What cannot be done now and will not be soon is left away (Share alone); what you might wonder about stays, greyed, and says why.
 - **232.** The buttons say what they do, Keep It and Abandon It, in place of Yes and No.
 - **233.** It is kept when the quest is handed in, for the chapter of quests done.
+- **236.** The journal is bound into the quest book as a chapter and has left the small panel: one place to read, not two
+- **236.** The open tab is bright, the others darker; they stand on the rim, where the page loses no room to them
 
 ## End

@@ -46,6 +46,10 @@ The quest log, and your journal in it.
 - Write a note of your own on any quest; the list shows it where you point at the quest.
 - Follow a tale from page to page and go back the way you came, with < Stolen Booty over the title or with Step Out.
 
+### The journal
+
+- Your Days is a chapter of the book: tabs at its head lead from your quests to the days you played and your milestones, and back.
+
 ## 1.17.0
 
 What you would look up elsewhere.

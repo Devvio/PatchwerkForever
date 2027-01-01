@@ -457,7 +457,7 @@ end
 -- (a model whose creature the game had not loaded yet is there a moment later, or never: its picture stays)
 local function PortraitFrame(elapsed)
 	local f = B.portrait
-	if not (f and f:IsShown() and f.model:IsShown()) then return end
+	if B.chapter or not (f and f:IsShown() and f.model:IsShown()) then return end
 	if not Still() then
 		facing = (facing + elapsed * SPIN) % (2 * pi)
 		Ask(f.model.SetFacing, f.model, facing)

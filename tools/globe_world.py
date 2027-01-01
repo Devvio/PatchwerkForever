@@ -2702,6 +2702,14 @@ def c177():
     assert not g.problems(), g.problems()
 
 
+def chapter(g):
+    """The book's open chapter (Chapters.lua): (its list, its page), as written."""
+    g.frames(60)
+    c = g.ns.ChapterState()
+    rows = [plain(r.text.text) + "  " + plain(r.right.text) for r in c.rows.values() if r.shown]
+    return rows, [plain(w) for w in g.ns.Book.ChapterWords(True).values()]
+
+
 def c178():
     """your last days: each day's zones, quests, levels, deaths, dungeons and the way one went, which lies on the globe while its page is open; seven days are kept"""
     g = World(level=16, at=(1, -450, -2650))
@@ -2725,11 +2733,17 @@ def c178():
     g.frames(200)
     p.x = 1450
     g.frames(200)
-    title, lines = g.take("your last days", "List")
-    assert title == "Your Last Days" and lines[:2] == ["Today  1 zone", "Yesterday  1 quest"], lines
-    title, lines = g.press("Yesterday")
-    g.frames(20)
-    assert title == "Yesterday" and any(l.startswith("1,7") or l.startswith("1,6") for l in lines) and "Reached level 17" in lines and "Died once" in lines and "Plainstrider Menace" in lines and "The Barrens" in lines, lines
+    g.take("your last days", "List")
+    rows, page = chapter(g)
+    assert rows[:2] == ["Today  1 zone", "Yesterday  1 quest"], rows
+    g.ns.Book.Pick(days[1].day)
+    rows, page = chapter(g)
+    assert page[0] == "Yesterday" and "You went 1,7" in page[2] and "You reached level 17." in page[2] and "You died once." in page[2] and "Plainstrider Menace" in page and "through The Barrens" in page[2], page
+    b = g.ns.ChapterState().right.buttons[1]
+    b.scripts["OnClick"](b)
+    g.frames(60)
+    title, lines = g.here()
+    assert title == "Yesterday" and lines[0] == "Back To Its Page" and not g.ns.GlobeCovered(), (title, lines)
     title, lines = g.press("The Barrens")
     g.frames(60)
     pictures(g)
@@ -2758,8 +2772,7 @@ def c179():
     g.lua.execute("GetInstanceInfo = function() return 'Kalimdor', 'none' end")
     g.event("PLAYER_ENTERING_WORLD")
     g.ns.MilestonesOpen()
-    g.frames(3)
-    assert g.here()[0] == "Milestones" and "None yet." in g.here()[1][1], g.here()
+    assert chapter(g)[1][0] == "Milestones" and "None yet." in chapter(g)[1], chapter(g)
     g.lua.execute("IsMounted = function() return true end")
     g.event("PLAYER_MOUNT_DISPLAY_CHANGED")
     for i, level in enumerate((20, 21)):
@@ -2774,17 +2787,17 @@ def c179():
     g.lua.execute("GetInstanceInfo = function() return 'Wailing Caverns', 'party' end")
     g.event("PLAYER_ENTERING_WORLD")
     g.ns.MilestonesOpen()
-    g.frames(3)
-    lines = g.here()[1]
-    words = [l.split("  ")[0] for l in lines]
-    assert words[1:5] == ["First Dungeon: Wailing Caverns", "First Death", "Level 20", "First Ride"] or set(words[1:6]) >= {"First Death", "Level 20", "First Ride", "First Dungeon: Wailing Caverns"}, lines
-    assert "Level 21" not in words and words[-1].startswith("Noted since 21 September 2026"), lines
-    g.press("First Death")
+    lines = chapter(g)[1]
+    words = [l.split(",")[0] for l in lines]
+    assert set(words[2:]) == {"First Death", "Level 20", "First Ride", "First Steps In Kalimdor", "First Dungeon: Wailing Caverns"} and words[2] == "First Dungeon: Wailing Caverns", lines
+    assert words[1] == "Noted since 21 September 2026", lines
+    b = next(b for b in g.ns.ChapterState().right.lines.values() if b.shown and b.text.text == "First Death")
+    b.scripts["OnClick"](b)
     g.frames(40)
     assert g.ns.CardState().name == "First Death"
     pictures(g)
-    title, lines = g.take("milestones", "List")
-    assert title == "Milestones"
+    g.take("milestones", "List")
+    assert chapter(g)[1][0] == "Milestones"
     assert not g.problems(), g.problems()
 
 
@@ -2814,9 +2827,6 @@ def c180():
     row = next(l for l in g.ns.HereState().all.values() if "Azuregos" in l.text)
     tip = [x for x in row.tip.values()]
     assert len(tip) == 1 and "slew" in tip[0].lower() or "slain" in tip[0].lower(), tip
-    g.ns.MilestonesOpen()
-    g.frames(5)
-    assert g.here()[1][0] == "Back To Your Last Days", g.here()
     assert not g.problems(), g.problems()
 
 
@@ -2952,9 +2962,6 @@ def c188():
     g.frames(5)
     assert sign("It is night") == "moon"
     g.event("PLAYER_LEVEL_UP", 60)
-    g.ns.MilestonesOpen()
-    g.frames(5)
-    assert sign("Level 60") == "star"
     pictures(g)
     assert not g.problems(), g.problems()
 

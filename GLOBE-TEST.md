@@ -551,3 +551,5 @@ Cycles 201 to 250 (`GLOBE-CYCLES-5.md`), built and checked outside the game and 
 | 233 | While you write press W, 1 or M | Letters, and nothing else happens |
 | 234 | Press Next: ... at the end of a page where that quest is yours too, then Step Out | The first page again; once more, and the book shuts (or the list, where one page lies open) |
 | 235 | Set Text Size to 200% and open a long quest | The title, what to do now, who takes it, and under it at least two or three lines of the words |
+| 236 | Open the book and press Your Days at its head, then a day, then Quests | The list of days and the page of the one picked; your quests as you left them |
+| 236 | Press Show On Globe on a day | The book shuts and the way you went that day lies on the globe; Back To Its Page opens the book there again |

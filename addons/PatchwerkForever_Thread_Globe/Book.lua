@@ -382,8 +382,15 @@ local function Pose()
 	Tint(B.boardL, 1, one and 0 or land)
 	Tint(B.pageL, 1, l)
 	Tint(B.pageR, 1, r)
-	B.left:SetShown(l > 0 and not (one and not list))
-	B.right:SetShown(r > 0)
+	-- (the two pages of your quests, or those the other chapters share)
+	local left, right = B.left, B.right
+	if B.pages.left then
+		for _, f in ipairs({ B.left, B.right, B.pages.left, B.pages.right }) do f:Hide() end
+		if B.chapter then left, right = B.pages.left, B.pages.right end
+	end
+	left:SetShown(l > 0 and not (one and not list))
+	right:SetShown(r > 0)
+	B.PoseTabs(p > 0.9)
 	B.ribbon:SetShown(one and not list or not one and land > 0.5)
 	-- the right page: its words come as the cover lifts, and again as a page turns over them
 	local words = Smooth((p - 0.4) / 0.3)
@@ -400,8 +407,8 @@ local function Pose()
 	else
 		B.sheet:Hide()
 	end
-	B.left:SetAlpha(one and words or Smooth((p - 0.72) / 0.2))
-	B.right:SetAlpha(words)
+	left:SetAlpha(one and words or Smooth((p - 0.72) / 0.2))
+	right:SetAlpha(words)
 	B.closeButton:SetShown(p > 0.9)
 	DepthPose(W, H, rim, l, r, theta)
 end
@@ -440,6 +447,7 @@ local function Layout()
 	-- (at the right of each page is room for its scroll bar)
 	local outer, spine, top, foot = max(26, pw * 0.085), max(26, pw * 0.085), ph * 0.06, ph * 0.055
 	local lw, lh = pw - outer - spine, ph - top - foot
+	B.laid.rim, B.laid.top, B.laid.outer, B.laid.pageAt = rim, top, one and spine or outer, rim
 	B.left:ClearAllPoints()
 	B.left:SetPoint('TOPLEFT', B.book, 'TOPLEFT', rim + outer, -rim - top)
 	B.left:SetSize(lw, lh)
@@ -529,6 +537,7 @@ end
 local function Draw()
 	B.dirty, B.since = false, 0
 	if not Shown() then return end
+	if B.DrawChapter() then return end
 	B.DrawList()
 	B.DrawDetails()
 	-- (how far down the list the page is that lies open)
@@ -591,14 +600,14 @@ local function Apply()
 	elseif B.dim:IsShown() then
 		if B.target == 1 then ns.TableSound('shut') end
 		B.target, B.asking, B.trail = 0, false, {}
-		if B.note then B.note.End() end
+		for _, note in ipairs({ B.note or B.notes, B.notes }) do note.End() end
 		Light(nil)
 		B.dim:EnableMouse(false)              -- (while it shuts, the globe can be used already)
 		B.book:EnableMouse(false)
 		if Still() then
 			B.phase = 0
 			B.dim:Hide()
-			B.side = 'list'
+			B.side, B.chapter = 'list', nil
 		end
 		Marks.Changed('quests')
 	end
@@ -655,7 +664,7 @@ ns.GlobeOn('hide', function()
 	if B.dim then
 		B.phase, B.target = 0, 0
 		B.dim:Hide()
-		B.side = 'list'
+		B.side, B.chapter = 'list', nil
 	end
 end)
 ns.OnSetting(function(key)
@@ -677,7 +686,7 @@ ns.GlobeOn('frame', function(elapsed)
 	Pose()
 	if B.phase <= 0 and B.target == 0 then
 		B.dim:Hide()
-		B.side = 'list'
+		B.side, B.chapter = 'list', nil
 		return
 	end
 	B.PortraitFrame(elapsed)

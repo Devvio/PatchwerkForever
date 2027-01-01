@@ -811,7 +811,9 @@ end
 B.trail = {}
 B.Select = function(id, stay, along)
 	if type(id) ~= 'number' or not Ask(log.GetLogIndexForQuestID, id) then return false end
-	if B.picked ~= id then
+	local from = B.chapter
+	B.chapter = nil
+	if B.picked ~= id or from then
 		B.trail = along or {}
 		B.picked = id
 		Marks.Changed('quests')
@@ -878,6 +880,7 @@ end
 -- The open book by keys or a gamepad (Lists.lua): up and down turn from quest to quest, left and right go along the
 -- page's buttons (and the list's order), and 'press' presses the one that is lit, Show On Globe first.
 function ns.QuestStep(what, held, far)
+	if B.chapter then return B.ChapterStep(what, held, far) end
 	if far or what == 'up' or what == 'down' then
 		Turn(far and far[1] or what == 'down' and 1 or -1, held, far and far[2])
 		return true
@@ -914,13 +917,14 @@ function ns.QuestStep(what, held, far)
 end
 -- What the first button (Enter) presses in the open book: the lit button's words.
 function ns.QuestLit()
+	if B.chapter then return B.ChapterLit() end
 	if B.one and B.side == 'list' and B.book.lit ~= B.left.order then return B.picked and 'Read it' or nil end
 	local b = B.book.lit or B.asking and B.noButton or B.shown and B.showButton or B.left.order
 	return b == B.left.order and 'Change the order' or type(b.text) == 'table' and b.text.GetText and b.text:GetText() or b.GetText and b:GetText() or nil
 end
 -- The page scrolled while a stick or key is held (Globe.lua's Update): up by so many seconds of it.
 function ns.QuestPull(z)
-	local s = B.one and B.side == 'list' and B.scroll or B.dscroll
+	local s = B.chapter and B.ChapterScroll() or B.one and B.side == 'list' and B.scroll or B.dscroll
 	if s then s:SetVerticalScroll(max(0, min(s:GetVerticalScrollRange(), s:GetVerticalScroll() - z * PULL))) end
 end
 

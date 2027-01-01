@@ -1,16 +1,16 @@
 -- Globe (Thread): your last days, and what you did first.
 --
---     Your Last Days                 Yesterday                                    Milestones
---     Today        3 quests          In The Barrens, Durotar                      Level 20           March 4, Ashenvale
---     Yesterday    12 quests         Reached level 16                             First Flight       February 20, The Barrens
---     Monday       a level           Counterattack!  (each quest handed in)       First Dungeon ...
---                                    Show The Way You Went
+--     Your Days                      Yesterday                                    Milestones
+--     Today        3 quests          You went 1,700 yards, through The            Level 20           4 March, Ashenvale
+--     Yesterday    12 quests         Barrens and Durotar. You reached             First Flight       20 February, The Barrens
+--     Monday       a level           level 16.                                    First Dungeon ...
+--     Milestones                     12 Quests Handed In ...
 --
--- While a day's page is open, the way you went that day lies on the globe as a dotted line. A day's zones, quests, levels,
+-- A chapter of the book (Chapters.lua). Shown on the globe from a day's page, the way you went that day lies on the globe as a dotted line. A day's zones, quests, levels,
 -- deaths, dungeons and way are kept for the last seven days this character was played, from the time this version is
 -- installed. Your place comes from the look Story.lua has every few seconds; nothing of its own runs here.
 local _, ns = ...
-if not (ns.linked and ns.HereShow) then return end
+if not (ns.linked and ns.HereShow and ns.Book) then return end
 local G, Marks = ns.G, ns.Marks
 local floor, max = math.floor, math.max
 local GREY = ns.SOFT
@@ -115,7 +115,6 @@ end
 ---------------------------------------------------------------------------
 -- The pages
 ---------------------------------------------------------------------------
-local ICONS = { ride = 'stable', flight = 'flight', party = 'door', raid = 'door', rare = 'boss', great = 'boss' }
 local function light() return ns.Using() ~= 'mouse' or nil end
 local function Name(day)
 	local t = Clock()
@@ -135,8 +134,7 @@ end
 
 local AROUND = 420                    -- yards of the land shown round a day's way, at least
 local DAY = { flat = false }          -- day: whose page it is
-local LIST = { title = 'Your Last Days', flat = false }
-local function Back() return { icon = 'point', turn = math.pi / 2, text = 'Back To ' .. LIST.title, does = 'go back', click = function() ns.DiaryOpen() end } end
+local function Back() return { icon = 'point', turn = math.pi / 2, text = 'Back To Its Page', does = 'go back', click = function() ns.DiaryOpen(DAY.day.day) end } end
 local function Yards(way)
 	local yards = 0
 	for i = 2, #way do
@@ -191,50 +189,90 @@ local function Open(day)
 	ns.UndoLook()
 	G.GlideTo(mid, G.FitRadius(reach))
 end
-function LIST.Lines()
-	local out, all = {}, Kept()
-	for i = #all, 1, -1 do
-		local day = all[i]
-		local says = #day.quests > 0 and ns.Count(#day.quests, '1 quest', '%d quests') or #day.levels > 0 and 'a level' or ns.Count(#day.zones, '1 zone', '%d zones')
-		out[#out + 1] = { icon = 'note', key = day.day, text = Name(day), far = says, does = 'show that day', click = function() Open(day) end }
+---------------------------------------------------------------------------
+-- The chapter of them in the book (Chapters.lua)
+---------------------------------------------------------------------------
+-- One of the days, by its date; 'stones' is the page of milestones.
+local function DayOf(key) for _, day in ipairs(Kept()) do if day.day == key then return day end end end
+-- 'The Barrens, Durotar and Ashenvale'
+local function And(names)
+	local out = { unpack(names) }
+	local last = table.remove(out)
+	return #out > 0 and table.concat(out, ', ') .. ' and ' .. last or last
+end
+local function LongDate(t) return ((Date('%A, %d %B %Y', t) or ''):gsub(' 0', ' ')) end
+local function WayOut(go)
+	ns.Book.CloseBook()
+	go()
+end
+local function DayPage(day, P)
+	P.Title(Name(day), LongDate(day.t))
+	local zones = {}
+	for _, id in ipairs(day.zones) do
+		local _, zone = Zone(id)
+		if zone then zones[#zones + 1] = G.ZoneName(zone) end
 	end
-	if #out == 0 then out[1] = { text = GREY:format('The first day is noted as you go.') } end
-	out[#out + 1] = { icon = 'flag', apart = true, text = 'Milestones', does = 'list what you did first, and where', click = ns.MilestonesOpen }
-	return out
+	local yards = floor(Yards(day.way) / 100 + 0.5) * 100
+	local says = {}
+	if #zones > 0 then says[1] = (yards >= 100 and ('You went %s yards, through '):format(ns.Grouped(yards)) or 'You were in ') .. And(zones) .. '.' end
+	for _, name in ipairs(day.dungeons) do says[#says + 1] = ('You went into %s.'):format(name) end
+	if day.levels[1] then says[#says + 1] = ('You reached level %s.'):format(And(day.levels)) end
+	if day.deaths > 0 then says[#says + 1] = ns.Count(day.deaths, 'You died once.', 'You died %d times.') end
+	if #says == 0 and #day.quests == 0 then says[1] = 'Nothing of it was noted.' end
+	if #says > 0 then P.Say(table.concat(says, ' ')) end
+	if #day.quests > 0 then P.Head(ns.Count(#day.quests, 'A Quest Handed In', '%d Quests Handed In')) end
+	for _, id in ipairs(day.quests) do
+		local name = ns.LoreKnown() and ns.TextOf(ns.Base.QuestDB.Get('Quest', id, 'name')) or ns.TextOf(ns.Ask(C_QuestLog and C_QuestLog.GetTitleForQuestID, id))
+		local open = name and ns.LoreKnown()
+		P.Line(name or ('Quest %d'):format(id), nil, open and function() WayOut(function() ns.LoreOpen('Quest', { id }, name) end) end or nil, 'open its page')
+	end
+	if #day.way > 1 then P.Button('Show On Globe', function() WayOut(function() Open(day) end) end, 'Closes the book: the way you went that day lies on the globe.') end
 end
 -- Milestones: every tenth level, and what this character did first, the last one first; each where it was.
-local STONES = { title = 'Milestones', flat = false }
-function STONES.Lines()
+local function Stones()
 	local out = {}
-	local function Add(words, one, icon)
-		local p = one.map and Marks.Where(one.map, one.x, one.y)
-		local _, zone = nil, nil
-		if p then _, zone = G.ZoneAt(p) end
-		local day = one.t and (Date('%d %B %Y', one.t) or ''):gsub('^0', '') or ''
-		out[#out + 1] = { icon = icon, key = words, t = one.t or 0, text = words, far = (day:gsub(' %d+$', '')), tip = { zone and ('%s, %s'):format(day, G.ZoneName(zone)) or day },
-			does = p and 'show where it was' or nil, click = p and function() ns.GoToPlace({ name = words, kind = 'Milestone', p = p }, true) end or nil }
-	end
+	local function Add(words, one) out[#out + 1] = { t = one.t or 0, text = words, p = one.map and Marks.Where(one.map, one.x, one.y) } end
 	local mine = ns.Mine()
 	for _, one in ipairs(type(mine.levels) == 'table' and mine.levels or {}) do
-		if one.level and one.level % 10 == 0 then Add(('Level %d'):format(one.level), one, 'star') end
+		if one.level and one.level % 10 == 0 then Add(('Level %d'):format(one.level), one) end
 	end
-	for what, one in pairs(Firsts()) do if type(one) == 'table' then Add(one.words, one, ICONS[what] or 'flag') end end
+	for _, one in pairs(Firsts()) do if type(one) == 'table' then Add(one.words, one) end end
 	local death = type(mine.deaths) == 'table' and mine.deaths[1]
-	if death then Add('First Death', death, 'dead') end
+	if death then Add('First Death', death) end
 	table.sort(out, function(a, b)
 		if a.t ~= b.t then return a.t > b.t end
 		return a.text < b.text
 	end)
-	if #out == 0 then out[1] = { text = GREY:format('None yet.') } end
-	table.insert(out, 1, Back())
-	local since = Firsts().since
-	if since then out[#out + 1] = { inset = true, text = GREY:format('Noted since ' .. (Date('%d %B %Y', since) or ''):gsub('^0', '')) } end
 	return out
 end
-function ns.MilestonesOpen() ns.HereShow(STONES, light()) end
-ns.FindPage(STONES.title, 'first firsts memories achievements', function() return '' end, ns.MilestonesOpen)
-function ns.DiaryOpen() ns.HereShow(LIST, light()) end
-ns.FindPage(LIST.title, 'yesterday today diary journal journey', function() return #Kept() > 0 and '' or nil end, ns.DiaryOpen)
+local function StonesPage(P)
+	local since = Firsts().since
+	P.Title('Milestones', since and 'Noted since ' .. (Date('%d %B %Y', since) or ''):gsub('^0', '') or nil)
+	local all = Stones()
+	if #all == 0 then P.Say('None yet.', 'soft') end
+	for _, one in ipairs(all) do
+		local zone = one.p and select(2, G.ZoneAt(one.p))
+		P.Line(one.text, ((Date('%d %B', one.t) or ''):gsub('^0', '')) .. (zone and ', ' .. G.ZoneName(zone) or ''), one.p and function()
+			WayOut(function() ns.GoToPlace({ name = one.text, kind = 'Milestone', p = one.p }, true) end)
+		end or nil, 'show where it was')
+	end
+end
+ns.Book.AddChapter({ key = 'days', tab = 'Your Days', title = 'Your Days', order = 4, empty = 'The first day is noted as you go.',
+	says = 'The last days you played, and what you did first.',
+	Rows = function()
+		local out, all = {}, Kept()
+		for i = #all, 1, -1 do
+			local day = all[i]
+			out[#out + 1] = { key = day.day, text = Name(day), right = #day.quests > 0 and ns.Count(#day.quests, '1 quest', '%d quests') or #day.levels > 0 and 'a level' or ns.Count(#day.zones, '1 zone', '%d zones') }
+		end
+		out[#out + 1] = { key = 'stones', text = 'Milestones', right = tostring(#Stones()) }
+		return out
+	end,
+	Page = function(key, P) if key == 'stones' then StonesPage(P) else DayPage(DayOf(key), P) end end })
+function ns.MilestonesOpen() ns.Book.OpenChapter('days', 'stones') end
+ns.FindPage('Milestones', 'first firsts memories achievements', function() return '' end, ns.MilestonesOpen)
+function ns.DiaryOpen(day) ns.Book.OpenChapter('days', day) end
+ns.FindPage('Your Days', 'your last days yesterday today diary journal journey', function() return #Kept() > 0 and '' or nil end, function() ns.DiaryOpen() end)
 
 function ns.DayShown() return ns.HereShowing() == DAY end
 local was = false

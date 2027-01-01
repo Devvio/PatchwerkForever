@@ -559,6 +559,7 @@ local function SayNow()
 end
 -- (as you go, without the page drawn anew)
 function B.NowFrame(elapsed)
+	if B.chapter then return end
 	B.right.since = (B.right.since or 0) + elapsed
 	if B.right.since < SAY_EVERY or not B.shown or not B.right:IsVisible() then return end
 	B.right.since = 0
@@ -1047,14 +1048,16 @@ end
 
 -- For the voice (Aloud.lua): the quest whose page is open; its number and its words, in short or the whole page;
 -- and what the button beside them does now.
-function ns.QuestPageId() return Open() and B.shown and B.shown.id or nil end
+function ns.QuestPageId() return Open() and (B.chapter and B.ChapterPage() or not B.chapter and B.shown and B.shown.id) or nil end
 function ns.QuestWords(all)
+	if Open() and B.chapter then return B.ChapterPage(), ns.Sentences(B.ChapterWords(all)) end
 	if not (Open() and B.shown) then return nil end
 	local out = { B.head:GetText() or '', B.kinds:GetText() or '', B.right.now:GetText() or '' }
 	for _, words in ipairs(all and B.right.say or {}) do out[#out + 1] = words end
 	return B.shown.id, ns.Sentences(out)
 end
 function ns.QuestReadSays()
+	if B.pages.right then B.pages.right.read.text:SetText(ns.Reading() and 'Stop Reading' or 'Read Aloud') end
 	if B.right and B.right.read then B.right.read.text:SetText(ns.Reading() and 'Stop Reading' or 'Read Aloud') end
 end
 
