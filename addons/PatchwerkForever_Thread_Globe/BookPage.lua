@@ -16,6 +16,8 @@ local Room, Showing, Word, PLAIN, INK, INK_SOFT, INK_FADED, INK_RED, INK_GREEN =
 local RUBRIC = B.RUBRIC
 
 local TOGETHER = 300                  -- yards: two quests worth doing in one go
+local WORDS = 84                      -- the room the words of a page have under its map at least
+local SMALL = 46                      -- a portrait's ring is not drawn smaller, nor a map lower
 local BUTTON_H = 24                   -- the buttons' height
 local ICON = 26                       -- a reward's picture
 local BODY = 1.12                     -- the right page's words, this much larger than the game's quest log has them
@@ -285,6 +287,50 @@ local function Now(d, mine)
 	return to or away or ''
 end
 
+-- The head of the page laid out for what is written in it, each part under the one before: the name on as many lines as it
+-- takes, what it is, what to do now, the map with the portrait beside it, and under them where that is and who takes the quest.
+local function Place()
+	local at = B.right.at
+	local lw, lh = at.lw, at.lh
+	local y = ns.TextHigh(B.head, nil, lw) + 3
+	B.kinds:SetPoint('TOPLEFT', B.right, 'TOPLEFT', 0, -y)
+	B.right.read:SetPoint('TOPRIGHT', B.right, 'TOPRIGHT', -2, 2 - y)
+	y = y + Room(17)
+	B.right.now:SetPoint('TOPLEFT', B.right, 'TOPLEFT', 0, -y)
+	y = y + ns.TextHigh(B.right.now, nil, lw) + 8
+	B.overview:SetPoint('TOPLEFT', B.right, 'TOPLEFT', 0, -y)
+	-- (the map gives way until a few lines of the words below it are seen)
+	local p, map = B.portrait, floor(max(0, min(at.map, lh - y - 2 * BUTTON_H - 26 - ns.PageFootHigh() - Room(18) - Room(WORDS))))
+	if p:IsShown() then
+		local words = ns.TextHigh(p.name, nil, at.side) + ns.TextHigh(p.under, nil, at.side) + 4
+		-- (the ring as large as leaves its words room beside the map; where that is too small to know anything by, the map has
+		-- the whole width)
+		local ring = min(at.side, map - 6 - words)
+		if ring < SMALL then p:Hide() else B.RingSize(ring) end
+	end
+	if map < SMALL then map = 1 end
+	B.overview:SetShown(map > 1)
+	B.overview:SetSize(p:IsShown() and lw - at.side - 10 or lw, map)
+	local hand, wide = p.turnin, 0
+	hand:SetWidth(0)
+	if (hand:GetText() or '') ~= '' then wide = ns.TextWide(hand) end
+	local both = ns.TextWide(B.overview.caption) + wide + 16 <= lw
+	B.overview.caption:ClearAllPoints()
+	hand:ClearAllPoints()
+	B.overview.caption:SetPoint('TOPLEFT', B.overview, 'BOTTOMLEFT', 0, -3)
+	if both or wide == 0 then
+		hand:SetPoint('TOPRIGHT', B.right, 'TOPRIGHT', -2, -y - map - 3)
+		y = y + map + Room(18)
+	else
+		hand:SetPoint('TOPLEFT', B.right, 'TOPLEFT', 0, -y - map - Room(16) - 3)
+		hand:SetWidth(lw)
+		hand:SetJustifyH('LEFT')
+		y = y + map + Room(16) + ns.TextHigh(hand, nil, lw) + 6
+	end
+	if both then hand:SetJustifyH('RIGHT') end
+	B.dscroll:SetPoint('TOPLEFT', B.right, 'TOPLEFT', 0, -y - 4)
+end
+
 local function DrawDetails()
 	local d = type(B.picked) == 'number' and Gather(B.picked) or nil
 	B.shown = d
@@ -306,8 +352,9 @@ local function DrawDetails()
 	B.kinds:SetText(d.kinds .. status)
 	local mine, others = About(d)
 	B.right.now:SetText(Now(d, mine))
-	DrawOverview(d)
 	DrawPortrait(d)
+	Place()
+	DrawOverview(d)
 	-- the rest, in the part that scrolls
 	local width = B.dchild:GetWidth()
 	local y, t, p = 2, 0, 0
@@ -516,7 +563,8 @@ function B.BuildRight()
 	B.head = B.right:CreateFontString(nil, 'OVERLAY', 'GameFontNormalLarge')
 	B.head:SetPoint('TOPLEFT', B.right, 'TOPLEFT', 0, 0)
 	B.head:SetJustifyH('LEFT')
-	B.head:SetWordWrap(false)
+	B.head:SetWordWrap(true)
+	if B.head.SetMaxLines then B.head:SetMaxLines(2) end
 	B.kinds = B.right:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
 	B.kinds:SetJustifyH('LEFT')
 	B.kinds:SetWordWrap(false)
@@ -537,12 +585,10 @@ function B.BuildRight()
 		B.abandonButton, B.trackButton, B.shareButton, B.buttonRule }
 end
 
--- Laid out for the page's width and height; gives the portrait's width.
+-- Laid out for the page's width and height; the head by what is written in it, at each drawing (Place).
 function B.LayoutRight(lw, lh)
-	B.kinds:SetPoint('TOPLEFT', B.right, 'TOPLEFT', 0, -Room(26))
 	-- the right page: title, the line under it, the overview and the portrait side by side, then the rest
 	B.head:SetWidth(lw)
-	B.right.read:SetPoint('TOPRIGHT', B.right, 'TOPRIGHT', -2, -Room(24))
 	B.right.read.text:SetText('Stop Reading')                    -- (the longer of the two)
 	B.right.read:SetSize(ns.TextWide(B.right.read.text) + 4, Room(18))
 	ns.QuestReadSays()
@@ -551,22 +597,16 @@ function B.LayoutRight(lw, lh)
 	local ovW = floor(lw * 0.6)
 	local ovH = floor(min(lh * 0.34, ovW * 0.72))
 	B.overview:SetSize(ovW, ovH)
-	B.right.now:SetPoint('TOPLEFT', B.right, 'TOPLEFT', 0, -Room(43))
 	B.right.now:SetWidth(lw)
-	B.overview:SetPoint('TOPLEFT', B.right, 'TOPLEFT', 0, -Room(66))
 	local side = lw - ovW - 10
 	B.portrait:SetSize(side, ovH)
 	B.portrait:SetPoint('TOPLEFT', B.overview, 'TOPRIGHT', 10, 0)
-	local ring = min(side, ovH * 0.72)
-	B.portrait.ring:SetSize(ring, ring)
-	-- (the ring's hole is three quarters of it across: the disc goes under its gold, the model's square stays inside it)
-	B.portrait.disc:SetSize(ring * 0.8, ring * 0.8)
-	B.portrait.icon:SetSize(ring * 0.55, ring * 0.55)
-	B.portrait.model:SetSize(ring * 0.6, ring * 0.6)
+	B.right.at = { lw = lw, lh = lh, side = side, map = ovH }
+	B.RingSize(min(side, ovH * 0.72))
 	B.portrait.name:SetWidth(side)
 	B.portrait.under:SetWidth(side)
 	B.dscroll:ClearAllPoints()
-	B.dscroll:SetPoint('TOPLEFT', B.overview, 'BOTTOMLEFT', 0, -Room(24))
+	B.dscroll:SetPoint('TOPLEFT', B.right, 'TOPLEFT', 0, -ovH - Room(90))
 	B.dscroll:SetPoint('BOTTOMRIGHT', B.right, 'BOTTOMRIGHT', -20, 2 * BUTTON_H + 22 + ns.PageFootHigh())
 	B.dchild:SetWidth(max(1, lw - 22))
 	local third = (lw - 8) / 3
@@ -574,7 +614,6 @@ function B.LayoutRight(lw, lh)
 	B.yesButton:SetSize((lw - 4) / 2, BUTTON_H)
 	B.noButton:SetSize((lw - 4) / 2, BUTTON_H)
 	ButtonsFit()
-	return ring
 end
 
 -- The words' sizes and ink, again where Text Size or Bolder Text has changed (what is written anew at each

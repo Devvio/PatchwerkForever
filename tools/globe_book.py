@@ -67,10 +67,40 @@ class Book(World):
         self.frames(40)
 
 
-def rect(f):
-    """Where a thing stands on the screen: left, bottom, right, top."""
-    l, b = f.GetLeft(f), f.GetBottom(f)
-    return None if l is None else (l, b, l + f.GetWidth(f), b + f.GetHeight(f))
+    def written(self):
+        """What is written on the book's open pages, line by line as it is seen: (words, left, top, right, bottom), in points from
+        the screen's upper left, each cut to the part of the page that shows it; and the words that were cut short."""
+        inside, out, cut = self.lua.eval("function(r, top) local g = r.parent while g do if g == top then return true end g = g.rec and g.rec.parent end return false end"), [], []
+        for e in self.lua.globals().SHOT.Scene().values():
+            if e.kind != "text" or not e.text or not inside(e.o, self.s.book) or e.alpha < 0.2:
+                continue
+            r, size = e.o, e.o.size or 12
+            font = globe_shot.font_of(r.font, size * 4)
+            wide = (r.w or r.across or 0) * 4
+            lines = globe_shot.wrapped(e.text, (1, 1, 1), font, wide, bool(r.nowrap), int(r.most or 0))
+            if any("..." == s for line, _ in lines for s, _ in line):
+                cut.append(plain(e.text))
+            L, R, T, H = e.L, e.R, 768 - e.T, size * 1.12 * len(lines)
+            w = max(w for _, w in lines) / 4
+            left = L if r.just == "LEFT" else R - w if r.just == "RIGHT" else (L + R - w) / 2
+            mid = (768 - e.T + 768 - e.B) / 2
+            box = (max(left, e.cl), max(mid - H / 2, 768 - e.ct), min(left + w, e.cr), min(mid + H / 2, 768 - e.cb))
+            if box[2] - box[0] > 2 and box[3] - box[1] > 2:
+                out.append((plain(e.text),) + box)
+        return out, cut
+
+    def tidy(self, *may):
+        """Nothing written lies over anything else written, nothing is cut short (but what `may` be), nothing runs off its page."""
+        out, cut = self.written()
+        assert len(out) > 5, out
+        for i, a in enumerate(out):
+            for b in out[i + 1:]:
+                over = min(a[3], b[3]) - max(a[1], b[1]), min(a[4], b[4]) - max(a[2], b[2])
+                assert over[0] < 1.5 or over[1] < 3.5, ("words over words", a, b)
+        assert not [c for c in cut if not any(m in c for m in may)], ("cut short", cut)
+        book = self.rect(self.s.book)
+        for a in out:
+            assert a[1] >= book[0] and a[3] <= book[2], ("off the page", a, book)
 
 
 def c201():
@@ -139,6 +169,27 @@ def c203():
     s = g.s
     assert not s.one and s.left.shown and s.right.shown and not s.back.shown and abs(s.size[1] / s.size[2] - 1.5) < 0.02, "full screen, the book is not open with both its pages"
     g.said()
+
+
+LONG = "A Quest Whose Name Goes On For A Good Deal Longer Than Any Page Of This Book Is Wide, And Then Some More"
+
+
+def c204():
+    """nothing lies over anything: the head of a quest's page is laid by what is written in it, at every size of window and text, with a long name on two lines and a long way to go"""
+    for full, text in ((True, 100), (True, 150), (False, 100), (False, 150), (True, 200), (False, 70)):
+        g = Book(full=full, text=text)
+        for id in (869, 845, 878, 4921):
+            if id == 845:
+                g.stub.quests[id].title = LONG
+                g.lua.eval("function(id) local o = STUB.quests[id].objectives[1] o.text = 'The Hooves Of As Many Zhevras As There Are Between Here And The Sea: 1/4' end")(id)
+            g.ns.QuestDetails(id)
+            g.frames(60)
+            out, cut = g.written()
+            g.tidy(*(LONG,) + tuple(c for c in cut if c not in (g.s.title, g.s.now)))
+            # (a good part of the page is left for its words)
+            d = g.rect(g.s.dscroll)
+            assert abs(d[3] - d[1]) > 60, (full, text, id, d)
+        g.said()
 
 
 def main(only=()):

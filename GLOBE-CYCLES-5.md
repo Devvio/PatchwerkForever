@@ -109,8 +109,9 @@ Looked at in the large picture, in the window as it comes, and with Text Size at
 |---|---|---|---|
 | 201 | done | The book is four files that share one table, `ns.Book`: the book itself, the list, a quest's page, its map. Not a point of it looks different: the pictures before and after are the same in three sizes | `5c0eb24` |
 | 202 | done | The pink round the leather, the ribbon, the ring and the gold buttons is gone, and where the paper is torn at a corner the book's own gold and leather show | `d72d72e` |
-| 203 | done | Where two pages would be too narrow to read (the window as it comes, large text), the book shows one page, as large as the picture allows: the list, and the quest when it is picked. < All Quests, Back or a right-click leads back to the list. By keys and gamepad up and down go through the list and a press opens the page | (cycle 203) |
-| 204 to 250 | to do | | |
+| 203 | done | Where two pages would be too narrow to read (the window as it comes, large text), the book shows one page, as large as the picture allows: the list, and the quest when it is picked. < All Quests, Back or a right-click leads back to the list. By keys and gamepad up and down go through the list and a press opens the page | `f956190` |
+| 204 | done | The head of a quest's page is laid by what is written in it: the name on two lines where it needs them, the next step under it, the portrait's words under its ring, who takes the quest beside the zone or under it. With large text in a small window the portrait goes, then the map, before the words do | (cycle 204) |
+| 205 to 250 | to do | | |
 
 ## Reserve
 
@@ -122,5 +123,6 @@ Looked at in the large picture, in the window as it comes, and with Text Size at
 - **202.** Other pictures of the table keep a little of the same fringe (the corner scenes, the frame): they are not the book, and are noted under Reserve.
 - **203.** The limit is the room for the words, not the window's size: with Text Size 200 the full screen shows one page too.
 - **203.** The older checks of the two-page book now use a window 140 points wider.
+- **204.** A quest without a portrait has a map as wide as the page.
 
 ## End

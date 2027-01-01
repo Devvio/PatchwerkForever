@@ -13,6 +13,8 @@ The quest log, and your journal in it.
 
 ### A quest's page
 
+- Nothing is written over anything else: a long name takes two lines, and with large text the map and the portrait make room for the words.
+
 ### The journal
 
 ### For everybody

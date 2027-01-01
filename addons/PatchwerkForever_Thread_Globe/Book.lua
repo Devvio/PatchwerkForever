@@ -287,15 +287,13 @@ local function BuildDepth()
 end
 
 -- The shadows laid out for the book's size (Layout's).
-local function DepthLayout(W, rim, pw, ph, ring)
+local function DepthLayout(W, rim, pw, ph)
 	B.depth.foldL:SetSize(pw * 0.2, ph)
 	B.depth.foldL:SetPoint('TOPRIGHT', B.pageL, 'TOPRIGHT', 0, 0)
 	B.depth.foldR:SetSize(pw * 0.2, ph)
 	B.depth.foldR:SetPoint('TOPLEFT', B.pageR, 'TOPLEFT', 0, 0)
 	B.depth.cornersL:SetAllPoints(B.pageL)
 	B.depth.cornersR:SetAllPoints(B.pageR)
-	B.depth.ring:SetSize(ring * 1.12, ring * 1.12)
-	B.depth.well:SetSize(ring, ring)
 end
 
 -- The shadows as the book stands (Pose's): l and r, how much of the left and the right page is there; theta, the cover's.
@@ -412,8 +410,8 @@ local function Layout()
 	B.ribbon:SetSize(max(10, min(spine * 0.55, W * (one and 0.04 or 0.02))), H * 0.3)
 	B.ribbon:SetPoint('TOP', B.book, 'TOPLEFT', pageAt + spine * 0.45, rim * 0.6)
 	B.LayoutLeft(lw, lh)
-	local ring = B.LayoutRight(lw, lh - up)
-	DepthLayout(W, rim, pw, ph, ring)
+	B.LayoutRight(lw, lh - up)
+	DepthLayout(W, rim, pw, ph)
 	return true
 end
 

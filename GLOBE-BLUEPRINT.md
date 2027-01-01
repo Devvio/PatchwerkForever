@@ -1033,6 +1033,8 @@ The queue and the choices are in `GLOBE-CYCLES-5.md`; here is how each was built
 
 **203.** `Layout` (Book.lua) reckons the width the words would have on one of two pages; under 300 points at Text Size 100 (`NARROW`) it lays one page instead, up to 1.12 as wide as high (`B.one`). `B.side` is the page that lies open; `B.Side(side)` turns to the other, a leaf lifted off the new page or laid down with the list on it (`Pose`). `B.Select(id, stay)` opens the page unless it is told to stay, which stepping through the list does. Back (Escape.lua's list) asks `ns.QuestLogBack`, which goes to the list only if that is where the page was opened from (`B.listed`): opened from the globe, Back shuts the book. Escape shuts it whole.
 
+**204.** `Place` (BookPage.lua) lays the head at each drawing, each part under the one before by its real height (`ns.TextHigh`). The map takes what is left when a few lines of words have theirs (`WORDS`); the portrait's ring what its own words leave beside the map, and under 46 points it is not drawn and the map has the whole width. The checks have `Book.tidy()`: every line on the open pages, where it is and how wide it is drawn; none over another, none cut short, none off the page.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

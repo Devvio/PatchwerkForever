@@ -599,7 +599,7 @@ local function BuildLines()
 	ns.Reach(b, 4)
 	B.right.now = B.right:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
 	B.right.now:SetJustifyH('LEFT')
-	B.right.now:SetWordWrap(false)
+	B.right.now:SetWordWrap(true)
 end
 
 -- A quest selected for the right page: the page turns to it (the book opens, at it, when it is shut). stay: where one page

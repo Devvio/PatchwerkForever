@@ -379,9 +379,23 @@ function B.BuildMap()
 	B.portrait.under:SetPoint('TOP', B.portrait.name, 'BOTTOM', 0, -1)
 	B.portrait.under:SetJustifyH('CENTER')
 	B.portrait.turnin = B.right:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
-	B.portrait.turnin:SetPoint('TOPRIGHT', B.overview, 'BOTTOMRIGHT', 0, -3)
-	B.portrait.turnin:SetPoint('RIGHT', B.right, 'RIGHT', -2, 0)
 	B.portrait.turnin:SetJustifyH('RIGHT')
+end
+
+-- The portrait's ring so wide, with what lies in it and under it. (Its hole is three quarters of it across: the disc goes
+-- under its gold, the model's square stays inside it.)
+function B.RingSize(ring)
+	local f = B.portrait
+	if f.wide == ring then return end
+	f.wide = ring
+	f.ring:SetSize(ring, ring)
+	f.disc:SetSize(ring * 0.8, ring * 0.8)
+	f.icon:SetSize(ring * 0.55, ring * 0.55)
+	f.model:SetSize(ring * 0.6, ring * 0.6)
+	if B.depth.ring then
+		B.depth.ring:SetSize(ring * 1.12, ring * 1.12)
+		B.depth.well:SetSize(ring, ring)
+	end
 end
 
 -- For the other parts of the book.
