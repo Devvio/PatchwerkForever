@@ -2296,8 +2296,10 @@ def c83():
     explored(g, 1413, lambda k: True)
     g.frames(120)
     # (names of the zone beside it, where nothing is discovered, may be in the picture too)
-    own = missed | {p.name for p in parts}
-    assert first in towns() and not any(t.missed for k, t in towns().items() if k in own) and not names(g, "discover") and not len(g.ns.PartsMissed(1413))
+    zone = lambda name: g.lua.eval("""function(ns, name) for _, p in ipairs(ns.NamedPlaces()) do
+        if p.name == name then return ns.G.ZoneName(select(2, ns.G.ZoneAt(p.p))) end end end""")(g.ns, name)
+    own = {k for k in towns() if zone(k) == "The Barrens"}
+    assert first in own and len(own) > 2 and not any(towns()[k].missed for k in own) and not names(g, "discover") and not len(g.ns.PartsMissed(1413))
     assert any("All of it is discovered." in w for w, _, _ in here(g)), here(g)
 
 
