@@ -117,6 +117,10 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 - **Flash The Screen Edge Red** (off).
 - **Ignore Weak Enemies** (off).
 
+### The whole
+
+- On patch 1.60.2, which closes the waypoint's place on screen to addons, its settings are no longer shown; `/sparkle status` still says why.
+
 ## 1.6.1
 
 - Ready for patch 1.60.2: the game no longer lists this addon as out of date there. It works on 1.60.1 as before.

@@ -161,7 +161,7 @@ def toc_files(folder, name):
 
 def closed_waypoint():
     """Patch 1.60.2: C_Navigation is closed to addons but for one function. Everything loads, no beam is
-    drawn or looked for, and the options and /sparkle status say why."""
+    drawn or looked for, there are no settings for it, and /sparkle status says why."""
     lua = LuaRuntime(unpack_returned_tuples=True)
     lua.execute(open(os.path.join(HERE, "wowstub.lua"), encoding="utf-8").read())
     lua.execute(MORE)
@@ -189,8 +189,7 @@ def closed_waypoint():
     for _ in range(40):
         stub.Frame()
     assert ns.WaypointClosed() and ns.WaypointMark() is None, "a beam with C_Navigation closed"
-    show = [d for d in ns.settings.values() if d.key == "look.waypoint.show"][0]
-    assert "Not available in this version of the game" in show.desc, show.desc
+    assert not [d for d in ns.settings.values() if d.key and "waypoint" in d.key], "settings for a waypoint that cannot be drawn"
     before = len(list(stub.messages.values()))
     lua.globals().SlashCmdList.PATCHWERKFOREVER_SPARKLE("status")
     said = " ".join(list(stub.messages.values())[before:])

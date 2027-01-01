@@ -189,7 +189,7 @@ Everything above, and someone who has just installed it.
 
 | Cycle | Name | What it is for | State |
 |---|---|---|---|
-| 91 | **On this patch** | Where the game closes the waypoint, its settings are not in the way | |
+| 91 | **On this patch** | Where the game closes the waypoint, its settings are not in the way | done |
 | 92 | **On and off** | A key and /sparkle on, off | |
 | 93 | **Two more keys** | Add the nearest passed chest to My Route; say what is in front of you | |
 | 94 | **Why does nothing sparkle?** | /sparkle check goes through everything that can be wrong | |
@@ -213,6 +213,7 @@ Everything above, and someone who has just installed it.
 - **33.** On to begin with; it lasts 0.7 s and covers nothing.
 - **34.** Off to begin with, since the game has a cast bar.
 - **47.** "The first in your tally", not "your first ever": Sparkle has only counted since 1.7.0.
+- **91.** A waypoint look set on 1.60.1 stays in the saved file; it is only not shown.
 <!-- choices -->
 
 ## To look at in the game

@@ -1647,6 +1647,20 @@ def c90():
     assert len(list(g.G.PatchwerkForever_Thread_SparkleDB.fishWas.values())) == 0
 
 
+def c91():
+    """where the game closes the waypoint from the start there are no settings for it, no frame looks for it, nine previews stand in the row, and a shared look from a game that has it still fits"""
+    g = Game(before="C_Navigation = nil")
+    assert not [d.key for d in g.ns.settings.values() if d.key and "waypoint" in d.key]
+    assert "Waypoint" not in list(g.stub.headers.values()) and "Waypoint: not available: from patch 1.60.2" in g.slash("status")
+    g.press("Preview All Types")
+    assert len([f for f in g.stub.frames.values() if f.px is not None and f.py == 160]) == 9
+    for button in ("Apply Bright Preset", "Apply Themed Preset", "Apply Subtle Preset", "Color Blind Friendly Colors", "Save Look 1", "Use Look 1", "Share Your Looks"):
+        g.press(button)
+    text = Game(before="C_Navigation = { GetFrame = function() end }").ns.LookText()
+    assert "waypoint=" in text and g.ns.LookFrom(text)
+    g.run(2)
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

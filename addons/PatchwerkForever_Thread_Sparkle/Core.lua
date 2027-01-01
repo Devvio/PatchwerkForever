@@ -50,6 +50,8 @@ ns.KINDS = {
 	{ 'other', 'Other Objects', 'ffebebf5', 'glow', true },
 	{ 'waypoint', 'Waypoint', 'ff66ddff', 'beam', true, { size = 140, height = 0 } },
 }
+-- (on a patch that has closed it to begin with, the waypoint is no kind at all: no settings to no effect)
+if ns.WaypointClosed() then ns.KINDS[#ns.KINDS] = nil end
 local COLOR_MODES = { { 'kind', 'By Object Type' }, { 'fixed', 'Single Color' } }
 -- the sounds an alert can play: the game's own (by its names for them, in SOUNDKIT), none of them copied
 ns.SOUNDS = {
@@ -163,8 +165,7 @@ for _, kind in ipairs(ns.KINDS) do
 	if show then
 		add({ key = show, default = true, name = 'Show',
 			desc = 'Show a sparkle and name on ' .. (SAID[k] or k) .. '.'
-				.. ( ( k == 'waypoint' and ns.WaypointClosed() )
-					and ' Not available in this version of the game: ' .. ns.WAYPOINT_CLOSED .. '.' or '' ) })
+		})
 	end
 	add({ key = 'look.' .. k .. '.effect', default = kind[4], name = 'Effect', choices = EFFECTS, parent = show,
 		desc = 'Sparkle effect.' })
