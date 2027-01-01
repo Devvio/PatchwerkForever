@@ -797,6 +797,23 @@ def c124():
     g.said()
 
 
+def c125():
+    """fish: what the water asks for so that nothing gets away, the schools, and the waters for your skill"""
+    g = World(level=16)
+    trades(g, 74, 130, 40)
+    here(g)
+    g.press("What Grows Here")
+    lines = g.whole()
+    i = lines.index("Schools Of Fish, Your Skill 40")
+    assert lines[i + 1] == "Fish get away: the water asks for 75." and "School of Deviate Fish  16" in lines, lines
+    trades(g, 74, 130, 75)
+    g.frames(40)
+    assert "Nothing gets away: the water asks for 75." in g.whole(), g.whole()
+    where = [(w.name, w.words) for w in g.ns.TradeWhere("fish", 75).values()]
+    assert ("The Barrens", "nothing gets away") in where[:3] and not any(n in ("Winterspring", "Tanaris") for n, _ in where), where
+    g.said()
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

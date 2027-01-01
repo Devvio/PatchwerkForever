@@ -34,6 +34,7 @@ What you would look up elsewhere.
 - The page of a vein or a herb says what skill it asks for, whether you have it, and whether you still learn by it.
 - What Grows Here: a zone's ore, herbs, schools of fish, chests and locked boxes, with the skill each asks for. A trade you have not learned is behind a line.
 - Your Trades: each with your skill, and for mining, herbalism, skinning and fishing the zones that suit your skill best, with what is there and how much.
+- Fishing: what the water of a zone asks for so that nothing gets away, its schools, and which waters suit your skill.
 
 ### Your own places
 

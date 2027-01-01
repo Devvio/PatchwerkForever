@@ -226,8 +226,9 @@ Less, lighter, clear.
 | 121 | done | Herb And Ore Nodes no longer needs Routes: with QuestieDB, close in, it marks the veins and herbs of your own trades that you can gather and still learn by, each with the game's own picture | `0bd479c` |
 | 122 | done | The page of a vein or a herb says whether you can gather it, in words and in the color your skill gives it: Asks for 125: you have 74 | `917069e` |
 | 123 | done | What Grows Here, in What Is Here, lists a zone's ore, herbs, schools of fish, chests and locked boxes, each with its skill in the color yours gives it; a trade that is not yours is behind a line | `47f1d6b` |
-| 124 | done | Your Trades, in What Grows Here: each trade with its skill; a page for each lists the zones that suit it best, with how much of what is there, those near you and for your side first | (cycle 124) |
-| 125 to 200 | to do | | |
+| 124 | done | Your Trades, in What Grows Here: each trade with its skill; a page for each lists the zones that suit it best, with how much of what is there, those near you and for your side first | `3449258` |
+| 125 | done | For one who fishes, What Grows Here tells what the water asks for so that nothing gets away, lists the schools, and the page of Fishing has the waters for your skill | (cycle 125) |
+| 126 to 200 | to do | | |
 
 ## Choices taken
 
@@ -238,5 +239,6 @@ Less, lighter, clear.
 - **111.** People of your own side and animals of level 1 that only hop about are left out of Who Lives Here: a town's page tells of its people.
 - **112.** No new setting: it is the same question as Zones Colored By Level, answered closer.
 - **121.** What teaches you nothing more is left off the land: with it the Barrens have some three hundred marks. It is in the list, and each kind can be shown from its page.
+- **125.** The numbers are those of the game's first days. If Forever has changed them this is where it shows.
 
 ## End
