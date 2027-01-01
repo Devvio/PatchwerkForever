@@ -432,3 +432,4 @@ Cycles 101 to 200 (`GLOBE-CYCLES-4.md`), built and checked outside the game and 
 | 162 | Type ratchet to thunder bluff in Find A Place | From Ratchet To Thunder Bluff is the first line, and opens its steps |
 | 162 | On The Way There press Begin Somewhere Else with a gamepad | The box asks where the way begins; the named place becomes the start |
 | 163 | Visit a flight master, close him, open The Way There for a place flown to from there | The price stands beside the time, and is the one he asks |
+| 164 | Type flight points to find in Find A Place | Those you do not have, nearest first; none in a land far above you before the heading |

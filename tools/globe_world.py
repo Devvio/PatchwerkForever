@@ -2055,6 +2055,11 @@ STUB.flightLinks = { [1] = { { 25, 80, 60 }, { 25, 23, 110 }, { 25, 22, 95 }, { 
 """
 
 
+def stops(g):
+    """The names of the stops of My Route."""
+    return list(g.lua.eval("function() local out = {} for i, e in ipairs(PatchwerkForever.MyRoute:Entries()) do out[i] = e.name or e.label end return out end")().values())
+
+
 def fly(g):
     """The flight points and flights of FLY in place of the stand-in's own."""
     g.lua.execute(FLY)
@@ -2194,6 +2199,32 @@ def c163():
     title, lines = g.here()
     assert any("You have too little for its flights" in l for l in lines), lines
     pictures(g)
+    assert not g.problems(), g.problems()
+
+
+def c164():
+    """the flight points still to find: those in lands of your level first, the nearest first, the stronger lands under a heading; all of the first into the route"""
+    g = World(level=24, at=(1, -450, -2650))
+    here(g)
+    fly(g)
+    g.lua.execute("for i = 2, 4 do STUB.taxi[1414][i].isUndiscovered = true end")
+    g.event("TAXIMAP_CLOSED")
+    g.frames(3)
+    title, lines = g.take("flight points to find", "List, 4 not yours yet")
+    assert title == "Flight Points To Find" and len(lines) == 6, lines
+    cut = lines.index("In Lands Above Your Level")
+    assert lines[cut + 1].startswith("Gadgetzan, level 40 to 50"), lines
+    n = [int(re.search(r"([\d,]+) yards", l).group(1).replace(",", "")) for l in lines[:3]]
+    assert n == sorted(n) and lines[0].startswith("Ratchet"), lines
+    g.press("Add These To My Route")
+    assert stops(g) in (["Ratchet", "Orgrimmar", "Thunder Bluff"], ["Thunder Bluff", "Ratchet", "Orgrimmar"]), stops(g)
+    # a low one is not sent into Tanaris, and one of 60 may go anywhere
+    g = World(level=60, at=(1, -450, -2650))
+    here(g)
+    fly(g)
+    g.ns.FlightsToFind()
+    g.frames(3)
+    assert g.here()[1][0].startswith("Gadgetzan") and len(g.here()[1]) == 1, g.here()
     assert not g.problems(), g.problems()
 
 

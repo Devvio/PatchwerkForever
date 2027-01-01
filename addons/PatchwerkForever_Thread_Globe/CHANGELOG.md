@@ -87,6 +87,7 @@ What you would look up elsewhere.
 - **The quickest way** to any place, the other continent's too: on foot, flying, by ship and by hearthstone, as one answer. The card says it in a line; The Way There lists the steps.
 - The way between any two places: type *Ratchet to Thunder Bluff* in Find A Place, or press Begin Somewhere Else on the page of a way.
 - A way says what its flights cost, once you have been to those flight masters, and when you have too little.
+- **Flight Points To Find** (Find A Place): those not yours yet, the ones in lands of your level first, and all of these into My Route at once.
 
 ### Days and looks
 

@@ -265,8 +265,9 @@ Less, lighter, clear.
 | 160 | done | Review of 151 to 159: what you need takes none of the room of the zone's own lines and stands apart from them under In The Barrens; the zone's list holds 20 lines and scrolls; dungeons in it have their door | `9e413e6` |
 | 161 | done | The quickest way: on foot or riding, by the flights you have, by ship, zeppelin or tram, and by hearthstone, weighed against each other over the whole world; the card of a place says it in a line (another continent's too), and The Way There lists its steps with the time of each; where the hearthstone is in it, also how long it is without | `d38301e` |
 | 162 | done | From there to there: two places typed in Find A Place with to between them, or Begin Somewhere Else on the page of a way, which asks for the name; The Other Way Round, and From Where You Are | `fac4e67` |
-| 163 | done | What it costs: what each flight asks is kept as you stand at its flight master, and the page of a way says the sum beside the time (more than, where a price is not known yet), each price when a flight is pointed at, and that you have too little | (cycle 163) |
-| 164 to 200 | to do | | |
+| 163 | done | What it costs: what each flight asks is kept as you stand at its flight master, and the page of a way says the sum beside the time (more than, where a price is not known yet), each price when a flight is pointed at, and that you have too little | `2431689` |
+| 164 | done | Flight points worth finding: a list of those of the continent that are not yours yet, those in lands of your level first and the nearest first, the stronger lands under a heading, each with its levels; all of the first into My Route in walking order | (cycle 164) |
+| 165 to 200 | to do | | |
 
 ## Choices taken
 

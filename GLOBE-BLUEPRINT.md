@@ -949,6 +949,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **163.** `Mine().fares['from>to']`, by character, since prices depend on standing; asked with `TaxiNodeCost` at `TAXIMAP_OPENED`.
 
+**164.** `Missing()` in Ways.lua, by `ns.ZoneLevels`; Ways From Here names three and then the list.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.
