@@ -37,6 +37,7 @@ What you would look up elsewhere.
 - Fishing: what the water of a zone asks for so that nothing gets away, its schools, and which waters suit your skill.
 - Chests and locked boxes: where they can stand in a zone, listed, and all marked at once.
 - A trade's page says when you can learn more of it and who near you teaches that step: or the book, or the quest, for cooking, fishing and first aid.
+- A Round Of Them: the nearest herbs and ore for your skill, ten of them, put into My Route in the order to walk.
 
 ### Your own places
 

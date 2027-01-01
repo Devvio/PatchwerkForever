@@ -858,6 +858,28 @@ GetProfessionInfo = function(i) return unpack(STUB.trades[i]) end STUB.Fire('SKI
     g.said()
 
 
+def c128():
+    """a round: the nearest you can gather and learn by, one after the other, in My Route, and out of it again with Undo"""
+    g = World(level=16)
+    trades(g, 74, 130)
+    here(g)
+    g.press("What Grows Here")
+    stops = lambda: [e.name for e in g.ns.Base.MyRoute.Entries(g.ns.Base.MyRoute).values()]
+    was = stops()
+    g.press("A Round Of Them")
+    now = stops()[len(was):]
+    assert len(now) == 10 and set(now) <= {"Copper Vein", "Tin Vein", "Mageroyal", "Briarthorn", "Stranglekelp", "Bruiseweed", "Wild Steelbloom", "Grave Moss", "Kingsblood"}, now
+    # each at least 60 yards from the last, and no leap between them
+    at = [(s.x, s.y) for s in g.ns.GrowRound().values()]
+    step = [((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** 0.5 for a, b in zip(at, at[1:])]
+    assert min(step) >= 60 and max(step) < 500, step
+    # without such a trade there is none
+    g.lua.execute("GetProfessions = function() return 4 end STUB.Fire('SKILL_LINES_CHANGED')")
+    g.frames(40)
+    assert not any("A Round" in l for l in g.whole())
+    assert not g.problems(), g.problems()
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

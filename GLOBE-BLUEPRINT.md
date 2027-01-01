@@ -877,6 +877,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **127.** Teachers by what is written under them (Journeyman, Expert, Artisan) and the game's own bit for one who trains; of your side only.
 
+**128.** `ns.GrowRound()`: at least 60 yards apart, within 1,600 of you. A spot tells where one can grow, not that one stands there now.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.
