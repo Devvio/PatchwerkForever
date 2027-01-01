@@ -974,6 +974,18 @@ def c47():
     assert abs(take("2") - 1) < 1e-6 and sum("the first in your tally" in t for t in g.stub.messages.values()) == 1
 
 
+def c48():
+    """each line says where: the one zone, or the best of several"""
+    g = Game()
+    for i, zone in enumerate(["Durotar", "The Barrens", "The Barrens"]):
+        g.stub.zone = zone
+        g.point("Peacebloom", 1618, serial=str(i))
+        g.gather("Peacebloom")
+        if i == 0:
+            assert g.ns.TallyRows()[1].text == "Peacebloom (Herb): 1, in Durotar"
+    assert g.ns.TallyRows()[1].text == "Peacebloom (Herb): 3, most in The Barrens (2)", g.ns.TallyRows()[1].text
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

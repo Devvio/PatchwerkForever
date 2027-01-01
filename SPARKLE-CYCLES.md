@@ -111,7 +111,7 @@ The bags know how much. Nobody knows how well.
 | 45 | **What it taught you** | Skill gained is counted and said with the rest | done |
 | 46 | **Nothing left to learn** | Herbs and ore that teach you nothing more can be dimmed | done |
 | 47 | **The first of its kind** | The first time you gather something new is a small occasion | done |
-| 48 | **Where you found them** | The zone each came from, and the best one | |
+| 48 | **Where you found them** | The zone each came from, and the best one | done |
 | 49 | **Room in your bags** | Bags full: said on the thing before you gather it | |
 | 50 | **Looked over** | The tally kept small, and kept right | |
 

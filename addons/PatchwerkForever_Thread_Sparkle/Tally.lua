@@ -205,3 +205,24 @@ ns.OnTally(function(was, entry, name)
 	was.first = true                                  -- (a larger burst: Moments.lua)
 	ns.Print(('%s: the first in your tally.'):format(name))
 end)
+
+---------------------------------------------------------------------------
+-- Where you found them
+---------------------------------------------------------------------------
+-- entry.zones = { [zone] = n }, for herbs, ore and chests.
+ns.OnTally(function(_, entry)
+	if not KINDS[entry.kind] or entry.kind == 'quest' then return end
+	local ok, zone = pcall(rawget(_G, 'GetRealZoneText') or error)
+	if not (ok and Plain(zone) and type(zone) == 'string' and zone ~= '') then return end
+	entry.zones = type(entry.zones) == 'table' and entry.zones or {}
+	entry.zones[zone] = (tonumber(entry.zones[zone]) or 0) + 1
+end)
+describe[#describe + 1] = function(item)
+	local best, most, zones = nil, 0, 0
+	for zone, n in pairs(type(item.entry.zones) == 'table' and item.entry.zones or {}) do
+		zones = zones + 1
+		if n > most or n == most and zone < (best or zone) then best, most = zone, n end
+	end
+	if not best then return nil end
+	return zones == 1 and (', in ' .. best) or (', most in %s (%d)'):format(best, most)
+end
