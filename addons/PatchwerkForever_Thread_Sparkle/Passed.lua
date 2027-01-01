@@ -23,6 +23,7 @@ local SAME = 20               -- yards within which two of one name are the same
 local GLANCE = 1              -- seconds an object must be in reach to count as passed (not a flicker)
 local KEEP_DAYS = 7           -- days an entry is kept (Keep For)
 local MOST = 80               -- entries kept at most; the oldest go first
+local AGAIN = 300             -- seconds after which walking past the same one counts again
 local NEARBY = 1000           -- yards within which the distance is said, and not the zone
 local LISTED = 8              -- entries /sparkle passed lists
 
@@ -85,6 +86,8 @@ local function Passed(seen)
 	local x, y = (seen.x + (seen.x2 or seen.x)) / 2, (seen.y + (seen.y2 or seen.y)) / 2
 	local entry = Near(seen.name, seen.map, x, y)
 	if entry then
+		-- (again, if it is not the same walk past it)
+		if Now() - (entry.at or 0) > AGAIN then entry.times = (tonumber(entry.times) or 1) + 1 end
 		entry.x, entry.y, entry.at = x, y, Now()
 	else
 		entry = { name = seen.name, kind = seen.kind, map = seen.map, x = x, y = y, at = Now() }
@@ -179,7 +182,7 @@ local function Said(item)
 	-- (near: in yards; farther, or on another continent: the zone it is in, where that was known)
 	local far = item.yards and (item.yards <= NEARBY or not entry.zone) and ('%d yd'):format(math.floor(item.yards + 0.5))
 		or entry.zone or 'on another map'
-	return ('%s (%s), %s%s%s'):format(entry.name, KINDS[entry.kind] or entry.kind, far, Ago(entry), Lacked(entry))
+	return ('%s (%s), %s%s%s'):format(entry.name, KINDS[entry.kind] or entry.kind, far, Ago(entry), Lacked(entry)) .. ((tonumber(entry.times) or 1) > 1 and (', passed %d times'):format(entry.times) or '')
 end
 
 -- Puts an entry on My Route. True when it was added.

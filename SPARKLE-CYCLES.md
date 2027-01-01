@@ -129,7 +129,7 @@ A list with names and yards, and no reasons.
 | 56 | **All of it on the route** | One button puts all that is near on My Route | done |
 | 57 | **As long as you like** | Kept for 1 day, 3, 7 or 30 | done |
 | 58 | **It is gone** | A chest you go back to that is no longer there comes off the list | done |
-| 59 | **Passed again** | How often you have walked past the same thing | |
+| 59 | **Passed again** | How often you have walked past the same thing | done |
 | 60 | **Looked over** | The list as one thing: order, length, words | |
 
 ### G. Loot wisps

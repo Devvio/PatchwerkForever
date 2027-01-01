@@ -1129,6 +1129,17 @@ def c58():
     assert stand(6, {"sparkleKeyboard": False})[0] == 1
 
 
+def c59():
+    """passed twice on two walks says so; the same walk, back and forth, counts once"""
+    g = Game()
+    passing(g, "Silverleaf", 1617, 0.0)
+    passing(g, "Silverleaf", 1617, 4.0)
+    assert "times" not in g.slash("passed")
+    g.stub.time += 1000
+    passing(g, "Silverleaf", 1617, 0.0)
+    assert "Silverleaf (Herb), 0 yd, passed 2 times" in g.slash("passed"), g.slash("passed")
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:
