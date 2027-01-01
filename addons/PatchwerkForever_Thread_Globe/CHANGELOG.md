@@ -105,6 +105,7 @@ What you would look up elsewhere.
 - The Weather: where it rains or snows, and, once learned, how long it usually lasts.
 - **Your Last Days** (Find A Place): what you did each day, and the way you went, drawn on the globe.
 - **Milestones** (Find A Place): what this character did first, when and where.
+- Names of mines and caves stand beside their signs, not across them.
 
 ### For everybody
 

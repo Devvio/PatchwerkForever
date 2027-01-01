@@ -2813,6 +2813,25 @@ def c181():
         assert not list(g.problems()), (name, list(g.problems()))
 
 
+def c182():
+    """a place's name keeps off every sign, its own too, and as many names are written as before"""
+    for name, least in (("zone", 18), ("townpage", 20)):
+        g = globe_shot.Game(1920, 1080, globe_shot._before(globe_shot.SHOTS[name][0]))
+        globe_shot.SHOTS[name][0](g)
+        g.frames(30)
+        names = list(g.ns.TownsState().values())
+        assert len(names) >= least, (name, len(names))
+        for m in g.ns.Marks.Shown().values():
+            if m.under or m.glow:
+                continue
+            half = m.shown / 2 - 1
+            for n in names:
+                across = min(m.sx + half, n.x + n.w) - max(m.sx - half, n.x - n.w)
+                up = min(m.sy + half, n.y + n.h) - max(m.sy - half, n.y - n.h)
+                assert across <= 0.5 or up <= 0.5, (name, n.name, m.name, across, up)
+        assert not list(g.problems()), list(g.problems())
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

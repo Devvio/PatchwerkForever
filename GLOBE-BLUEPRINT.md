@@ -985,6 +985,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **181.** Twenty views drawn by globe_shot.py and looked at side by side. The zones' level lines at the edge looked weak in small pictures and read well at their true size: left as they are.
 
+**182.** Small signs (minor) now take their room in Marks.Room as the others do. Counted in three views: 26 names before, 26 after.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

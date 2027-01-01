@@ -858,6 +858,9 @@ local function Paint(r)
 			if m.more and not Opened(m) then Room.Take(m.sx + half * 0.7, m.sx + half * 0.7 + 16, m.sy + half * 0.8 - 7, m.sy + half * 0.8 + 7) end
 		elseif m.outlined then
 			Room.Take(m.sx - 9, m.sx + 9, m.sy - 6, m.sy + 6)      -- (only what is written on it)
+		elseif m.minor and not (m.under or m.glow) then
+			local half = m.shown / 2 - 1          -- (a sign has its name beside it, not across it)
+			Room.Take(m.sx - half, m.sx + half, m.sy - half, m.sy + half)
 		end
 	end
 	if mez and mez > SEEN then Room.Take(mex - G.YOU / 2, mex + G.YOU / 2, mey - G.YOU / 2, mey + G.YOU / 2) end
