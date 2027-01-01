@@ -647,6 +647,21 @@ def c29():
     assert other.ns.Get("look.ore.effect") == "glow"
 
 
+def c30():
+    """every effect there is, at the smallest and the largest size, keeps within its bounds; the Bright preset names only effects there are"""
+    g = Game()
+    for name in list(g.ns.EFFECTS.keys()):
+        for size in (40, 260):
+            g.ns.Set("look.herb.size", size)
+            seen = g.drawn(name, 2, 0.1)
+            assert name == "none" or max(p[4] for now in seen for p in now.values()) > 0.1, (name, size)
+    offered = [c[1] for d in g.ns.settings.values() if d.key == "look.herb.effect" for c in d.choices.values()]
+    assert sorted(offered) == sorted(g.ns.EFFECTS.keys())
+    assert "Bright preset applied" in g.press("Apply Bright Preset")
+    for kind in g.ns.KINDS.values():
+        assert g.ns.EFFECTS[g.ns.Get("look.%s.effect" % kind[1])] and g.ns.Get("look.%s.size" % kind[1]) == 160
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

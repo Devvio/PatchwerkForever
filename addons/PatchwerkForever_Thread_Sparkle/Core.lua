@@ -91,6 +91,8 @@ ns.settings = {
 		desc = 'Set every object type to a subtle effect: glints on herbs, ore and skinnable corpses, a faint shimmer on chests and corpses with loot, a ground ripple on quest objects and quest corpses, fireflies on the rest, a light beam on the waypoint. Only the effect changes; your colors and sizes are kept.' },
 	{ button = 'Apply', name = 'Apply Themed Preset', click = function() ns.SparkleThemed() end,
 		desc = 'Set every object type to an effect drawn for it: falling leaves on herbs and skinnable corpses, embers on ore, coin glints on chests and corpses with loot, sun rays on quest objects and quest corpses, bubbles on the fishing bobber, a soft glow on the rest, a light beam on the waypoint. Only the effect changes; your colors and sizes are kept.' },
+	{ button = 'Apply', name = 'Apply Bright Preset', click = function() ns.SparkleBright() end,
+		desc = 'For when you keep walking past things: big and bright effects on every object type, and a bouncing arrow on chests and corpses with loot. The effect, size and brightness change; your colors are kept.' },
 
 	-- the name written over the object
 	{ page = 'Sparkle: Names', voice = 'Patchwerk likes to know what a thing is before he picks it up.' },

@@ -1500,6 +1500,19 @@ function ns.SparkleThemed()
 	ns.Print('Themed preset applied: falling leaves on herbs and skinnable corpses, embers on ore, coin glints on chests and corpses with loot, sun rays on quest objects and quest corpses, bubbles on the fishing bobber, a soft glow on the rest, a light beam on the waypoint. Change any of them under ' .. ns.APPEARANCE .. '.')
 end
 
+-- Apply Bright Preset (1.7.0): the loudest of each, large.
+local BRIGHT = { herb = 'petals', ore = 'crystals', loot = 'arrow', quest = 'runes', questcorpse = 'runes', corpse = 'arrow',
+	skin = 'swirl', bobber = 'bubbles', other = 'brackets', waypoint = 'beam' }
+function ns.SparkleBright()
+	for _, kind in ipairs(ns.KINDS) do
+		local key = 'look.' .. kind[1] .. '.'
+		ns.Set(key .. 'effect', BRIGHT[kind[1]] or 'star')
+		ns.Set(key .. 'size', 160)
+		ns.Set(key .. 'bright', 100)
+	end
+	ns.Print('Bright preset applied: a blossom on herbs, crystals on ore, a bouncing arrow on chests and corpses with loot, runes on quest objects and quest corpses, all of them large. Change any of them under ' .. ns.APPEARANCE .. '.')
+end
+
 ---------------------------------------------------------------------------
 -- Objects you ignore
 ---------------------------------------------------------------------------
