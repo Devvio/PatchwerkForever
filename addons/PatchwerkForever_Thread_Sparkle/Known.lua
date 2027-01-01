@@ -56,7 +56,9 @@ local function Learned()
 end
 
 -- What a thing is, by its number, else its English name: its kind, and the skill it asks for.
+ns.BOBBER = 35591             -- the Fishing Bobber, as its GUID names it
 function ns.KnownAs(number, name)
+	if number == ns.BOBBER then return 'bobber' end
 	local thing = byId[number or 0] or byName[name or '']
 	if thing then return thing[1], thing[2] end
 	return Learned()[number or 0], nil

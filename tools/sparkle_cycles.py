@@ -318,6 +318,20 @@ def c8():
     assert g.words()[1] is None
 
 
+def c9():
+    """the bobber is a kind of its own, with a look of its own, in any language; it can be turned off; ten previews fit on the screen"""
+    g = Game()
+    g.point("Schwimmer", 35591, "Cursor_Interact_64")
+    m = g.mark()
+    assert m.kind == "bobber" and m.look.effect == "ripple" and m.look.size == 90
+    g.ns.Set("look.bobber.show", False)
+    assert g.mark() is None and "Show is off for Fishing Bobber" in g.slash("status")
+    g.ns.Set("look.bobber.show", True)
+    g.press("Preview All Types")
+    xs = [f.px for f in g.stub.frames.values() if f.px and f.py == 160]
+    assert len(xs) == 10 and max(xs) - min(xs) < g.G.UIParent.width, xs
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

@@ -67,11 +67,11 @@ local KEEP = 10               -- seconds the character's professions are kept be
 local LOOTED = 0.5            -- seconds after the loot window closes that a corpse is looked at once more
 -- The names the preview writes: a real object of each kind, so the preview reads as the real thing does.
 local PREVIEW_NAMES = { herb = 'Peacebloom', ore = 'Copper Vein', loot = 'Battered Chest', quest = 'Quest Object',
-	questcorpse = 'Bristleback Quilboar', corpse = 'Kobold Vermin', skin = 'Mottled Boar', other = 'Mailbox', waypoint = 'Waypoint (120 yd)' }
+	questcorpse = 'Bristleback Quilboar', corpse = 'Kobold Vermin', skin = 'Mottled Boar', bobber = 'Fishing Bobber', other = 'Mailbox', waypoint = 'Waypoint (120 yd)' }
 ns.PREVIEW_NAMES = PREVIEW_NAMES
 -- How /sparkle status names each kind. ('dead': a corpse with nothing for you, which never sparkles.)
 local TYPES = { herb = 'Herb', ore = 'Ore', loot = 'Chest', quest = 'Quest Object', other = 'Other Object',
-	questcorpse = 'Quest Corpse', corpse = 'Corpse With Loot', skin = 'Skinnable Corpse', dead = 'Corpse', waypoint = 'Waypoint' }
+	questcorpse = 'Quest Corpse', corpse = 'Corpse With Loot', skin = 'Skinnable Corpse', bobber = 'Fishing Bobber', dead = 'Corpse', waypoint = 'Waypoint' }
 -- Each kind's heading on the Appearance page, for the reasons /sparkle status gives.
 local HEADINGS = {}
 for _, kind in ipairs(ns.KINDS) do HEADINGS[kind[1]] = kind[2] end
@@ -1169,10 +1169,11 @@ end
 -- Preview All Types: every kind's sparkle in a row across the screen for a few seconds, each with its
 -- real name, so they can be compared.
 local row, rows = {}, 0
-local GAP = 150               -- pixels from one preview's middle to the next
+local GAP = 150               -- units from one preview's middle to the next, at most: all of them fit on the screen
 function ns.SparkleTestAll()
 	if test then test:Hide() end
 	local count = #ns.KINDS
+	local gap = math.min(GAP, UIParent:GetWidth() / (count + 0.5))
 	for i, kind in ipairs(ns.KINDS) do
 		local m = row[i]
 		if not m then
@@ -1186,7 +1187,7 @@ function ns.SparkleTestAll()
 		m.kind = kind[1]
 		Dress(m, look)
 		m.anchor:ClearAllPoints()
-		m.anchor:SetPoint('CENTER', UIParent, 'CENTER', (i - (count + 1) / 2) * GAP, 160)
+		m.anchor:SetPoint('CENTER', UIParent, 'CENTER', (i - (count + 1) / 2) * gap, 160)
 		m:SetParent(UIParent)
 		m:SetFrameStrata('DIALOG')
 		m:ClearAllPoints()
@@ -1307,7 +1308,7 @@ end
 -- Gives every kind of object one of the subtle effects (the button on the first page). Only the effect
 -- is changed: colors, sizes and the rest stay as you set them.
 local SUBTLE = { herb = 'glints', ore = 'glints', loot = 'shimmer', quest = 'ripple', questcorpse = 'ripple', corpse = 'shimmer',
-	skin = 'glints', other = 'fireflies', waypoint = 'beam' }
+	skin = 'glints', bobber = 'ripple', other = 'fireflies', waypoint = 'beam' }
 function ns.SparkleSubtle()
 	for _, kind in ipairs(ns.KINDS) do
 		ns.Set('look.' .. kind[1] .. '.effect', SUBTLE[kind[1]] or 'shimmer')
@@ -1317,7 +1318,7 @@ end
 
 -- Apply Themed Preset (1.5.0): an effect drawn for each kind.
 local THEMED = { herb = 'leaves', ore = 'embers', loot = 'coins', quest = 'rays', questcorpse = 'rays', corpse = 'coins',
-	skin = 'leaves', other = 'glow', waypoint = 'beam' }
+	skin = 'leaves', bobber = 'ripple', other = 'glow', waypoint = 'beam' }
 function ns.SparkleThemed()
 	for _, kind in ipairs(ns.KINDS) do
 		ns.Set('look.' .. kind[1] .. '.effect', THEMED[kind[1]] or 'glow')

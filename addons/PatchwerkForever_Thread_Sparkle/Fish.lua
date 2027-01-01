@@ -18,7 +18,7 @@ if not ns.linked then return end
 local Plain = ns.Plain        -- (Sparkle.lua's)
 local AFTER = 3               -- seconds after a cast before the sound is put back (the loot, a cast again)
 local LANDS = 3               -- seconds after the cast in which any object handed to the interact key is the bobber
-local BOBBER = 35591          -- the Fishing Bobber object, as its GUID names it
+local BOBBER = ns.BOBBER      -- (Known.lua's)
 -- Fishing in each of the game's versions (its name is asked of the game too, for any other)
 local FISHING = { [7620] = true, [7731] = true, [7732] = true, [18248] = true, [33095] = true, [51294] = true,
 	[88868] = true, [131474] = true, [131476] = true, [131490] = true }

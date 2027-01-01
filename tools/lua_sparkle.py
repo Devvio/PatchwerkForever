@@ -281,7 +281,7 @@ def main():
     assert cannot.name == "Herbs And Ore I Cannot Gather" and cannot.default == "show" and not cannot.page
     assert [(c[1], c[2]) for c in cannot.choices.values()] == [("show", "Show"), ("dim", "Dim"), ("hide", "Hide")]
     kinds = [k[1] for k in sp.KINDS.values()]
-    assert kinds == ["herb", "ore", "loot", "quest", "questcorpse", "corpse", "skin", "other", "waypoint"], kinds
+    assert kinds == ["herb", "ore", "loot", "quest", "questcorpse", "corpse", "skin", "bobber", "other", "waypoint"], kinds
     colours = [by_key["look.%s.colour" % k].default for k in kinds]
     assert len(set(colours)) == len(kinds), "two kinds start with the same color: %s" % colours
     # every control is made, on the page it belongs to, each kind of sparkle under its own heading
@@ -290,10 +290,10 @@ def main():
         if made.variable.startswith(SPARKLE + "_"):
             on_page[made.page] = on_page.get(made.page, 0) + 1
     assert on_page == {"Sparkle (Thread)": 11, "Sparkle (Thread) > Names": 9, "Sparkle (Thread) > Behind My Character": 7,
-                       "Sparkle (Thread) > Appearance": 70, "Sparkle (Thread) > Loot Wisps": 11, "Sparkle (Thread) > Alerts": 11, "Sparkle (Thread) > Passed": 2}, on_page
+                       "Sparkle (Thread) > Appearance": 78, "Sparkle (Thread) > Loot Wisps": 11, "Sparkle (Thread) > Alerts": 11, "Sparkle (Thread) > Passed": 2}, on_page
     headers = list(stub.headers.values())
     assert headers == ["Herbs", "Ore", "Chests", "Quest Objects", "Quest Corpses", "Corpses With Loot", "Skinnable Corpses",
-                       "Other Objects", "Waypoint", "Threat", "Fishing", "Defaults"], headers
+                       "Fishing Bobber", "Other Objects", "Waypoint", "Threat", "Fishing", "Defaults"], headers
     # 1.5.0: a Show tick box for each kind but the two corpses (theirs are on the first page), the rest grayed out with it
     for k in kinds:
         show = by_key.get("look.%s.show" % k)

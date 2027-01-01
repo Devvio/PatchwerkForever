@@ -14,6 +14,7 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 - **No Mining Pick** or **No Skinning Knife** in your bags is said on the vein or the corpse, before you try.
 - **A locked chest says Locked**, and to a character who knows Pick Lock that it can be picked.
 - **Quest objects and quest corpses say what they count toward**: "Large Candle: 3/8".
+- **Your fishing bobber sparkles**, a kind of its own (Fishing Bobber, a ripple on the water) with its own look.
 
 ## 1.6.1
 

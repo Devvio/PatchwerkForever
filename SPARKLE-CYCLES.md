@@ -44,7 +44,7 @@ Sparkle hung a light on a thing and knew little about it.
 | 6 | **The tool for it** | No mining pick or skinning knife in your bags: said before you bend down | done |
 | 7 | **Locked** | A locked chest says it is locked | done |
 | 8 | **What the quest still wants** | A quest object or quest corpse says what it counts toward: 3/8 | done |
-| 9 | **The bobber** | Your fishing bobber is a kind of its own, with its own look | |
+| 9 | **The bobber** | Your fishing bobber is a kind of its own, with its own look | done |
 | 10 | **Looked over** | /sparkle status says everything the second line knows | |
 
 ### B. To be read
@@ -207,6 +207,7 @@ Everything above, and someone who has just installed it.
 - **3.** Who has it on Hide will now see fewer veins. That is what the setting says it does.
 - **5.** One too hard to skin still sparkles: the line says why you leave it.
 - **6.** The list of picks and knives is the first game's. If you mine with something that is not on it, Sparkle sees that and never says so again.
+- **9.** On to begin with. It was an Other Object before, which shows only with Include All Interactable Objects.
 <!-- choices -->
 
 ## To look at in the game
@@ -218,4 +219,5 @@ None of it has been seen in the game. What to look at, by cycle:
 - **4.** `/sparkle debug` on a vein too hard for you: does its tooltip have a red line? (Nobody has seen yet whether the game gives an object a tooltip here. Without one the table is used.)
 - **7.** A locked footlocker: is Locked said?
 - **8.** A quest object: is the count on it the right one?
+- **9.** Cast a line: does the bobber ripple, and at the right height?
 <!-- look -->

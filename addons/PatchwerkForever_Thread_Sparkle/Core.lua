@@ -40,6 +40,7 @@ ns.KINDS = {
 	{ 'questcorpse', 'Quest Corpses', 'ffffb84d', 'ring', true },
 	{ 'corpse', 'Corpses With Loot', 'ffff7373', 'glow', false },
 	{ 'skin', 'Skinnable Corpses', 'ffcc99ff', 'star', false },
+	{ 'bobber', 'Fishing Bobber', 'ff7fe0d0', 'ripple', true, { size = 90, height = -20 } },
 	{ 'other', 'Other Objects', 'ffebebf5', 'glow', true },
 	{ 'waypoint', 'Waypoint', 'ff66ddff', 'beam', true, { size = 140, height = 0 } },
 }
@@ -120,6 +121,7 @@ ns.settings[#ns.settings + 1] = { page = ns.APPEARANCE, button = 'Preview', name
 -- (what each kind is called in a sentence: "a sparkle on herbs")
 local SAID = { herb = 'herbs', ore = 'ore', loot = 'chests', quest = 'quest objects', questcorpse = 'corpses with loot for one of your quests',
 	other = 'other objects (and, with Include All Interactable Objects, mailboxes, doors and the like)',
+	bobber = 'your fishing bobber while the line is out',
 	waypoint = 'the game\'s waypoint marker, on the quest you track or your map pin' }
 for _, kind in ipairs(ns.KINDS) do
 	local k, start = kind[1], kind[6] or {}
