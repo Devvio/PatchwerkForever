@@ -5241,7 +5241,7 @@ def main():
     # (Abandon asks first, naming what the quest takes back; No keeps it, Yes abandons it and the page is left empty)
     b.abandon.scripts["OnClick"](b.abandon)
     ql = ns.QuestLogState()
-    assert ql.asking and ql.ask == 'Abandon "Raptor Thieves"? The following items will be destroyed: Item 5001', ql.ask
+    assert ql.asking and ql.ask.startswith('Abandon "Raptor Thieves"? The following items will be destroyed: Item 5001'), ql.ask
     assert b.yes.shown and b.no.shown and not b.abandon.shown and not b.route.shown and lua.eval("STUB.abandoned") is None
     b.no.scripts["OnClick"](b.no)
     ql = ns.QuestLogState()

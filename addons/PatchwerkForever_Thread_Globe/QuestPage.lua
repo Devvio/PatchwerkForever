@@ -43,6 +43,17 @@ local function Who(id, field)
 	end
 	return best
 end
+-- Where a quest can be taken again, in words: from whom and how far; or that it began with an item; nil where that is not known.
+function ns.QuestAgain(id)
+	local who = Who(id, 'startedBy')
+	if who and who.name ~= '' then
+		local far = ns.QuestFar(who.p)
+		return 'It can be taken again from ' .. who.name .. (far == 'you are here' and ', here' or far ~= '' and ', ' .. far or '') .. '.'
+	end
+	local by = Get('Quest', id, 'startedBy')
+	local item = type(by) == 'table' and type(by[3]) == 'table' and by[3][1]
+	return item and ('It began with an item%s: without that it cannot be taken again.'):format(Get('Item', item, 'name') and ', ' .. Get('Item', item, 'name') or '') or nil
+end
 -- How far a place is, or in which zone on another continent.
 local function Far(p)
 	if not p then return '' end
@@ -51,6 +62,7 @@ local function Far(p)
 	local zone = select(2, G.ZoneAt(p))
 	return zone and 'in ' .. G.ZoneName(zone) or ''
 end
+ns.QuestFar = Far
 
 ---------------------------------------------------------------------------
 -- What comes after it, and what before

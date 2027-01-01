@@ -1089,6 +1089,8 @@ The queue and the choices are in `GLOBE-CYCLES-5.md`; here is how each was built
 
 **231.** `Small` makes a word that can be pressed (its text in `b.text`, its ink in `b.ink`); `ButtonsFit` lays the row from edge to edge. The map's scale has a strip of paper under it: on a dark map it was too faint.
 
+**232.** `PageFoot` keeps the height of what stands under the page: the buttons, or the question as high as it is written. `ns.QuestAgain(id)` (QuestPage.lua) says where a quest begins.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

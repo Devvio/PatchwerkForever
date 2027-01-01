@@ -1011,6 +1011,27 @@ def c231():
         g.said()
 
 
+def c232():
+    """abandon: what it costs is said before it is asked, what is done of it and from whom it can be taken again; the page makes room for it at every size, and keeping it is the first answer"""
+    for full, text in ((True, 100), (True, 200), (False, 70), (False, 150)):
+        g = Book(full=full, text=text)
+        g.click("Raptor Thieves")
+        b = g.s.buttons
+        foot = g.rect(g.s.dscroll)[1]
+        b.abandon.scripts["OnClick"](b.abandon)
+        g.frames(10)
+        says = plain(g.s.ask)
+        assert "What you have done of it is lost: Raptor Head: 4/12." in says and re.search(r"taken again from Gazrog(, .+)?\.", says), says
+        assert b.no.shown and b.yes.shown and g.rect(b.no)[0] < g.rect(b.yes)[0] and b.no.text == "Keep It"
+        g.tidy()
+        assert g.rect(g.s.dscroll)[1] > foot or g.rect(g.s.dscroll)[1] >= g.rect(g.ns.Book.askText)[3], "the page lies under the question"
+        b.no.scripts["OnClick"](b.no)
+        g.frames(10)
+        assert abs(g.rect(g.s.dscroll)[1] - foot) < 0.5 and g.s.title == "Raptor Thieves"
+        g.tidy()
+        g.said()
+
+
 def main(only=()):
     if not globe_world.REAL:
         print("Globe (Thread), the book: passed over, no checkout of QuestieDB (see globe_world.py).")

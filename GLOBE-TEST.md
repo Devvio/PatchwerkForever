@@ -545,3 +545,4 @@ Cycles 201 to 250 (`GLOBE-CYCLES-5.md`), built and checked outside the game and 
 | 230 | Open a quest with a long description | The first letter is large, its foot on the foot of the second line; no word is missing or there twice |
 | 231 | Look at the foot of a page, alone and in a group | Two gold buttons, under them Add To My Route, Track, Abandon; Share between them in a group |
 | 231 | By gamepad go right along them | Each is lit in turn, the words too |
+| 232 | Press Abandon on a quest you have begun | What you have done of it is lost: ...; It can be taken again from ...; Keep It and Abandon It |

@@ -8,7 +8,7 @@ if not ns.Book then return end
 local G, Marks = ns.G, ns.Marks
 local MyRoute = ns.Base.MyRoute
 local db = ns.Base.QuestDB
-local min, max, floor = math.min, math.max, math.floor
+local min, max, floor, ceil = math.min, math.max, math.floor, math.ceil
 local B = ns.Book
 local log = rawget(_G, 'C_QuestLog') or {}
 local Ask, Coloured, DrawOverview, DrawPortrait, Font, Ink, LevelInk, OnPaper, Open = B.Ask, B.Coloured, B.DrawOverview, B.DrawPortrait, B.Font, B.Ink, B.LevelInk, B.OnPaper, B.Open
@@ -36,6 +36,17 @@ B.texts, B.prizes, B.asks, B.links, B.look = {}, {}, {}, {}, {}
 -- How high the words under the two buttons are, and all of it with the rule over them.
 local function WordsHigh() return max(22, B.Room(18)) end
 local function FootHigh() return BUTTON_H + 6 + WordsHigh() + 8 end
+
+-- The foot of the page: what can be done, or the question before a quest is abandoned, which may need more room; the page
+-- scrolls over it.
+local function PageFoot()
+	local high = B.asking and B.shown and BUTTON_H + 8 + ceil(ns.TextHigh(B.askText, nil, B.right.at.lw)) + 8 or FootHigh()
+	if B.right.at.foot == high then return end
+	B.right.at.foot = high
+	for _, side in ipairs({ 'LEFT', 'RIGHT' }) do B.buttonRule:SetPoint('BOTTOM' .. side, B.right, 'BOTTOM' .. side, 0, high) end
+	B.dscroll:SetPoint('BOTTOMRIGHT', B.right, 'BOTTOMRIGHT', 0, high + 8 + ns.PageFootHigh())
+	return true
+end
 
 -- The two buttons' words as large as fit; what is done seldom are words in a row under them, from edge to edge, as large as
 -- the row holds.
@@ -453,9 +464,17 @@ local function Prize(i, width)
 	return b
 end
 
--- What Abandon asks: the game's own question, naming the items the quest takes back.
+-- What Abandon asks: the game's own question, naming the items the quest takes back; and what it costs: what you have done
+-- of it, and whether it can be taken again.
 local function Question(d)
-	local names = {}
+	local names, done, more = {}, {}, {}
+	for _, line in ipairs(d.lines) do
+		local have = line.done and 1 or tonumber(line.text:match('(%d+)%s*/%s*%d+')) or 0
+		if have > 0 then done[#done + 1] = line.text end
+	end
+	if #done > 0 then more[1] = 'What you have done of it is lost: ' .. table.concat(done, ', ') .. '.' end
+	more[#more + 1] = ns.QuestAgain and ns.LoreKnown and ns.LoreKnown() and ns.QuestAgain(d.id) or nil
+	local cost = #more > 0 and '\n' .. Coloured(INK, table.concat(more, '\n')) or ''
 	Selected(d.id, function()
 		Ask(log.SetAbandonQuest)
 		for _, item in ipairs(Ask(log.GetAbandonQuestItems) or {}) do
@@ -464,9 +483,9 @@ local function Question(d)
 		end
 	end)
 	if #names > 0 then
-		return Word('ABANDON_QUEST_CONFIRM_WITH_ITEMS', 'Abandon "%s"? The following items will be destroyed: %s'):format(d.title, table.concat(names, ', '))
+		return Word('ABANDON_QUEST_CONFIRM_WITH_ITEMS', 'Abandon "%s"? The following items will be destroyed: %s'):format(d.title, table.concat(names, ', ')) .. cost
 	end
-	return Word('ABANDON_QUEST_CONFIRM', 'Abandon "%s"?'):format(d.title)
+	return Word('ABANDON_QUEST_CONFIRM', 'Abandon "%s"?'):format(d.title) .. cost
 end
 
 local function Abandon(id)
@@ -790,7 +809,11 @@ local function DrawDetails()
 	for _, b in ipairs({ B.mineButton, B.trackButton, B.shareButton, B.abandonButton }) do b.wanted = true end
 	B.shareButton.wanted = Ask(rawget(_G, 'IsInGroup')) and true or false
 	ButtonsFit()
-	if B.asking then B.askText:SetText(Question(d)) end
+	if B.asking then
+		B.askText:SetWidth(B.right.at.lw)
+		B.askText:SetText(Question(d))
+	end
+	if PageFoot() then B.right.foot:Anew() end
 	for _, b in ipairs({ B.routeButton, B.showButton, B.mineButton, B.trackButton, B.shareButton, B.abandonButton }) do b:SetShown(not B.asking and b.wanted ~= false) end
 	Showing(B.askText, B.asking)
 	B.yesButton:SetShown(B.asking and true or false)
@@ -879,13 +902,13 @@ local function BuildButtons()
 	B.askText:SetJustifyH('LEFT')
 	B.askText:SetWordWrap(true)
 	B.askText:Hide()
-	B.yesButton = Button(Word('YES', 'Yes'), function() if Quest() then Abandon(Quest()) end end)
-	B.yesButton:SetPoint('BOTTOMLEFT', B.right, 'BOTTOMLEFT', 0, 0)
-	B.noButton = Button(Word('NO', 'No'), function()
+	B.yesButton = Button('Abandon It', function() if Quest() then Abandon(Quest()) end end)
+	B.noButton = Button('Keep It', function()
 		B.asking = false
 		B.Refresh()
 	end)
-	B.noButton:SetPoint('LEFT', B.yesButton, 'RIGHT', 4, 0)
+	B.noButton:SetPoint('BOTTOMLEFT', B.right, 'BOTTOMLEFT', 0, 0)
+	B.yesButton:SetPoint('LEFT', B.noButton, 'RIGHT', 4, 0)
 	B.yesButton:Hide()
 	B.noButton:Hide()
 end
@@ -950,12 +973,11 @@ function B.LayoutRight(lw, lh)
 	B.portrait.under:SetWidth(side)
 	B.dscroll:ClearAllPoints()
 	B.dscroll:SetPoint('TOPLEFT', B.right, 'TOPLEFT', 0, -ovH - Room(90))
-	B.dscroll:SetPoint('BOTTOMRIGHT', B.right, 'BOTTOMRIGHT', 0, FootHigh() + 8 + ns.PageFootHigh())
+	PageFoot()
 	B.dchild:SetWidth(max(1, lw))
 	for _, b in ipairs({ B.routeButton, B.showButton }) do b:SetSize((lw - 6) / 2, BUTTON_H) end
 	B.routeButton:ClearAllPoints()
 	B.routeButton:SetPoint('BOTTOMLEFT', B.right, 'BOTTOMLEFT', 0, WordsHigh() + 6)
-	for _, side in ipairs({ 'LEFT', 'RIGHT' }) do B.buttonRule:SetPoint('BOTTOM' .. side, B.right, 'BOTTOM' .. side, 0, FootHigh()) end
 	B.yesButton:SetSize((lw - 4) / 2, BUTTON_H)
 	B.noButton:SetSize((lw - 4) / 2, BUTTON_H)
 	ButtonsFit()

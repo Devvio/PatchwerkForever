@@ -42,6 +42,7 @@ The quest log, and your journal in it.
 - The Tale says which part of a longer story the quest is, and opens the quests before and after it.
 - The story is set as in an old book: a large first letter, and paragraphs that stand apart.
 - Two large buttons for what is done most; the rest are words under them, and Share is there only in a group.
+- Abandon says what you would lose and where the quest can be taken again; Keep It comes first.
 
 ## 1.17.0
 
