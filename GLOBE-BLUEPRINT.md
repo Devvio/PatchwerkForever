@@ -937,6 +937,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **157.** `Rest.lua`. Innkeepers are those the game lets you bind at (npcFlags), not those so named.
 
+**158.** By the creatures' factionID, which the addon puts to 17 reputations; the most frequent among those who work in the town counts. Looked up against 60 towns in the data.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

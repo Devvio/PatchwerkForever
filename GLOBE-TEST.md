@@ -424,3 +424,4 @@ Cycles 101 to 200 (`GLOBE-CYCLES-4.md`), built and checked outside the game and 
 | 155 | Find A Place: type 'who sells' | Food and water for your level, your class's reagents, each with the nearest seller |
 | 156 | With worn armor and full bags somewhere between towns | A third line names the town that has both, when the nearest two are not in the same one |
 | 157 | Find A Place: type 'rested' | Rested for so much of a level, as the game's own bar shows it, and the nearest inns |
+| 158 | Press The Crossroads' or Ratchet's name | Friendly with Orgrimmar, or Neutral with Ratchet, as your reputation page has it |

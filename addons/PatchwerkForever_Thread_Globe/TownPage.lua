@@ -39,7 +39,7 @@ local function Workers(town)
 		end
 		if one.area == town.name and not seen[one.id] then
 			seen[one.id] = true
-			list[#list + 1] = { name = ns.WorkerName(one.id) or one.trade, trade = one.trade, p = one.p }
+			list[#list + 1] = { id = one.id, name = ns.WorkerName(one.id) or one.trade, trade = one.trade, p = one.p }
 			named[list[#list].name] = true
 		end
 	end
@@ -80,6 +80,10 @@ local function Lines(town)
 	for _, one in ipairs(In(town.name, ns.DungeonDoors and ns.DungeonDoors())) do
 		add({ icon = 'door', text = one.name, far = one.kind, does = 'show it on the globe', click = Go(one.name, one.kind, one.p) })
 	end
+	local npcs = {}
+	for _, one in ipairs((Workers(town))) do npcs[#npcs + 1] = one.id end
+	local standing = ns.StandingLine and ns.StandingLine(npcs)
+	if standing then add(standing) end
 	local quests = In(town.name, ns.QuestPlaces())
 	for i, one in ipairs(quests) do
 		if i == 1 then add({ head = true, text = 'Your Quests There' }) end

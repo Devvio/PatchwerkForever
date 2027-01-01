@@ -44,3 +44,32 @@ ns.FindPage('Where To Rest', 'inn rested sleep xp bonus', function() return ns.W
 local function Stale() if ns.HereShowing() == PAGE then ns.HereStale() end end
 ns.WorkersFor(function() return ns.HereShowing() == PAGE end, Stale)
 for _, event in ipairs({ 'PLAYER_UPDATE_RESTING', 'UPDATE_EXHAUSTION' }) do ns.Marks.On(event, Stale) end
+
+---------------------------------------------------------------------------
+-- Your standing
+---------------------------------------------------------------------------
+-- Whose people somebody is of, by the game's number for how they take to others (QuestieDB's factionID): the reputation it goes by.
+local PEOPLES = { [72] = { 11, 12 }, [47] = { 55, 57 }, [54] = { 64, 875 }, [69] = { 79, 80, 124 }, [76] = { 29, 85, 125 }, [68] = { 68, 71 }, [81] = { 104, 105 }, [530] = { 126, 877 },
+	[21] = { 120, 121 }, [470] = { 69, 637 }, [369] = { 474, 475 }, [577] = { 854, 855 }, [529] = { 794, 814 }, [609] = { 635, 994, 996 }, [59] = { 674, 1475 }, [349] = { 471, 473 }, [270] = { 1574 } }
+local of = {}
+for people, list in pairs(PEOPLES) do for _, one in ipairs(list) do of[one] = people end end
+
+-- Your standing with most of these creatures, as a line; nil where the game keeps none.
+function ns.StandingLine(npcs)
+	local n, best = {}, nil
+	for _, id in ipairs(npcs) do
+		local people = of[ns.Base.QuestDB.Get('Npc', id, 'factionID') or 0]
+		if people then
+			n[people] = (n[people] or 0) + 1
+			if not best or n[people] > n[best] or n[people] == n[best] and people < best then best = people end
+		end
+	end
+	local data = best and Ask((rawget(_G, 'C_Reputation') or {}).GetFactionDataByID, best)
+	if type(data) ~= 'table' then return nil end
+	local name, how = ns.TextOf(data.name), NumberOf(data.reaction)
+	local label = how and ns.TextOf(rawget(_G, 'FACTION_STANDING_LABEL' .. how))
+	if not (name and label) then return nil end
+	local have, from, to = NumberOf(data.currentStanding), NumberOf(data.currentReactionThreshold), NumberOf(data.nextReactionThreshold)
+	local far = have and from and to and to > from and ('%s of %s'):format(ns.Grouped(have - from), ns.Grouped(to - from)) or ''
+	return { icon = how < 4 and 'dead' or 'badge', tint = how >= 5 and { 0.62, 0.90, 0.50 } or nil, key = 'standing', text = label .. GREY:format(' with ' .. name), far = how < 8 and far or '', tip = { how < 4 and 'Its people do not want you here.' or how < 6 and 'From Honored on its merchants ask less of you.' or 'Its merchants ask less of you.' } }
+end

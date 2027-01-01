@@ -78,6 +78,7 @@ What you would look up elsewhere.
 - **Who Sells It** (Find A Place: food, arrows, reagents): what you use at your level, with the nearest who sells it.
 - **All Of It In** one town: with two or more things needed, the nearest town that has somebody for each.
 - **Where To Rest** (Find A Place: inn): how rested you are, and the nearest inns.
+- A town's page says **what its people think of you**.
 
 ### Days and looks
 
