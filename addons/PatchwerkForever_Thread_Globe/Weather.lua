@@ -353,7 +353,7 @@ Marks.Source('weather', {
 		local _, me = G.MyPlace()
 		if kind and here and not unsettled then Storm(here, kind.id, much, 1) end
 		if kind and me and not unsettled then
-			mark({ p = me, icon = FX .. 'weather', coords = kind.coords, size = 22, dy = ABOVE, keep = true, rank = 70,
+			mark({ p = me, icon = FX .. 'weather', coords = kind.coords, size = 22, dy = ABOVE, keep = true, rank = 70, nofar = true,
 				name = Words(kind, much), lines = { roofed and 'The weather outside: you are under a roof.' or 'The weather where you are.' } })
 		end
 		-- (the other zones': under each zone's name, fainter the older it is; the stale ones forgotten)
@@ -513,4 +513,3 @@ function ns.WeatherState()
 		day = (ns.DayTime()), dawn = dawn, long = day, sun = ns.SunHour(), here = here, seen = Seen(), told = told,
 		rules = Rules() }
 end
-function ns.WeatherLook() Look() end

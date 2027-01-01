@@ -93,6 +93,7 @@ function CreateFrame(kind, name, parent, template)
 	function frame:RegisterEvent(event) STUB.events[event] = STUB.events[event] or {}; STUB.events[event][self] = true end
 	function frame:UnregisterEvent(event) if STUB.events[event] then STUB.events[event][self] = nil end end
 	function frame:SetScript(what, fn) self.scripts[what] = fn end
+	function frame:GetScript(what) return self.scripts[what] end
 	function frame:HookScript(what, fn)
 		self.scripts['hook' .. what] = fn
 		self.hooks[what] = self.hooks[what] or {}
@@ -125,7 +126,7 @@ function CreateFrame(kind, name, parent, template)
 	function frame:IsVisible() return self.shown end
 	function frame:SetAllPoints(other) if other then self.width, self.height = other.width, other.height end end
 	function frame:ClearAllPoints() end
-	function frame:EnableMouse() end
+	function frame:EnableMouse(on) self.mouse = on and true or false end
 	function frame:SetFrameStrata(strata) assert(type(strata) == 'string') self.strata = strata end
 	function frame:GetFrameStrata() return self.strata or 'LOW' end
 	function frame:GetEffectiveAlpha() return self.alpha or 1 end
@@ -146,7 +147,7 @@ function CreateFrame(kind, name, parent, template)
 		local fs = { shown = true }
 		function fs:SetText(text) assert(type(text) == 'string') self.text = text end
 		function fs:GetText() return self.text end
-		function fs:SetWidth(w) assert(w > 0) self.width = w end
+		function fs:SetWidth(w) assert(w >= 0) self.width = w end
 		function fs:SetJustifyH(how) assert(how == 'CENTER' or how == 'LEFT' or how == 'RIGHT') end
 		function fs:SetWordWrap(on) assert(type(on) == 'boolean') end
 		-- (this client is taken to lack one of the fonts, to see the fall back to the game's own)

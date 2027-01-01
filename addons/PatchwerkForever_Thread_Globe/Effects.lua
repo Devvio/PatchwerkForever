@@ -429,11 +429,11 @@ ns.GlobeOn('frame', function(elapsed)
 		ring:SetVertexColor(r, g, b)
 		local side, R = G.RingSide()
 		if On('globeFxLight') and ring:IsShown() and side and R then
-			-- (on the middle of the band, 1.18 of the hole's radius out (Chart.lua), at the upper left, swaying with
+			-- (on the middle of the band, that far out in radii of the hole, at the upper left, swaying with
 			-- the flame; the hole is round the globe's middle, which is the canvas's)
 			local at = 2.35 + 0.12 * flicker
-			local reach = R.inner * side * 1.18
-			local size = R.inner * side * 0.55
+			local reach = R.inner * side * 1.076
+			local size = R.inner * side * 0.35
 			glint:SetSize(size, size)
 			glint:ClearAllPoints()
 			glint:SetPoint('CENTER', canvas, 'CENTER', reach * cos(at), reach * sin(at))
@@ -556,7 +556,7 @@ ns.GlobeOn('show', function()
 	local window = G.Frames()
 	state.fade = 0
 	window:SetAlpha(0)
-	if ns.FlatOn and ns.FlatOn() then return end
+	if ns.Still() or ns.FlatOn and ns.FlatOn() then return end
 	-- the globe turns into place: from a little to one side and a little smaller, to where it was left
 	local look = G.look
 	local lat, lon, r = look.lat, look.lon, look.r

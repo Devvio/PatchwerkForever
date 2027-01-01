@@ -74,21 +74,30 @@ local function AreaName(id)
 	return ns.AREAS and ns.AREAS[id] or nil
 end
 ns.AreaName = AreaName
+-- The smaller place that is the ground at p (nil: none): its name, its number, and the zone it is in.
+function ns.AreaAt(p)
+	if not p then return nil end
+	local _, zone, area = G.ZoneAt(p)
+	return area and AreaName(area), area, zone
+end
 
--- Every place by name: { { name, p, map, n }, ... }, the largest of a name kept.
+-- Every place by name: { { name, p, map, n }, ... }, the largest of a name kept. The same table for all who ask.
+local byNames
 function ns.NamedPlaces()
+	if byNames then return byNames end
 	local byName, out = {}, {}
 	for id, place in pairs(Places()) do
 		local name = AreaName(id)
 		if name then
 			local was = byName[name]
 			if not was or place.n > was.n then
-				byName[name] = { name = name, p = place.p, map = place.map, n = place.n }
+				byName[name] = { id = id, name = name, p = place.p, map = place.map, n = place.n }
 			end
 		end
 	end
 	for _, one in pairs(byName) do out[#out + 1] = one end
 	table.sort(out, function(a, b) return a.name < b.name end)
+	if #out > 0 then byNames = out end
 	return out
 end
 
@@ -122,20 +131,33 @@ local function Bound()
 	if ok and type(name) == 'string' and name ~= '' and not (issecretvalue and issecretvalue(name)) then return name end
 end
 
+-- The inn your hearthstone is set to: its name, and where it is on the sphere (nil where it is not known).
+local innOf = {}                       -- (the last inn asked for, and its place: { name, place })
+function ns.HearthPlace()
+	local inn = Bound()
+	if inn and innOf.name ~= inn then innOf.name, innOf.place = inn, ns.PlaceNamed(inn) end
+	if inn and innOf.place then return inn, innOf.place.p end
+end
+
+ns.HearthName = Bound
+-- When your hearthstone is ready, in words, and whether it is now; nil where that is not known.
+function ns.HearthReady()
+	local left = Cooldown()
+	if not left then return nil end
+	return left <= 0 and 'Ready' or ('Ready in %d min'):format(math.ceil(left / 60)), left <= 0
+end
+
 Marks.Source('hearth', {
 	order = 55,
 	every = 30,
 	Shown = function() return On('globeHearth') end,
 	Fill = function(mark)
-		local inn = Bound()
-		local place = inn and ns.PlaceNamed(inn)
-		if not place then return end
-		mark({ p = place.p, icon = FX .. 'hearth', size = 20, rank = 60, name = 'Hearthstone: ' .. inn,
+		local inn, p = ns.HearthPlace()
+		if not inn then return end
+		mark({ p = p, icon = FX .. 'hearth', size = 20, rank = 60, name = inn, what = 'Your Hearthstone',
 			lines = function()
-				local left = Cooldown()
-				if left == nil then return { 'Your hearthstone is set to this inn.' } end
-				if left <= 0 then return { 'Your hearthstone is set to this inn.', 'Ready' } end
-				return { 'Your hearthstone is set to this inn.', ('Ready in %d min'):format(math.ceil(left / 60)) }
+				local words = ns.HearthReady()
+				return words and { words } or nil
 			end })
 	end,
 })

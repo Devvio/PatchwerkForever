@@ -2,7 +2,7 @@
 ## Title: Patchwerk Forever: Globe (Thread)
 ## Notes: The world on a globe you can spin and zoom, painted like the world map on parchment, with everything the world map shows on it: your route, quests, places, unexplored land and other addons' pins. Needs Patchwerk Forever. Type /globe.
 ## Author: Tyrone
-## Version: 1.13.1
+## Version: 1.16.0
 ## Group: PatchwerkForever
 ## X-Category: Map & Minimap
 ## X-License: MIT
@@ -14,6 +14,8 @@
 
 Link.lua
 Core.lua
+Easy.lua
+Bar.lua
 Tiles.lua
 Art.lua
 TableArt.lua
@@ -21,12 +23,19 @@ Zones.lua
 Heights.lua
 Lights.lua
 Globe.lua
+Tip.lua
 Pad.lua
+Keys.lua
 Marks.lua
+Cross.lua
 Travel.lua
 Quests.lua
 QuestAreas.lua
+Page.lua
 QuestLog.lua
+Slip.lua
+Next.lua
+Names.lua
 Places.lua
 Social.lua
 Rares.lua
@@ -34,10 +43,20 @@ Pins.lua
 Covers.lua
 Explore.lua
 Panels.lua
+Welcome.lua
 Wash.lua
 Flat.lua
 Rooms.lua
+Kinds.lua
+Parts.lua
 Inside.lua
+Floors.lua
+FloorNow.lua
+Dungeons.lua
+Plaques.lua
+Indoors.lua
+Been.lua
+OwnMarks.lua
 Effects.lua
 Show.lua
 Chart.lua
@@ -48,13 +67,52 @@ QuestLights.lua
 Legend.lua
 Flights.lua
 Hearth.lua
+Towns.lua
+Quarters.lua
 Measure.lua
+Services.lua
 Find.lua
+Letters.lua
+GoTo.lua
+Card.lua
+DungeonHere.lua
+Here.lua
+Beyond.lua
+Met.lua
+TownPage.lua
+Gates.lua
+City.lua
+House.lua
+Houses.lua
+WaysIn.lua
+Fallen.lua
+WhichDungeon.lua
+Ways.lua
 Story.lua
 Together.lua
+GroupMarks.lua
+ThatWay.lua
+Battle.lua
+Score.lua
+Turn.lua
+Flags.lua
+Before.lua
+Atlas.lua
+Signs.lua
+Group.lua
+Lists.lua
+Hints.lua
+Knobs.lua
+Escape.lua
+Say.lua
+Aloud.lua
+Controls.lua
+Settings.lua
+Undo.lua
 Photo.lua
 Table.lua
 Things.lua
+Telltales.lua
 Life.lua
 Fittings.lua
 Comfort.lua

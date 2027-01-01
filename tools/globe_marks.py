@@ -8,22 +8,40 @@ Every shape is drawn from the numbers in this file: none is copied from anywhere
 
     badge     a pale disc with an ink rim: a numbered stop or quest (the game tints it)
     pin       a red map pin
-    pinoff    the same, grey: the pin while it is not the one tracked
+    pinoff    the same as an outline, hollow: the pin while it is not the one tracked
     boat      an anchor on a blue disc
     zeppelin  an airship on a tan disc
     flight    a wing on a green disc (where the game has no picture of its own for a flight point)
-    flightoff the same, grey: a flight point you have not found
+    flightoff a dark disc with a pale rim and wing: a flight point you have not found
     bang      a gold !: a quest to pick up
     ask       a gold ?: a quest to hand in
     person    a small pale disc with an ink rim: one of your group (tinted with their class's colour)
+    dead      the person's disc with a cross through it: one of your group, or a rare, that is dead
     grave     a headstone: where you died
     place     a pale diamond: a place with no picture of its own
     ring      a soft ring: the area a quest is done in (tinted)
     dot       a small soft dot: the end of a stretch of trail (tinted)
+    door      a dark doorway in a stone arch: the way into a dungeon
+    boss      a skull: where a boss stands
+    fallen    the same, dark, with a cross through it: one that has fallen
+    chest     a chest: something to take
+    note      a sheet of paper with lines on it: a note of yours
+    flag      a flag on a pole: a place to meet
+    inn       a tankard: an innkeeper's house    smith     an anvil: who makes and mends arms
+    trainer   an open book: who teaches          bank      a pile of coins
+    auction   a gavel                            stable    a horseshoe
+    shop      a bag: who sells                   cave      a dark mouth in a hill
+    mine      a pick                             tower     a tower
+    you       an ivory arrowhead on a blue glow: your place, turned the way you face
+    next      a ring with four points turned in: round the place you go next
+    point     a gold arrowhead, pointing up: at the picture's edge, the way to a place out of view
+
+With names after it, only those pictures are written: python globe_marks.py you next
 """
 import math
 import os
 import struct
+import sys
 
 from PIL import Image, ImageDraw, ImageFilter
 
@@ -83,13 +101,16 @@ def badge():
     return img
 
 
-def pin(colour):
+def pin(colour, hollow=False):
     def shape(d, fill):
         d.ellipse([at(-0.46, 0.84), at(0.46, -0.08)], fill=fill)
         d.polygon([at(-0.40, 0.18), at(0.40, 0.18), at(0, -0.86)], fill=fill)
     img = outlined(shape, colour)
     d = ImageDraw.Draw(img)
-    d.ellipse([at(-0.17, 0.55), at(0.17, 0.21)], fill=PALE)
+    if hollow:
+        d.ellipse([at(-0.29, 0.67), at(0.29, 0.09)], fill=INK)
+    else:
+        d.ellipse([at(-0.17, 0.55), at(0.17, 0.21)], fill=PALE)
     return img
 
 
@@ -141,12 +162,16 @@ def lift():
     return img
 
 
-def flight(colour):
+def flight(colour, wing=INK):
     img, d = canvas()
-    disc(d, 0.86, colour)
+    if wing != INK:                                              # (not yours yet: told by its face and rim, not its color)
+        disc(d, 0.86, wing)
+        disc(d, 0.64, colour, rim=colour)
+    else:
+        disc(d, 0.86, colour)
     # a wing: three feathers swept back from a shoulder
     for i, (reach, drop) in enumerate(((0.62, 0.34), (0.50, 0.08), (0.36, -0.16))):
-        line(d, [(-0.46, 0.20 - i * 0.04), (-0.10, drop + 0.10), (reach - 0.12, drop)], 0.17)
+        line(d, [(-0.46, 0.20 - i * 0.04), (-0.10, drop + 0.10), (reach - 0.12, drop)], 0.17, wing)
     return img
 
 
@@ -172,6 +197,14 @@ def ask():
 def person():
     img, d = canvas()
     disc(d, 0.66, PALE, width=0.17)
+    return img
+
+
+def dead():
+    img = person()
+    d = ImageDraw.Draw(img)
+    line(d, [(-0.30, 0.30), (0.30, -0.30)], 0.17)
+    line(d, [(-0.30, -0.30), (0.30, 0.30)], 0.17)
     return img
 
 
@@ -207,23 +240,269 @@ def soft(inner, outer, peak):
     return img
 
 
+def you():
+    img = soft(-0.2, 1.0, 0.25)                                  # (a glow, so it is found at a glance among gold marks)
+    glow = Image.new("RGBA", img.size, (90, 190, 255, 255))
+    glow.putalpha(img.getchannel("A").point(lambda a: int(a * 0.75)))
+
+    def shape(d, fill):
+        d.polygon([at(0, 0.74), at(0.50, -0.56), at(0, -0.30), at(-0.50, -0.56)], fill=fill)
+    glow.alpha_composite(outlined(shape, (255, 252, 240, 255), grow=0.10))
+    d = ImageDraw.Draw(glow)
+    d.polygon([at(0, 0.74), at(0.50, -0.56), at(0, -0.30)], fill=(196, 222, 240, 255))      # (its far side in shade)
+    return glow
+
+
+def next_ring():
+    def shape(d, fill):
+        d.ellipse([at(-0.74, 0.74), at(0.74, -0.74)], outline=fill, width=int(0.11 * BIG / 2))
+        for k in range(4):
+            c, s = math.cos(k * math.pi / 2), math.sin(k * math.pi / 2)
+            d.polygon([at(0.92 * c - 0.15 * s, 0.92 * s + 0.15 * c), at(0.92 * c + 0.15 * s, 0.92 * s - 0.15 * c), at(0.52 * c, 0.52 * s)], fill=fill)
+    return outlined(shape, (255, 214, 70, 255), grow=0.06)
+
+
+def point():
+    def shape(d, fill):
+        d.polygon([at(0, 0.80), at(0.66, -0.52), at(0, -0.22), at(-0.66, -0.52)], fill=fill)
+    return outlined(shape, (255, 214, 70, 255), grow=0.10)
+
+
+def door():
+    def shape(d, fill):
+        d.ellipse([at(-0.60, 0.82), at(0.60, -0.38)], fill=fill)
+        d.rectangle([at(-0.60, 0.22), at(0.60, -0.78)], fill=fill)
+    img = outlined(shape, (206, 196, 176, 255))
+    d = ImageDraw.Draw(img)
+    d.ellipse([at(-0.36, 0.56), at(0.36, -0.16)], fill=INK)
+    d.rectangle([at(-0.36, 0.20), at(0.36, -0.78)], fill=INK)
+    for a in (40, 90, 140):                                      # (the arch's stones)
+        c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
+        line(d, [(0.40 * c, 0.21 + 0.40 * s), (0.57 * c, 0.21 + 0.57 * s)], 0.05)
+    d.polygon([at(0, -0.10), at(0.20, -0.36), at(0.08, -0.36), at(0.08, -0.66), at(-0.08, -0.66), at(-0.08, -0.36), at(-0.20, -0.36)], fill=(255, 214, 70, 255))
+    return img
+
+
+def skull(fill, fallen=False):
+    def shape(d, c):
+        d.ellipse([at(-0.62, 0.80), at(0.62, -0.34)], fill=c)
+        d.rounded_rectangle([at(-0.36, -0.10), at(0.36, -0.72)], radius=int(0.06 * BIG), fill=c)
+    img = outlined(shape, fill)
+    d = ImageDraw.Draw(img)
+    d.ellipse([at(-0.42, 0.34), at(-0.10, -0.02)], fill=INK)
+    d.ellipse([at(0.10, 0.34), at(0.42, -0.02)], fill=INK)
+    d.polygon([at(0, -0.02), at(0.09, -0.22), at(-0.09, -0.22)], fill=INK)
+    for x in (-0.16, 0, 0.16):
+        line(d, [(x, -0.46), (x, -0.70)], 0.05)
+    if fallen:
+        for a in (1, -1):
+            line(d, [(-0.70, 0.70 * a), (0.70, -0.70 * a)], 0.26)
+            line(d, [(-0.70, 0.70 * a), (0.70, -0.70 * a)], 0.13, PALE)
+    return img
+
+
+def chest():
+    def shape(d, fill):
+        d.rounded_rectangle([at(-0.76, 0.56), at(0.76, -0.60)], radius=int(0.10 * BIG), fill=fill)
+    img = outlined(shape, (176, 112, 52, 255))
+    d = ImageDraw.Draw(img)
+    line(d, [(-0.74, 0.10), (0.74, 0.10)], 0.08)
+    for x in (-0.50, 0.50):
+        d.rectangle([at(x - 0.08, 0.54), at(x + 0.08, -0.58)], fill=(255, 214, 70, 255))
+    d.rectangle([at(-0.15, 0.24), at(0.15, -0.14)], fill=(255, 214, 70, 255), outline=INK, width=int(0.02 * BIG))
+    d.ellipse([at(-0.05, 0.10), at(0.05, 0.0)], fill=INK)
+    return img
+
+
+def note():
+    def shape(d, fill):
+        d.polygon([at(-0.56, 0.76), at(0.28, 0.76), at(0.56, 0.48), at(0.56, -0.76), at(-0.56, -0.76)], fill=fill)
+    img = outlined(shape, PALE)
+    d = ImageDraw.Draw(img)
+    for y, r in ((0.36, 0.30), (0.08, 0.34), (-0.20, 0.34), (-0.48, 0.10)):
+        line(d, [(-0.34, y), (r, y)], 0.09)
+    return img
+
+
+def flag():
+    def shape(d, fill):
+        d.polygon([at(-0.40, 0.76), at(0.70, 0.42), at(-0.40, 0.04)], fill=fill)
+    img = outlined(shape, (60, 130, 220, 255))
+    d = ImageDraw.Draw(img)
+    line(d, [(-0.44, 0.76), (-0.44, -0.80)], 0.22)
+    line(d, [(-0.44, 0.76), (-0.44, -0.80)], 0.10, PALE)
+    return img
+
+
+def inn():
+    img, d = canvas()
+    disc(d, 0.92, (232, 176, 92, 255))
+    line(d, arc(0.30, -0.08, 0.24, -80, 80), 0.13)                                               # its handle
+    d.rounded_rectangle([at(-0.42, 0.24), at(0.30, -0.56)], radius=int(0.05 * BIG), fill=INK)
+    for x in (-0.24, -0.06, 0.12):                                                               # its staves
+        line(d, [(x, 0.06), (x, -0.42)], 0.05, (232, 176, 92, 255))
+    for x, y, r in ((-0.34, 0.30, 0.17), (-0.06, 0.40, 0.21), (0.22, 0.30, 0.17)):                # the froth
+        d.ellipse([at(x - r, y + r), at(x + r, y - r)], fill=INK)
+    for x, y, r in ((-0.34, 0.30, 0.10), (-0.06, 0.40, 0.14), (0.22, 0.30, 0.10), (-0.18, 0.28, 0.10), (0.06, 0.28, 0.10)):
+        d.ellipse([at(x - r, y + r), at(x + r, y - r)], fill=PALE)
+    return img
+
+
+def smith():
+    img, d = canvas()
+    disc(d, 0.92, (182, 192, 202, 255))
+    d.polygon([at(-0.68, 0.30), at(-0.28, 0.30), at(-0.28, 0.38), at(0.56, 0.38), at(0.56, 0.08), at(0.26, 0.02), at(0.18, -0.20), at(0.40, -0.36),
+               at(0.40, -0.52), at(-0.36, -0.52), at(-0.36, -0.36), at(-0.14, -0.20), at(-0.20, 0.0), at(-0.42, 0.08)], fill=INK)
+    return img
+
+
+def trainer():
+    img, d = canvas()
+    disc(d, 0.92, (184, 158, 214, 255))
+    for s in (-1, 1):
+        d.polygon([at(0, 0.24), at(s * 0.18, 0.36), at(s * 0.60, 0.32), at(s * 0.60, -0.34), at(s * 0.18, -0.30), at(0, -0.44)], fill=INK)
+        d.polygon([at(s * 0.05, 0.18), at(s * 0.20, 0.27), at(s * 0.51, 0.24), at(s * 0.51, -0.26), at(s * 0.20, -0.22), at(s * 0.05, -0.31)], fill=PALE)
+        for y in (0.12, -0.04):
+            line(d, [(s * 0.18, y), (s * 0.42, y - 0.01)], 0.06)
+    return img
+
+
+def bank():
+    img, d = canvas()
+    disc(d, 0.92, (120, 158, 124, 255))
+    for x, y in ((-0.26, -0.36), (0.26, -0.36), (-0.26, -0.16), (0.26, -0.16), (-0.26, 0.04), (0.0, 0.26)):
+        d.ellipse([at(x - 0.34, y + 0.18), at(x + 0.34, y - 0.18)], fill=INK)
+        d.ellipse([at(x - 0.27, y + 0.12), at(x + 0.27, y - 0.10)], fill=(255, 214, 70, 255))
+    return img
+
+
+def auction():
+    img, d = canvas()
+    disc(d, 0.92, (222, 128, 108, 255))
+    line(d, [(0.04, 0.06), (0.50, -0.40)], 0.15)                                                 # its handle
+    c, s = math.cos(math.radians(45)), math.sin(math.radians(45))
+    box = lambda a, b: at(-0.12 + a * c - b * s, 0.22 + a * s + b * c)                              # its head, across that
+    d.polygon([box(-0.36, 0.17), box(0.36, 0.17), box(0.36, -0.17), box(-0.36, -0.17)], fill=INK)
+    for a in (-0.36, 0.36):
+        d.polygon([box(a - 0.07, 0.24), box(a + 0.07, 0.24), box(a + 0.07, -0.24), box(a - 0.07, -0.24)], fill=INK)
+    d.rounded_rectangle([at(-0.52, -0.42), at(0.10, -0.58)], radius=int(0.03 * BIG), fill=INK)      # what it strikes
+    return img
+
+
+def stable():
+    img, d = canvas()
+    disc(d, 0.92, (200, 160, 112, 255))
+    line(d, [(0.28, -0.50), *arc(0, 0.10, 0.42, -35, 215), (-0.28, -0.50)], 0.22)
+    for a in (-10, 40, 90, 140, 190):
+        x, y = 0.42 * math.cos(math.radians(a)), 0.10 + 0.42 * math.sin(math.radians(a))
+        d.ellipse([at(x - 0.045, y + 0.045), at(x + 0.045, y - 0.045)], fill=PALE)
+    return img
+
+
+def shop():
+    img, d = canvas()
+    disc(d, 0.92, (150, 186, 204, 255))
+    d.ellipse([at(-0.46, 0.22), at(0.46, -0.60)], fill=INK)                                       # the bag
+    d.polygon([at(-0.16, 0.30), at(0.16, 0.30), at(0.30, 0.0), at(-0.30, 0.0)], fill=INK)
+    d.polygon([at(-0.30, 0.58), at(0.30, 0.58), at(0.14, 0.30), at(-0.14, 0.30)], fill=INK)       # its mouth
+    line(d, [(-0.20, 0.27), (0.20, 0.27)], 0.09, PALE)                                           # the string
+    d.ellipse([at(-0.17, -0.06), at(0.17, -0.40)], fill=(255, 214, 70, 255))
+    return img
+
+
+def cave():
+    def shape(d, fill):
+        d.polygon([at(-0.86, -0.66), at(-0.66, 0.10), at(-0.34, 0.42), at(-0.10, 0.74), at(0.26, 0.60), at(0.52, 0.24), at(0.72, -0.02), at(0.86, -0.66)], fill=fill)
+    img = outlined(shape, (166, 146, 118, 255), grow=0.10)
+    d = ImageDraw.Draw(img)
+    d.polygon([at(-0.10, 0.74), at(0.26, 0.60), at(0.52, 0.24), at(0.72, -0.02), at(0.86, -0.66), at(0.46, -0.66), at(0.30, 0.10)], fill=(136, 116, 92, 255))
+    d.ellipse([at(-0.40, 0.18), at(0.36, -0.62)], fill=INK)
+    d.rectangle([at(-0.40, -0.22), at(0.36, -0.66)], fill=INK)
+    return img
+
+
+def mine():
+    img = cave()
+    d = ImageDraw.Draw(img)
+    line(d, [(-0.36, -0.60), (0.30, 0.30)], 0.24)                                                # a pick across it
+    line(d, arc(-0.18, -0.24, 0.72, 14, 92), 0.26)
+    line(d, [(-0.36, -0.60), (0.30, 0.30)], 0.12, (222, 168, 96, 255))
+    line(d, arc(-0.18, -0.24, 0.72, 14, 92), 0.13, (214, 220, 226, 255))
+    return img
+
+
+def tower():
+    def shape(d, fill):
+        d.polygon([at(-0.36, 0.30), at(0.36, 0.30), at(0.46, -0.78), at(-0.46, -0.78)], fill=fill)
+        d.rectangle([at(-0.52, 0.56), at(0.52, 0.20)], fill=fill)
+        for x in (-0.52, -0.13, 0.26):
+            d.rectangle([at(x, 0.82), at(x + 0.26, 0.50)], fill=fill)
+    img = outlined(shape, (196, 188, 174, 255), grow=0.09)
+    d = ImageDraw.Draw(img)
+    d.rectangle([at(-0.07, 0.06), at(0.07, -0.20)], fill=INK)
+    d.ellipse([at(-0.16, -0.34), at(0.16, -0.66)], fill=INK)
+    d.rectangle([at(-0.16, -0.50), at(0.16, -0.78)], fill=INK)
+    return img
+
+
+# Whose a place of a battleground is, by shape as well as by color: a shield, a diamond, a round. Being taken: the taker's
+# shape with an empty middle.
+def held(points, colour, taking=False):
+    def shape(d, fill):
+        d.polygon([at(x, y) for x, y in points], fill=fill)
+    img = outlined(shape, colour, grow=0.08)
+    if taking:
+        ImageDraw.Draw(img).polygon([at(x * 0.52, y * 0.52) for x, y in points], fill=PALE)
+    return img
+
+
+SHIELD = [(-0.66, 0.74), (0.66, 0.74), (0.66, 0.02), (0.44, -0.42), (0.0, -0.80), (-0.44, -0.42), (-0.66, 0.02)]
+DIAMOND = [(0.0, 0.88), (0.84, 0.0), (0.0, -0.88), (-0.84, 0.0)]
+ROUND = [(0.60 * math.cos(math.pi * i / 18), 0.60 * math.sin(math.pi * i / 18)) for i in range(36)]
+BLUE, RED, GREY = (52, 116, 224, 255), (206, 44, 32, 255), (150, 146, 138, 255)
+
 MARKS = {
+    "ally": lambda: held(SHIELD, BLUE),
+    "allytake": lambda: held(SHIELD, BLUE, True),
+    "horde": lambda: held(DIAMOND, RED),
+    "hordetake": lambda: held(DIAMOND, RED, True),
+    "nobody": lambda: held(ROUND, GREY),
+    "cave": cave,
+    "mine": mine,
+    "tower": tower,
+    "inn": inn,
+    "smith": smith,
+    "trainer": trainer,
+    "bank": bank,
+    "auction": auction,
+    "stable": stable,
+    "shop": shop,
+    "door": door,
+    "boss": lambda: skull((240, 232, 214, 255)),
+    "fallen": lambda: skull((132, 126, 118, 255), True),
+    "chest": chest,
+    "note": note,
+    "flag": flag,
     "badge": badge,
     "pin": lambda: pin((206, 44, 32, 255)),
-    "pinoff": lambda: pin((150, 146, 140, 255)),
+    "pinoff": lambda: pin(PALE, hollow=True),
     "boat": boat,
     "zeppelin": zeppelin,
     "tram": tram,
     "lift": lift,
     "flight": lambda: flight((118, 190, 96, 255)),
-    "flightoff": lambda: flight((160, 158, 150, 255)),
+    "flightoff": lambda: flight((58, 50, 42, 255), (186, 180, 168, 255)),
     "bang": bang,
     "ask": ask,
     "person": person,
+    "dead": dead,
     "grave": grave,
     "place": place,
     "ring": lambda: soft(0.62, 0.98, 0.86),
     "dot": lambda: soft(-0.2, 0.9, 0.0001),
+    "you": you,
+    "next": next_ring,
+    "point": point,
 }
 
 
@@ -250,7 +529,8 @@ def main():
         # bring a dark fringe in from them)
         big = MARKS[name]()
         small = big.resize((SIZE, SIZE), Image.LANCZOS)
-        write_tga(os.path.join(MEDIA, "mark_%s.tga" % name), small)
+        if len(sys.argv) == 1 or name in sys.argv[1:]:
+            write_tga(os.path.join(MEDIA, "mark_%s.tga" % name), small)
         for row in range(3):
             sheet.alpha_composite(small, (n * 80 + 8, row * 80 + 8))
             tiny = big.resize((20, 20), Image.LANCZOS)

@@ -187,7 +187,7 @@ Marks.Source('pins', {
 						end
 					end
 					local size = tonumber(Call(icon, 'GetWidth')) or 16
-					mark({ map = pin.map, x = pin.x, y = pin.y, pin = icon, size = math.max(12, math.min(24, size)), rank = 3, from = FROM,
+					mark({ map = pin.map, x = pin.x, y = pin.y, pin = icon, size = math.max(12, math.min(24, size)), rank = 3, minor = true, from = FROM,
 						atlas = type(atlas) == 'string' and atlas ~= '' and atlas or nil,
 						icon = (type(file) == 'string' or type(file) == 'number') and file or nil, coords = coords,
 						tint = { r, g, b }, alpha = math.min(1, alpha), tip = Tip, click = Click })

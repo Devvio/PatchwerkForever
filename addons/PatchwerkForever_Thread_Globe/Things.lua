@@ -30,7 +30,7 @@
 --   opening       with Animate Opening And Closing, the scenes settle one after another as the window opens.
 --   sounds        pressed, an icon makes a sound of its own stuff (Map Sounds).
 --
--- Things On The Table turns the scenes and the board off. A photo, and a city's or a dungeon's map, put
+-- Board And Scenes turns the scenes and the board off. A photo, and a city's or a dungeon's map, put
 -- them away.
 local ADDON, ns = ...
 if not (ns.linked and ns.G and ns.TABLE and ns.TABLE.scenes and ns.TABLE.side and ns.TableWing) then return end
@@ -43,6 +43,7 @@ local SWELL = 0.05                    -- an icon pointed at is drawn this much l
 local PRESSED = 0.4                   -- and pressed, this much darker for each step it goes down
 local AWAY = 80                       -- leant right in, a side of the board has slid this far outward (points on a 1080 screen)
 local WARM = { 1, 0.86, 0.62 }        -- the light on an icon pointed at
+local DAY = 0.80                      -- by day the board and its scenes are drawn this much of their full light: the globe is brighter
 local NIGHT = { 0.68, 0.70, 0.74 }    -- a scene's colour by night, against its colour by day
 local CANDLE = { 0.6, 0.22 }          -- the candle's own scene: this much of the night is taken back as it burns, and this much of the scene's picture is added to it, warm
 local SETTLE = { 6, 0.15, 0.09, 0.25 }        -- opening: a scene comes down this far (points), the first after this long, each this long after the one before, in this long (seconds)
@@ -61,26 +62,23 @@ local SOUNDS = {
 -- What each does
 ---------------------------------------------------------------------------
 -- (each: its name, what it says under that (words, or a function that gives them), what a click does, and
--- what it is made of, for its sound; none: it makes its own)
+-- what it is made of, for its sound (none: it makes its own), and what a click does, where its name does not say)
 local DOES = {
 	letter = { 'Quest Log', 'Open or close the quest log.',
 		function() ns.Set('globeQuestLog', not ns.Get('globeQuestLog')) end, 'paper' },
 	ledger = { "Explorer's Ledger", 'What you have discovered, and when.',
 		function() if ns.ShowLedger then ns.ShowLedger() end end, 'book' },
-	dividers = { 'Measure', 'Drag on the globe from one place to another to measure the way between them.',
+	dividers = { 'Measure', 'Drag on the map from one place to another to measure the way between them.',
 		function()
-			if ns.MeasureArm then
-				ns.Print('Drag on the globe from one place to another to measure the way between them.')
-				ns.MeasureArm()
-			end
+			if ns.MeasureArm then ns.MeasureArm() end
 		end, 'brass' },
-	atlas = { 'Go To', 'Turn the globe to a continent, a zone or a place.',
-		function(self) G.GoTo(self) end, 'book' },
+	atlas = { 'Go To', 'Your next stop, the places you were at last, your saved views, and every zone.',
+		function(self) ns.GoToMenu(self) end, 'book' },
 	pocket_compass = { 'Where I Am', 'Turn the globe to where you are.',
 		function() ns.CenterOnMe() end, 'brass' },
 	spyglass = { 'Find A Place', 'Search for a place by its name.',
 		function() if ns.FindAPlace then ns.FindAPlace() end end, 'brass' },
-	toolroll = { 'Tools', 'Measure, take a photo, saved views and more.',
+	toolroll = { 'Tools', 'Measure, take a photo, and more.',
 		function(self) ns.GlobeTools(self) end, 'leather' },
 	pins = { 'Show', 'What is shown on the globe.',
 		function(self) if ns.GlobeShowMenu then ns.GlobeShowMenu(self) end end, 'wood' },
@@ -88,8 +86,8 @@ local DOES = {
 		function(self) if ns.GlobeRouteMenu then ns.GlobeRouteMenu(self) end end, 'wood' },
 	folded_map = { 'World Map', "Open the game's world map.",
 		function() if ns.GlobeGameMap then ns.GlobeGameMap() end end, 'paper' },
-	candlestick = { 'Candle', function() return ns.CandleWords and ns.CandleWords() or nil end,
-		function() if ns.CandleClick then ns.CandleClick() end end },
+	candlestick = { 'Candle', 'It lights itself at night.', function() if ns.CandleClick then ns.CandleClick() end end, nil,
+		function() return { ns.CandleWords and ns.CandleWords() or nil } end },
 }
 
 -- An icon's sound, by what it is made of. Under Map Sounds.
@@ -148,14 +146,7 @@ local function Put(i)
 end
 
 local function Tip(self, i)
-	local tip = rawget(_G, 'GameTooltip')
-	if type(tip) ~= 'table' then return end
-	tip:SetOwner(self, 'ANCHOR_TOP')
-	tip:SetText(i.does[1], 1, 0.82, 0)
-	local words = i.does[2]
-	if type(words) == 'function' then words = words() end
-	if words and tip.AddLine then tip:AddLine(words, 1, 1, 1, true) end
-	tip:Show()
+	ns.Tip(self, 'ANCHOR_TOP', { name = i.does[1], lines = i.does[2], does = i.does[5] })
 end
 
 local function Icon(s, art)
@@ -181,8 +172,7 @@ local function Icon(s, art)
 	end)
 	b:SetScript('OnLeave', function()
 		i.over = false
-		local tip = rawget(_G, 'GameTooltip')
-		if type(tip) == 'table' then tip:Hide() end
+		ns.TipOff()
 	end)
 	b:SetScript('OnMouseDown', function() i.down = true end)
 	b:SetScript('OnMouseUp', function() i.down = false end)
@@ -250,6 +240,7 @@ local function Scenes()
 			if not shade or SIDE.shade then
 				local t = window:CreateTexture(nil, 'BACKGROUND', nil, shade and 3 or 4)
 				t:SetTexture(shade and SIDE.shade.file or SIDE.file)
+				if not shade then t:SetVertexColor(DAY, DAY, DAY) end
 				t:Hide()
 				wings[i][j] = t
 			end
@@ -272,7 +263,7 @@ local function Tint(s)
 	local lit = s.name == state.candle and state.lit or 0
 	dark = dark * (1 - CANDLE[1] * lit)
 	local t = s.tint
-	t[1], t[2], t[3] = 1 - (1 - NIGHT[1]) * dark, 1 - (1 - NIGHT[2]) * dark, 1 - (1 - NIGHT[3]) * dark
+	for i = 1, 3 do t[i] = DAY - max(0, DAY - NIGHT[i]) * dark end
 	s.pic:SetVertexColor(t[1], t[2], t[3])
 	local glow = CANDLE[2] * lit * (1 - state.day) * (1 + 0.08 * (state.flicker or 0))
 	if glow > 0.004 then

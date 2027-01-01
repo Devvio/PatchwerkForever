@@ -6,14 +6,17 @@
 -- pointing while it is open. Its close knob, a click beside it, a right-click on its pages, Step Out or
 -- the key again close it, the cover swinging shut; the globe's window closing closes it too.
 --
---   the left page      your quests under their headings, as the game's quest log has them: each with its
+--   the left page      your quests by what there is to do: ready to hand in, near you, further away, the nearest
+--                      first, each with how far it is; or under the zones' headings, as the game's quest log has
+--                      them (By Zone, beside the title; it stays as you leave it). Each has its
 --                      level, its objectives, Complete or Failed. A click selects one for the right page
 --                      (the page turns) and picks its mark out on the globe; a right-click is a menu (Show
 --                      On Globe, Route To Quest, Quest Details, Track Quest, Share Quest, Add To My
 --                      Route); a click on a heading folds it. Under them, the stops of Dungeon Journal
 --                      (Stitch)'s list while it runs: a click closes the book and turns the globe there.
 --   the right page     the quest selected, as the game's quest log shows it: title, level, kind, the
---                      players it suggests, Complete or Failed, the time left. Then two things the game's
+--                      players it suggests, Complete or Failed, the time left. Under them what to do now (what is
+--                      left of it, or who takes it) and how far that is; and the quests worth doing with it. Then two things the game's
 --                      has not: an overview of where it is done (the zone's own map, inked, with the
 --                      quest's areas shaded on it, the spots of what it asks for, where you stand and where
 --                      it is turned in: QuestieDB's, through QuestAreas.lua), and a portrait of what it asks
@@ -42,15 +45,17 @@ local ROUND_MASK = 'Interface\\CharacterFrame\\TempPortraitAlphaMask'
 local ASPECT = 1.5                    -- the open book, its width to its height
 local FILLS = 0.95                    -- of the picture the open book takes at most
 local RIM = 0.024                     -- the boards round the pages (parts of the book's width)
-local OPEN, CLOSE, TURN = 0.9, 0.5, 0.45   -- seconds: the book opening, shutting, and a page turning
+local PULL = 420                      -- points a second the page is scrolled with a stick or key held
+local OPEN, CLOSE, TURN = 0.6, 0.3, 0.3   -- seconds: the book opening, shutting, and a page turning
 local DIM = 0.5                       -- how dark the globe is behind the open book
-local ROW, LINE = 20, 16              -- a quest's or stop's row, and an objective's line
+local ROW, LINE = 22, 16              -- a quest's or stop's row, and an objective's line
 local HEAD, GAP = 28, 8               -- a zone's heading, and the room left above it after the zone before
 local LEVEL_W = 30                    -- the room for a quest's level, before its name
 local INDENT = 10                     -- a quest under its heading; its objectives further in
-local RIGHT_ROOM = 64                 -- kept free at a row's right for its word there (Complete, Failed, Next)
+local RIGHT_ROOM = 92                 -- kept free at a row's right for its word there (Complete, Failed, Next, or how far)
 local JOURNAL = 'fdj'                 -- Dungeon Journal (Stitch)'s reader, in the base's Guides
 local AHEAD = 30                      -- how many of the journal's stops are read after the first
+local NEAR, TOGETHER = 800, 300       -- yards: a quest near you, and two worth doing in one go
 local EVERY = 3                       -- the book is read again this often while it is open (seconds)
 local TURN_TO = G.VIEW * 2.4          -- a quest shown from further out than this is zoomed in on, to here
 local BUTTON_H = 24                   -- the buttons' height
@@ -58,12 +63,13 @@ local ICON = 26                       -- a reward's picture
 local MOST_SPOTS = 150                -- spots drawn on the overview at most
 local AT_LEAST = 500                  -- yards the overview shows across at least
 local SPIN = 0.5                      -- the portrait turns this fast (radians a second)
+local function Room(n) return floor(n * max(1, ns.TextScale()) + 0.5) end     -- room for words, with larger text more of it (Text Size)
 local BODY = 1.12                     -- the right page's words, this much larger than the game's quest log has them
 
 -- Ink on parchment
 local INK = { 0.20, 0.12, 0.05 }
-local INK_SOFT = { 0.30, 0.20, 0.11 }
-local INK_FADED = { 0.47, 0.39, 0.29 }
+local INK_SOFT = { 0.27, 0.18, 0.09 }
+local INK_FADED = { 0.42, 0.33, 0.23 }
 local INK_RED = { 0.55, 0.08, 0.06 }
 local INK_GREEN = { 0.08, 0.32, 0.05 }
 local RUBRIC = { 0.45, 0.10, 0.04 }   -- headings, red-brown as a scribe's
@@ -90,6 +96,7 @@ local left, right                     -- the two pages' words
 local title, countText, rule, scroll, child
 local rows = {}                       -- the left page's rows, used again for each drawing
 local list = {}                       -- what they show now, in order
+local quests = {}                     -- your quests as last read (Mine's)
 local folded = {}                     -- the headings folded (by their words), until you reload
 local picked                          -- the quest selected (its id), or a journal stop's key
 local asking                          -- true while Abandon asks first
@@ -100,7 +107,7 @@ local laid = {}                       -- the size the book was laid out for
 
 local function Shown() return dim ~= nil and dim:IsShown() end
 local function Open() return Shown() and target == 1 end
-local function Still() return ns.Get('globeStill') and true or false end
+local Still = ns.Still
 
 -- The quest selected in the journal, while it is open: Quests.lua and QuestAreas.lua pick it out on the globe.
 function ns.QuestLogPicked()
@@ -108,7 +115,7 @@ function ns.QuestLogPicked()
 	return nil
 end
 -- Whether the journal lies over the globe (the globe then takes no pointing: Globe.lua, Marks.lua, Places.lua).
-function ns.GlobeCovered() return Shown() end
+function ns.GlobeCovered() return Open() end
 
 ---------------------------------------------------------------------------
 -- What the list says
@@ -141,34 +148,71 @@ local function StopWords(step)
 	return 'Dungeon Journal stop'
 end
 
-local function Read()
-	local out, count = {}, 0
-	local heading, pending, current       -- (a heading is listed with the first quest under it)
+-- The two orders of the list: by what there is to do (the way it comes), or under the zones' headings, as the
+-- game's own quest log has it. Kept for all your characters.
+local function ByZone() return ns.Kept().questsByZone == true end
+local WHAT = { 'Ready To Hand In', 'Near You', 'Further Away', 'On Another Continent', 'No Place On The Map', 'Failed' }
+
+-- Your quests in the game's order: { id, zone (its heading), text, level, done, failed, lines, and where it is
+-- to be gone on with, where the game says: map, x, y, yards, away (in words) }.
+local function Mine()
+	local out, zone = {}, nil
 	for i = 1, Ask(log.GetNumQuestLogEntries) or 0 do
 		local info = Ask(log.GetInfo, i)
-		if type(info) == 'table' then
-			if info.isHeader then
-				heading = type(info.title) == 'string' and info.title or 'Other'
-				current = { kind = 'heading', text = heading, key = 'h:' .. heading, count = 0 }
-				pending = current
-			elseif not info.isHidden and type(info.questID) == 'number' then
-				count = count + 1
-				if current then current.count = current.count + 1 end
-				if pending then
-					out[#out + 1] = pending
-					pending = nil
-				end
-				if not (heading and folded['h:' .. heading]) then
-					local id = info.questID
-					local done = Done(id)
-					local name = type(info.title) == 'string' and info.title or Ask(log.GetTitleForQuestID, id) or ('Quest ' .. tostring(id))
-					local lines = Objectives(id)
-					out[#out + 1] = { kind = 'quest', id = id, key = id, text = name, level = Level(info), done = done,
-						failed = Ask(log.IsFailed, id) and true or false, lines = lines }
-					for _, line in ipairs(lines) do
-						out[#out + 1] = { kind = 'line', id = id, key = id, text = line.text, done = line.done or done }
-					end
-				end
+		if type(info) == 'table' and info.isHeader then
+			zone = type(info.title) == 'string' and info.title or 'Other'
+		elseif type(info) == 'table' and not info.isHidden and type(info.questID) == 'number' then
+			local id = info.questID
+			local one = { kind = 'quest', id = id, key = id, zone = zone, level = Level(info), done = Done(id),
+				text = type(info.title) == 'string' and info.title or Ask(log.GetTitleForQuestID, id) or ('Quest ' .. tostring(id)),
+				failed = Ask(log.IsFailed, id) and true or false, lines = Objectives(id) }
+			if Guides and Guides.QuestPlace then one.map, one.x, one.y = Guides.QuestPlace(id) end
+			if one.map then one.away, one.yards, one.near = ns.Away(one.map, one.x, one.y) end
+			out[#out + 1] = one
+		end
+	end
+	return out
+end
+
+-- Which of the headings of WHAT a quest is under.
+local function What(one)
+	if one.failed then return 6 end
+	if one.done then return 1 end
+	if not one.map then return 5 end
+	if not one.yards then return 4 end
+	return one.yards <= NEAR and 2 or 3
+end
+
+local function Read()
+	local out = {}
+	quests = Mine()
+	local listed, byZone = {}, ByZone()
+	for i, one in ipairs(quests) do
+		listed[i] = one
+		one.at = i
+		if not byZone then
+			one.group = What(one)
+			one.zone = WHAT[one.group]
+		end
+	end
+	if not byZone then
+		table.sort(listed, function(a, b)
+			if a.group ~= b.group then return a.group < b.group end
+			if a.yards ~= b.yards then return (a.yards or math.huge) < (b.yards or math.huge) end
+			return a.at < b.at
+		end)
+	end
+	local heading
+	for _, one in ipairs(listed) do
+		if one.zone and not (heading and heading.text == one.zone) then
+			heading = { kind = 'heading', text = one.zone, key = 'h:' .. one.zone, count = 0 }
+			out[#out + 1] = heading
+		end
+		if heading then heading.count = heading.count + 1 end
+		if not (heading and folded[heading.key]) then
+			out[#out + 1] = one
+			for _, line in ipairs(one.lines) do
+				out[#out + 1] = { kind = 'line', id = one.id, key = one.id, text = line.text, done = line.done or one.done }
 			end
 		end
 	end
@@ -189,7 +233,7 @@ local function Read()
 			end
 		end
 	end
-	return out, count
+	return out
 end
 
 ---------------------------------------------------------------------------
@@ -197,22 +241,25 @@ end
 ---------------------------------------------------------------------------
 local Refresh, Select, CloseBook
 
--- Turn the globe to a place (a continent's map number, world x, y); false when the globe has no such place.
-local function TurnTo(map, x, y)
-	local p = map and Marks.Where(map, x, y)
-	if not p then return false end
-	G.GlideTo(p, max(G.look.r, TURN_TO))
-	return true
-end
-
--- The globe turned to where a quest is done, its mark picked out there (the book, if open, closes first).
+-- The globe turned to where a quest is done, all of its areas in the picture and its mark picked out (the book,
+-- if open, closes first), with the way back to its page (Slip.lua).
+local Region
 local function ShowQuest(id)
 	picked = id
 	Marks.Changed('quests')
-	local map, x, y
-	if Guides and Guides.QuestPlace then map, x, y = Guides.QuestPlace(id) end
+	local g = Region({ id = id })
+	local p = g and Marks.Where(g.map, -(g.Y0 + g.Y1) / 2, -(g.X0 + g.X1) / 2)
+	local view = Open() and ns.ViewNow() or nil
 	if Open() then CloseBook() end
-	if not TurnTo(map, x, y) then ns.Print('The game shows no place on the map for this quest.') end
+	if p then
+		-- (as wide as its areas reach and a little more; no closer than a spot is shown)
+		local reach = math.sqrt((g.X1 - g.X0) ^ 2 + (g.Y1 - g.Y0) ^ 2) / 2 * 1.3
+		ns.UndoLook()
+		G.GlideTo(p, min(TURN_TO, G.FitRadius(max(reach, 100) / G.RW)))
+		if ns.QuestSlip then ns.QuestSlip(id, Ask(log.GetTitleForQuestID, id), p, view) end
+	else
+		ns.Say('The game shows no place on the map for this quest.')
+	end
 	Refresh()
 end
 
@@ -220,7 +267,11 @@ local function ShowStop(row)
 	picked = row.key
 	Marks.Changed('quests')
 	if Open() then CloseBook() end
-	TurnTo(row.map, row.x, row.y)
+	local p = row.map and Marks.Where(row.map, row.x, row.y)
+	if p then
+		ns.UndoLook()
+		G.GlideTo(p, max(G.look.r, TURN_TO))
+	end
 	Refresh()
 end
 
@@ -236,7 +287,12 @@ local function Share(id)
 	if type(util) == 'table' and type(util.ShareQuest) == 'function' and pcall(util.ShareQuest, id) then return end
 	local index = Ask(log.GetLogIndexForQuestID, id)
 	local push = rawget(_G, 'QuestLogPushQuest')
-	if not (index and type(push) == 'function' and pcall(push, index)) then ns.Print('The quest could not be shared on this client.') end
+	if not (index and type(push) == 'function' and pcall(push, index)) then ns.Say('The quest could not be shared on this client.') end
+end
+
+local function AddStop(kind, id, name)
+	local function Words() return ('"%s" is in My Route.'):format(name) end
+	if ns.RouteAdd({ { kind = kind, id = id } }, Words) == 0 then ns.Say(('"%s" is already in My Route.'):format(name)) end
 end
 
 -- The My Route entry for a quest of your log or of the journal's list (kind 'quest' or the journal's
@@ -246,7 +302,7 @@ local function RouteEntry(root, kind, id, name)
 	if kind ~= 'quest' and not (type(MyRoute.kinds) == 'table' and MyRoute.kinds[kind]) then return end
 	if Ask(MyRoute.Has, MyRoute, kind, id) then return end
 	root:CreateButton('Add To My Route', function()
-		if not MyRoute:Add({ kind = kind, id = id }) then ns.Print(('"%s" is already in My Route.'):format(name)) end
+		AddStop(kind, id, name)
 		Refresh()
 	end)
 end
@@ -316,37 +372,24 @@ local function Click(self, mouse)
 	end
 end
 
-local function Leave()
-	local tip = rawget(_G, 'GameTooltip')
-	if tip then tip:Hide() end
-end
+local Leave = ns.TipOff
 
 local function Enter(self)
 	local row = self.row
-	local tip = rawget(_G, 'GameTooltip')
-	if not (row and tip) then return end
+	if not row then return end
 	if row.kind == 'heading' then
-		tip:SetOwner(self, 'ANCHOR_LEFT')
-		tip:SetText(row.text)
-		tip:AddLine(row.journal and ('%d stops'):format(row.count or 0) or ((row.count == 1) and '1 quest' or ('%d quests'):format(row.count or 0)))
-		tip:AddLine(folded[row.key] and '|cff66c2ffClick to expand.|r' or '|cff66c2ffClick to collapse.|r')
-		tip:Show()
-		return
+		local n = row.count or 0
+		return ns.Tip(self, 'ANCHOR_LEFT', { name = row.text, does = { folded[row.key] and 'unfold it' or 'fold it' },
+			what = n .. (row.journal and ' stops' or n == 1 and ' quest' or ' quests') })
 	end
 	local quest = list[self.quest] or row
-	tip:SetOwner(self, 'ANCHOR_LEFT')
-	tip:SetText(quest.text)
-	if quest.kind == 'quest' then
-		for _, line in ipairs(quest.lines or {}) do
-			tip:AddLine(line.done and ('|cff808080' .. line.text .. '|r') or line.text)
-		end
-		if quest.done then tip:AddLine('Ready to turn in') end
-		tip:AddLine('|cff66c2ffClick for its details. Right-click for more.|r')
-	else
-		tip:AddLine('Dungeon Journal')
-		tip:AddLine('|cff66c2ffClick to show it on the globe. Right-click to follow this list.|r')
+	local lines = {}
+	for _, line in ipairs(quest.kind == 'quest' and quest.lines or {}) do
+		lines[#lines + 1] = ns.LineSays(line)
 	end
-	tip:Show()
+	if quest.kind == 'quest' and quest.done then lines[#lines + 1] = 'Ready to hand in' end
+	ns.Tip(self, 'ANCHOR_LEFT', { name = quest.text, lines = lines, what = quest.kind ~= 'quest' and 'Dungeon Journal' or quest.level and ('Quest, level %d, %s'):format(quest.level, ns.HowHard(quest.level) or 'right for you') or 'Quest',
+		does = quest.kind == 'quest' and { 'read it', right = 'what you can do with it' } or { 'show it on the globe', right = 'follow this list' } })
 end
 
 ---------------------------------------------------------------------------
@@ -362,7 +405,7 @@ local function Font(fs, name, fallback, scale)
 	local object = rawget(_G, key)
 	if type(object) == 'table' and object.GetFont and fs.SetFont then
 		local file, size, flags = object:GetFont()
-		if type(file) == 'string' and tonumber(size) then fs:SetFont(file, size * (scale or 1), flags or '') end
+		if type(file) == 'string' and tonumber(size) then fs:SetFont(file, size * (scale or 1) * ns.TextScale(), flags or '') end
 	end
 end
 
@@ -381,23 +424,21 @@ local function Word(name, fallback)
 	return type(word) == 'string' and word ~= '' and word or fallback
 end
 
--- The color the game writes a quest of this level in, for your level, darkened to read as ink on the page
--- (its brightest part no lighter than DARKEST: the game's yellow and green are bright on dark, not on paper).
--- Only the level is written in it: the quest's name is in ink.
-local DARKEST = 0.46
+-- One of the game's colors, darkened to read as ink on the page
+-- (no lighter to the eye than DARKEST: the game's yellow and green are bright on dark, not on paper; so it has
+-- 4.5 to 1 on the page, tools/globe_contrast.py).
+local DARKEST = 0.062
+local function OnPaper(r, g, b)
+	local k = min(0.6, (DARKEST / max(ns.Light(r, g, b), 0.001)) ^ (1 / 2.2))
+	return { r * k, g * k, b * k }
+end
+-- The color the game writes a quest of this level in, for your level: only the level is written in it.
 local function LevelInk(level)
 	local c = level and Ask(rawget(_G, 'GetQuestDifficultyColor'), level)
-	if type(c) == 'table' and c.r then
-		local k = min(0.6, DARKEST / max(c.r, c.g, c.b, 0.01))
-		return { c.r * k, c.g * k, c.b * k }
-	end
-	return INK_SOFT
+	return type(c) == 'table' and c.r and OnPaper(c.r, c.g, c.b) or INK_SOFT
 end
 
--- Words in a colour of their own, inside a line in ink.
-local function Coloured(c, text)
-	return ('|cff%02x%02x%02x%s|r'):format(floor(c[1] * 255 + 0.5), floor(c[2] * 255 + 0.5), floor(c[3] * 255 + 0.5), text)
-end
+local Coloured = ns.Coloured
 
 ---------------------------------------------------------------------------
 -- The left page: your quests
@@ -470,7 +511,8 @@ local function Row(i)
 end
 
 local function DrawList()
-	local out, count = Read()
+	local out = Read()
+	local count = #quests
 	list = out
 	-- (a pick that is gone from your log is let go)
 	local still = false
@@ -486,19 +528,22 @@ local function DrawList()
 	local following = FollowingList()
 	local room = Ask(log.GetMaxNumQuestsCanAccept)
 	countText:SetText(tonumber(room) and room > 0 and ('%d/%d'):format(count, room) or tostring(count))
+	local by = left.order
+	by.text:SetText(ByZone() and 'By Zone' or 'By What To Do')
+	by:SetSize(ns.TextWide(by.text) + 4, Room(18))
 	local y, quest = 0, nil
 	for i, row in ipairs(out) do
 		local r = Row(i)
 		r.row = row
 		if row.kind == 'quest' then quest = i end
 		r.quest = (row.kind == 'quest' or row.kind == 'line') and quest or nil
-		local h, indent = ROW, 0
+		local h, indent = Room(ROW), 0
 		local text, right, colour, rightColour = row.text, '', INK, INK_SOFT
 		local font, fallback, scale = 'GameFontNormal', 'GameFontNormal', 1.06
 		local level, from = '', 9
 		local heading = row.kind == 'heading'
 		if heading then
-			h, font, fallback, scale = HEAD, 'QuestTitleFont', 'GameFontNormalLarge', 0.8
+			h, font, fallback, scale = Room(HEAD), 'QuestTitleFont', 'GameFontNormalLarge', 0.8
 			if y > 0 then y = y + GAP end
 			colour, from = folded[row.key] and INK_SOFT or RUBRIC, 18
 			-- (folded, how many are under it)
@@ -506,17 +551,23 @@ local function DrawList()
 		elseif row.kind == 'quest' then
 			indent = INDENT
 			if row.level then
-				level, from = Coloured(LevelInk(row.level), ('[%d]'):format(row.level)), 9 + LEVEL_W
+				level, from = Coloured(LevelInk(row.level), ('[%d]'):format(row.level)), 9 + Room(LEVEL_W)
+				-- (how hard, where it is not as it should be: not by the number's colour alone)
+				local hard = ns.HowHard(row.level)
+				if hard then text = text .. Coloured(INK_SOFT, '  (' .. hard .. ')') end
 			end
 			if row.failed then
 				right, colour, rightColour = 'Failed', INK_RED, INK_RED
-			elseif row.done then
+			elseif row.done and ByZone() then
 				right, rightColour = 'Complete', INK_GREEN
+			elseif row.yards and not ByZone() then
+				right, rightColour = row.near, row.done and INK_GREEN or INK_SOFT
 			end
 		elseif row.kind == 'line' then
-			h, indent, font, fallback, scale = LINE, INDENT * 2 + LEVEL_W, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1
-			colour = row.done and INK_FADED or INK_SOFT
-			text = '- ' .. row.text
+			h, indent, font, fallback, scale = Room(LINE), INDENT * 2 + Room(LEVEL_W), 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1
+			colour = INK_SOFT
+			text = row.done and row.text or '- ' .. row.text
+			if row.done then from = from + ns.TickRoom() end
 		else
 			indent = INDENT
 			colour = { 0.08, 0.30, 0.27 }
@@ -525,13 +576,17 @@ local function DrawList()
 		Font(r.text, font, fallback, scale)
 		r.text:SetText(text)
 		Ink(r.text, colour)
+		Font(r.level, 'GameFontNormalSmall', 'GameFontNormalSmall', 1.08)
+		r.level:SetWidth(Room(LEVEL_W))
 		r.level:SetText(level)
+		r.tab:SetSize(7, h)
 		Ink(r.level, INK_SOFT)
 		r.right:SetText(right)
 		-- (room at the right only for a line that has a word there: a title runs on to the edge otherwise)
 		r.text:ClearAllPoints()
 		r.text:SetPoint('LEFT', r, 'LEFT', from, heading and 3 or 0)
-		r.text:SetPoint('RIGHT', r, 'RIGHT', right ~= '' and -RIGHT_ROOM or -2, 0)
+		local bar = ns.LineMarks(r.text, r, row.kind == 'line' and { text = row.text, done = row.done, middle = h / 2 } or nil, 2)
+		r.text:SetPoint('RIGHT', r, 'RIGHT', right ~= '' and -Room(RIGHT_ROOM) or bar and -ns.LineRoom() or -2, 0)
 		r.roomy = right == ''
 		Font(r.right, 'GameFontNormalSmall', 'GameFontNormalSmall', 1.08)
 		Ink(r.right, rightColour)
@@ -546,6 +601,7 @@ local function DrawList()
 		r:SetPoint('TOPLEFT', child, 'TOPLEFT', indent + 8, -y)
 		r:SetPoint('RIGHT', child, 'RIGHT', 0, 0)
 		r:SetHeight(h)
+		r.top, r.high = y, h
 		r:Show()
 		y = y + h
 	end
@@ -561,8 +617,9 @@ local function DrawList()
 	if #out == 0 then
 		local r = Row(1)
 		r.row = nil
-		r.text:SetFontObject('GameFontHighlightSmall')
+		Font(r.text, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1)
 		r.level:SetText('')
+		ns.LineMarks(r.text, r, nil, 2)
 		r.fold:Hide()
 		for _, t in ipairs(r.rules) do t:Hide() end
 		r.text:SetText('No quests.')
@@ -575,7 +632,7 @@ local function DrawList()
 		r:ClearAllPoints()
 		r:SetPoint('TOPLEFT', child, 'TOPLEFT', 8, 0)
 		r:SetPoint('RIGHT', child, 'RIGHT', 0, 0)
-		r:SetHeight(ROW)
+		r:SetHeight(Room(ROW))
 		r:Show()
 	end
 end
@@ -589,6 +646,10 @@ local dscroll, dchild                 -- the rest, that scrolls
 local texts, prizes = {}, {}          -- their lines and rewards, used again for each drawing
 local routeButton, mineButton, showButton, abandonButton, trackButton, shareButton
 local askText, yesButton, noButton, emptyText, buttonRule
+-- (their widths are the page's: their words as large as fit)
+local function ButtonsFit()
+	for _, b in ipairs({ routeButton, mineButton, showButton, abandonButton, trackButton, shareButton, yesButton, noButton }) do ns.ButtonFit(b) end
+end
 local shown                           -- what the right page shows now (Gather's)
 
 -- fn read with the quest selected in the game's own quest log; what was selected is selected again.
@@ -662,7 +723,7 @@ local function Gather(id)
 		level = Level(info), done = Done(id), failed = Ask(log.IsFailed, id) and true or false, lines = Objectives(id),
 		choices = {}, items = {} }
 	local words = {}
-	if d.level then words[#words + 1] = Coloured(LevelInk(d.level), Word('LEVEL', 'Level') .. ' ' .. d.level) end
+	if d.level then words[#words + 1] = Coloured(LevelInk(d.level), Word('LEVEL', 'Level') .. ' ' .. d.level .. ', ' .. (ns.HowHard(d.level) or 'right for you')) end
 	local tag = Ask(log.GetQuestTagInfo, id)
 	if type(tag) == 'table' and type(tag.tagName) == 'string' and tag.tagName ~= '' then words[#words + 1] = tag.tagName end
 	if info.frequency == 1 then words[#words + 1] = Word('DAILY', 'Daily') elseif info.frequency == 2 then words[#words + 1] = Word('WEEKLY', 'Weekly') end
@@ -734,7 +795,7 @@ end
 
 -- Where a quest is done, for its overview: the continent, its areas and spots in the world, the box round
 -- them all (in yards: X east, Y south, as a map is drawn), and where it is turned in when that is near.
-local function Region(d)
+function Region(d)
 	local shapes = ns.QuestAreaShapes and ns.QuestAreaShapes(d.id) or {}
 	local map, areas, spots = nil, {}, {}
 	for _, s in ipairs(shapes) do
@@ -939,16 +1000,6 @@ local function DrawOverview(d)
 	f.caption:SetText(ov.zone or '')
 end
 
--- The book closed and the globe turned to the middle of the overview.
-local function OverviewToGlobe()
-	local g, box = ov.region, ov.box
-	if not (shown and g and box) then return end
-	picked = shown.id
-	Marks.Changed('quests')
-	CloseBook()
-	TurnTo(g.map, -(box.Y0 + box.bh / 2), -(box.X0 + box.bw / 2))
-end
-
 ---------------------------------------------------------------------------
 -- The portrait of what to slay
 ---------------------------------------------------------------------------
@@ -992,7 +1043,7 @@ local function DrawPortrait(d)
 		under = (under ~= '' and under .. '\n' or '') .. (t.rate and ('Drops %s (%d%%)'):format(t.itemName, floor(t.rate + 0.5)) or ('Drops %s'):format(t.itemName))
 	end
 	f.under:SetText(under)
-	f.turnin:SetText(d.turnin and d.turnin.name and ('Turn in to %s'):format(d.turnin.name) or '')
+	f.turnin:SetText(d.turnin and d.turnin.name and ('Hand in to %s'):format(d.turnin.name) or '')
 	f:SetShown(t ~= nil)
 end
 
@@ -1030,6 +1081,7 @@ local function Text(i)
 	return fs
 end
 
+-- (what an item is, only the game's own tooltip can say)
 local function PrizeEnter(self)
 	local tip, it = rawget(_G, 'GameTooltip'), self.prize
 	if not (tip and it) then return end
@@ -1040,6 +1092,10 @@ local function PrizeEnter(self)
 	elseif it.currency and tip.SetCurrencyByID then done = pcall(tip.SetCurrencyByID, tip, it.currency) end
 	if not done then tip:SetText(it.name) end
 	tip:Show()
+end
+local function PrizeLeave()
+	local tip = rawget(_G, 'GameTooltip')
+	if tip then tip:Hide() end
 end
 
 -- (Shift-click: the item or spell linked in chat, as the game's own rewards do)
@@ -1072,7 +1128,6 @@ local function Prize(i, width)
 		b.count:SetPoint('BOTTOMRIGHT', b.icon, 'BOTTOMRIGHT', -1, 1)
 		b.count:SetJustifyH('RIGHT')
 		b.name = b:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
-		Font(b.name, 'GameFontHighlight', 'GameFontHighlight', 1.04)
 		b.name:SetPoint('LEFT', b.icon, 'RIGHT', 5, 0)
 		b.name:SetPoint('RIGHT', b, 'RIGHT', -2, 0)
 		b.name:SetJustifyH('LEFT')
@@ -1080,11 +1135,12 @@ local function Prize(i, width)
 		b.lit:SetAllPoints(b)
 		b.lit:SetColorTexture(INK[1], INK[2], INK[3], 0.08)
 		b:SetScript('OnEnter', PrizeEnter)
-		b:SetScript('OnLeave', Leave)
+		b:SetScript('OnLeave', PrizeLeave)
 		b:SetScript('OnClick', PrizeClick)
 		prizes[i] = b
 	end
-	b:SetSize(width, ICON + 2)
+	Font(b.name, 'GameFontHighlight', 'GameFontHighlight', 1.04)
+	b:SetSize(width, Room(ICON) + 2)
 	return b
 end
 
@@ -1114,11 +1170,43 @@ local function Abandon(id)
 	Refresh()
 end
 
+-- The quest among those last read, and the others not done yet that are close by where it is done.
+local function About(d)
+	local mine, others
+	for _, one in ipairs(quests) do if one.id == d.id then mine = one end end
+	for _, one in ipairs(mine and mine.map and not mine.done and quests or {}) do
+		if one ~= mine and one.map == mine.map and not one.done and not one.failed
+			and (one.x - mine.x) ^ 2 + (one.y - mine.y) ^ 2 <= TOGETHER ^ 2 then
+			others = others and others .. ', ' .. one.text or one.text
+		end
+	end
+	return mine, others
+end
+
+-- What to do now, and how far that is, in one line.
+local function Now(d, mine)
+	if d.failed then return 'Failed: abandon it and take it again.' end
+	local to = 'Hand it in'
+	if d.done then
+		if d.turnin and d.turnin.name then to = to .. ' to ' .. d.turnin.name end
+	else
+		to = nil
+		for _, line in ipairs(d.lines) do if not line.done then to = to or line.text end end
+	end
+	local yards = mine and mine.yards
+	local away = yards and mine.away or mine and mine.map and 'on another continent' or nil
+	if to and away then return to .. ', ' .. away end
+	return to or away or ''
+end
+
 local DETAIL_PARTS
 local function DrawDetails()
 	local d = type(picked) == 'number' and Gather(picked) or nil
 	shown = d
 	for _, part in ipairs(DETAIL_PARTS) do Showing(part, d ~= nil) end
+	Showing(right.read, d ~= nil and ns.CanRead())
+	local say = {}
+	right.say = say
 	Showing(emptyText, d == nil)
 	if not d then
 		asking = false
@@ -1131,23 +1219,28 @@ local function DrawDetails()
 	Ink(head, INK)
 	local status = d.failed and ('  |cff8c140f' .. Word('FAILED', 'Failed') .. '|r') or d.done and ('  |cff1f6114' .. Word('COMPLETE', 'Complete') .. '|r') or ''
 	kinds:SetText(d.kinds .. status)
+	local mine, others = About(d)
+	right.now:SetText(Now(d, mine))
 	DrawOverview(d)
 	DrawPortrait(d)
 	-- the rest, in the part that scrolls
 	local width = dchild:GetWidth()
 	local y, t, p = 2, 0, 0
-	local function Put(text, font, fallback, colour, gap)
+	local function Put(text, font, fallback, colour, gap, line)
+		say[#say + 1] = line and ns.LineSays(line) or text
 		t = t + 1
 		local fs = Text(t)
 		-- (headings in the game's quest title font as it is; what is read at length a little larger)
 		Font(fs, font, fallback, font == 'QuestTitleFont' and 1 or BODY)
-		fs:SetWidth(width - 8)
+		local tick = line and line.done and ns.TickRoom() or 0
+		fs:SetWidth(width - 8 - tick - (line and ns.LineRoom() or 0))
 		fs:SetWordWrap(true)
 		fs:SetText(text)
 		Ink(fs, colour)
 		fs:ClearAllPoints()
-		fs:SetPoint('TOPLEFT', dchild, 'TOPLEFT', 4, -y)
+		fs:SetPoint('TOPLEFT', dchild, 'TOPLEFT', 4 + tick, -y)
 		fs:Show()
+		ns.LineMarks(fs, dchild, line, 4)
 		y = y + (tonumber(fs.GetStringHeight and fs:GetStringHeight()) or 14) + (gap or 4)
 	end
 	local function Prizes(items)
@@ -1160,14 +1253,14 @@ local function DrawDetails()
 			if b.icon.SetDesaturated then b.icon:SetDesaturated(not it.usable) end
 			b.count:SetText(it.count > 1 and tostring(it.count) or '')
 			b.name:SetText(it.name)
+			say[#say + 1] = it.count > 1 and it.count .. ' ' .. it.name or it.name
 			local r, g, bl
 			if it.quality and it.quality >= 2 then r, g, bl = Ask(rawget(_G, 'GetItemQualityColor'), it.quality) end
-			local k = type(r) == 'number' and min(0.6, DARKEST / max(r, g, bl, 0.01))
-			Ink(b.name, not it.usable and INK_RED or (k and { r * k, g * k, bl * k }) or INK)
+			Ink(b.name, not it.usable and INK_RED or type(r) == 'number' and OnPaper(r, g, bl) or INK)
 			b:ClearAllPoints()
 			b:SetPoint('TOPLEFT', dchild, 'TOPLEFT', 4 + ((n - 1) % 2) * (half + 4), -y)
 			b:Show()
-			if n % 2 == 0 or n == #items then y = y + ICON + 6 end
+			if n % 2 == 0 or n == #items then y = y + Room(ICON) + 6 end
 		end
 		y = y + 2
 	end
@@ -1177,7 +1270,11 @@ local function DrawDetails()
 	end
 	Put(Word('QUEST_OBJECTIVES', 'Quest Objectives'), 'QuestTitleFont', 'GameFontNormal', RUBRIC)
 	if d.aim and d.aim ~= '' then Put(d.aim, 'QuestFont', 'GameFontHighlight', INK, 6) end
-	for _, line in ipairs(d.lines) do Put('- ' .. line.text, 'QuestFontNormalSmall', 'GameFontHighlightSmall', (line.done or d.done) and INK_FADED or INK_SOFT, 2) end
+	for _, line in ipairs(d.lines) do
+		local done = line.done or d.done
+		Put(done and line.text or '- ' .. line.text, 'QuestFontNormalSmall', 'GameFontHighlightSmall', INK_SOFT, 2, { text = line.text, done = done, middle = y + Room(7) })
+	end
+	if others then Put('Close by, worth doing with it: ' .. others, 'QuestFontNormalSmall', 'GameFontHighlightSmall', INK_GREEN, 2) end
 	if d.cost > 0 then
 		Put(Word('REQUIRED_MONEY', 'Required Money:') .. ' ' .. Money(d.cost), 'QuestFontNormalSmall', 'GameFontHighlightSmall',
 			d.cost > (tonumber(Ask(rawget(_G, 'GetMoney'))) or 0) and INK_RED or INK_SOFT, 2)
@@ -1203,7 +1300,10 @@ local function DrawDetails()
 		end
 		if (d.xp or 0) > 0 then Put(Word('EXPERIENCE_COLON', 'Experience:') .. ' ' .. tostring(d.xp), 'QuestFont', 'GameFontHighlight', INK) end
 	end
-	for i = t + 1, #texts do texts[i]:Hide() end
+	for i = t + 1, #texts do
+		texts[i]:Hide()
+		ns.LineMarks(texts[i], dchild, nil, 4)
+	end
 	for i = p + 1, #prizes do
 		prizes[i].prize = nil
 		prizes[i]:Hide()
@@ -1221,6 +1321,7 @@ local function DrawDetails()
 	abandonButton:SetText(Coloured(ns.Get('globeBrass') ~= false and INK_RED or { 1, 0.45, 0.38 }, Word('ABANDON_QUEST_ABBREV', 'Abandon')))
 	local watched = Watched(d.id)
 	trackButton:SetText(watched and Word('UNTRACK_QUEST_ABBREV', 'Untrack') or Word('TRACK_QUEST_ABBREV', 'Track'))
+	ButtonsFit()
 	trackButton:SetEnabled(watched ~= nil)
 	shareButton:SetEnabled((Ask(rawget(_G, 'IsInGroup')) and Ask(log.IsPushableQuest, d.id)) and true or false)
 	if asking then askText:SetText(Question(d)) end
@@ -1486,6 +1587,12 @@ local function Layout()
 	local H = floor(W / ASPECT)
 	if laid.W == W and laid.H == H then return false end
 	laid.W, laid.H = W, H
+	-- (the lines at the pages' heads, by the size of their words)
+	rule:SetPoint('TOPLEFT', left, 'TOPLEFT', 0, -Room(26))
+	rule:SetPoint('TOPRIGHT', left, 'TOPRIGHT', 0, -Room(26))
+	scroll:SetPoint('TOPLEFT', left, 'TOPLEFT', 0, -Room(32))
+	scroll:SetPoint('BOTTOMRIGHT', left, 'BOTTOMRIGHT', -20, ns.PageFootHigh() + 2)
+	kinds:SetPoint('TOPLEFT', right, 'TOPLEFT', 0, -Room(26))
 	local rim = W * RIM
 	local pw, ph = W / 2 - rim, H - 2 * rim
 	book:SetSize(W, H)
@@ -1514,11 +1621,17 @@ local function Layout()
 	child:SetWidth(max(1, lw - 22))
 	-- the right page: title, the line under it, the overview and the portrait side by side, then the rest
 	head:SetWidth(lw)
-	kinds:SetWidth(lw)
+	right.read:SetPoint('TOPRIGHT', right, 'TOPRIGHT', -2, -Room(24))
+	right.read.text:SetText('Stop Reading')                    -- (the longer of the two)
+	right.read:SetSize(ns.TextWide(right.read.text) + 4, Room(18))
+	ns.QuestReadSays()
+	kinds:SetWidth(lw - right.read:GetWidth() - 8)
 	local ovW = floor(lw * 0.6)
 	local ovH = floor(min(lh * 0.34, ovW * 0.72))
 	overview:SetSize(ovW, ovH)
-	overview:SetPoint('TOPLEFT', right, 'TOPLEFT', 0, -48)
+	right.now:SetPoint('TOPLEFT', right, 'TOPLEFT', 0, -Room(43))
+	right.now:SetWidth(lw)
+	overview:SetPoint('TOPLEFT', right, 'TOPLEFT', 0, -Room(66))
 	local side = lw - ovW - 10
 	portrait:SetSize(side, ovH)
 	portrait:SetPoint('TOPLEFT', overview, 'TOPRIGHT', 10, 0)
@@ -1531,15 +1644,51 @@ local function Layout()
 	portrait.name:SetWidth(side)
 	portrait.under:SetWidth(side)
 	dscroll:ClearAllPoints()
-	dscroll:SetPoint('TOPLEFT', overview, 'BOTTOMLEFT', 0, -24)
-	dscroll:SetPoint('BOTTOMRIGHT', right, 'BOTTOMRIGHT', -20, 2 * BUTTON_H + 22)
+	dscroll:SetPoint('TOPLEFT', overview, 'BOTTOMLEFT', 0, -Room(24))
+	dscroll:SetPoint('BOTTOMRIGHT', right, 'BOTTOMRIGHT', -20, 2 * BUTTON_H + 22 + ns.PageFootHigh())
 	dchild:SetWidth(max(1, lw - 22))
 	local third = (lw - 8) / 3
 	for _, b in ipairs({ routeButton, mineButton, showButton, abandonButton, trackButton, shareButton }) do b:SetSize(third, BUTTON_H) end
 	yesButton:SetSize((lw - 4) / 2, BUTTON_H)
 	noButton:SetSize((lw - 4) / 2, BUTTON_H)
+	ButtonsFit()
 	DepthLayout(W, rim, pw, ph, ring)
 	return true
+end
+
+-- The left page's order, beside its count, and the right page's line of what to do now.
+local function BuildLines()
+	local b = CreateFrame('Button', nil, left)
+	b.text = b:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
+	b.text:SetPoint('RIGHT', b, 'RIGHT', 0, 0)
+	b:SetPoint('RIGHT', countText, 'LEFT', -12, 0)
+	b:SetScript('OnClick', function()
+		ns.Kept().questsByZone = not ByZone() or nil
+		scroll:SetVerticalScroll(0)
+		ns.TipOff()
+		Refresh()
+	end)
+	b:SetScript('OnEnter', function(self)
+		ns.Tip(self, 'ANCHOR_RIGHT', { name = ByZone() and 'By Zone' or 'By What To Do',
+			lines = { ByZone() and "Under the zones' headings, as the game's quest log has them." or 'Ready to hand in first, then near you, then further away.' },
+			does = { ByZone() and 'sort them by what to do, the nearest first' or 'sort them by zone' } })
+	end)
+	b:SetScript('OnLeave', ns.TipOff)
+	left.order = b
+	ns.Reach(b, 4)
+	b = CreateFrame('Button', nil, right)
+	b.text = b:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
+	b.text:SetPoint('RIGHT', b, 'RIGHT', 0, 0)
+	b:SetScript('OnClick', function() ns.ReadAloud() end)
+	b:SetScript('OnEnter', function(self)
+		ns.Tip(self, 'ANCHOR_LEFT', { name = 'Read Aloud', lines = { "The game's voice reads this page to you." }, does = { ns.Reading() and 'stop' or 'read it' } })
+	end)
+	b:SetScript('OnLeave', ns.TipOff)
+	right.read = b
+	ns.Reach(b, 4)
+	right.now = right:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
+	right.now:SetJustifyH('LEFT')
+	right.now:SetWordWrap(false)
 end
 
 -- The right page's buttons, and Abandon's question (apart from Build: Lua keeps a function to 60 upvalues).
@@ -1547,13 +1696,9 @@ local function BuildButtons()
 	-- its buttons: the globe's above, the game's own below (Abandon at the far end, in red), under a rule; each
 	-- says what it does when pointed at, and why it cannot be pressed when it cannot
 	local function ButtonTip(self)
-		local tip = rawget(_G, 'GameTooltip')
-		if not (tip and self.tip) then return end
+		if not self.tip then return end
 		local title, line = self.tip(self)
-		tip:SetOwner(self, 'ANCHOR_TOP')
-		tip:SetText(title)
-		if line then tip:AddLine(line, 1, 1, 1, true) end
-		tip:Show()
+		ns.Tip(self, 'ANCHOR_TOP', { name = title, lines = { line } })
 	end
 	local function Button(text, click, tip)
 		local b = CreateFrame('Button', nil, right, 'UIPanelButtonTemplate')
@@ -1602,7 +1747,7 @@ local function BuildButtons()
 	showButton:SetPoint('LEFT', routeButton, 'RIGHT', 4, 0)
 	mineButton = Button('Add To My Route', function()
 		local d = shown
-		if d and not MyRoute:Add({ kind = 'quest', id = d.id }) then ns.Print(('"%s" is already in My Route.'):format(d.title)) end
+		if d then AddStop('quest', d.id, d.title) end
 		Refresh()
 	end, function(self)
 		local why = type(MyRoute) == 'table' and MyRoute.Add and 'This quest is already in My Route.' or 'Needs Routes (Thread).'
@@ -1649,8 +1794,10 @@ local function Build()
 	book:SetFrameLevel(dim:GetFrameLevel() + 2)
 	book:EnableMouse(true)
 	if book.EnableMouseWheel then book:EnableMouseWheel(true) end
-	book:SetScript('OnMouseWheel', function() end)
-	book:SetScript('OnMouseUp', function(_, mouse) if mouse == 'RightButton' then CloseBook() end end)
+	-- (anything done to it while it opens or a page turns: it is there at once)
+	local function Hurry() if target == 1 then phase, turn = 1, 1 end end
+	book:SetScript('OnMouseWheel', Hurry)
+	book:SetScript('OnMouseUp', function(_, mouse) if mouse == 'RightButton' then CloseBook() else Hurry() end end)
 	shadow = book:CreateTexture(nil, 'BACKGROUND', nil, -2)
 	shadow:SetTexture(ART .. 'shadow')
 	boardL = book:CreateTexture(nil, 'BACKGROUND', nil, 0)
@@ -1668,7 +1815,6 @@ local function Build()
 	-- the left page
 	left = CreateFrame('Frame', nil, book)
 	title = left:CreateFontString(nil, 'OVERLAY', 'GameFontNormalLarge')
-	Font(title, 'QuestTitleFont', 'GameFontNormalLarge')
 	title:SetPoint('TOPLEFT', left, 'TOPLEFT', 4, 0)
 	title:SetText('Quest Log')
 	countText = left:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
@@ -1678,25 +1824,25 @@ local function Build()
 	rule:SetTexture(PLAIN)
 	rule:SetVertexColor(INK[1], INK[2], INK[3], 0.45)
 	rule:SetHeight(1)
-	rule:SetPoint('TOPLEFT', left, 'TOPLEFT', 0, -26)
-	rule:SetPoint('TOPRIGHT', left, 'TOPRIGHT', 0, -26)
 	scroll = CreateFrame('ScrollFrame', nil, left, 'UIPanelScrollFrameTemplate')
-	scroll:SetPoint('TOPLEFT', left, 'TOPLEFT', 0, -32)
-	scroll:SetPoint('BOTTOMRIGHT', left, 'BOTTOMRIGHT', -20, 0)
 	child = CreateFrame('Frame', nil, scroll)
 	child:SetSize(200, 1)
 	scroll:SetScrollChild(child)
 	ns.GlobeFit(scroll, 'scroll')
+	left.foot = ns.PageFoot(scroll, function(foot)
+		local n = 0
+		for _, r in ipairs(rows) do
+			if r:IsShown() and r.row and (r.row.kind == 'quest' or r.row.kind == 'stop') and r.top + r.high > foot + 2 then n = n + 1 end
+		end
+		return n > 0 and ('%d more below'):format(n) or nil
+	end)
 	-- the right page
 	right = CreateFrame('Frame', nil, book)
 	head = right:CreateFontString(nil, 'OVERLAY', 'GameFontNormalLarge')
-	Font(head, 'QuestTitleFont', 'GameFontNormalLarge', 1.15)
 	head:SetPoint('TOPLEFT', right, 'TOPLEFT', 0, 0)
 	head:SetJustifyH('LEFT')
 	head:SetWordWrap(false)
 	kinds = right:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
-	Font(kinds, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1)
-	kinds:SetPoint('TOPLEFT', right, 'TOPLEFT', 0, -26)
 	kinds:SetJustifyH('LEFT')
 	kinds:SetWordWrap(false)
 	emptyText = right:CreateFontString(nil, 'OVERLAY', 'GameFontHighlight')
@@ -1722,25 +1868,17 @@ local function Build()
 	overview.none:SetPoint('CENTER', overview, 'CENTER', 0, 0)
 	overview.none:SetText('No map for this quest.')
 	overview.turnin = overview:CreateFontString(nil, 'OVERLAY', 'GameFontNormalLarge')
-	Font(overview.turnin, 'GameFontNormalHuge', 'GameFontNormalLarge')
 	overview.turnin:SetText('?')
 	overview.you = overview:CreateTexture(nil, 'OVERLAY')
 	overview.you:SetTexture(PLAIN)
 	overview.you:SetSize(6, 6)
 	overview.you:SetVertexColor(INK_RED[1], INK_RED[2], INK_RED[3], 1)
 	overview.caption = right:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
-	Font(overview.caption, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1)
 	overview.caption:SetPoint('TOPLEFT', overview, 'BOTTOMLEFT', 0, -3)
-	overview:SetScript('OnClick', OverviewToGlobe)
+	overview:SetScript('OnClick', function() if shown and ov.region then ShowQuest(shown.id) end end)
 	overview:SetScript('OnEnter', function(self)
-		local tip = rawget(_G, 'GameTooltip')
-		if not tip then return end
-		tip:SetOwner(self, 'ANCHOR_RIGHT')
-		tip:SetText(ov.zone or 'Show On Globe')
-		if ov.turnin then tip:AddLine('|cffdb9e0d?|r  Where it is turned in') end
-		if ov.you then tip:AddLine('|cffc02010*|r  Where you are') end
-		tip:AddLine('|cff66c2ffClick to close the quest log and show it on the globe.|r')
-		tip:Show()
+		ns.Tip(self, 'ANCHOR_RIGHT', { name = ov.zone or 'Show On Globe', does = { 'close the quest log and show it on the globe' },
+			lines = { ov.turnin and '|cffdb9e0d?|r  Where it is turned in' or '', ov.you and '|cffc02010*|r  Where you are' or '' } })
 	end)
 	overview:SetScript('OnLeave', Leave)
 	-- its portrait
@@ -1772,15 +1910,12 @@ local function Build()
 	portrait.ring:SetTexture(ART .. 'ring')
 	portrait.ring:SetPoint('CENTER', portrait.disc, 'CENTER', 0, 0)
 	portrait.name = over:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
-	Font(portrait.name, 'GameFontNormal', 'GameFontNormal', 1.05)
 	portrait.name:SetPoint('TOP', portrait.ring, 'BOTTOM', 0, -1)
 	portrait.name:SetJustifyH('CENTER')
 	portrait.under = over:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
-	Font(portrait.under, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.08)
 	portrait.under:SetPoint('TOP', portrait.name, 'BOTTOM', 0, -1)
 	portrait.under:SetJustifyH('CENTER')
 	portrait.turnin = right:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
-	Font(portrait.turnin, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1)
 	portrait.turnin:SetPoint('TOPRIGHT', overview, 'BOTTOMRIGHT', 0, -3)
 	portrait.turnin:SetPoint('RIGHT', right, 'RIGHT', -2, 0)
 	portrait.turnin:SetJustifyH('RIGHT')
@@ -1790,8 +1925,10 @@ local function Build()
 	dchild:SetSize(200, 1)
 	dscroll:SetScrollChild(dchild)
 	ns.GlobeFit(dscroll, 'scroll')
+	right.foot = ns.PageFoot(dscroll, function() end)
 	BuildButtons()
-	DETAIL_PARTS = { head, kinds, overview, overview.caption, portrait, portrait.turnin, dscroll, routeButton, mineButton, showButton,
+	BuildLines()
+	DETAIL_PARTS = { head, kinds, right.now, overview, overview.caption, portrait, portrait.turnin, dscroll, routeButton, mineButton, showButton,
 		abandonButton, trackButton, shareButton, buttonRule }
 	-- the ribbon, and the leaves that turn: over the pages
 	lid = CreateFrame('Frame', nil, book)
@@ -1815,8 +1952,27 @@ local function Build()
 	dim:Hide()
 end
 
--- The words' ink, again where Bolder Text has changed (their colours are set as each is drawn otherwise).
+-- The words' sizes and ink, again where Text Size or Bolder Text has changed (what is written anew at each
+-- drawing is set there).
 local function Inks()
+	Font(title, 'QuestTitleFont', 'GameFontNormalLarge')
+	Font(head, 'QuestTitleFont', 'GameFontNormalLarge', 1.15)
+	Font(kinds, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1)
+	Font(overview.turnin, 'GameFontNormalHuge', 'GameFontNormalLarge')
+	Font(overview.caption, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1)
+	Font(portrait.name, 'GameFontNormal', 'GameFontNormal', 1.05)
+	Font(portrait.under, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.08)
+	Font(portrait.turnin, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1)
+	Font(countText, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1)
+	Font(left.order.text, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1)
+	Font(right.now, 'GameFontNormal', 'GameFontNormal', 1.0)
+	Ink(left.order.text, RUBRIC)
+	Font(right.read.text, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1)
+	Ink(right.read.text, RUBRIC)
+	Ink(right.now, INK)
+	Font(emptyText, 'GameFontHighlight', 'GameFontHighlight', 1.04)
+	Font(overview.none, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1)
+	Font(askText, 'GameFontHighlight', 'GameFontHighlight', 1.04)
 	Ink(title, RUBRIC)
 	Ink(countText, INK_SOFT)
 	Ink(kinds, INK_SOFT)
@@ -1828,10 +1984,20 @@ local function Inks()
 	Ink(portrait.turnin, INK_SOFT)
 	Ink(askText, INK_RED)
 	overview.turnin:SetTextColor(TURNIN[1], TURNIN[2], TURNIN[3])
-	if overview.turnin.SetShadowColor then
-		overview.turnin:SetShadowColor(INK[1], INK[2], INK[3], 1)
-		overview.turnin:SetShadowOffset(1.5, -1.5)
+	-- (yellow on paper: read by the dark line round it)
+	local file, size = overview.turnin:GetFont()
+	if file then overview.turnin:SetFont(file, size, 'OUTLINE') end
+end
+
+-- The button of the open book that keys or a gamepad have lit, or none.
+local function Light(b)
+	if book.lit == b then return end
+	if book.lit then
+		ns.ButtonLit(book.lit, false)
+		ns.TipOff()
 	end
+	book.lit = b
+	if b then ns.ButtonLit(b, true) end
 end
 
 ---------------------------------------------------------------------------
@@ -1855,7 +2021,7 @@ local function Apply()
 				picked = ns.QuestPicked and ns.QuestPicked() or nil
 				if not (picked and Ask(log.GetLogIndexForQuestID, picked)) then
 					picked = nil
-					for _, row in ipairs((Read())) do
+					for _, row in ipairs(Read()) do
 						if row.kind == 'quest' then
 							picked = row.id
 							break
@@ -1866,6 +2032,8 @@ local function Apply()
 			Marks.Changed('quests')
 		end
 		target = 1
+		dim:EnableMouse(true)
+		book:EnableMouse(true)
 		dim:Show()
 		laid.W = nil
 		Layout()
@@ -1874,6 +2042,9 @@ local function Apply()
 		Refresh()
 	elseif dim:IsShown() then
 		target, asking = 0, false
+		Light(nil)
+		dim:EnableMouse(false)              -- (while it shuts, the globe can be used already)
+		book:EnableMouse(false)
 		if Still() then
 			phase = 0
 			dim:Hide()
@@ -1899,33 +2070,38 @@ Select = function(id)
 	if picked ~= id then
 		picked = id
 		Marks.Changed('quests')
-		if Open() and phase >= 1 and not Still() then turn = 0 end
+		-- (one after another in haste: the page is there at once, not turning anew each time)
+		if Open() then turn = (turn >= 1 and phase >= 1 and not Still()) and 0 or 1 end
 		if dscroll then dscroll:SetVerticalScroll(0) end
 	end
 	asking = false
-	if ns.Get('globeQuestLog') then Apply() else ns.Set('globeQuestLog', true) end
-	Refresh()
+	if ns.Get('globeQuestLog') then Apply() else ns.Set('globeQuestLog', true) end      -- (either lays it anew)
 	return true
 end
 
 -- Opens a quest's details in the journal (a click on its area on the globe: QuestAreas.lua).
 function ns.QuestDetails(id) return Select(id) end
-function ns.QuestDetailsShown() return Open() and shown ~= nil end
+
+-- For the voice (Aloud.lua): the quest whose page is open; its number and its words, in short or the whole page;
+-- and what the button beside them does now.
+function ns.QuestPageId() return Open() and shown and shown.id or nil end
+function ns.QuestWords(all)
+	if not (Open() and shown) then return nil end
+	local out = { head:GetText() or '', kinds:GetText() or '', right.now:GetText() or '' }
+	for _, words in ipairs(all and right.say or {}) do out[#out + 1] = words end
+	return shown.id, ns.Sentences(out)
+end
+function ns.QuestReadSays()
+	if right and right.read then right.read.text:SetText(ns.Reading() and 'Stop Reading' or 'Read Aloud') end
+end
 
 ---------------------------------------------------------------------------
 -- When it is drawn again
 ---------------------------------------------------------------------------
 local button
 ns.GlobeOn('show', function()
-	local window = ns.GlobeWindow()
-	if not button then
-		button = CreateFrame('Button', nil, window, 'UIPanelButtonTemplate')
-		button:SetSize(80, 22)
-		button:SetPoint('TOPLEFT', window, 'TOPLEFT', 212, -4)       -- (beside Go To, Route and Show)
-		button:SetText('Quest Log')
-		button:SetScript('OnClick', function() ns.Set('globeQuestLog', not ns.Get('globeQuestLog')) end)
-		ns.GlobeFit(button, 'tab')
-	end
+	button = button or ns.GlobeButton('questlog', 'Quest Log', function() ns.Set('globeQuestLog', not ns.Get('globeQuestLog')) end,
+		'Your quests as a book: read one, see where it is done, and be led there.', 'QUESTLOG')
 	Apply()
 end)
 -- (the globe's window closing shuts the book: it does not open by itself the next time)
@@ -1938,8 +2114,8 @@ ns.GlobeOn('hide', function()
 end)
 ns.OnSetting(function(key)
 	if key == 'globeQuestLog' then Apply() end
-	if key == 'globeBold' and dim then
-		dirty = true
+	if (key == 'globeBold' or key == 'globeTextSize') and dim then
+		dirty, laid.W = true, nil
 		Inks()
 	end
 end)
@@ -1969,27 +2145,79 @@ end
 if type(Choice) == 'table' and Choice.OnChange then Choice:OnChange(Stale) end
 if type(Following) == 'table' and Following.OnChange then Following:OnChange(Stale) end
 
--- Keys: open or shut the book; select the next quest of the list (from the last one, the first again):
--- in the open book its page turns to it, else the globe is turned to it.
+-- The next quest of the list, `by` 1 on or -1 back (from the last one the first again): in the open book its page
+-- turns to it, else the globe is turned to it. (stop, far: as ns.HereStep has them)
+local function Turn(by, stop, far)
+	local ids, at = {}, nil
+	for _, row in ipairs(Read()) do
+		if row.kind == 'quest' then
+			ids[#ids + 1] = row.id
+			if row.id == picked then at = #ids end
+		end
+	end
+	if #ids == 0 then return ns.Say('No quests.') end
+	local to = at and at + by or by > 0 and 1 or #ids
+	if far == 'end' then
+		to = by > 0 and #ids or 1
+	elseif far then
+		local r = rows[1]
+		to = max(1, min(#ids, (at or 0) + by * max(1, floor(scroll and r and r.high and scroll:GetHeight() / r.high or 5) - 2)))
+	elseif stop then
+		to = max(1, min(#ids, to))
+	end
+	local id = ids[(to - 1) % #ids + 1]
+	if not Open() then return ShowQuest(id) end
+	Select(id)
+	-- (its line in view in the list)
+	for _, r in ipairs(rows) do
+		if r:IsShown() and r.row and r.row.id == id and r.top then
+			local at, room = scroll:GetVerticalScroll(), scroll:GetHeight()
+			if r.top < at then scroll:SetVerticalScroll(r.top) elseif r.top + r.high > at + room then scroll:SetVerticalScroll(r.top + r.high - room) end
+		end
+	end
+end
+
+-- The open book by keys or a gamepad (Lists.lua): up and down turn from quest to quest, left and right go along the
+-- page's buttons (and the list's order), and 'press' presses the one that is lit, Show On Globe first.
+function ns.QuestStep(what, held, far)
+	if far or what == 'up' or what == 'down' then
+		Turn(far and far[1] or what == 'down' and 1 or -1, held, far and far[2])
+		return true
+	end
+	local all = asking and { noButton, yesButton } or shown and { showButton, routeButton, mineButton, trackButton, shareButton, abandonButton, left.order } or { left.order }
+	if shown and not asking and right.read:IsShown() then table.insert(all, #all, right.read) end
+	local at
+	for i, b in ipairs(all) do if b == book.lit then at = i end end
+	if what == 'press' then
+		local b = all[at or 1]
+		Light(b)
+		if not b.IsEnabled or b:IsEnabled() then b:GetScript('OnClick')(b) end
+		if asking then Light(noButton) end
+	else
+		at = at and (at - 1 + (what == 'right' and 1 or -1)) % #all + 1 or what == 'right' and min(2, #all) or #all
+		Light(all[at])
+		local enter = all[at]:GetScript('OnEnter')
+		if enter then enter(all[at]) end
+	end
+	return true
+end
+-- What the first button (Enter) presses in the open book: the lit button's words.
+function ns.QuestLit()
+	local b = book.lit or asking and noButton or shown and showButton or left.order
+	return b == left.order and 'Change the order' or b == right.read and b.text:GetText() or b.GetText and b:GetText() or nil
+end
+-- The page scrolled while a stick or key is held (Globe.lua's Update): up by so many seconds of it.
+function ns.QuestPull(z)
+	if dscroll then dscroll:SetVerticalScroll(max(0, min(dscroll:GetVerticalScrollRange(), dscroll:GetVerticalScroll() - z * PULL))) end
+end
+
+-- Keys: open or shut the book; the next quest.
 ns.GlobeOn('key', function(what)
 	if what == 'questlog' then
 		ns.Set('globeQuestLog', not ns.Get('globeQuestLog'))
 		return true
 	elseif what == 'nextquest' then
-		local out = Read()
-		local quests, at = {}, nil
-		for _, row in ipairs(out) do
-			if row.kind == 'quest' then
-				quests[#quests + 1] = row.id
-				if row.id == picked then at = #quests end
-			end
-		end
-		if #quests == 0 then
-			ns.Print('No quests.')
-		else
-			local id = quests[at and (at % #quests + 1) or 1]
-			if Open() then Select(id) else ShowQuest(id) end
-		end
+		Turn(1)
 		return true
 	end
 	return false
@@ -2000,9 +2228,9 @@ function ns.QuestLogState()
 	local out = { dim = dim, book = book, button = button, scroll = scroll, child = child, shown = Shown(), open = Open(),
 		phase = phase, turn = turn, picked = picked, count = countText and countText.text, rows = {},
 		detail = Open() and shown and shown.id or nil, asking = asking or false, texts = {}, prizes = {},
-		title = head and head:IsShown() and head.text or nil, kinds = kinds and kinds:IsShown() and kinds.text or nil,
+		title = head and head:IsShown() and head.text or nil, order = left and left.order, now = right and right.now:IsShown() and right.now.text or nil, kinds = kinds and kinds:IsShown() and kinds.text or nil,
 		empty = emptyText and emptyText:IsShown() or false, ask = askText and askText:IsShown() and askText.text or nil,
-		size = { laid.W, laid.H }, depth = depth, cover = cover, sheet = sheet, left = left, right = right, boardL = boardL, pageL = pageL,
+		size = { laid.W, laid.H }, feet = left and { left.foot, right.foot }, dscroll = dscroll, depth = depth, cover = cover, sheet = sheet, left = left, right = right, boardL = boardL, pageL = pageL,
 		overview = { frame = overview, zone = ov.zone, you = ov.you, turnin = ov.turnin, counts = ov.counts, region = ov.region,
 			box = ov.box, none = overview and overview.none:IsShown() or false },
 		portrait = portrait and { frame = portrait, shown = portrait:IsShown(), name = portrait.name.text, under = portrait.under.text,
@@ -2011,7 +2239,7 @@ function ns.QuestLogState()
 			track = trackButton, share = shareButton, yes = yesButton, no = noButton } }
 	for _, r in ipairs(rows) do
 		if not r:IsShown() then break end
-		out.rows[#out.rows + 1] = { frame = r, kind = r.row and r.row.kind, text = r.text.text, right = r.right.text, level = r.level.text,
+		out.rows[#out.rows + 1] = { frame = r, kind = r.row and r.row.kind, text = r.row and r.row.kind == 'quest' and r.row.text or r.text.text, words = r.text.text, marks = r.text.marks, right = r.right.text, level = r.level.text,
 			picked = r.back:IsShown(), routed = r.dot:IsShown(), id = r.row and (r.row.id or r.row.quest) }
 	end
 	for _, fs in ipairs(texts) do

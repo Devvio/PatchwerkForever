@@ -27,9 +27,9 @@ local NEAR = 14                       -- with keys, the pin this near the middle
 local STOP_TINT = { 0.56, 0.80, 1.0 }
 -- how each kind of crossing looks and reads (one this file does not know looks like a boat)
 local KINDS = {
-	boat = { icon = 'boat', colour = { 0.42, 0.68, 0.90, 0.9 }, words = 'Boat to %s' },
-	zeppelin = { icon = 'zeppelin', colour = { 0.84, 0.64, 0.36, 0.9 }, words = 'Zeppelin to %s' },
-	tram = { icon = 'tram', colour = { 0.82, 0.52, 0.40, 0.9 }, words = 'Tram to %s' },
+	boat = { icon = 'boat', colour = { 0.62, 0.86, 1.00, 1 }, words = 'Boat to %s', what = 'Dock' },
+	zeppelin = { icon = 'zeppelin', colour = { 1.00, 0.74, 0.38, 1 }, words = 'Zeppelin to %s', what = 'Zeppelin Tower' },
+	tram = { icon = 'tram', colour = { 0.82, 0.52, 0.40, 0.9 }, words = 'Tram to %s', what = 'Tram Station' },
 }
 local SIDES = { Alliance = 'A', Horde = 'H' }
 
@@ -53,58 +53,70 @@ local function HasTrails() return type(Trails) == 'table' and Trails.Has and Tra
 ---------------------------------------------------------------------------
 -- Boats, zeppelins and the tram
 ---------------------------------------------------------------------------
+-- The crossings your side may take, as Routes (Thread) gives them (none without it).
+function ns.Crossings()
+	local side, out = SIDES[UnitFactionGroup and UnitFactionGroup('player') or ''], {}
+	for _, c in ipairs(HasTrails() and Trails:Crossings() or {}) do
+		if not side or type(c.sides) ~= 'string' or c.sides:find(side, 1, true) then out[#out + 1] = c end
+	end
+	return out
+end
+
+-- Where boats, zeppelins and trams your side may take put in: { { map, x, y, name, look, to (names), waits (words,
+-- or nil), ways = { { c, index, to } } }, ... }.
+function ns.Docks()
+	local stops, seen, list = {}, {}, {}
+	for _, c in ipairs(ns.Crossings()) do
+		for _, ride in ipairs(c.rides or {}) do
+			local from, to = c.stops[ride.from], c.stops[ride.to]
+			if from and to then
+				-- (a town's dock and its tram station are two stops, though both have the town's name)
+				local key = from.map .. ':' .. tostring(c.kind) .. ':' .. from.name
+				local stop = stops[key]
+				if not stop then
+					stop = { map = from.map, x = from.x, y = from.y, name = from.name, look = KINDS[c.kind] or KINDS.boat, to = {}, ways = {},
+						waits = type(c.wait) == 'number' and c.wait > 0 and ('Wait: about %d min'):format(ceil(c.wait / 60)) or nil }
+					stops[key] = stop
+					list[#list + 1] = stop
+				end
+				if not seen[key .. '>' .. to.name] then
+					seen[key .. '>' .. to.name] = true
+					stop.to[#stop.to + 1] = to.name
+					stop.ways[#stop.ways + 1] = { c = c, index = ride.from, to = to.name }
+				end
+			end
+		end
+	end
+	for _, stop in ipairs(list) do table.sort(stop.to) end
+	return list
+end
+
 Marks.Source('crossings', {
 	order = 20,
 	Shown = function() return ns.Get('globeCrossings') and HasTrails() end,
 	Fill = function(mark, line)
-		local side = SIDES[UnitFactionGroup and UnitFactionGroup('player') or '']
-		local stops, list = {}, {}
-		for _, c in ipairs(Trails:Crossings()) do
-			if not side or type(c.sides) ~= 'string' or c.sides:find(side, 1, true) then
-				local look = KINDS[c.kind] or KINDS.boat
-				for _, ride in ipairs(c.rides or {}) do
-					local from, to = c.stops[ride.from], c.stops[ride.to]
-					if from and to then
-						-- (a town's dock and its tram station are two stops, though both have the town's name)
-						local key = from.map .. ':' .. tostring(c.kind) .. ':' .. from.name
-						local stop = stops[key]
-						if not stop then
-							stop = { map = from.map, x = from.x, y = from.y, name = from.name, look = look, to = {}, seen = {}, wait = c.wait }
-							stops[key] = stop
-							list[#list + 1] = stop
-						end
-						if not stop.seen[to.name] then
-							stop.seen[to.name] = true
-							stop.to[#stop.to + 1] = to.name
-						end
+		for _, c in ipairs(ns.Crossings()) do
+			-- (one of its two ways is drawn: there and back are near enough the same)
+			local ride = c.rides and c.rides[1]
+			if ride then
+				local at = {}
+				for _, leg in ipairs(ride.legs or {}) do
+					for _, p in ipairs(leg.points) do
+						local w = Marks.Where(leg.map, p[1], p[2])
+						if w then at[#at + 1] = w end
 					end
 				end
-				-- (one of its two ways is drawn: there and back are near enough the same)
-				local ride = c.rides and c.rides[1]
-				if ride then
-					local at = {}
-					for _, leg in ipairs(ride.legs or {}) do
-						for _, p in ipairs(leg.points) do
-							local w = Marks.Where(leg.map, p[1], p[2])
-							if w then at[#at + 1] = w end
-						end
-					end
-					line({ at = at, colour = look.colour, width = 3, dashed = true })
-				end
+				line({ at = at, colour = (KINDS[c.kind] or KINDS.boat).colour, width = 7.75, dashed = true })
 			end
 		end
 		for _, lift in ipairs(Trails.Lifts and Trails:Lifts() or {}) do
-			mark({ map = lift.map, x = lift.x, y = lift.y, icon = Marks.Icon('lift'), size = 16, rank = 32, from = FLIGHTS_FROM,
-				name = lift.name or 'Lift', lines = lift.name and { 'Lift' } or {} })
+			mark({ map = lift.map, x = lift.x, y = lift.y, icon = Marks.Icon('lift'), size = 16, rank = 32, minor = true, from = FLIGHTS_FROM,
+				name = lift.name or 'Lift', what = lift.name and 'Lift' or nil })
 		end
-		for _, stop in ipairs(list) do
-			table.sort(stop.to)
-			local lines = { stop.look.words:format(table.concat(stop.to, ', ')) }
-			if type(stop.wait) == 'number' and stop.wait > 0 then
-				lines[2] = ('Wait: about %d min'):format(ceil(stop.wait / 60))
-			end
+		for _, stop in ipairs(ns.Docks()) do
+			local lines = { stop.look.words:format(table.concat(stop.to, ', ')), stop.waits }
 			mark({ map = stop.map, x = stop.x, y = stop.y, icon = Marks.Icon(stop.look.icon), size = 18, rank = 40,
-				name = stop.name, lines = lines })
+				name = stop.name, what = stop.look.what, lines = lines })
 		end
 	end,
 })
@@ -135,7 +147,7 @@ Marks.Source('flights', {
 						icon = Marks.Icon(unknown and 'flightoff' or 'flight'), size = 16, rank = unknown and 28 or 30,
 						from = FLIGHTS_FROM, name = node.name, nodeID = node.nodeID,
 						relight = ns.Get('globeNetwork') and true or nil,      -- (its flights are picked out: Flights.lua)
-						lines = { unknown and 'Flight point, not discovered yet' or 'Flight point' } })
+						what = 'Flight Point', lines = { unknown and 'Not discovered yet: speak to the flight master there.' or nil } })
 				end
 			end
 		end
@@ -176,7 +188,7 @@ Marks.Source('nodes', {
 		local map, x, y = Middle()
 		if not map then return end
 		Trails:NodesAround(map, x, y, Reach(r) * 2, function(nx, ny, name, icon, kind)
-			mark({ map = map, x = nx, y = ny, icon = icon, coords = icon and { 0.08, 0.92, 0.08, 0.92 } or nil, size = 14, rank = 5,
+			mark({ map = map, x = nx, y = ny, icon = icon, coords = icon and { 0.08, 0.92, 0.08, 0.92 } or nil, size = 14, rank = 5, minor = true,
 				from = NODES_FROM, name = name or 'Node', lines = { kind == 'h' and 'Herb' or kind == 'o' and 'Ore' or nil } })
 		end)
 	end,
@@ -234,9 +246,9 @@ local function StopMenu(_, m)
 	G.Menu(view, function(root)
 		root:CreateTitle(m.name)
 		root:CreateButton('Go Here First', function() MyRoute:Lead(index) end)
-		if index > 1 then root:CreateButton('Move Earlier', function() MyRoute:Move(index, index - 1) end) end
-		if index < count then root:CreateButton('Move Later', function() MyRoute:Move(index, index + 1) end) end
-		root:CreateButton('Remove From My Route', function() MyRoute:Remove(index) end)
+		if index > 1 then root:CreateButton('Move Earlier', function() ns.RouteMove(index, index - 1) end) end
+		if index < count then root:CreateButton('Move Later', function() ns.RouteMove(index, index + 1) end) end
+		root:CreateButton('Remove From My Route', function() ns.RouteRemove(index) end)
 	end)
 end
 
@@ -249,10 +261,10 @@ Marks.Source('stops', {
 		for _, e in ipairs(entries) do
 			if type(e.map) == 'number' and type(e.x) == 'number' and type(e.y) == 'number' then
 				local name = e.name or e.label or 'Stop'
-				mark({ map = e.map, x = e.x, y = e.y, icon = Marks.Icon('badge'), tint = STOP_TINT, size = 20,
+				mark({ map = e.map, x = e.x, y = e.y, icon = Marks.Icon('badge'), tint = STOP_TINT, size = e.index == 1 and 24 or 18,
 					text = tostring(e.index), rank = 70 - math.min(e.index, 20), keep = e.index == 1,
 					name = name, index = e.index, count = #entries,
-					lines = { ('My Route: stop %d of %d'):format(e.index, #entries), e.zone, 'Click for options.' },
+					what = ('My Route: Stop %d of %d'):format(e.index, #entries), lines = { e.zone }, does = { 'go here first, move or remove it' },
 					click = StopMenu })
 			end
 		end
@@ -265,7 +277,8 @@ end
 ---------------------------------------------------------------------------
 -- The map pin
 ---------------------------------------------------------------------------
-local function Pin()
+-- (as the game has it: { uiMapID, position })
+local function Point()
 	-- (your own pin: kept by the base while the game's is lent to Routes to mark the way ahead)
 	local marker = ns.Base and ns.Base.Marker
 	local ok, point
@@ -275,7 +288,11 @@ local function Pin()
 		if not (C_Map and C_Map.GetUserWaypoint) then return nil end
 		ok, point = pcall(C_Map.GetUserWaypoint)
 	end
-	if not (ok and type(point) == 'table' and type(point.uiMapID) == 'number') then return nil end
+	return ok and type(point) == 'table' and type(point.uiMapID) == 'number' and point or nil
+end
+local function Pin()
+	local point = Point()
+	if not point then return nil end
 	local x, y = XY(point.position)
 	if not x then return nil end
 	return World(point.uiMapID, x, y)
@@ -293,11 +310,26 @@ local function Track(on)
 	if type(track) == 'table' and track.SetSuperTrackedUserWaypoint then pcall(track.SetSuperTrackedUserWaypoint, on) end
 end
 
-local function ClearPin()
+local function NoPin()
 	if C_Map and C_Map.ClearUserWaypoint then pcall(C_Map.ClearUserWaypoint) end
 	Track(false)
 	Sound('UI_MAP_WAYPOINT_REMOVE')
 	Marks.Changed('pin')
+end
+-- Puts the pin back as it was before it was set or cleared: a function, made before that.
+local function PinBack()
+	local was, tracked = Point(), Tracked()
+	return function()
+		if not was then return NoPin() end
+		pcall(C_Map.SetUserWaypoint, was)
+		Track(tracked)
+		Marks.Changed('pin')
+	end, was ~= nil
+end
+local function ClearPin()
+	local back, was = PinBack()
+	NoPin()
+	if was then ns.Did('The map pin is removed.', 'the map pin where it was', back) end
 end
 
 local function CanSet(uiMap)
@@ -307,12 +339,15 @@ local function CanSet(uiMap)
 	return ok and can and true or false
 end
 
--- Set the pin at x, y of the picture (points from the globe's middle): on the zone's own map where
--- the game knows one there, else on the continent's. True when there was a place there to set it.
-local function SetPin(x, y)
-	local p = G.Under(x, y)
-	local map, wx, wy
-	if p then map, wx, wy = Marks.Place(p) end
+-- (for Next.lua: the pin's place, while it is the one tracked)
+function ns.TrackedPin()
+	if not Tracked() then return nil end
+	return Pin()
+end
+
+-- Set the pin at a place in the world: on the zone's own map where the game knows one there, else on the
+-- continent's. Whether it was set: the game takes none in some places.
+local function PinAt(map, wx, wy)
 	if not (map and C_Map and C_Map.SetUserWaypoint and C_Map.GetMapPosFromWorldPos) then return false end
 	local uiMap, px, py
 	local ok, found, pos = pcall(C_Map.GetMapPosFromWorldPos, map, CreateVector2D(wx, wy))
@@ -328,40 +363,61 @@ local function SetPin(x, y)
 			end
 		end
 	end
-	if not (uiMap and px and CanSet(uiMap)) then
-		ns.Print('A map pin cannot be set there.')
-		return true
-	end
-	local set = pcall(C_Map.SetUserWaypoint, { uiMapID = uiMap, position = CreateVector2D(px, py) })
-	if not set then
-		ns.Print('A map pin cannot be set there.')
-		return true
-	end
+	if not (uiMap and px and CanSet(uiMap)) then return false end
+	local back, was = PinBack()
+	if not pcall(C_Map.SetUserWaypoint, { uiMapID = uiMap, position = CreateVector2D(px, py) }) then return false end
 	Track(false)
 	Sound('UI_MAP_WAYPOINT_CONTROL_CLICK')
 	Marks.Changed('pin')
+	ns.Did(was and 'The map pin is moved here.' or 'The map pin is set.', was and 'the map pin where it was' or 'no map pin again', back)
 	return true
 end
 
-local function PinClick()
-	if IsModifiedClick and IsModifiedClick('CHATLINK') then
-		local ok, link = pcall(C_Map.GetUserWaypointHyperlink)
-		local chat = rawget(_G, 'ChatFrameUtil')
-		if ok and type(link) == 'string' then
-			if type(chat) == 'table' and chat.InsertLink then
-				chat.InsertLink(link)
-			elseif ChatEdit_InsertLink then
-				ChatEdit_InsertLink(link)
-			end
-			Sound('UI_MAP_WAYPOINT_CHAT_SHARE')
+-- The same at x, y of the picture (points from the globe's middle). True when there was a place there.
+local function SetPin(x, y)
+	if ns.OwnMarkAt and ns.OwnMarkAt(x, y) then return true end        -- (on a dungeon's map: a mark of your own)
+	local p = G.Under(x, y)
+	local map, wx, wy
+	if p then map, wx, wy = Marks.Place(p) end
+	if not map then return false end
+	if not PinAt(map, wx, wy) then ns.Say('A map pin cannot be set there.') end
+	return true
+end
+
+local function Link()
+	local ok, link = pcall(C_Map.GetUserWaypointHyperlink)
+	local chat = rawget(_G, 'ChatFrameUtil')
+	if ok and type(link) == 'string' then
+		if type(chat) == 'table' and chat.InsertLink then
+			chat.InsertLink(link)
+		elseif ChatEdit_InsertLink then
+			ChatEdit_InsertLink(link)
 		end
+		Sound('UI_MAP_WAYPOINT_CHAT_SHARE')
+	end
+end
+
+local function Lead(on)
+	Track(on)
+	Sound(on and 'UI_MAP_WAYPOINT_SUPER_TRACK_ON' or 'UI_MAP_WAYPOINT_SUPER_TRACK_OFF')
+	Marks.Changed('pin')
+end
+
+-- For a place's card (Card.lua): whether the pin lies there, and is tracked; and what is done with it.
+function ns.PinIsAt(map, x, y)
+	local on, px, py = Pin()
+	local here = on == map and on ~= nil and math.abs(px - x) < 5 and math.abs(py - y) < 5
+	return here, here and Tracked()
+end
+ns.PinAt, ns.PinTrack, ns.PinClear, ns.PinLink = PinAt, Lead, ClearPin, Link
+
+local function PinClick(_, m)
+	if IsModifiedClick and IsModifiedClick('CHATLINK') then
+		Link()
 	elseif IsControlKeyDown and IsControlKeyDown() then
 		ClearPin()
-	else
-		local on = not Tracked()
-		Track(on)
-		Sound(on and 'UI_MAP_WAYPOINT_SUPER_TRACK_ON' or 'UI_MAP_WAYPOINT_SUPER_TRACK_OFF')
-		Marks.Changed('pin')
+	elseif ns.Card then
+		ns.Card({ name = m.name, p = m.p, map = m.map, x = m.x, y = m.y, pin = true })
 	end
 end
 
@@ -374,7 +430,8 @@ Marks.Source('pin', {
 		local tracked = Tracked()
 		mark({ map = map, x = x, y = y, icon = Marks.Icon(tracked and 'pin' or 'pinoff'), size = 26, dy = 10, rank = 90, keep = true,
 			name = 'Map Pin', tracked = tracked,
-			lines = { tracked and 'Tracked' or 'Not tracked', 'Click: track it, or stop tracking it', 'Ctrl-click: remove it', 'Shift-click: link it in chat' },
+			lines = { tracked and 'You are being led to it.' or nil },
+			does = { 'how to get there', ctrl = 'remove it', shift = 'link it in chat' },
 			click = PinClick })
 	end,
 	Press = function(button, x, y, byKey)
@@ -385,15 +442,15 @@ Marks.Source('pin', {
 Marks.On('USER_WAYPOINT_UPDATED', function() Marks.Changed('pin') end)
 Marks.On('SUPER_TRACKING_CHANGED', function() Marks.Changed('pin') end)
 
+-- Whether the map pin lies at the middle of the picture.
+function ns.PinMiddle()
+	local m = Marks.At(0, -G.Lift(), NEAR)
+	return m and m.source == 'pin' or false
+end
+
 -- Set Or Clear The Map Pin, by key or gamepad: at the middle of the picture.
 ns.GlobeOn('key', function(what)
 	if what ~= 'pin' then return false end
-	local y = -G.Lift()
-	local m = Marks.At(0, y, NEAR)
-	if m and m.source == 'pin' then
-		ClearPin()
-	else
-		SetPin(0, y)
-	end
+	if ns.PinMiddle() then ClearPin() else SetPin(0, -G.Lift()) end
 	return true
 end)

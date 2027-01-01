@@ -24,7 +24,7 @@ local ADDON, ns = ...
 if not (ns.linked and ns.G and ns.Marks and ns.COVERS and ns.MapLevels and ns.LevelColour) then return end
 local G = ns.G
 
-local min = math.min
+local min, max, floor = math.min, math.max, math.floor
 local ART = 'Interface\\AddOns\\' .. ADDON .. '\\Art\\'
 local VIEW = G.VIEW
 local WASH = 0.42                     -- how much of the wash shows at most: thin, so the painting shows through
@@ -40,7 +40,7 @@ local BANDS = {
 	{ 'standard', 'Below', { r = 0.25, g = 0.75, b = 0.25 } },
 	{ 'trivial', 'Far Below', { r = 0.5, g = 0.5, b = 0.5 } },
 }
-local ROW = 14                        -- the key's rows are this far apart (points)
+local ROW = 16                        -- the key's rows are this far apart (points)
 
 local zones                           -- one a zone map with a patch: { ui, pic, range ({ least, most }, false: none; nil: not known yet), colour }
 local unknown, turn = 0, 1            -- how many zones' levels are not known yet, and the next to ask
@@ -124,13 +124,25 @@ local function Key(on)
 			local c = type(colours) == 'table' and colours[band[1]]
 			if not (type(c) == 'table' and type(c.r) == 'number' and type(c.g) == 'number' and type(c.b) == 'number') then c = band[3] end
 			local swatch = key:CreateTexture(nil, 'ARTWORK')
-			swatch:SetSize(10, 10)
-			swatch:SetPoint('TOPLEFT', key, 'TOPLEFT', 6, -6 - (i - 1) * ROW)
 			local word = key:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
+			ns.PanelWords(word, 'line', 'stone')
 			word:SetPoint('LEFT', swatch, 'RIGHT', 6, 0)
 			word:SetText(band[2])
-			key.rows[i] = { word = band[2], game = { c.r, c.g, c.b }, swatch = swatch }
+			key.rows[i] = { word = band[2], game = { c.r, c.g, c.b }, swatch = swatch, fs = word }
 		end
+	end
+	-- (as large as its words are: Text Size)
+	local s = ns.TextScale()
+	if key.laid ~= s then
+		key.laid = s
+		local step, dot, wide = floor(ROW * s + 0.5), floor(11 * s + 0.5), 0
+		for i, row in ipairs(key.rows) do
+			row.swatch:SetSize(dot, dot)
+			row.swatch:ClearAllPoints()
+			row.swatch:SetPoint('TOPLEFT', key, 'TOPLEFT', 8, -7 - (i - 1) * step)
+			wide = max(wide, ns.TextWide(row.fs, row.word))
+		end
+		key:SetSize(floor(wide + dot + 24), #key.rows * step + 11)
 	end
 	-- (in the colours chosen: the game's, or those for color blindness)
 	for _, row in ipairs(key.rows) do

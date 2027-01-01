@@ -33,7 +33,6 @@ local NIGHT_GONE = { VIEW * 2.0, VIEW * 4.0 }     -- zooming in, it fades out be
 local DARK = pi / 2 - 0.12            -- a place nearer than this to the middle of the night is lit
 local TILT = 0.36                     -- the sun's furthest north and south over the year (radians)
 local MOVE = 0.01                     -- the night is drawn again once its middle has moved this far
-local SIDES = { Alliance = 'A', Horde = 'H' }
 local INK = { 0.30, 0.22, 0.14 }
 
 local function On(key) return ns.Get(key) and true or false end
@@ -187,14 +186,19 @@ local LIGHT = {                       -- by kind: its colour, how bright it is, 
 	dream = { tint = { 0.30, 1, 0.60 }, alpha = 0.75, least = 12 },
 	lamp = { tint = { 1, 0.78, 0.36 }, alpha = 0.7, size = 9 },
 	-- (the quests' lights, QuestLights.lua: an ordinary quest, a group's, PvP, your class's or a profession's)
-	quest = { tint = { 1, 0.82, 0.42 }, alpha = 1 },
-	group = { tint = { 0.36, 0.60, 1 }, alpha = 1 },
-	pvp = { tint = { 1, 0.28, 0.40 }, alpha = 1 },
-	own = { tint = { 0.28, 0.95, 0.88 }, alpha = 1 },
+	-- (clear: its colour For Color Blindness)
+	quest = { tint = { 1, 0.82, 0.42 }, clear = { 1, 0.85, 0.20 }, alpha = 1 },
+	group = { tint = { 0.36, 0.60, 1 }, clear = { 0.15, 0.42, 1 }, alpha = 1 },
+	pvp = { tint = { 1, 0.28, 0.40 }, clear = { 0.80, 0.15, 0.35 }, alpha = 1 },
+	own = { tint = { 0.28, 0.95, 0.88 }, clear = { 0.80, 1, 1 }, alpha = 1 },
 }
 local OF_ITSELF = { fire = true, fel = true, arcane = true, dream = true }     -- (lit whatever the lamplight is)
--- (for the legend, Legend.lua: the kinds' looks, the lamp's picture, and the kinds lit this night)
-ns.NightLights = { looks = LIGHT, lamp = LAMP, lit = nil }
+-- (for the legend, Legend.lua: the kinds' colors, the lamp's picture, and the kinds lit this night)
+ns.NightLights = { lamp = LAMP, lit = nil }
+function ns.NightLights.Tint(kind)
+	local look = LIGHT[kind]
+	return look.clear and ns.Get('globeLevelColors') == 'clear' and look.clear or look.tint
+end
 local LAMPS_EVERY = 300               -- seconds the flight points and docks are good for (they may come late)
 
 local function XY(position)
@@ -271,7 +275,7 @@ Marks.Source('lamps', {
 			local look = LIGHT[kind]
 			local deep = min(1, (d - cosDark) / 0.25)
 			lit[kind] = true
-			mark({ p = p, icon = LAMP, glow = true, tint = look.tint,
+			mark({ p = p, icon = LAMP, glow = true, tint = ns.NightLights.Tint(kind),
 				alpha = look.alpha * (bright or 1) * (0.3 + 0.7 * deep) * fade,
 				size = look.size, yards = yards and yards * SPREAD, least = least or look.least, most = GLOW_MOST,
 				under = true, light = kind, quests = count })
@@ -289,6 +293,8 @@ Marks.Source('lamps', {
 		end
 	end,
 })
+
+ns.OnSetting(function(key) if key == 'globeLevelColors' then Marks.Changed('lamps') end end)
 
 ---------------------------------------------------------------------------
 -- Ships under way
@@ -363,11 +369,9 @@ Marks.Source('ships', {
 	every = 1,
 	Shown = function() return On('globeShips') and On('globeCrossings') and HasTrails() end,
 	Fill = function(mark)
-		local side = SIDES[UnitFactionGroup and UnitFactionGroup('player') or '']
-		for _, c in ipairs(Trails:Crossings()) do
+		for _, c in ipairs(ns.Crossings()) do
 			local ride = c.rides and c.rides[1]
-			local mine = not side or type(c.sides) ~= 'string' or c.sides:find(side, 1, true)
-			if mine and c.kind ~= 'tram' and ride and type(ride.secs) == 'number' and ride.secs > 0 then
+			if c.kind ~= 'tram' and ride and type(ride.secs) == 'number' and ride.secs > 0 then
 				local key = CrossingKey(c)
 				if ways[key] == nil then ways[key] = Way(ride) or false end
 				local way = ways[key]
@@ -381,8 +385,8 @@ Marks.Source('ships', {
 					end
 					if f and to then
 						local look = c.kind == 'zeppelin' and 'zeppelin' or 'boat'
-						mark({ p = Along(way, f), icon = Marks.Icon(look), tint = INK, alpha = 0.85, size = 15, rank = 3,
-							name = (look == 'zeppelin' and 'Zeppelin to %s' or 'Boat to %s'):format(to.name or '?'),
+						mark({ p = Along(way, f), icon = Marks.Icon(look), tint = INK, alpha = 0.85, size = 15, rank = 3, minor = true,
+							name = (look == 'zeppelin' and 'Zeppelin to %s' or 'Boat to %s'):format(to.name or '?'), nofar = true,
 							lines = { learned and 'Where it should be now, by when one was seen to leave.'
 								or 'Where it might be now: the game does not say where its ships are.' } })
 					end
@@ -431,12 +435,10 @@ local function Board()
 	back:SetAllPoints(board)
 	back:SetTexture(FX .. 'plaque')
 	board.title = board:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
-	ns.GlobeText(board.title, 'Fonts\\MORPHEUS.TTF', 14, 'plain', 13)
-	board.title:SetTextColor(0.20, 0.12, 0.04)
+	ns.PanelWords(board.title, 'title', 'paper')
 	board.title:SetJustifyH('LEFT')
 	board.lines = board:CreateFontString(nil, 'OVERLAY', 'GameFontNormalSmall')
-	ns.GlobeText(board.lines, 'Fonts\\FRIZQT__.TTF', 10, 'plain')
-	board.lines:SetTextColor(0.16, 0.10, 0.04)
+	ns.PanelWords(board.lines, 'line', 'paper')
 	board.lines:SetJustifyH('LEFT')
 	return board
 end
@@ -467,12 +469,20 @@ local function LayBoard(b, title, lines)
 	return wide, high
 end
 
+-- When the next boat or zeppelin of a crossing leaves its stop of that number: seconds, and whether that is known
+-- (one was seen to leave) and not a guess.
+function ns.Sails(c, index)
+	if c.kind == 'tram' then return nil end
+	local t, cycle, there, _, wait, learned = Round(c)
+	local ride = c.rides and c.rides[1]
+	if not (t and ride) then return nil end
+	return ((index == ride.from and 0 or there + wait) - t) % cycle, learned
+end
+
 -- The stop of your side's crossings you are standing at: { c, index, stop, p }.
 local function AtDock(me)
-	local side = SIDES[UnitFactionGroup and UnitFactionGroup('player') or '']
-	for _, c in ipairs(Trails:Crossings()) do
-		local mine = not side or type(c.sides) ~= 'string' or c.sides:find(side, 1, true)
-		if mine and c.kind ~= 'tram' then
+	for _, c in ipairs(ns.Crossings()) do
+		if c.kind ~= 'tram' then
 			for i, stop in ipairs(c.stops or {}) do
 				local p = Marks.Where(stop.map, stop.x, stop.y)
 				if p and Yards(p, me) < AT_DOCK then return { c = c, index = i, stop = stop, p = p } end
@@ -539,14 +549,13 @@ ns.GlobeOn('frame', function(elapsed)
 		return
 	end
 	local c, i = at.c, at.index
-	local t, cycle, there, home, wait, learned = Round(c)
+	local t, cycle, there, home = Round(c)
 	local ride = c.rides and c.rides[1]
 	if not (t and ride) then return end
 	local to = c.stops[i == ride.from and ride.to or ride.from]
 	local kind = c.kind == 'zeppelin' and 'Zeppelin to %s' or 'Boat to %s'
 	local lines = { ('Ride: %s'):format(Minutes(i == ride.from and there or home)) }
-	local leaves = i == ride.from and 0 or there + wait
-	local after = (leaves - t) % cycle
+	local after, learned = ns.Sails(c, i)
 	lines[2] = learned and ('Next leaves in %s'):format(Minutes(after)) or ('Next leaves within %s (guessed)'):format(Minutes(cycle))
 	local b = Board()
 	local wide, high = LayBoard(b, kind:format(to and to.name or '?'), table.concat(lines, '\n'))

@@ -711,6 +711,81 @@ def decor_pictures(art_dir, written):
     return sources
 
 
+RING_FINE = 0.56              # the ring's band and points are drawn this much of their painted size, the hole larger by as much
+RING_STUDS = 3                # and this many more studs (with the knotwork before each) in each quarter of it, so nothing is drawn out
+RING_TONE = (0.86, 0.84)      # its gold a little darker and less bright than it was painted: the globe is what is looked at
+
+
+def slim_ring(square, middle, hole):
+    """The painted ring drawn finer round a larger hole, so that the globe in it is larger: its band, studs and
+    points at RING_FINE of their size. Going round, a quarter of the finer band has room for more of the pattern
+    than was painted, so the stretch from one stud to the next is laid RING_STUDS times more, each from its own
+    quarter of the painting (its light stays from the upper left); the joins lie in the middle of a stud.
+    square: the painting, middle: how far down it the hole's middle is, hole: the hole's radius (parts of its side).
+    Returns the picture (RING_SIDE), and its hole's middle and radius in the same parts."""
+    src = np.asarray(square, np.float32) / 255
+    src[..., :3] *= src[..., 3:]
+    N = src.shape[0]
+    cx, cy, r0 = N / 2, middle * N, hole * N
+    rows = np.nonzero((src[..., 3] > 0.5).any(axis=1))[0]
+    above, below = (cy - rows.min() - r0) * RING_FINE, (rows.max() + 1 - cy - r0) * RING_FINE      # (what is over and under the hole)
+    n = RING_SIDE * 2                                                                             # (drawn double, then halved)
+    scale = N / n
+    edge = 0.008 * N
+    r1 = (N - 2 * edge - above - below) / 2
+    my = edge + above + r1
+    y, x = np.mgrid[0:n, 0:n].astype(np.float32)
+    dx, dy = (x + 0.5) * scale - N / 2, (y + 0.5) * scale - my
+    r = np.hypot(dx, dy)
+    turn = np.degrees(np.arctan2(dx, -dy)) % 360                  # (from the top, clockwise)
+    quarter = np.floor(turn / 90).astype(int)
+    a = turn - 90 * quarter
+    at = r0 + (r - r1) / RING_FINE                                # (the same place on the painted band)
+
+    def look(deg, rad):
+        u, v = cx + rad * np.sin(np.radians(deg)) - 0.5, cy - rad * np.cos(np.radians(deg)) - 0.5
+        u0, v0 = np.floor(u).astype(int), np.floor(v).astype(int)
+        fu, fv = (u - u0)[..., None], (v - v0)[..., None]
+        out = 0
+        for i, j, w in ((0, 0, (1 - fu) * (1 - fv)), (1, 0, fu * (1 - fv)), (0, 1, (1 - fu) * fv), (1, 1, fu * fv)):
+            inside = (u0 + i >= 0) & (u0 + i < N) & (v0 + j >= 0) & (v0 + j < N)
+            out = out + src[np.clip(v0 + j, 0, N - 1), np.clip(u0 + i, 0, N - 1)] * w * inside[..., None]
+        return out
+
+    # where the two studs of each quarter are (degrees into it): the brightest lump of the band there
+    studs = []
+    mid = r0 + 0.5 * 0.375 * r0
+    deg = np.arange(0, 90, 0.25)
+    for q in range(4):
+        ring = np.mean([look(q * 90 + deg, np.full_like(deg, mid + d * r0)) for d in (-0.05, -0.025, 0, 0.025, 0.05)], axis=0)[..., :3].mean(-1)
+        smooth = np.convolve(ring, np.ones(25) / 25, "same")
+        studs.append([deg[m][np.argmax(smooth[m])] for m in ((deg > 18) & (deg < 38), (deg > 50) & (deg < 70))])
+    first, second = np.array(studs)[:, 0][quarter % 4], np.array(studs)[:, 1][quarter % 4]
+    period = second - first
+    t = a / 90 * (90 + RING_STUDS * period)
+    into = t - first
+    k = np.floor(into / period)
+    inner = np.where(t < first, t, np.where(k <= RING_STUDS, first + into - k * period, t - RING_STUDS * period))
+    out = look(quarter * 90 + inner, at)
+    # (each join: a little of the one side's stud laid into the other's)
+    soft_deg = 2.0
+    near = into / period
+    nearest = np.round(near)
+    off = (near - nearest) * period
+    at_join = (nearest >= 1) & (nearest <= RING_STUDS) & (np.abs(off) < soft_deg)
+    other = look(quarter * 90 + np.where(off < 0, first + off, second + off), at)
+    w = np.where(at_join, 0.5 - np.abs(off) / soft_deg / 2, 0)[..., None]
+    out = out * (1 - w) + other * w
+    grey = out[..., :3].mean(-1, keepdims=True)
+    out[..., :3] = (grey + (out[..., :3] - grey) * RING_TONE[1]) * RING_TONE[0]
+    out[at < r0 * 0.9] = 0
+    # halved while the colours are still laid by their alpha, then given back their own
+    out = out.reshape(RING_SIDE, 2, RING_SIDE, 2, 4).mean((1, 3))
+    alpha = np.maximum(out[..., 3:], 1e-3)
+    out[..., :3] = out[..., :3] / alpha
+    return Image.fromarray((np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA"), my / N, r1 / N
+
+
 def ring_picture(art_dir, written):
     """The brass ring and stand, cut from its flat magenta, its hole made a true circle and put in the middle
     across. Returns where it is in the picture, in parts of its side: the hole's middle (down), the hole's
@@ -748,14 +823,14 @@ def ring_picture(art_dir, written):
     img = Image.fromarray(rgba, "RGBA").resize((int(round(W * squeeze)), H), Image.LANCZOS)
     square = Image.new("RGBA", (H, H), (0, 0, 0, 0))
     square.paste(img, (int(round(H / 2 - (xl + xr + 1) / 2 * squeeze)), 0))
-    square = square.resize((RING_SIDE, RING_SIDE), Image.LANCZOS)
+    square, middle, hole = slim_ring(square, (yt + yb + 1) / 2 / H, (yb - yt + 1) / 2 / H)
     out = np.asarray(square).copy()
     out[..., :3][out[..., 3] == 0] = (60, 40, 20)           # (clear pixels in a brown, not black, for the edges)
     write_blp(os.path.join(art_dir, "ring.blp"), out)
     written.add("ring.blp")
     rows = np.nonzero((out[..., 3] > 128).any(axis=1))[0]
     square.save(os.path.join(WORLD, "globe_ring.png"))
-    return ((yt + yb + 1) / 2 / H, (yb - yt + 1) / 2 / H, rows.min() / RING_SIDE, (rows.max() + 1) / RING_SIDE)
+    return (middle, hole, rows.min() / RING_SIDE, (rows.max() + 1) / RING_SIDE)
 
 
 WORLD_SOFT = 0.5              # the relief is blurred this far (chunks) before the world picture takes it

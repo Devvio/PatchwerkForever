@@ -33,4 +33,3 @@ end)
 ns.GlobeOn('show', function() shown = 1 end)
 
 -- For the checks outside the game.
-function ns.ComfortState() return { moving = moving, shown = shown } end

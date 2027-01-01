@@ -1,13 +1,13 @@
 -- Globe (Thread): the legend of the night's lights.
 --
--- With Night Lights Legend (on as it comes), a small panel in the picture says what the lights on the
+-- With Key To The Quest Lights (on as it comes), a small panel in the picture says what the lights on the
 -- night side stand for: a dot in each colour that is lit this night, with what it is. While the lights are
 -- the quests' (Quest Lights At Night), a line under them says what a light's size and brightness mean. It
 -- is there only while a light is in the picture (the night in view, zoomed out), and not in photo mode.
 --   Where it lies: on the board's right side, in the plain field between its two scenes, while the board
 -- is there and it fits between them; else in the picture's lower right corner. It is dragged to anywhere
 -- in the picture and stays there, and a right-click puts it back: all of that is Panels.lua's, which the
--- level colors' key and the dock board use too. Its close button turns Night Lights Legend off.
+-- level colors' key and the dock board use too. Its close button turns Key To The Quest Lights off.
 --   The panel is as wide and as high as its text is at the Text Size set: every line is measured, and the
 -- panel laid out again when the size changes. (At a fixed size, larger text ran out of it at the right
 -- and below.)
@@ -28,7 +28,7 @@ local HINT = 'Wider: more quests left there.\nBrighter: more you can take now.'
 local WIDE, ROW, PAD, DOT = 204, 15, 9, 18     -- (as wide and a row as high at least; the dot of a row, at Text Size 100)
 local max, min, floor, ceil = math.max, math.min, math.floor, math.ceil
 
-local CLOSE = 18                      -- its close button's size
+local CLOSE = 22                      -- its close button's size
 
 local panel
 local shownKey                        -- what the panel lists now
@@ -47,10 +47,11 @@ local function Panel()
 		corner = function(w, h, vw, vh) return vw - 10 - w / 2, vh - 10 - h / 2 end })
 	local close = CreateFrame('Button', nil, panel, 'UIPanelCloseButton')
 	close:SetSize(CLOSE, CLOSE)
+	ns.Reach(close, 3)
 	close:SetPoint('TOPRIGHT', panel, 'TOPRIGHT', 1, 1)
 	close:SetScript('OnClick', function()
 		ns.Set('globeLegend', false)
-		ns.Print('Night Lights Legend is off. To turn it on again, click Show, then Night Lights Legend.')
+		ns.Say(ns.NameOf('globeLegend') .. ' is off. To turn it on again, click Show, then Quests And Route.')
 	end)
 	ns.GlobeFit(close, 'knob')
 	-- (dark, so that the colours are read as light, with an ink line round it)
@@ -63,13 +64,11 @@ local function Panel()
 	back:SetColorTexture(0.09, 0.06, 0.03, 0.88)
 	ns.GlobeFit(panel, 'panel', { hide = { edge, back }, corner = 14 })
 	panel.title = panel:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
-	ns.GlobeText(panel.title, 'Fonts\\MORPHEUS.TTF', 14, 'plain', 13)
-	panel.title:SetTextColor(1, 0.88, 0.62)
+	ns.PanelWords(panel.title, 'title', 'stone')
 	panel.title:SetPoint('TOPLEFT', panel, 'TOPLEFT', PAD, -PAD)
 	panel.title:SetText('Night Lights')
 	panel.hint = panel:CreateFontString(nil, 'OVERLAY', 'GameFontNormalSmall')
-	ns.GlobeText(panel.hint, 'Fonts\\FRIZQT__.TTF', 9, 'plain')
-	panel.hint:SetTextColor(0.80, 0.74, 0.62)
+	ns.PanelWords(panel.hint, 'small', 'stone')
 	panel.hint:SetJustifyH('LEFT')
 	panel.hint:SetText(HINT)
 	panel.rows = {}
@@ -84,8 +83,7 @@ local function Row(i)
 	row.dot:SetTexture(Lights.lamp)
 	if row.dot.SetBlendMode then row.dot:SetBlendMode('ADD') end
 	row.text = panel:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
-	ns.GlobeText(row.text, 'Fonts\\FRIZQT__.TTF', 10, 'plain')
-	row.text:SetTextColor(0.94, 0.90, 0.80)
+	ns.PanelWords(row.text, 'line', 'stone')
 	row.text:SetJustifyH('LEFT')
 	if row.text.SetWordWrap then row.text:SetWordWrap(false) end
 	panel.rows[i] = row
@@ -112,8 +110,8 @@ local function Lay(lit, key)
 			local row = Row(n)
 			if row.text.SetWidth then row.text:SetWidth(2000) end      -- (measured whole, not as it was cut before)
 			row.text:SetText(kind[2])
-			local look = Lights.looks[kind[1]]
-			row.dot:SetVertexColor(look.tint[1], look.tint[2], look.tint[3], 1)
+			local tint = Lights.Tint(kind[1])
+			row.dot:SetVertexColor(tint[1], tint[2], tint[3], 1)
 			widest = max(widest, WideOf(row.text, kind[2]))
 			tall = max(tall, HighOf(row.text, kind[2]))
 			state.rows[n] = kind[2]
@@ -187,8 +185,8 @@ ns.GlobeOn('hide', Hide)
 ns.OnSetting(function(key)
 	if key == 'globeLegend' then
 		G.Changed()
-	elseif key == 'globeTextSize' then
-		shownKey = nil                             -- (laid out again at the next drawing, by the new size)
+	elseif key == 'globeTextSize' or key == 'globeLevelColors' then
+		shownKey = nil                             -- (laid out again at the next drawing, by the new size or colors)
 		G.Changed()
 	end
 end)

@@ -45,9 +45,7 @@ local function Ask(fn, ...)
 end
 
 -- A value the game lets an addon read (it may hand over one that can only be passed on).
-local function Plain(v)
-	return v ~= nil and not (issecretvalue and issecretvalue(v))
-end
+local Plain = ns.Plain
 
 local function Text(v)
 	return Plain(v) and type(v) == 'string' and v ~= '' and v or nil
@@ -301,8 +299,6 @@ local function Lines(at)
 	end
 	Group(at.guild, Word('GUILD', 'Guild'))
 	Group(at.friend, Word('FRIENDS', 'Friends'))
-	lines[#lines + 1] = '|cff66c2ffClick to fit this zone in the picture.|r'
-	lines[#lines + 1] = '|cff66c2ffCtrl-click to whisper someone here.|r'
 	return lines
 end
 
@@ -334,13 +330,24 @@ local function People(at)
 end
 
 local filledAt, pending = 0, false
+local gathered = {}                   -- as the marks were last filled
+-- Your friends and guild members in a zone, by name.
+function ns.PeopleIn(zone)
+	for _, at in ipairs(gathered) do
+		if at.zone == zone then return People(at) end
+	end
+	return {}
+end
+
 Marks.Source('social', {
 	order = 76,
 	every = 30,                      -- (should the game not say that a list changed)
 	Shown = function() return (ns.Get('globeGuild') or ns.Get('globeFriends')) and true or false end,
 	Fill = function(mark)
 		filledAt, pending = GetTime(), false
-		for _, at in ipairs(Gather()) do
+		gathered = Gather()
+		if ns.HereStale then ns.HereStale() end
+		for _, at in ipairs(gathered) do
 			local name = G.ZoneName(at.zone)
 			G.Outline(at.c, at.zone)                -- (the zone's middle, for one whose name is not written)
 			local guilded, befriended = #at.guild, #at.friend
@@ -348,7 +355,7 @@ Marks.Source('social', {
 			-- yet near enough that the cross of keys and gamepad, turned to that place, is on the mark)
 			mark({ p = G.NameAt(name) or at.zone.mid, dy = ABOVE, icon = Marks.Icon('badge'), size = 18,
 				tint = (befriended == 0 and GUILD) or (guilded == 0 and FRIEND) or BOTH,
-				text = tostring(guilded + befriended), rank = 46, name = name, lines = Lines(at),
+				text = tostring(guilded + befriended), rank = 46, name = name, lines = Lines(at), does = { 'zoom to this zone', ctrl = 'whisper someone here' },
 				guild = guilded, friends = befriended, c = at.c, zone = at.zone, click = Fit, people = People(at) })
 		end
 	end,
@@ -386,7 +393,13 @@ end)
 -- (what the lists said while the globe was closed was not followed)
 ns.GlobeOn('show', function() Marks.Changed('social') end)
 ns.OnSetting(function(key)
-	if key == 'globeGuild' or key == 'globeFriends' then Marks.Changed('social') end
+	if key ~= 'globeGuild' and key ~= 'globeFriends' then return end
+	Marks.Changed('social')
+	-- (with both off the marks are not made again, and nobody is to be named in What Is Here either)
+	if not (ns.Get('globeGuild') or ns.Get('globeFriends')) then
+		gathered = {}
+		if ns.HereStale then ns.HereStale() end
+	end
 end)
 
 -- For the checks outside the game.

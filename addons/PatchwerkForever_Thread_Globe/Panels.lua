@@ -20,7 +20,7 @@ if not (ns.linked and ns.G) then return end
 local G = ns.G
 local max, min, abs = math.max, math.min, math.abs
 
-local GAP = 8                         -- between two panels in a field, and from a field's ends
+local GAP, ENDS = 8, 2                -- between two panels in a field, and from a field's ends (the scenes' pictures end in a margin)
 
 local panels, byId = {}, {}
 local drag                            -- the panel being dragged: { p, px, py, x0, y0, x, y }
@@ -43,18 +43,38 @@ end
 
 -- The plain field of a side of the board, between its two scenes: its middle across, its top, its foot
 -- (points from the picture's left and top) and how wide it is. Nothing while the scenes are not laid.
+local ends = {}                       -- the scenes a side's field lies between, by side: { upper, lower }
 local function Field(side)
 	local scenes = ns.SceneSpot and ns.TABLE and ns.TABLE.scenes
 	if not scenes then return nil end
-	local l = side == 'left' and 'L' or 'R'
-	local upper, lower
-	for name, scene in pairs(scenes) do
-		if scene.corner == 'T' .. l then upper = name elseif scene.corner == 'B' .. l then lower = name end
+	local of = ends[side]
+	if not of then
+		of = {}
+		local l = side == 'left' and 'L' or 'R'
+		for name, scene in pairs(scenes) do
+			if scene.corner == 'T' .. l then of[1] = name elseif scene.corner == 'B' .. l then of[2] = name end
+		end
+		ends[side] = of
 	end
+	local upper, lower = of[1], of[2]
 	if not (upper and lower) then return nil end
 	local x, top, wide, laid = ns.SceneSpot(upper, 0.5, 1)
 	local _, foot, _, laidToo = ns.SceneSpot(lower, 0.5, 0)
 	if not (laid and laidToo) then return nil end
+	return x, top, foot, wide
+end
+
+-- The same for what lies in a field when no panel does (Telltales.lua): nothing while one is at home there, or
+-- was dragged onto it.
+function ns.BoardField(side)
+	local x, top, foot, wide = Field(side)
+	if not x then return nil end
+	for _, p in ipairs(panels) do
+		if p.frame:IsShown() and p.x then
+			local w, h = (p.frame:GetWidth() or 0) / 2, (p.frame:GetHeight() or 0) / 2
+			if abs(p.x - x) < w + wide / 2 and p.y - h < foot and p.y + h > top then return nil end
+		end
+	end
 	return x, top, foot, wide
 end
 
@@ -73,7 +93,7 @@ local function Homes()
 					high = high + (p.frame:GetHeight() or 0) + (#lot > 1 and GAP or 0)
 				end
 			end
-			while #lot > 0 and high > foot - top - 2 * GAP do
+			while #lot > 0 and high > foot - top - 2 * ENDS do
 				local p = table.remove(lot)
 				high = high - (p.frame:GetHeight() or 0) - (#lot > 0 and GAP or 0)
 			end
@@ -95,7 +115,13 @@ function ns.GlobePanelsPlace()
 	if not view then return end
 	local vw, vh = G.Size()
 	local homes
+	local photo = ns.PhotoOn and ns.PhotoOn() or false
 	for _, p in ipairs(panels) do
+		-- (none is in a photo)
+		if photo or p.unseen then
+			p.unseen = photo
+			p.frame:SetAlpha(photo and 0 or 1)
+		end
 		if p.frame:IsShown() then
 			local w, h = p.frame:GetWidth() or 0, p.frame:GetHeight() or 0
 			local kept = Kept(p)
@@ -124,6 +150,96 @@ function ns.GlobePanelsPlace()
 			end
 		end
 	end
+end
+
+-- A panel of dark stone in the picture, with its title and a close button: { title, close }.
+function ns.StonePanel(above, onClose)
+	local _, view = G.Frames()
+	local panel = CreateFrame('Frame', nil, view)
+	panel:SetFrameLevel(view:GetFrameLevel() + above)
+	panel:EnableMouse(true)
+	local back = panel:CreateTexture(nil, 'BACKGROUND')
+	back:SetAllPoints(panel)
+	back:SetColorTexture(0.09, 0.06, 0.03, 0.92)
+	ns.GlobeFit(panel, 'panel', { hide = { back }, corner = 14 })
+	panel.title = panel:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
+	panel.title:SetJustifyH('LEFT')
+	ns.PanelWords(panel.title, 'title', 'stone')
+	local close = CreateFrame('Button', nil, panel, 'UIPanelCloseButton')
+	close:SetSize(24, 24)
+	ns.Reach(close, 4)
+	close:SetPoint('TOPRIGHT', panel, 'TOPRIGHT', 2, 2)
+	close:SetScript('OnClick', onClose)
+	ns.GlobeFit(close, 'knob')
+	panel.close = close
+	panel:Hide()
+	return panel
+end
+
+-- A line of a list on such a panel. how: 'lit' (chosen by keys or a gamepad: a gold bar at its left and a gold line
+-- over and under it, so it is told by its shape and not by its shade alone), 'over' (under the pointer) or nil.
+function ns.RowLit(row, how)
+	if not row.light then
+		if not how then return end
+		row.light = row:CreateTexture(nil, 'BACKGROUND', nil, 2)
+		row.light:SetAllPoints(row)
+		row.light:SetColorTexture(1, 0.82, 0.3, 0.08)
+		row.marks = {}
+		for i, at in ipairs({ { 'TOPRIGHT', 'TOPLEFT' }, { 'TOPLEFT', 'TOPRIGHT' }, { 'BOTTOMLEFT', 'BOTTOMRIGHT' } }) do
+			local t = row:CreateTexture(nil, 'ARTWORK')
+			t:SetColorTexture(1, 0.82, 0.3, 1)
+			t:SetPoint(at[1], row, i == 1 and 'TOPLEFT' or at[1], i == 1 and -1 or 0, 0)
+			if i == 1 then
+				t:SetPoint('BOTTOMRIGHT', row, 'BOTTOMLEFT', -1, 0)
+				t:SetWidth(4)
+			else
+				t:SetPoint(at[2], row, at[2], 0, 0)
+				t:SetHeight(1)
+			end
+			row.marks[i] = t
+		end
+	end
+	row.light:SetShown(how ~= nil)
+	row.light:SetAlpha(how == 'lit' and 1 or 0.7)
+	for _, t in ipairs(row.marks) do t:SetShown(how == 'lit') end
+end
+
+-- How far down a long list you are: a rail at its right with a gold piece on it, as long as the part of the list
+-- that is there. Clicked over or under the piece it goes a page back or on (by): there may be no wheel.
+function ns.Rail(panel, by)
+	local rail = CreateFrame('Button', nil, panel)
+	rail:SetWidth(10)
+	rail:SetFrameLevel(panel:GetFrameLevel() + 4)
+	ns.Reach(rail, 7)
+	local groove = rail:CreateTexture(nil, 'BACKGROUND')
+	groove:SetPoint('TOP', rail, 'TOP', 0, 0)
+	groove:SetPoint('BOTTOM', rail, 'BOTTOM', 0, 0)
+	groove:SetWidth(4)
+	groove:SetColorTexture(0.42, 0.38, 0.42, 1)
+	local piece = rail:CreateTexture(nil, 'ARTWORK')
+	piece:SetWidth(8)
+	piece:SetColorTexture(1, 0.82, 0.3, 1)
+	rail:SetScript('OnClick', function(self)
+		local _, y = GetCursorPosition()
+		local top = self:GetTop() or 0
+		by(y / self:GetEffectiveScale() < top - self.at - self.long / 2 and 1 or -1)
+	end)
+	rail:SetScript('OnEnter', function(self) ns.Tip(self, 'ANCHOR_RIGHT', { name = self.words, does = { 'a page back or on' } }) end)
+	rail:SetScript('OnLeave', ns.TipOff)
+	-- lines from `from` on, `rows` of `all`, on a rail this high; gives that in words (or none: all are there)
+	function rail:Say(from, rows, all, high)
+		if rows >= all then self:Hide() return nil end
+		self:SetHeight(high)
+		self.long = math.max(14, high * rows / all)
+		self.at = (high - self.long) * (from - 1) / (all - rows)
+		self.words = ('%d to %d of %d'):format(from, from + rows - 1, all)
+		piece:SetHeight(self.long)
+		piece:SetPoint('TOP', self, 'TOP', 0, -self.at)
+		self:Show()
+		return self.words
+	end
+	rail:Hide()
+	return rail
 end
 
 function ns.GlobePanel(frame, id, how)
@@ -155,20 +271,9 @@ function ns.GlobePanel(frame, id, how)
 		ns.GlobePanelsPlace()
 	end)
 	frame:SetScript('OnEnter', function(self)
-		local tip = rawget(_G, 'GameTooltip')
-		if type(tip) ~= 'table' or drag then return end
-		tip:SetOwner(self, 'ANCHOR_TOP')
-		tip:SetText(p.name, 1, 0.82, 0)
-		if tip.AddLine then
-			tip:AddLine('Drag to move it.', 1, 1, 1, true)
-			tip:AddLine('Right-click to put it back.', 1, 1, 1, true)
-		end
-		tip:Show()
+		if not drag then ns.Tip(self, 'ANCHOR_TOP', { name = p.name, does = { drag = 'move it', right = 'put it back' } }) end
 	end)
-	frame:SetScript('OnLeave', function()
-		local tip = rawget(_G, 'GameTooltip')
-		if type(tip) == 'table' then tip:Hide() end
-	end)
+	frame:SetScript('OnLeave', ns.TipOff)
 	frame:SetScript('OnHide', function()
 		if drag and drag.p == p then drag = nil end
 		p.x, p.y = nil, nil                          -- (set again when it is next shown)

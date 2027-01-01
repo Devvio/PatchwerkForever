@@ -27,7 +27,8 @@ local Guides, Choice, Following, Focus, MyRoute = Base.Guides, Base.Choice, Base
 local VIEW = G.VIEW
 local ZONE_FROM = VIEW * 1.2          -- offers, and the ring, are shown from this zoom in
 local TURN_TO = VIEW * 2.4            -- a quest chosen from further out than this is zoomed in on, to here
-local GOLD, GUIDE = { 1, 0.84, 0.25 }, { 0.55, 0.95, 0.78 }
+-- (gold is for the quest picked out: the rest are plain, so the one that matters now is found at once)
+local GOLD, PLAIN, GUIDE = { 1, 0.84, 0.25 }, { 0.90, 0.85, 0.72 }, { 0.55, 0.95, 0.78 }
 local RING_YARDS = 90
 
 local function Ask(fn, ...)
@@ -67,12 +68,14 @@ local function QuestLines(m)
 	local lines = {}
 	for _, o in ipairs(Ask(log.GetQuestObjectives, m.quest) or {}) do
 		if type(o) == 'table' and type(o.text) == 'string' and o.text ~= '' then
-			lines[#lines + 1] = o.finished and ('|cff808080' .. o.text .. '|r') or o.text
+			lines[#lines + 1] = ns.LineSays(o)
 		end
 	end
-	if m.done then lines[#lines + 1] = 'Ready to turn in' end
-	lines[#lines + 1] = Chosen(m.quest) and '|cff66c2ffClick to go back to your main route.|r' or '|cff66c2ffClick to route to this quest.|r'
+	if m.done then lines[#lines + 1] = 'Ready to hand in' end
 	return lines
+end
+local function QuestDoes(m)
+	return { Chosen(m.quest) and 'go back to your main route' or 'route to this quest' }
 end
 
 local arrowed                 -- the quest the game's arrow was put on here
@@ -98,40 +101,54 @@ local function QuestClick(_, m) Route(m.quest) end
 -- (for the quest log beside the globe: QuestLog.lua)
 ns.QuestRoute, ns.QuestChosen, ns.QuestPicked = Route, Chosen, Picked
 
+-- Your quests that have a place on the map, where each is to be gone on with: { { id, name, done, map, x, y, p }, ... },
+-- in the log's order. Kept for a few seconds (the marks, Find A Place and What Is Here all ask).
+local places, placesAt = nil, 0
+function ns.QuestPlaces()
+	if places and GetTime() - placesAt < 3 then return places end
+	places, placesAt = {}, GetTime()
+	for i = 1, Guides and Guides.QuestPlace and Ask(log.GetNumQuestLogEntries) or 0 do
+		local info = Ask(log.GetInfo, i)
+		if type(info) == 'table' and not info.isHeader and not info.isHidden and type(info.questID) == 'number' then
+			local id = info.questID
+			local map, x, y = Guides.QuestPlace(id)
+			local p = map and x and y and Marks.Where(map, x, y)
+			if p then
+				places[#places + 1] = { id = id, done = Done(id), map = map, x = x, y = y, p = p,
+					name = type(info.title) == 'string' and info.title or Ask(log.GetTitleForQuestID, id) or 'Quest' }
+			end
+		end
+	end
+	return places
+end
+
 Marks.Source('quests', {
 	order = 50,
 	every = 5,                       -- (a quest's mark moves to its next objective by itself)
 	Shown = function() return ns.Get('globeQuests') end,
 	Fill = function(mark)
-		if not (Guides and Guides.QuestPlace) then return end
 		local picked = Picked()
 		local shown = ns.QuestLogPicked and ns.QuestLogPicked()       -- (the one picked in the quest log beside the globe)
-		local n = 0
-		for i = 1, Ask(log.GetNumQuestLogEntries) or 0 do
-			local info = Ask(log.GetInfo, i)
-			if type(info) == 'table' and not info.isHeader and not info.isHidden and type(info.questID) == 'number' then
-				local id = info.questID
-				local map, x, y = Guides.QuestPlace(id)
-				if map and x and y then
-					n = n + 1
-					local done, mine = Done(id), id == picked or id == shown
-					local title = type(info.title) == 'string' and info.title or Ask(log.GetTitleForQuestID, id) or 'Quest'
-					-- (the ring stands in for the quest's area: not where QuestAreas.lua shades the area itself)
-					if mine and not done and not (ns.QuestHasArea and ns.QuestHasArea(id)) then
-						mark({ map = map, x = x, y = y, icon = Marks.Icon('ring'), tint = GOLD, alpha = 0.85, yards = RING_YARDS, least = 34,
-							most = 260, from = ZONE_FROM, under = true })
-					end
-					mark({ map = map, x = x, y = y, icon = Marks.Icon(done and 'ask' or 'badge'), tint = (not done) and GOLD or nil,
-						size = (done and 22 or 20) + (mine and 6 or 0), text = (not done) and tostring(n) or nil,
-						rank = (mine and 80 or 50) + (done and 3 or 0), keep = mine,
-						name = title, quest = id, done = done, picked = mine, lines = QuestLines, click = QuestClick })
-				end
+		for n, one in ipairs(ns.QuestPlaces()) do
+			local id, map, x, y, done = one.id, one.map, one.x, one.y, one.done
+			local mine = id == picked or id == shown
+			-- (the ring stands in for the quest's area: not where QuestAreas.lua shades the area itself)
+			if mine and not done and not (ns.QuestHasArea and ns.QuestHasArea(id)) then
+				mark({ map = map, x = x, y = y, icon = Marks.Icon('ring'), tint = GOLD, alpha = 0.85, yards = RING_YARDS, least = 34,
+					most = 260, from = ZONE_FROM, under = true })
 			end
+			mark({ map = map, x = x, y = y, icon = Marks.Icon(done and 'ask' or 'badge'), tint = (not done) and (mine and GOLD or PLAIN) or nil,
+				size = (done and 22 or 18) + (mine and 8 or 0), text = (not done) and tostring(n) or nil,
+				rank = (mine and 80 or 50) + (done and 3 or 0), keep = mine,
+				name = one.name, quest = id, done = done, picked = mine, what = 'Quest', lines = QuestLines, does = QuestDoes, click = QuestClick })
 		end
 	end,
 })
 for _, event in ipairs({ 'QUEST_LOG_UPDATE', 'QUEST_WATCH_LIST_CHANGED', 'SUPER_TRACKING_CHANGED', 'QUEST_ACCEPTED', 'QUEST_REMOVED', 'QUEST_TURNED_IN' }) do
-	Marks.On(event, function() Marks.Changed('quests') end)
+	Marks.On(event, function()
+		places = nil
+		Marks.Changed('quests')
+	end)
 end
 if type(Following) == 'table' and Following.OnChange then
 	Following:OnChange(function() Marks.Changed('quests') end)
@@ -142,11 +159,15 @@ if type(Choice) == 'table' and Choice.OnChange then
 	Choice:OnChange(function(choice)
 		Marks.Changed('quests')
 		Marks.Changed('steps')
+		if ns.QuestSlip and not (type(choice) == 'table' and choice.kind == 'quest') then ns.QuestSlip(nil) end
 		local window = ns.GlobeWindow()
 		if not (window and window:IsShown() and type(choice) == 'table' and choice.kind == 'quest' and Guides and Guides.QuestPlace) then return end
 		local map, x, y = Guides.QuestPlace(choice.id)
 		local p = map and Marks.Where(map, x, y)
-		if p then G.GlideTo(p, math.max(G.look.r, TURN_TO)) end
+		if p then
+			G.GlideTo(p, math.max(G.look.r, TURN_TO))
+			if ns.QuestSlip then ns.QuestSlip(choice.id, Ask(log.GetTitleForQuestID, choice.id), p) end      -- (the way to its page)
+		end
 	end)
 end
 
@@ -178,7 +199,7 @@ Marks.Source('offers', {
 				local map, wx, wy = Guides.WorldOf(type(offer.startMapID) == 'number' and offer.startMapID > 0 and offer.startMapID or zone, offer.x, offer.y)
 				if not map then map, wx, wy = Guides.WorldOf(zone, offer.x, offer.y) end
 				mark({ map = map, x = wx, y = wy, icon = Marks.Icon('bang'), size = 20, rank = 35, from = ZONE_FROM,
-					name = type(offer.questName) == 'string' and offer.questName or 'Quest', lines = { 'Available quest' } })
+					name = type(offer.questName) == 'string' and offer.questName or 'Quest', what = 'Available Quest' })
 			end
 		end
 	end,
@@ -192,7 +213,7 @@ local function Words(step)
 	local out = {}
 	for _, line in ipairs(type(step.lines) == 'table' and step.lines or {}) do
 		if type(line) == 'table' and type(line.text) == 'string' and line.text ~= '' and #out < 4 then
-			out[#out + 1] = line.done and ('|cff808080' .. line.text .. '|r') or line.text
+			out[#out + 1] = ns.LineSays(line)
 		end
 	end
 	return out
@@ -217,14 +238,12 @@ Marks.Source('steps', {
 						local words = Words(step)
 						local name = words[1] and words[1]:gsub('|c%x%x%x%x%x%x%x%x', ''):gsub('|r', '') or reader
 						if info.side then
-							words[#words + 1] = reader
-							words[#words + 1] = '|cff66c2ffClick to follow this list.|r'
 							mark({ map = step.map, x = step.x, y = step.y, icon = Marks.Icon('bang'), size = n == 1 and 22 or 18, rank = 44 - n,
-								name = name, lines = words, list = info.source, click = ListClick })
+								name = name, what = reader, lines = words, does = { 'follow this list' }, list = info.source, click = ListClick })
 						else
-							table.insert(words, 1, n == 1 and (reader .. ': the step you are on') or (reader .. ': step ' .. tostring(step.index or n)))
 							mark({ map = step.map, x = step.x, y = step.y, icon = Marks.Icon('badge'), tint = GUIDE, size = n == 1 and 24 or 18,
-								text = tostring(n), rank = 66 - n, keep = n == 1, name = name, lines = words })
+								text = tostring(n), rank = 66 - n, keep = n == 1, name = name, lines = words,
+								what = n == 1 and (reader .. ': The Step You Are On') or (reader .. ': Step ' .. tostring(step.index or n)) })
 						end
 					end
 				end
@@ -266,8 +285,8 @@ local function RouteMenu(owner)
 			local map, x, y = Pin()
 			if map then
 				root:CreateButton('Add Map Pin To My Route', function()
-					if not MyRoute:Add({ kind = 'spot', map = map, x = x, y = y, label = 'Map Pin' }) then
-						ns.Print('The map pin is already in My Route.')
+					if ns.RouteAdd({ { kind = 'spot', map = map, x = x, y = y, label = 'Map Pin' } }, function() return 'The map pin is in My Route.' end) == 0 then
+						ns.Say('The map pin is already in My Route.')
 					end
 				end)
 			end
@@ -284,15 +303,8 @@ function ns.GlobeRouteMenu(owner) RouteMenu(owner) end
 
 local button
 ns.GlobeOn('show', function()
-	local window = ns.GlobeWindow()
-	if not button then
-		button = CreateFrame('Button', nil, window, 'UIPanelButtonTemplate')
-		button:SetSize(64, 22)
-		button:SetPoint('TOPLEFT', window, 'TOPLEFT', 76, -4)
-		button:SetText('Route')
-		button:SetScript('OnClick', function(self) ns.Try('the globe', RouteMenu, self) end)
-		ns.GlobeFit(button, 'tab')
-	end
+	button = button or ns.GlobeButton('route', 'Route', RouteMenu,
+		'What your route follows: your quests, a guide, My Route, or the map pin.', 'ROUTE')
 end)
 ns.GlobeOn('key', function(what)
 	if what ~= 'route' then return false end

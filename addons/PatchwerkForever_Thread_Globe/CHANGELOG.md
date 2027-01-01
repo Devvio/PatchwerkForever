@@ -1,5 +1,199 @@
 # Patchwerk Forever: Globe (Thread)
 
+## 1.16.0
+
+Better maps, indoors and out.
+
+### Dungeons and raids
+
+- A dungeon's levels are those the game's group finder gives. Where it gives none, they are those of the old world, and the scroll says "about".
+- In a dungeon the line at the foot says how far the pointer is from you, and which way. It no longer shows coordinates of the zone outside.
+- On parchment the rooms of a dungeon stand out: the ground round them is a faint wash that thins out at its ends, where it was a dark square. Zul'Farrak, Zul'Gurub and others under the open sky keep their ground strong, as it is the dungeon.
+- With Minimap Pictures the ground round the rooms is darker than they are.
+- Floors: under the Globe button there is a number for every floor, the highest at the top. Press one and it is drawn over the others, which go faint, so you still see where the way goes on. The wheel with Ctrl, Ctrl with the up and down arrows, or up on a gamepad's D-pad go through them too.
+- A dungeon has as many floors as you would count, where every step in height was one (Gnomeregan had 21).
+- A dungeon in parts opens whole, with its parts named: the four wings of the Scarlet Monastery, the three of Dire Maul. Press one and the map goes to it, with its levels on the scroll; Back shows the whole again.
+- Blackwing Lair opens on its own rooms (it opened on another hall of Blackrock), and the Deadmines with the cove where the ship lies.
+- A dungeon's map fills the picture as well as its shape allows, clear of the scroll and the floors, and is fitted again when you go from the window to the full screen.
+- The ways in are marked with a door, on 26 dungeons and raids, by name where there is more than one: Stratholme's main gate and service entrance, Gnomeregan's train depot, each wing of the Scarlet Monastery and Dire Maul. Where the game does not give your place, Where I Am goes to the way in; again, and it shows the whole.
+- I Am Here: the game does not give your place in most dungeons, but it has a name for the room you are in. Press I Am Here, then that room on the map, and the map knows it from then on: it marks it, opens round it, and goes with you from one such room to the next. The scroll says the room's name.
+- Rooms by name: every room the map has learned has its name on it, in the dungeon or looked at from outside. Press one to go closer, to say it is somewhere else, or to take it off; Undo brings it back.
+- Where you have been: in a dungeon, the rooms you have not been in yet are drawn lighter (darker with Minimap Pictures), whether the globe was open or not as you walked. Another dungeon, or half an hour away, starts over; so does Start Over in Tools. It goes with Fog Of War.
+- Your own marks: press a room and put a boss, a chest, a note or a place to meet there. A boss takes the name of your target, or one you write (with a gamepad, letters to press). They are there on every visit, for all your characters; press one to name it anew, move it or take it off, and Undo takes that back.
+- What Is Here, in a dungeon: press the scroll (or its key) for its levels and what they mean for you, your quests for it with how far each is, those still to be picked up (with QuestieDB), and all that is marked on the map. Point at a quest for what is left and who has it. The map moves over to make room for the list.
+- Bosses: What Is Here lists the bosses of a dungeon and the map marks those with a known place. One that falls is crossed out in both until your visit is over. If you are saved to it, the list says how many have fallen and how long until it is new.
+- Where a boss falls is remembered and marked on your next visit: by your spot where the game gives it, else by the name of the room. Press it to say it stands somewhere else, or to forget it.
+- Start Over: Rooms Been In leaves the fallen bosses crossed out.
+- A dungeon's map is lighter on the game while you drag it.
+- Dungeons For Your Level, in Go To: every dungeon and raid with its levels, those that suit you and those you have quests for first, then those for later and those behind you. Point at one for its quests, the parts of it that suit you, whether you are saved to it and how far its door is. A press opens its map.
+- Its Door: What Is Here on a dungeon's map says how far its door is and turns the globe to it, with Take Me There on its card; so does a press on the way in. The new button Its Map on that card goes back. Doors the game does not give are taken from QuestieDB.
+- Share With Your Group sends a mark of yours, and Share My Marks Here in the Group menu all of them on that map. Those with the globe see them with your name and can keep them.
+
+### Buildings and caves
+
+- A building's map now follows Map Style, and the house you are in stands out from the ground and the houses round it.
+- A building's or a mine's map opens on the floor you are on, wherever your place says which it is, and changes as you go to another. Your arrow stands beside that floor's number.
+- A building's map has the building's name: the one the game says when you are inside, or what it is by who works there (Inn, Smithy, Mage Trainer's House). What Is Here now works over it too, with your quests in the house and who works there, and they are marked on the map. (Who works there needs QuestieDB.)
+- From one building to the next without going back to the globe: the houses round the one you are looking at are named where they are known, light up as you point at them, and open with a press.
+- Zooming in from the globe to a building's rooms, and back out, no longer jumps: the map begins as large as the globe had it, in the same place.
+- Who works where: close in, each house somebody of your side works in has a sign (a tankard for an inn, an anvil for a smith, a book for a trainer, coins for a bank, a gavel, a horseshoe, a bag for a shop). Point at it for who that is, press it for the house's map. Needs QuestieDB.
+- Ways in: caves, mines, barrows, crypts and towers now have a sign at their mouth, from about where a zone fills the picture. Point at it for its name, press it for its map. Walk in or out of any building and the globe remembers the way in for its map.
+
+### Cities and battlegrounds
+
+- On a battleground's map the line at the foot has the pointer's coordinates too, not only yours.
+- Closer: the wheel zooms a city's or a battleground's map in about the pointer, up to four times, and a drag moves it; keys, sticks and the + and - buttons too. Closer in, it goes with you as you walk, until you move it; Where I Am has it go with you again.
+- Quarters: a city's quarters are named on its map once you are closer in; a press on a name goes closer. The scroll says the one you are in, Find A Place has them. The globe learns them as you walk through a city, for all your characters.
+- What Is Here, in a city: bank, auction house, mailbox, inn, stables, the trainers with your own class's first, and the shops by what they sell, the nearest first. A line goes to it on the map, pressed again to the next. All of them with QuestieDB; without it, those you have dealt with.
+- Ways Out, in What Is Here of a city: its gates and which zone each leads to, a portal of its own, the boats, zeppelins, the tram and the lifts. A gate the game does not tell of is known once you have gone out by it.
+- A city's map has two looks: the painted one on parchment, and with Minimap Pictures the city from above, with its houses where they stand. That one goes twice as close.
+- Whose is it: on a battleground's map every place has its name, and a sign that tells whose it is by shape as well as color, with an empty middle while it is being taken. What Is Here has them by side; press one and the way there is shown.
+- The score: the scroll of the battleground you are in has both sides' points, yours first, and the time. What Is Here has them by name, and in Arathi Basin who wins at this rate, and about when.
+- When it turns: beside a place that is being taken is the time until it is held, counted from when it was assaulted, whether the globe was open or not.
+- Who has the flag: by name on the map, and in What Is Here with how far and which way. Press one of your own side and the way follows them. Where the other side's runner is, is only shown if the game shows it.
+- Before you go in: open a battleground's map from outside, and What Is Here has what it is about, how many a side, from which level, how long you have waited, and the nearest battlemasters.
+- The map of a city moves with a quarter of the work it took.
+- Over a city the globe's scroll says whose it is.
+- On a battleground the line you have stepped to in What Is Here stays lit when places change hands, and the map beside it stands still.
+
+### Out in the world
+
+- Closer still: past the closest the globe goes, you now see the ground itself, anywhere there is land, with every house on it. Drag it about, press a house to see inside, zoom out and it is the globe again. With the wheel, the keys, a stick or the + button.
+- Towns have houses: on parchment the buildings of a town, a farm or a camp now come up in ink as you zoom in, where they stand and as large as they are. (Minimap pictures always had their roofs.)
+- It walks with you: zoom in on yourself and the land from close up keeps you in its middle as you walk. Step into a house and its map is up, step out and it is the ground again. Drag it and it stays put; Where I Am, lit while it follows, brings it back.
+- Towns by name: with a zone in the picture, its towns, camps and landmarks are now named on the land. Towns come first and in larger letters; closer in come the farms and camps between them. Names keep clear of the marks and of each other.
+- What is over there: with a zone in the picture, the zones across its edges are pointed to, with their names and levels in the color those have for you. Press one to go there.
+- The places you miss: what you have not discovered in a zone is now told by name. Its places are gray on the land with a question mark after them, the marks of Places To Discover carry their names, and What Is Here lists them: a click goes there. The zone's scroll says how much is found, in fewer words, so it fits.
+- Zone to zone: Ctrl with an arrow key goes to the zone that borders this one on that side. The Zones Around lists them with their levels and which way each lies: the last line of What Is Here, or up on a gamepad's D-pad.
+- A zone with a strip of coast beyond another zone (Westfall, Darkshore) is now in the middle of its own picture when the globe goes to it, and larger.
+- A place's own page: press a town's dot, or the name of any place on the land, for what is there: the way there, a look from close by, its flight point, your quests there and those to pick up, and who works there (with QuestieDB). Each line goes to what it names. By keys or gamepad: with the cross on it. The card of a place found by name has it as What Is There.
+- A town's page lists those you have dealt with there, without QuestieDB too.
+
+### All maps
+
+- The scroll at the top left is on every map now: a dungeon's name and levels, the zone a building stands in, whose a city is, how many a side a battleground has, and which way is north.
+- The scale bar is on every map: how many yards it is long, and how long that takes on foot.
+- Your party is on every flat map by name, in class color, and whoever is down is said to be dead. In a dungeon What Is Here lists them with how far and which way; where the game gives no place it says within 40 yards, near you, in another zone or offline.
+- Ping a place on a dungeon's or a battleground's map for your group: Alt-click, a press on a room, or Ping A Place in the Group menu. They see it on the same map; Show The Last Ping opens that map on it.
+- Measure works on every map: Alt-drag in a dungeon, a building, a city or on a battleground. By keys or a gamepad, pick Measure in Tools, press at the first place, go to the second and press again.
+- Show Me The Way in a dungeon: press a mark or a room and the map shows a line to it, how far it is and which way, and an arrow at the edge while it is out of the picture. Press one of your group to follow them, or a mark on a battleground.
+- The mouse wheel zooms a dungeon's or a building's map smoothly, as it does the globe.
+- Less work while you look: a city map that follows you, the names on the land and the neighbouring zones are drawn with a good deal less asking.
+- All Maps, in Go To: every map there is in one list, the last five you looked at first, then the houses near you, the dungeons by level with their parts, the raids, the cities and the battlegrounds. It takes the place of the menu in a menu that was there.
+- What The Marks Mean, in Tools: every sign that is in the picture now, as it is drawn, with what it means and how many there are; press one and they are all ringed. It goes with the map that is up.
+- With a gamepad, down on the D-pad is always the menu, also with What Is Here open (it went into that list, and the menu could not be reached); right goes back into a list that was left at the side.
+
+## 1.15.0
+
+Worked by any hands, read by any eyes.
+
+### Gamepad and keys
+
+- **Keys that work at once.** Nothing has to be bound any more. With the globe in full screen, or the pointer over its window: the arrow keys turn it, Page Up and Page Down zoom, Home is Where I Am, Backspace steps out and Ctrl-F finds a place. Once you are using keys, Enter chooses, Tab goes to the next mark and Space opens the globe's menu. Everywhere else, in a fight and while you type they are the game's as before; a key that casts is never taken, and a key you bound yourself does what you bound it to. Under the setting **Use It By Gamepad And Keys**, which was Gamepad Turns The Globe.
+- **What each button does now.** With a gamepad or keys in use, a line at the foot of the window names the buttons that do something where you are, and what: go to The Barrens, step out, next mark, the menu. It changes with what the cross is on and with what is open: a card, a list, the quest log. Buttons are named as they are printed on your gamepad (A or Cross), keys as you bound them. With the mouse, it is not there.
+- **Hold to go on.** Up or down held goes on through a list or the quest log, faster the longer it is held, and stops at the end instead of starting over. The shoulder buttons, or Page Up and Page Down, go a page at a time, and Home and End go to the first line and the last.
+- **A cross that finds things.** The cross at the middle of the picture, which is a gamepad's and the keys' pointer, is twice as large, open in the middle and edged dark, so it is seen on snow, sea and night alike; on something you can press it turns gold and stands round it. It goes slower over a mark, and when you let go all but on one, it comes to rest on it. Nudged off a mark, it stays where you put it.
+- **Back and forth between marks.** The shoulder buttons, or Shift with the left and right arrows, go to the nearest mark on that side; the other way comes back to where you were. Where there is none that way, the globe turns on. Shift-Tab goes back to the mark before, as far as you like. There are key bindings for all three. The gamepad's shoulder buttons are the globe's while it is open and you are not in a fight.
+- **A card you can press.** Opened with a gamepad or keys, a place's card has its first button framed in white. The same press again presses it, left and right go along the others, and Share opens as a list you can step through. The button you are on in the quest log has the same white frame.
+- **No menu needs the mouse any more**: Go To, Route, Show and Tools opened by a key open as the list a gamepad has had, not as a menu at the pointer. Clicking a button of the window opens the menu as before.
+- **Every main part one press away.** With a gamepad: left on the D-pad opens the quest log, right What Is Here with its first line lit; the left stick pressed is Where I Am, the right stick pressed the whole globe. With keys: Ctrl-L, Ctrl-H, Home and End. Pressed again there, Where I Am and the whole globe go back to where you were, so a stick pressed by mistake costs nothing. The Whole Globe and What Is Here have key bindings too.
+- **Find a place without a keyboard.** Opened with a gamepad, Find A Place has a grid of letters. Only letters that lead to a name can be pressed, so a few presses are enough; the list beside them narrows as you go. The first button writes, the second takes a letter back, the shoulder buttons choose from the list and the third goes there.
+- **Sticks that are fast and fine.** A little way out, the stick turns the globe slowly enough to aim; at the rim it crosses the screen in under two seconds, twice as fast as before. A slant goes the way you push it. A worn stick that no longer comes back to its middle is noticed after a moment and stops turning the globe. An arrow key tapped is a nudge, and held it quickens.
+- **All controls on one page.** F1, the ? at the window's foot, a gamepad's Back button (where your game has nothing on it) or the last line of the globe's menu list everything the globe can be told, for the gamepad, the keys (your own marked as yours) or the mouse, whichever you are using.
+- How To Use The Globe names a gamepad's buttons as they are printed on it, not "the third button".
+- **The settings without a mouse.** With a gamepad or keys, Settings (in the globe's menu) and All Settings (in Show) are lists beside the globe: a press turns one on or off, left and right change a size or a choice while you watch the globe change, and what each does is told beside its line.
+- Find A Place, and Your Group while you are in one, are near the top of the globe's menu.
+
+### The mouse
+
+- **Letters to click** in Find A Place, at its ABC button, for finding a place with the mouse alone. They stay once turned on.
+- **The mouse takes over at once.** Move it after using a gamepad or keys, and the globe goes by the pointer again, with no click needed.
+- **One button is enough.** In the middle of the window's foot are Back, − and +, and four arrows: what the right button, the wheel and dragging do. A click goes a step; held, they go on. They lie off the map and are always in the same place; while you use keys or a gamepad, that place says what their buttons do.
+- **Easier to hit.** Every button, close button and corner is at least 24 points to the pointer, and every line of a list at least 22 (they went down to 16). Small marks are taken from a little further off, the nearest of several.
+- **A press takes as long as you need.** One held longer than a moment did nothing before; now it is a click however long you hold it. A hand that trembles no longer turns the globe instead of clicking: it turns only once the pointer has clearly gone somewhere.
+- **Escape closes one thing.** It used to shut the whole globe, whatever you had open on it. Now it closes what you opened last (a list, a card, Find A Place, the quest log, the ledger, a measure) and the globe only when nothing is left. The mouse's back button does the same over the globe, and steps out where nothing is open.
+- A long list is paged by clicking its rail: no wheel needed.
+- The quest log's pages say when there is more below; a click there turns to it, and at the end goes back to the top.
+
+### Easier to read
+
+- **Lighter ground under an opened stack**: marks that lie on each other open on a small soft shade, no longer a black cloud.
+- **Said where you look.** What the globe answers (no pin can be set there, that is in My Route already, a view was shared) used to go to the chat alone, which full screen covers. Now it is written on a dark plate low in the picture too, for as long as it takes to read. With the pointer on it, it waits; a click puts it away. The last twelve are in Tools, under What Was Said.
+- **Easy To Read, in one click.** Words a third larger, larger marks, a dark plate behind names, a plain ground and nothing moving: set together, and what you had is put back with another click. In the Show menu, on the first page of options, in How To Use The Globe at the first opening, and `/globe easy`.
+- With Dark Plate, the name of your next stop has a plate too, and the coordinates' plate grows at once when you change Text Size.
+- **Nothing faint that tells you something.** Every word and every line was measured against what it lies on, by day and by night, and the faint ones made clear: the outlines of quest areas, the boats' and zeppelins' courses, flights between flight points, quest levels in the quest log, and the small words on a lit line of a list.
+- The seas' names can be read at night and at the globe's rim, and are there whole or not at all.
+- Flights you have not learned are dotted, those you have are dashed: they used to differ only in faintness.
+- **Tooltips you can read.** What the globe says of a mark, a button or a line grows with Text Size, and lies beside what it is about: never over it, never off the screen, on the other side where there is no room. It goes along with a mark as the globe turns.
+- The quests' numbers have room on their marks at every Text Size.
+- **Lists with a shape.** Headings stand apart, with a line after them; the line you have stepped to has a gold bar at its left; and a list longer than its panel has a rail that shows how far down you are.
+- The red of zones far above your level is paler on the dark panels, where it was hard to read.
+- **A quest log that reads easily.** A quest that is not at your level says so in a word (easy, hard, too hard), an objective you have begun has a bar, one that is done has a tick, and nothing is grey on yellow paper any more.
+- **Which way, in words.** Every distance says where to head: *520 yards south-west* in lists, tooltips, cards, your group and the ring round your next stop, *SW* in the quest log's narrow column, and between the dividers of Measure.
+- One thing, one word: quests are handed in, a click shows a place on the globe, and where you stand is "you are here", everywhere.
+- The names of a quest's rewards keep the color of how good they are, dark enough to be read on the page.
+
+### Heard and helped
+
+- **Undo.** The map pin set, moved or removed, a stop added to My Route, removed or moved, a saved view replaced, a jump across the globe: one press takes it back, and again the one before, up to twelve. It is a button beside the message, `Ctrl-Z` over the globe, a key of its own, a line in Tools, and with a gamepad the first line of the globe's menu for a minute after.
+- **Read To Me.** With the game's Text to Speech on, the globe is read out too: what you step to, what the cross or pointer is on, the quest you turn to, and what the globe answers. A line in Tools turns it on or off for the globe alone.
+- **Read Aloud** on a quest's page reads the whole page, for everyone; a key for it (Ctrl-R over the globe, or your own) reads whatever is pointed at.
+- **When a fight begins** while you use a gamepad or keys on the globe, the line at its foot says that they are your character's now, which key closes the globe and what still works; as the fight ends it says that they are the globe's again. The cross goes faint, and nothing is offered that a press would not do.
+
+## 1.14.0
+
+Easier to see, easier to find, quicker to use. The globe fills its window and opens facing you, with your next stop ringed. One click on a place says how to get there, one on a zone's scroll what is in it for you. Show sets a whole look at once. And all of it works with a gamepad or keys alone. What you had set stays set.
+
+### The globe at a glance
+
+- **The globe is much larger.** Its gold ring is drawn finer, with the same knotwork, studs and points, round a larger hole, and takes more of the window: with the whole globe in view, the ball covers about 70 percent more of the screen than before, in full screen and in a window.
+- **The globe opens facing you.** The first time you open it in a session, your own continent is in front and you are near its middle, instead of the open sea between the continents. After that it is as you left it.
+- **The table stands back**: the cloth, its gold cord and the board beside it are drawn a little darker by day, so the map is the brightest thing in the window.
+- **Your next stop, at a glance.** One gold ring lies round the place you are going to, with its name and how far it is under it. Out of view, a gold arrowhead at the edge of the picture points the way; click it and the globe turns there. It is what Routes (Thread) follows, or else the pin you track, the quest you chose, the first stop of My Route, your guide's step, or the quest the game's arrow is on. **Show My Route** turns it off with the route.
+- **You are easy to find**: your arrow is white on a blue glow, not the same gold as the marks around it.
+- **Gold is for what matters now**: the numbers of your other quests are plain and a little smaller.
+- **Nothing vanishes in a crowd.** Where marks lie on each other, the most important one is shown with a small +2 beside it for what lies under it. Point at it and they open round it, each to be read and clicked; move away and they close. The tooltip lists them as well. With keys or a gamepad, **Next Mark** steps through them.
+- **Your own arrow no longer covers a mark**: a quest giver or a flight point you are standing at is drawn beside you.
+- **Names you can read.** A zone's name moves a little when a mark, your arrow or your next stop lies on it, and no two names lie on each other. A continent's or a sea's name, written along the globe, slides north or south to where there is room, clear of the ships' lines. Zone names are a little larger.
+- **The board tells you something.** Between the scenes on the left lies a sealed letter for each quest you can hand in, with how many there are; a click goes to the nearest. On the right lies your hearthstone with the inn it is set to: glowing when it is ready, dull with how long it takes when it is not; a click shows the inn on the globe.
+
+### Finding and getting there
+
+- **Find anything.** Find A Place now also finds your quests, dungeons and raids, and with QuestieDB who offers what: type innkeeper, trainer, repair, bank or any trade for the nearest of your side. Each is listed with what it is and how far. A slip in the spelling is forgiven, Up and Down choose, and before you type it lists what you found last and the nearest innkeeper, repairs and class trainer.
+- **Go To, what you want first.** One click now reaches your next stop, the inn of your hearthstone, any of the last five places you went to, and your saved views, each named by the zone it is of. The zones have their levels beside them, in the color they have for you, and your own continent comes first. The maps of cities, battlegrounds and dungeons are together in one list.
+- **How to get there.** Click a place in a zone you are looking at, or a mark such as a flight point, a dock or an inn, and a small card opens beside it: how far it is, how long on foot, riding, or by flight, and three buttons: **Take Me There**, **Add To Route**, **Share**. Until now those were Ctrl-, Shift- and Alt-clicks you had to know; they still work. The map pin opens the same card, and so does any place you go to by name.
+- **What is here.** Click a zone's scroll and one list says what the zone has for you: whether its levels suit you, your quests to hand in and to do, how many there are to pick up, its flight points and which are not yours yet, its dungeons, how much is not discovered, and which friends are there. Click a line to go there. Left open, it follows you from zone to zone. It is in the Tools menu too.
+- **Where next for your level.** Zoomed out, that list is the zones that suit your level, the best first, with their levels and how many quests wait there. Click one to go there, and the list turns into what is in it. **Go To** has them as Zones For Your Level.
+- **Ways From Here.** One list of every way to get about from where you stand, in Go To and at the foot of What Is Here: your hearthstone and when it is ready; the nearest flight point you know, where it flies and how long that takes; the boats, zeppelins and trams, and where each goes; and the nearest flight points you have not found yet. A click on a line shows the place on the globe.
+
+### Quests and your group
+
+- **The quest book, by what to do.** Your quests are listed as Ready To Hand In, Near You and Further Away, the nearest first, each with how far it is; one click puts them under their zones instead, and it stays that way. Each quest's page now begins with what to do next and how far that is, and names your other quests close by.
+- **Quest areas you can tell apart.** The areas of the quest you have selected are shaded in gold. The others are a line round the land with the quest's number in it, not a layer of blue. Point at one and all of that quest's areas light up; where several lie over each other each is named, and a click asks which one you mean.
+- **From the quest book to the globe and back.** Show On Globe now comes in until all of the quest's areas fit the picture. A button at the foot of the globe, Back To Its Page, brings you back to the page you were reading, with the globe where it was before; a right-click or Step Out does the same. Click a quest's mark on the globe and the button opens its page.
+- **Your group in one place.** While you are in a party or raid a Group button lists everyone with how far away they are and in which zone; a click turns the globe there. In a party, anyone out of the picture has an arrow at its edge in their class's color, and so has a ping. Ping A Place, Ping Where I Am, Share My Route and Share This View are in the same menu.
+
+### Easier to use
+
+- **A welcome.** The first time you open the globe, a small panel says the five things that work it: turn, zoom, go to a zone, step back out, ask what a mark is. Each is ticked as you do it, and the panel goes by itself. It speaks of the mouse, your own keys or the gamepad, whichever you are using. At the end it offers to open the globe with your map key. **Tools > How To Use The Globe** brings it back.
+- **The buttons in order.** Where you are and where you go at the upper left: Where I Am, Go To, Route, Quest Log. What is on the globe, Show and Tools, and the window itself, World Map and Full Screen, at the upper right (Show and Tools at the lower right in a small window). Point at a button for what it does and the key it is bound to.
+- **Show, by purpose.** The Show menu was fifty tick boxes in two lists. It now begins with four looks: **Questing**, **Exploring**, **Traveling** and **Clean Map**. One click sets what is on the globe for that. What you had turned on and off yourself is kept as **My Own Choice**. Every single box is still there under the looks, in ten short groups, and All Settings opens the options page.
+- **One shape for every tooltip.** Point at a mark, an area, a button or a picture on the board: its name, what it is, what there is to know, how far it is from you, and in blue what a click does, with Ctrl, Shift and right-click where they do something. With keys or a gamepad the blue line names your own key or button instead.
+- **One way back.** A right-click and the Step Out key now do the same: what you opened last closes first (the quest log, a place's card), then the globe steps out.
+- **All of it by gamepad or keys.** The D-pad, or the new key binding **The Globe's Menu**, opens a list at the side with everything the globe does: Go To, What Is Here, the nearest innkeeper, Ways From Here, your quests, your group, Route, Show and Tools. Step through it, press, go back. The quest log is paged and pressed the same way. No menu needs the mouse any more.
+- **Told apart without red and green.** A flight point you have not found, a pin you are not led to and anyone who is dead have a shape of their own. The setting Level Colors is now **Colors**, and For Color Blindness reaches the night's quest lights too. What you had set is kept.
+- **Easier to read.** The panels' small titles are in the game's plain font, their words are larger, and no color is faint on its ground. The numbers on pale marks are dark ink. **Text Size** now also reaches the quest log, the key to the level colors, the list under Find A Place and the coordinates.
+- **Any window, any text size.** Text Size now reaches the buttons too. In a small window the buttons that find no room at the top go to the foot instead of lying on each other; the scroll takes no more than half the map (in the smallest window it stays away); the scale keeps off the coordinates; two sea names no longer print over each other; and the gold frame follows the corner as you drag it.
+- **Quicker on its feet.** A glide of the globe now takes as long as its way: a third of a second to the next mark, not over a second every time. Another place picked on the way goes on from there without a stop. The quest log opens faster, and at once if you click or scroll it.
+- **Reduce Motion, gone through from end to end.** The globe is at a place at once and comes up gently, instead of rushing past; it stops where you let go of it; opening it, pings and the dashes of a flight are still too. The globe is then drawn far less often on the way to a place and in flight.
+
+### Settings
+
+- **The options in order.** Seventy settings on one page are now four pages. The first has the twelve you may want every day: how the globe opens, sizes, the gamepad, Reduce Motion. The rest are What Is Shown, The Map, and Light And Table, in the same groups and under the same names as in the Show menu.
+- **Four settings fewer.** Tide Lines went into Chart Lines, Moving Things into Moving Sea, Sky And Candle, and Name Backing into Name Style (Dark Plate). The drawing numbers are now `/globe stats on`. What you had set stays as you had it.
+- **Clearer names.** Brass Buttons is Gold Buttons, Things On The Table is Board And Scenes, Hour Circle is Clock On The Ring, Cartouche is Zone Scroll, and Night Lights Legend is Key To The Quest Lights.
+- No panel is in a photo any more. An open list or card, stepping through one, resizing the window and the globe at rest are lighter on your computer.
+
 ## 1.13.1
 
 - Ready for patch 1.60.2: the game no longer lists this addon as out of date there. It works on 1.60.1 as before.

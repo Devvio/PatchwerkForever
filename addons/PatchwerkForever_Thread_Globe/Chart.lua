@@ -4,7 +4,7 @@
 --                 the compass rose a fan of rhumb lines across the open sea, as on an old sea chart; gone
 --                 as you zoom in to a zone (Chart Lines)
 --   the tide      a second set of ripple lines off every coast, breathing slowly in and out while the
---                 world or a continent is in view (with Moving Sea And Sky)
+--                 world or a continent is in view (with Moving Sea, Sky And Candle)
 --   scale bar     a checkered bar at the lower left, as long as a round number of yards, with how long it
 --                 takes on foot (Scale Bar); not while the whole globe is in view, where it would not hold
 --   cartouche     once a zone or a continent fills the picture, an ink frame in its upper left corner holds
@@ -13,7 +13,7 @@
 --                 you point at the frame, and Read Aloud where Spoken has a voice for it. The lore is Spoken
 --                 Places' own (from warcraft.wiki.gg, CC BY-SA 4.0), read from it where it is installed: none
 --                 of it is in this addon
---   hour circle   a small brass dial at the top of the ring, its hand at the game's time (Hour Circle);
+--   hour circle   a small brass dial at the top of the ring, its hand at the game's time (Clock On The Ring);
 --                 point at it for the time, day or night as the game has it, and the weather where you are
 --
 -- The pictures are our own (tools/globe_more.py).
@@ -45,7 +45,7 @@ local NICE = { 1, 2, 5 }              -- the scale bar is as long as one of thes
 local BAR_MOST = 130                  -- and at most this long (points)
 -- the ring's band, in radii of its hole (measured on the ring's picture, from border.png): its middle, and how
 -- wide it is. The hour circle sits on the band at the top, over the north point's foot.
-local BAND, BAND_OUT = 1.18, 1.36    -- (and its outer edge, where the north point stands on it)
+local BAND_OUT = 1.155    -- (and its outer edge, where the north point stands on it)
 
 local function On(key) return ns.Get(key) and true or false end
 
@@ -242,25 +242,18 @@ local function Round(perYard)
 	return best
 end
 
-local function Grouped(n)
-	local s = tostring(floor(n))
-	while true do
-		local done
-		s, done = s:gsub('^(%d+)(%d%d%d)', '%1,%2')
-		if done == 0 then return s end
-	end
-end
-
 local function PaintBar(r)
 	local flat = ns.FlatOn and ns.FlatOn()
-	local show = On('globeScale') and not flat and G.Basis() and r > G.Least() * 1.6
+	-- (a flat map says its own scale, where it is known)
+	local perYard = flat and ns.FlatYard()
+	local show = On('globeScale') and (perYard or not flat and G.Basis() and r > G.Least() * 1.6)
 	if not show then
 		if bar then bar:Hide() end
 		state.bar = nil
 		return
 	end
 	local b = Bar()
-	local perYard = Marks.PointsAYard(r)
+	perYard = perYard or Marks.PointsAYard(r)
 	local yards = Round(perYard)
 	local length = yards * perYard
 	for i, t in ipairs(b.cells) do
@@ -281,7 +274,22 @@ local function PaintBar(r)
 	else
 		walk = ('%.1f hours on foot'):format(minutes / 60)
 	end
-	b.text:SetText(('%s yards, %s'):format(Grouped(yards), walk))
+	local _, view = G.Frames()
+	-- (its words measured only when they, or the room for them, are others)
+	local vw, scale, said = view:GetWidth(), ns.TextScale(), b.said or {}
+	if said[1] ~= yards or said[2] ~= vw or said[3] ~= scale then
+		b.text:SetText(('%s yards, %s'):format(ns.Grouped(yards), walk))
+		if ns.TextWide(b.text) > 0.4 * vw then b.text:SetText(ns.Grouped(yards) .. ' yards') end
+		b.said = { yards, vw, scale, ns.TextWide(b.text) }
+	end
+	-- (over the coordinates where it would run into them)
+	local wide, high = ns.CoordsBox()
+	local up = max(length, b.said[4]) + 22 > (vw - wide) / 2 and high or 0
+	if up ~= b.up then
+		b.up = up
+		b:ClearAllPoints()
+		b:SetPoint('BOTTOMLEFT', view, 'BOTTOMLEFT', 10, 8 + up)
+	end
 	b:Show()
 	state.bar = { yards = yards, length = length, text = b.text:GetText() }
 end
@@ -295,12 +303,17 @@ local SMALL, LARGE = { 240, 120 }, { 380, 190 }   -- the frame without lore and 
 -- scrolls and the ornaments are round it), a little inside it; and the share of it the north arrow stands in
 local PAPER_L, PAPER_R, PAPER_T, PAPER_B = 0.18, 0.82, 0.30, 0.69
 local ARROW_AT = 0.76
-local LINE = 11                       -- a line of lore (points), at Text Size 100
+local LINE = 13                       -- a line of lore (points), at Text Size 100
 -- The frame is larger by as much as the text is (Text Size), all of it: its picture, its paper and what is
--- laid on the paper keep their places in it, so what fitted fits. No wider than the picture it stands in.
+-- laid on the paper keep their places in it, so what fitted fits. No wider than the picture it stands in has room
+-- for beside the map: about half of it, its words then smaller too; nil where they could not be read any more
+-- (the name of the zone pointed at stands at the top of the picture then, as without a scroll).
+local HALF, LEAST = { [SMALL] = 0.48, [LARGE] = 0.64 }, 0.85
 local function FrameScale(size)
 	local _, view = G.Frames()
-	return max(0.6, min(ns.TextScale(), ((view:GetWidth() or 600) - 12) / size[1], ((view:GetHeight() or 600) - 12) / size[2]))
+	local most = min(HALF[size] * (view:GetWidth() or 600) / size[1], 0.4 * (view:GetHeight() or 600) / size[2])
+	if most < LEAST and most < ns.TextScale() then return nil end
+	return min(ns.TextScale(), most)
 end
 
 -- A place's lore, from Spoken Places where it is installed: the entry ({ short, full, source }) for one of
@@ -336,7 +349,8 @@ local function Lay(f, w, h, lore, voiced, s)
 	local text = w * ARROW_AT - 18 * s     -- (the words' right edge, clear of the arrow)
 	f.name:ClearAllPoints()
 	f.name:SetPoint('TOPLEFT', f, 'TOPLEFT', left, -top)
-	f.name:SetWidth(text - left)
+	f.nameWide = text - left
+	f.name:SetWidth(f.nameWide)
 	f.more:ClearAllPoints()
 	f.more:SetPoint('TOPLEFT', f, 'TOPLEFT', left, -(top + 19 * s))
 	f.more:SetWidth(text - left)
@@ -345,16 +359,18 @@ local function Lay(f, w, h, lore, voiced, s)
 	f.arrow = arrow
 	f.north:ClearAllPoints()
 	f.north:SetPoint('CENTER', f, 'TOPLEFT', w * ARROW_AT + 4 * s, -(top + bottom) / 2 + 4 * s)
+	f.here:ClearAllPoints()
+	f.here:SetPoint('BOTTOMLEFT', f, 'TOPLEFT', left, -(bottom + 1))
 	if lore then
 		local from = top + 33 * s
-		local room = bottom - from - (voiced and 12 * s or 0)
+		local room = bottom - from - 14 * s
 		local lines = math.max(1, math.floor(room / (LINE * s) + 0.01))
 		f.lines:ClearAllPoints()
 		f.lines:SetPoint('TOPLEFT', f, 'TOPLEFT', left, -from)
 		f.lines:SetWidth(text - left)
 		f.lines:SetHeight(lines * LINE * s)
 		f.lines:SetMaxLines(lines)
-		f.read:SetSize(70 * s, 12 * s)
+		f.read:SetSize(76 * s, 14 * s)
 		f.read:ClearAllPoints()
 		f.read:SetPoint('BOTTOMRIGHT', f, 'TOPLEFT', right, -bottom)
 	end
@@ -369,17 +385,14 @@ local function Frame()
 	frame:SetFrameLevel(view:GetFrameLevel() + 6)
 	frame:EnableMouse(true)
 	frame:SetScript('OnEnter', function(self)
-		local tip = rawget(_G, 'GameTooltip')
-		if not (type(tip) == 'table' and self.lore) then return end
-		tip:SetOwner(self, 'ANCHOR_BOTTOMRIGHT')
-		tip:SetText(self.name:GetText() or '', 1, 0.82, 0)
-		tip:AddLine(self.lore.full or self.lore.short, 1, 1, 1, true)
-		tip:AddLine('From Spoken Places (warcraft.wiki.gg, CC BY-SA 4.0)', 0.6, 0.6, 0.6, true)
-		tip:Show()
+		ns.Tip(self, 'ANCHOR_BOTTOMRIGHT', { name = self.name:GetText(), lines = self.lore and { self.lore.full or self.lore.short } or nil,
+			far = self.lore and 'From Spoken Places (warcraft.wiki.gg, CC BY-SA 4.0)' or nil,
+			does = not self.page and { ns.HereOn() and 'close the list' or self.zone and 'what is here for you' or 'the zones for your level' } or nil })
 	end)
-	frame:SetScript('OnLeave', function()
-		local tip = rawget(_G, 'GameTooltip')
-		if type(tip) == 'table' then tip:Hide() end
+	frame:SetScript('OnLeave', ns.TipOff)
+	frame:SetScript('OnMouseUp', function(self, button)
+		ns.TipOff()
+		if button == 'LeftButton' and not self.page and ns.HereToggle then ns.HereToggle() end
 	end)
 	local back = frame:CreateTexture(nil, 'BACKGROUND')
 	back:SetAllPoints(frame)
@@ -390,20 +403,18 @@ local function Frame()
 	frame.name:SetJustifyH('LEFT')
 	frame.name:SetWordWrap(false)
 	frame.more = frame:CreateFontString(nil, 'OVERLAY', 'GameFontNormalSmall')
-	ns.GlobeText(frame.more, 'Fonts\\FRIZQT__.TTF', 10, 'plain')
-	frame.more:SetTextColor(0.30, 0.20, 0.10)
+	ns.PanelWords(frame.more, 'small', 'paper')
 	frame.more:SetJustifyH('LEFT')
 	frame.more:SetWordWrap(false)
 	frame.lines = frame:CreateFontString(nil, 'OVERLAY', 'GameFontNormalSmall')
-	ns.GlobeText(frame.lines, 'Fonts\\FRIZQT__.TTF', 9, 'plain')
-	frame.lines:SetTextColor(0.26, 0.17, 0.08)
+	ns.PanelWords(frame.lines, 'small', 'paper')
 	frame.lines:SetJustifyH('LEFT')
 	frame.lines:SetJustifyV('TOP')
 	frame.lines:SetMaxLines(4)
 	frame.read = CreateFrame('Button', nil, frame)
 	frame.read:SetSize(70, 12)
 	frame.read.text = frame.read:CreateFontString(nil, 'OVERLAY', 'GameFontNormalSmall')
-	ns.GlobeText(frame.read.text, 'Fonts\\FRIZQT__.TTF', 9, 'plain')
+	ns.PanelWords(frame.read.text, 'small', 'paper')
 	frame.read.text:SetTextColor(0.55, 0.12, 0.06)
 	frame.read.text:SetPoint('RIGHT', frame.read, 'RIGHT', 0, 0)
 	frame.read.text:SetJustifyH('RIGHT')
@@ -412,6 +423,11 @@ local function Frame()
 		local spoken = rawget(_G, 'SpokenPlaces')
 		if frame.loreAt and type(spoken) == 'table' then pcall(spoken.PlayLore, spoken, frame.loreAt) end
 	end)
+	-- (the way into the list of what is here: Here.lua)
+	frame.here = frame:CreateFontString(nil, 'OVERLAY', 'GameFontNormalSmall')
+	ns.PanelWords(frame.here, 'small', 'paper')
+	frame.here:SetTextColor(0.55, 0.12, 0.06)
+	frame.here:SetJustifyH('LEFT')
 	-- the arrow to the north, larger, with an N at its point (turned with it)
 	frame.north = frame:CreateTexture(nil, 'OVERLAY')
 	frame.north:SetTexture(FX .. 'north')
@@ -423,7 +439,7 @@ local function Frame()
 end
 
 -- What fills the picture: the zone at its middle once it is about fitted, else the continent once it is.
-local function Filling(r)
+local function Fills(r)
 	local basis = G.Basis()
 	if not basis then return nil end
 	local p = G.Under(0, -G.Lift())
@@ -444,6 +460,22 @@ local function Filling(r)
 	return nil
 end
 
+-- (kept while the globe lies as it did: more than one asks at each drawing)
+local lay = {}
+local function Filling(r)
+	local look, lift = G.look, G.Lift()
+	if lay.lat ~= look.lat or lay.lon ~= look.lon or lay.r ~= r or lay.lift ~= lift then
+		lay.lat, lay.lon, lay.r, lay.lift, lay.what = look.lat, look.lon, r, lift, Fills(r)
+	end
+	return lay.what
+end
+
+-- The zone that fills the picture: nil further out.
+function ns.ZoneInView(r)
+	local what = Filling(r)
+	return what and what.zone
+end
+
 local function ContinentName(c)
 	if c.shownName then return c.shownName end
 	local ui = G.UiMap(c.map)
@@ -452,27 +484,55 @@ local function ContinentName(c)
 	return c.shownName
 end
 
+-- What the scroll takes of the picture's top left corner over a flat map, with its button: how wide, how high
+-- (points; 0 without it). Known before it is first drawn.
+function ns.CornerBox()
+	local s = On('globeCartouche') and FrameScale(SMALL)
+	local w, h = 0, 0
+	if s then w, h = SMALL[1] * s + 14, SMALL[2] * s + 38 end
+	if ns.HereBox then                    -- (What Is Here under it)
+		local wide, down = ns.HereBox()
+		w, h = max(w, wide), max(h, down)
+	end
+	return w, h
+end
+-- How far down the picture the scroll reaches (points), or nil with none.
+function ns.CartoucheHigh() return frame and frame:IsShown() and 6 + (frame:GetHeight() or 0) or nil end
+-- The same with a flat map's buttons under it: where the corner is free again.
+function ns.CornerHigh() return (ns.CartoucheHigh() or 0) + (ns.FlatButtonsHigh and ns.FlatButtonsHigh() or 0) end
+
 local function PaintCartouche(r)
 	local flat = ns.FlatOn and ns.FlatOn()
-	local what = On('globeCartouche') and not flat and Filling(r) or nil
+	-- (over a flat map: that map's name and what it is, in Dungeons.lua's words)
+	local page = flat and ns.FlatPage and ns.FlatNow()
+	local what = On('globeCartouche') and (page and { page = page } or not flat and Filling(r)) or nil
 	state.cartouche = nil
 	if not what then
 		if frame then frame:Hide() end
 		return
 	end
 	local f = Frame()
+	if not FrameScale(SMALL) then
+		f:Hide()
+		return
+	end
 	local name, more = nil, {}
 	local ui
-	if what.zone then
+	if what.page then
+		name, more[1] = ns.FlatPage(what.page)
+		ui = ns.FlatMap()
+	elseif what.zone then
 		name = G.ZoneName(what.zone)
-		ui = Marks.ZoneMap(what.p)
+		ui = ns.MapOfZone(what.zone) or Marks.ZoneMap(what.p)
 		local range = ui and ns.MapLevels and ns.MapLevels(ui)
-		if type(range) == 'table' then
+		more[1] = ns.CityWords and ns.CityWords(name)
+		if not more[1] and type(range) == 'table' then
 			more[#more + 1] = range[1] == range[2] and ('Level %d'):format(range[1]) or ('Levels %d-%d'):format(range[1], range[2])
 		end
 		local found, total = nil, nil
 		if ui and ns.ExploreCount then found, total = ns.ExploreCount(ui) end
-		if total and total > 0 then more[#more + 1] = ('Discovered %d of %d'):format(found, total) end
+		-- (short, or it does not fit beside the levels; What Is Here has the rest)
+		if total and total > found then more[#more + 1] = ('%d%% found'):format(floor(found / total * 100)) end
 	else
 		name = ContinentName(what.c)
 		ui = G.UiMap(what.c.map)
@@ -484,13 +544,28 @@ local function PaintCartouche(r)
 	f.more:SetText(table.concat(more, ', '))
 	-- the lore, where Spoken Places has it
 	local lore, at = Lore(ui)
-	f.lore, f.loreAt = lore, at
+	-- (some flat maps have a list of their own: Here.lua)
+	local own = what.page and ns.HereFlat and ns.HereFlat() ~= nil
+	f.lore, f.loreAt, f.zone, f.page = lore, at, what.zone or own or nil, what.page and not own
+	local list = (what.zone or own) and 'What Is Here' or 'Zones For You'
+	local word = what.page and ns.FlatWord(what.page) or ''
+	f.here:SetText((word ~= '' or f.page) and word or ns.HereOn and (ns.HereOn() and 'Hide ' .. list or list) or '')
+	if lore and not FrameScale(LARGE) then lore = nil end
 	local size = lore and LARGE or SMALL
 	local s = FrameScale(size)
+	for _, fs in ipairs({ f.more, f.here, f.n, f.lines, f.read.text }) do ns.TextMost(fs, s) end
 	local w, h = floor(size[1] * s + 0.5), floor(size[2] * s + 0.5)
 	f:SetSize(w, h)
 	local voiced = lore and Voiced(at) or false
 	Lay(f, w, h, lore, voiced, s)
+	-- (a long name is written smaller, as far as it is still read well, before it is cut short)
+	local fitted = ('%s %.3f %.2f %s'):format(name or '', s, ns.TextScale(), tostring(voiced))
+	if f.fitted ~= fitted then
+		f.fitted = fitted
+		ns.TextMost(f.name, s)
+		local fits = f.nameWide / max(1, ns.TextWide(f.name))
+		if fits < 1 then ns.TextMost(f.name, s * max(0.72, fits * 0.96)) end      -- (sizes are whole numbers: a little under)
+	end
 	if lore then
 		f.lines:SetText(lore.short)
 		f.lines:Show()
@@ -499,13 +574,16 @@ local function PaintCartouche(r)
 		f.lines:Hide()
 		f.read:Hide()
 	end
-	-- the arrow to the north, as the north is seen at the middle of the picture
-	local p = what.p
-	local lat, lon = asin(max(-1, min(1, p[3]))), atan2(p[2], p[1])
-	local up = min(1.5, lat + 0.01)
-	local x0, y0 = G.Seen(p, r)
-	local x1, y1 = G.Seen({ cos(up) * cos(lon), cos(up) * sin(lon), sin(up) }, r)
-	local turn = atan2(y1 - y0, x1 - x0) - pi / 2
+	-- the arrow to the north, as the north is seen at the middle of the picture (on a flat map, straight up)
+	local turn = 0
+	if what.p then
+		local p = what.p
+		local lat, lon = asin(max(-1, min(1, p[3]))), atan2(p[2], p[1])
+		local up = min(1.5, lat + 0.01)
+		local x0, y0 = G.Seen(p, r)
+		local x1, y1 = G.Seen({ cos(up) * cos(lon), cos(up) * sin(lon), sin(up) }, r)
+		turn = atan2(y1 - y0, x1 - x0) - pi / 2
+	end
 	f.north:SetRotation(turn)
 	f.n:ClearAllPoints()
 	local reach = (f.arrow or 24) * 0.5 + 7 * s
@@ -514,7 +592,7 @@ local function PaintCartouche(r)
 	state.cartouche = { name = name, more = f.more:GetText(), lore = lore and lore.short or nil, wide = w, high = h, scale = s }
 	-- (the plain name at the top says the same of the same zone: the cartouche stands in for it)
 	local hover = G.Hover()
-	if what.zone and hover and hover.zone == what.zone then
+	if what.page or what.zone and hover and hover.zone == what.zone then
 		local text = G.ZoneText()
 		if text then text:Hide() end
 	end
@@ -546,23 +624,14 @@ local function Dial()
 	dial.hand:SetAllPoints(dial)
 	dial.hand:SetTexture(FX .. 'hand')
 	dial:SetScript('OnEnter', function(self)
-		local tip = rawget(_G, 'GameTooltip')
-		if type(tip) ~= 'table' then return end
 		local h, m = Time()
-		tip:SetOwner(self, 'ANCHOR_BOTTOM')
-		tip:SetText(('Game Time: %02d:%02d'):format(h, m), 1, 0.82, 0)
 		-- (day or night in the game's own word, and the weather where you are: Weather.lua)
 		local day = h >= 6 and h < 20
 		if ns.DayTime then day = ns.DayTime() end
-		tip:AddLine(day and 'Day' or 'Night', 1, 1, 1)
 		local weather = ns.WeatherWords and ns.WeatherWords()
-		if weather then tip:AddLine('Weather here: ' .. weather, 1, 1, 1) end
-		tip:Show()
+		ns.Tip(self, 'ANCHOR_BOTTOM', { name = ('Game Time: %02d:%02d'):format(h, m), what = day and 'Day' or 'Night', lines = { weather and ('Weather here: ' .. weather) or nil } })
 	end)
-	dial:SetScript('OnLeave', function()
-		local tip = rawget(_G, 'GameTooltip')
-		if type(tip) == 'table' then tip:Hide() end
-	end)
+	dial:SetScript('OnLeave', ns.TipOff)
 	return dial
 end
 
@@ -580,7 +649,7 @@ local function PaintDial()
 	-- (on the north point, where it stands on the band: as a desk globe's hour circle sits over its north pole,
 	-- clear of the globe in the hole. The ring's hole is round the globe's middle, which is the canvas's)
 	local hole = R.inner * side
-	local size = max(22, hole * 0.30)
+	local size = max(22, hole * 0.18)
 	d:SetSize(size, size)
 	d:ClearAllPoints()
 	d:SetPoint('CENTER', canvas, 'CENTER', 0, hole * BAND_OUT)
@@ -597,6 +666,7 @@ end
 ns.GlobeOn('paint', function(r)
 	PaintBar(r)
 	PaintCartouche(r)
+	if ns.FlatPlace then ns.FlatPlace() end      -- (a flat map's buttons go under the scroll)
 	PaintDial()
 end)
 
@@ -626,7 +696,7 @@ end)
 -- For the checks outside the game.
 function ns.ChartState()
 	return { chart = state.chart, tide = state.tide, breath = state.breath, bar = state.bar, cartouche = state.cartouche,
-		dial = state.dial, one = state.one }
+		dial = state.dial, one = state.one, scroll = frame and frame:IsShown() and frame or nil, scale = bar and bar:IsShown() and bar.text or nil }
 end
 -- For the checks outside the game: the client is asked again whether it keeps one alpha for a picture.
 function ns.TideAgain()

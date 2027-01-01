@@ -2,6 +2,9 @@
 	<Binding name="PATCHWERKFOREVER_GLOBE_TOGGLE" header="PATCHWERKFOREVER_GLOBE" category="BINDING_CATEGORY_PatchwerkForever">
 		if PatchwerkForever_Thread_Globe_Key then PatchwerkForever_Thread_Globe_Key('toggle') end
 	</Binding>
+	<Binding name="PATCHWERKFOREVER_GLOBE_MENU" category="BINDING_CATEGORY_PatchwerkForever">
+		if PatchwerkForever_Thread_Globe_Key then PatchwerkForever_Thread_Globe_Key('menu') end
+	</Binding>
 	<Binding name="PATCHWERKFOREVER_GLOBE_ME" category="BINDING_CATEGORY_PatchwerkForever">
 		if PatchwerkForever_Thread_Globe_Key then PatchwerkForever_Thread_Globe_Key('me') end
 	</Binding>
@@ -41,6 +44,36 @@
 	<Binding name="PATCHWERKFOREVER_GLOBE_NEXT" category="BINDING_CATEGORY_PatchwerkForever">
 		if PatchwerkForever_Thread_Globe_Key then PatchwerkForever_Thread_Globe_Key('next') end
 	</Binding>
+	<Binding name="PATCHWERKFOREVER_GLOBE_MARKLEFT" category="BINDING_CATEGORY_PatchwerkForever">
+		if PatchwerkForever_Thread_Globe_Key then PatchwerkForever_Thread_Globe_Key('markleft') end
+	</Binding>
+	<Binding name="PATCHWERKFOREVER_GLOBE_MARKRIGHT" category="BINDING_CATEGORY_PatchwerkForever">
+		if PatchwerkForever_Thread_Globe_Key then PatchwerkForever_Thread_Globe_Key('markright') end
+	</Binding>
+	<Binding name="PATCHWERKFOREVER_GLOBE_MARKBACK" category="BINDING_CATEGORY_PatchwerkForever">
+		if PatchwerkForever_Thread_Globe_Key then PatchwerkForever_Thread_Globe_Key('markback') end
+	</Binding>
+	<Binding name="PATCHWERKFOREVER_GLOBE_FLOORUP" category="BINDING_CATEGORY_PatchwerkForever">
+		if PatchwerkForever_Thread_Globe_Key then PatchwerkForever_Thread_Globe_Key('floorup') end
+	</Binding>
+	<Binding name="PATCHWERKFOREVER_GLOBE_FLOORDOWN" category="BINDING_CATEGORY_PatchwerkForever">
+		if PatchwerkForever_Thread_Globe_Key then PatchwerkForever_Thread_Globe_Key('floordown') end
+	</Binding>
+	<Binding name="PATCHWERKFOREVER_GLOBE_ZONELEFT" category="BINDING_CATEGORY_PatchwerkForever">
+		if PatchwerkForever_Thread_Globe_Key then PatchwerkForever_Thread_Globe_Key('zoneleft') end
+	</Binding>
+	<Binding name="PATCHWERKFOREVER_GLOBE_ZONERIGHT" category="BINDING_CATEGORY_PatchwerkForever">
+		if PatchwerkForever_Thread_Globe_Key then PatchwerkForever_Thread_Globe_Key('zoneright') end
+	</Binding>
+	<Binding name="PATCHWERKFOREVER_GLOBE_UNDO" category="BINDING_CATEGORY_PatchwerkForever">
+		if PatchwerkForever_Thread_Globe_Key then PatchwerkForever_Thread_Globe_Key('undo') end
+	</Binding>
+	<Binding name="PATCHWERKFOREVER_GLOBE_ALOUD" category="BINDING_CATEGORY_PatchwerkForever">
+		if PatchwerkForever_Thread_Globe_Key then PatchwerkForever_Thread_Globe_Key('aloud') end
+	</Binding>
+	<Binding name="PATCHWERKFOREVER_GLOBE_CONTROLS" category="BINDING_CATEGORY_PatchwerkForever">
+		if PatchwerkForever_Thread_Globe_Key then PatchwerkForever_Thread_Globe_Key('controls') end
+	</Binding>
 	<Binding name="PATCHWERKFOREVER_GLOBE_ROUTE" category="BINDING_CATEGORY_PatchwerkForever">
 		if PatchwerkForever_Thread_Globe_Key then PatchwerkForever_Thread_Globe_Key('route') end
 	</Binding>
@@ -49,6 +82,12 @@
 	</Binding>
 	<Binding name="PATCHWERKFOREVER_GLOBE_LEVELS" category="BINDING_CATEGORY_PatchwerkForever">
 		if PatchwerkForever_Thread_Globe_Key then PatchwerkForever_Thread_Globe_Key('levels') end
+	</Binding>
+	<Binding name="PATCHWERKFOREVER_GLOBE_WHOLE" category="BINDING_CATEGORY_PatchwerkForever">
+		if PatchwerkForever_Thread_Globe_Key then PatchwerkForever_Thread_Globe_Key('whole') end
+	</Binding>
+	<Binding name="PATCHWERKFOREVER_GLOBE_HERE" category="BINDING_CATEGORY_PatchwerkForever">
+		if PatchwerkForever_Thread_Globe_Key then PatchwerkForever_Thread_Globe_Key('here') end
 	</Binding>
 	<Binding name="PATCHWERKFOREVER_GLOBE_QUESTLOG" category="BINDING_CATEGORY_PatchwerkForever">
 		if PatchwerkForever_Thread_Globe_Key then PatchwerkForever_Thread_Globe_Key('questlog') end
