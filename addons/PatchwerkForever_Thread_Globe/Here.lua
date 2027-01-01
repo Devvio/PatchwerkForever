@@ -131,6 +131,7 @@ local function Lines(zone, ui)
 	Near(ns.DungeonDoors and ns.DungeonDoors() or {}, function(one)
 		add({ icon = 'place', text = one.name .. GREY:format(', ' .. one.kind:lower()), name = one.name, kind = one.kind, p = one.p, dungeon = one.dungeon })
 	end)
+	if ns.PlacesLines then ns.PlacesLines(zone, add) end      -- (YourPlaces.lua)
 	local found, total
 	if ui and ns.ExploreCount then found, total = ns.ExploreCount(ui) end
 	if total and total > found then

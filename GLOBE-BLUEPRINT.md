@@ -895,6 +895,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **136.** `/way #1413 45.23 61.31 The Cave {chest}`: two decimals are a yard or so in a zone. What the card writes in chat (The Cave, The Barrens 45.2, 61.3) is read as well.
 
+**137.** `ns.PlacesLines(zone, add)`; Find A Place takes them in where it takes your quests.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

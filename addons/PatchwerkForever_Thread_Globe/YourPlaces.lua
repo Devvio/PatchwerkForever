@@ -162,6 +162,12 @@ function page.Lines()
 	return out
 end
 function ns.PlacesOpen() ns.HereShow(page, ns.Using() ~= 'mouse' or nil) end
+-- What Is Here's lines for a zone: two by name, more than that as one line.
+function ns.PlacesLines(zone, add)
+	local list = ns.PlacesOfMine(zone)
+	if #list > 2 then return add({ icon = 'flag', text = ('%d of your places'):format(#list), does = 'list them', click = ns.PlacesOpen }) end
+	for _, one in ipairs(list) do add(Line(one)) end
+end
 ns.FindPage('Your Places', 'marks flags notes kept', function() return '' end, ns.PlacesOpen)
 
 ---------------------------------------------------------------------------

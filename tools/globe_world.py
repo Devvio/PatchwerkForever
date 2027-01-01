@@ -1178,6 +1178,30 @@ def c136():
     assert not g.problems() and not h.problems()
 
 
+def c137():
+    """found like the rest: in Find A Place by name, in What Is Here of its zone, each with its card, and in the route"""
+    g = World(level=16, at=(1, -450, -2650))
+    here(g)
+    put(g, *SOME)
+    g.ns.HereStale()
+    g.frames(40)
+    lines = g.whole()
+    assert any(l.startswith("Raptor Nest  290 yards") for l in lines) and any(l.startswith("The Tree") for l in lines), lines
+    put(g, ("Third", "flag", 1, -900, -2600))
+    g.ns.HereStale()
+    g.frames(40)
+    assert "3 of your places" in g.whole() and "The Tree" not in " ".join(g.whole()), g.whole()
+    rows = g.find("raptor nest", 30)
+    assert rows[0].startswith("Raptor Nest") and "Your Place" in rows[0], rows
+    box = g.ns.FindBox()
+    box.Take(box.list[1])
+    g.frames(40)
+    assert g.ns.CardState().name == "Raptor Nest" and "mine" in dict(g.ns.CardState().buttons)
+    push(g, "route")
+    assert any("Raptor Nest" in e.name for e in g.ns.Base.MyRoute.Entries(g.ns.Base.MyRoute).values())
+    assert not g.problems()
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

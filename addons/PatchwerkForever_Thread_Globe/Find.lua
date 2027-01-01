@@ -128,6 +128,7 @@ local function Everything()
 	for i, one in ipairs(fixed) do out[i] = one end
 	for _, one in pairs(ns.FlightPoints and ns.FlightPoints() or {}) do Add(one.name, one.p, SPOT, 'Flight Point') end
 	for _, one in ipairs(ns.QuartersKnown and ns.QuartersKnown() or {}) do Add(one.name, one.p, SPOT, one.kind, one.city) end
+	for _, one in ipairs(ns.PlacesOfMine and ns.PlacesOfMine() or {}) do Add(one.name, Marks.Where(one.map, one.x, one.y), SPOT, 'Your Place') end
 	-- your quests: where the next thing to do for each is
 	for _, one in ipairs(ns.QuestPlaces and ns.QuestPlaces() or {}) do Add(one.name, one.p, SPOT, 'Your Quest') end
 	return out

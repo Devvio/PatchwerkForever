@@ -238,8 +238,9 @@ Less, lighter, clear.
 | 133 | done | Your Places, a list by zone with the nearest first and how far each is; from Go To, and by name in Find A Place | `40925c0` |
 | 134 | done | /globe 45.2 61.3, /globe The Barrens 45.2 61.3 The Cave, and the same after /way where no other addon has it; Find A Place takes the numbers too | `2ce2253` |
 | 135 | done | Share on any card: Send It To Your Group lays it on the globes of those who have one, with your name, until they keep it or leave; Link It In Chat now writes the name, zone and numbers with the game's link | `89c7a63` |
-| 136 | done | Your Places as lines of text in a window, selected, to copy out; others' lines put in there are taken in together, without those you have, with one Undo | (cycle 136) |
-| 137 to 200 | to do | | |
+| 136 | done | Your Places as lines of text in a window, selected, to copy out; others' lines put in there are taken in together, without those you have, with one Undo | `52d9e1e` |
+| 137 | done | Your places are in What Is Here of their zone (two by name, more as one line that opens the list), in Find A Place, and go into My Route from their card | (cycle 137) |
+| 138 to 200 | to do | | |
 
 ## Choices taken
 
