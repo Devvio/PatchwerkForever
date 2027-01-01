@@ -129,6 +129,7 @@ ns.On('UNIT_SPELLCAST_CHANNEL_START', function(unit, _, spell)
 	if not IsFishing(spell or id, name) then return end
 	fishing, counted = { start = GetTime() }, false
 	ns.Try('the lure', Lure)
+	ns.TallyCast(false)
 	if ns.Get('fishLoud') then Loud() else waiting = waiting + 1 end
 end)
 
@@ -150,6 +151,7 @@ local function Caught()
 	local count = Ask(rawget(_G, 'GetNumLootItems'))
 	if not (Plain(count) and type(count) == 'number' and count > 0) then return end
 	counted = true
+	ns.TallyCast(true)
 	for slot = 1, count do
 		local _, name, n = Ask(rawget(_G, 'GetLootSlotInfo'), slot)
 		-- (coins have no number)

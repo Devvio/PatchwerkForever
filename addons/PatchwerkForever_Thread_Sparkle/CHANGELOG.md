@@ -106,6 +106,7 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 
 - **Lure Reminder**: as you cast, a line in chat when your lure is about to run out, or has.
 - What you fish up is counted with the rest, on **Sparkle: Gathered** and in `/sparkle today`.
+- And how many casts brought something: "31 casts, 24 with a catch".
 
 ## 1.6.1
 

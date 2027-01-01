@@ -1501,6 +1501,17 @@ def c82():
     assert g.ns.TallyRows()[1].text == "Raw Brilliant Smallfish (Fishing): 3, in The Barrens", g.ns.TallyRows()[1].text
 
 
+def c83():
+    """casts, and how many brought something"""
+    g = Game(before=FISHING)
+    for catch in ([{"icon": 1, "name": "Raw Longjaw Mud Snapper"}], None, None, [{"icon": 1, "name": "Raw Longjaw Mud Snapper"}]):
+        g.cast(catch)
+    assert "4 casts, 2 with a catch." in g.slash("today")
+    g.stub.Fire("PLAYER_ENTERING_WORLD", True, False)
+    g.cast()
+    assert "1 cast, 0 with a catch." in g.slash("today")
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

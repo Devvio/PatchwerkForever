@@ -254,6 +254,21 @@ ns.On('PLAYER_LOGIN', function() ns.Try('the tally', Tidy) end)
 -- What you fished up
 ---------------------------------------------------------------------------
 -- Fish.lua tells of each thing the line brought in. (Not celebrated as a first: a boot is a boot.)
+-- (a cast of the line, and one that brought something)
+function ns.TallyCast(caught)
+	if not ns.Get('tally') then return end
+	local today = Today()
+	local key = caught and 'catches' or 'casts'
+	today[key] = (tonumber(today[key]) or 0) + 1
+end
+local SaySkill = ns.TallySay
+function ns.TallySay()
+	local any, today = SaySkill(), Today()
+	local casts = tonumber(today.casts) or 0
+	if casts > 0 then ns.Print(('  %d %s, %d with a catch.'):format(casts, casts == 1 and 'cast' or 'casts', tonumber(today.catches) or 0)) end
+	return any
+end
+
 function ns.TallyFish(name, n)
 	if not ns.Get('tally') or type(name) ~= 'string' or name == '' then return end
 	local mine, things = Mine(), Today().things
