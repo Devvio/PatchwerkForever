@@ -1109,6 +1109,8 @@ The queue and the choices are in `GLOBE-CYCLES-5.md`; here is how each was built
 
 **241.** `Forget(all)` in `Diary.lua`: the oldest day without a note goes past seven; older ones keep 80 points of their way. A row of a chapter's list may have a `note`.
 
+**242.** `QuestChapters.lua`: `B.QuestPage(id, P)` writes any quest's page from QuestieDB. `B.Turn(within)` turns from a chapter's page to one it names, `B.TurnBack()` back. Done quests are read with `ns.Slowly`, again when their number changes.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

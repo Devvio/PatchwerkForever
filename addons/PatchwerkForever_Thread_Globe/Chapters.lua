@@ -10,8 +10,10 @@
 --     key, tab, title, order           its name in the code, on its tab and over its list; where its tab stands
 --     Rows()                           its list: { { key =, text =, right =, note = words under it in your ink }, ... } or { head = true, text = }; its second value,
 --                                      the words at the head's right
---     Page(key, P)                     writes the page of the one picked, with P's functions below; not called with none picked
---     empty                            what the list says with nothing in it
+--     Page(key, P, within)             writes the page of the one picked, with P's functions below; not called with none picked.
+--                                      within: what was turned to from that page (B.Turn), nil on the page itself
+--     There()                          false: its tab is not there now
+--     empty                            what the list says with nothing in it (words, or a function of none)
 --     First()                          the one picked as it is opened (without it the first)
 -- Its frames are made once and shared by all of them. Nothing of it runs while the book is shut.
 local ADDON, ns = ...
@@ -28,6 +30,7 @@ local INKS = { ink = INK, soft = INK_SOFT, green = INK_GREEN, red = INK_RED, rub
 
 local all = { { key = 'quests', tab = 'Quests', order = 1 } }
 local picks = {}                      -- { [chapter's key] = the row picked }
+local subs = {}                       -- the pages turned to from that one: { { within, from = the title it was turned to from }, ... }
 local L, R                            -- its two pages, as frames; built with the first chapter opened
 B.pages = {}
 
@@ -44,12 +47,13 @@ end
 ---------------------------------------------------------------------------
 -- The tabs: small leaves that stand out of the book's head
 ---------------------------------------------------------------------------
-B.tabs = {}
+B.tabs, B.tabsUsed = {}, 0
 function B.OpenChapter(key, pick)
 	local c
 	for _, one in ipairs(all) do if one.key == key then c = one end end
 	if not c then return false end
 	B.NotesEnd()
+	subs = {}
 	if pick ~= nil then picks[key] = pick end
 	local was = B.chapter
 	B.chapter = c.key ~= 'quests' and c or nil
@@ -109,12 +113,19 @@ local function Tab(i)
 	B.tabs[i] = t
 	return t
 end
+-- The chapters there are now.
+local function Those()
+	local out = {}
+	for _, c in ipairs(all) do if not c.There or c.There() then out[#out + 1] = c end end
+	return out
+end
 -- Laid along the head of the left page (of the one page), as large as they fit.
 function B.LayoutTabs()
 	local at = B.laid
 	local rim, room = at.rim, B.left:GetWidth()
 	local high = max(TAB, Room(18), rim * 0.75 + at.top * 0.25)
-	local k, sum = 1.1, 0
+	local k, sum, all = 1.1, 0, Those()
+	B.tabsUsed = #all
 	repeat
 		sum = 0
 		for i, c in ipairs(all) do
@@ -148,7 +159,7 @@ local function DrawTabs()
 	end
 end
 function B.PoseTabs(shown)
-	for _, t in ipairs(B.tabs) do t:SetShown(shown and #all > 1) end
+	for i, t in ipairs(B.tabs) do t:SetShown(shown and B.tabsUsed > 1 and i <= B.tabsUsed) end
 end
 
 ---------------------------------------------------------------------------
@@ -197,7 +208,7 @@ local function Build()
 	R.back.text = R.back:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
 	R.back.text:SetPoint('LEFT', R.back, 'LEFT', 0, 0)
 	R.back:SetPoint('BOTTOMLEFT', R, 'TOPLEFT', 0, 2)
-	R.back:SetScript('OnClick', function() B.Side('list') end)
+	R.back:SetScript('OnClick', function() if not B.TurnBack() then B.Side('list') end end)
 	ns.Reach(R.back, 6)
 	local read = CreateFrame('Button', nil, R)
 	read.text = read:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
@@ -265,9 +276,9 @@ end
 function B.Pick(key, stay)
 	local c = B.chapter
 	if not c then return end
-	local new = picks[c.key] ~= key
-	picks[c.key] = key
-	if B.notes then B.notes.End() end
+	local new = picks[c.key] ~= key or #subs > 0
+	picks[c.key], subs = key, {}
+	B.NotesEnd()
 	if not stay and B.side ~= 'page' then
 		if B.one then return B.Side('page') end
 		B.side = 'page'
@@ -275,6 +286,26 @@ function B.Pick(key, stay)
 	if new and not (stay and B.one) then B.Leaf() end
 	B.Refresh()
 end
+
+-- Turned from the page that is open to one that it names, and back.
+local function Turned()
+	B.Light(nil)
+	ns.TipOff()
+	B.NotesEnd()
+	B.Leaf()
+	B.Refresh()
+end
+function B.Turn(within)
+	subs[#subs + 1] = { within, from = R.title:GetText() }
+	Turned()
+end
+function B.TurnBack()
+	if not B.chapter or #subs == 0 then return false end
+	subs[#subs] = nil
+	Turned()
+	return true
+end
+function B.Turns() return B.chapter and not (B.one and B.side == 'list') and #subs > 0 end
 
 local function DrawList(c)
 	local rows, count = c.Rows()
@@ -300,7 +331,7 @@ local function DrawList(c)
 		Ink(L.none, INK_SOFT)
 		L.none:SetPoint('TOPLEFT', L, 'TOPLEFT', 0, -Room(38))
 		L.none:SetWidth(width)
-		L.none:SetText(c.empty or '')
+		L.none:SetText(type(c.empty) == 'function' and c.empty() or c.empty or '')
 	end
 	local y = 0
 	for i, row in ipairs(rows) do
@@ -524,12 +555,14 @@ end
 local function DrawPage(c)
 	y, t, n, buttons, say = 0, 0, 0, 0, {}
 	local key, width = picks[c.key], Width()
+	local sub = subs[#subs]
+	local within = sub and sub[1]
 	R.noted = false
 	if c.Hide then c.Hide() end
 	R.title:SetText('')
 	R.under:SetText('')
 	R.scroll.child:SetWidth(max(1, width))
-	if key ~= nil then c.Page(key, P) end
+	if key ~= nil then c.Page(key, P, within) end
 	for i = t + 1, #R.texts do R.texts[i]:Hide() end
 	for i = n + 1, #R.lines do R.lines[i]:Hide() end
 	for i = buttons + 1, #R.buttons do R.buttons[i]:Hide() end
@@ -548,10 +581,10 @@ local function DrawPage(c)
 	ns.QuestReadSays()
 	local beside = R.read:IsShown() and width - reads - 8 or width
 	R.under:SetWidth(beside)
-	Showing(R.back, B.one)
+	Showing(R.back, B.one or sub ~= nil)
 	Font(R.back.text, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1)
 	Ink(R.back.text, RUBRIC)
-	R.back.text:SetText('< ' .. c.title)
+	R.back.text:SetText('< ' .. (sub and sub.from or c.title))
 	R.back:SetSize(ns.TextWide(R.back.text) + 4, Room(18))
 	local top = key ~= nil and ns.TextHigh(R.title, nil, width) + 3 or 0
 	R.under:SetPoint('TOPLEFT', R, 'TOPLEFT', 0, -top)
@@ -575,8 +608,8 @@ local function DrawPage(c)
 	R.scroll:SetPoint('TOPLEFT', R, 'TOPLEFT', 0, -top - 10)
 	R.scroll:SetPoint('BOTTOMRIGHT', R, 'BOTTOMRIGHT', 0, foot + ns.PageFootHigh())
 	R.scroll.child:SetHeight(max(1, y))
-	local at = R.key == key and R.of == c and R.scroll:GetVerticalScroll() or 0
-	R.key, R.of = key, c
+	local at = R.key == key and R.of == c and R.within == within and R.scroll:GetVerticalScroll() or 0
+	R.key, R.of, R.within = key, c, within
 	B.ScrollTo(R.scroll, y, at)
 	R.foot:Anew()
 end
@@ -605,7 +638,7 @@ local function Pressed()
 	for i = 1, n do if R.lines[i].click then out[#out + 1] = R.lines[i] end end
 	if B.notes and R.noted then out[#out + 1] = B.notes.button end
 	if R.read:IsShown() then out[#out + 1] = R.read end
-	if B.one then out[#out + 1] = R.back end
+	if R.back:IsShown() then out[#out + 1] = R.back end
 	return out
 end
 function B.ChapterStep(what, held, far)
@@ -654,10 +687,10 @@ function B.ChapterLit()
 end
 function B.ChapterScroll() return B.one and B.side == 'list' and L.scroll or R.scroll end
 function B.ChapterWords(whole) return whole and say or { say[1] or '', say[2] or '' } end
-function B.ChapterPage() return picks[B.chapter.key] ~= nil and B.chapter.key .. tostring(picks[B.chapter.key]) or nil end
+function B.ChapterPage() return picks[B.chapter.key] ~= nil and B.chapter.key .. tostring(picks[B.chapter.key]) .. tostring(subs[#subs] and subs[#subs][1]) or nil end
 
 -- For the checks outside the game.
 function ns.ChapterState()
 	local c = B.chapter
-	return { key = c and c.key or 'quests', tabs = B.tabs, pick = c and picks[c.key], left = L, right = R, lines = n, texts = t, buttons = buttons, rows = L and L.rows, notes = B.notes }
+	return { key = c and c.key or 'quests', tabs = B.tabs, pick = c and picks[c.key], within = subs[#subs] and subs[#subs][1], left = L, right = R, lines = n, texts = t, buttons = buttons, rows = L and L.rows, notes = B.notes }
 end

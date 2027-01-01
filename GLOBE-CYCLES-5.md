@@ -147,8 +147,9 @@ Looked at in the large picture, in the window as it comes, and with Text Size at
 | 238 | done | A day's page begins with its map: the way you went in red ink over the game's own map in sepia, a flag where you stopped, a mark where you reached a level, handed in a quest or died, each named when pointed at; pressed, it lies on the globe. A flight breaks the line; of two continents, the one you went farther on. The quest's overview and it are inked by one function | `c220544` |
 | 239 | done | Under the map four figures: how long you played, the experience you gained, what you earned or spent in all, and the yards you walked; kept from one look to the next, over levels, loading screens and logins. What was not noted, or the game hides, is left out | `83ea9fa` |
 | 240 | done | Each milestone has its sign, its name, and under it the day (with the year where it is another) and the zone; first stands the next one you come to, and how many levels it is away; every hundredth quest done is one from now on | `e2b7c07` |
-| 241 | done | Write A Note stands on each day as it does on each quest: a few words in blue ink on the page itself, and the first line of them under that day in the list. A day you wrote on is kept when the seven others have gone | (cycle 241) |
-| 242 to 250 | to do | | |
+| 241 | done | Write A Note stands on each day as it does on each quest: a few words in blue ink on the page itself, and the first line of them under that day in the list. A day you wrote on is kept when the seven others have gone | `bd7bed7` |
+| 242 | done | A third tab, Done: the zones you have done quests in, with how many; the page of a zone lists them, the highest level first, and each leads to a page like those of your own quests: what it asked, who gives and takes it, what it gives, the quests before and after it, and your note. The words over the page lead back, step by step. The quests on a day's page lead there as well | (cycle 242) |
+| 243 to 250 | to do | | |
 
 ## Reserve
 
@@ -186,5 +187,7 @@ Looked at in the large picture, in the window as it comes, and with Text Size at
 - **239.** Money is told as one sum, earned or spent, not as two
 - **240.** Every hundredth quest counts from now on: for those before it nobody knows the day
 - **241.** A day with a note is never thrown away: what you wrote yourself is yours
+- **242.** Done quests are listed by the zone they belong to, as the quest log has it, not by where they begin
+- **242.** A zone lists its 40 highest quests; Go To finds the rest by name
 
 ## End

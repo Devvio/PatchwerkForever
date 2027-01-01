@@ -100,6 +100,7 @@ Rest.lua
 Plan.lua
 Days.lua
 Diary.lua
+QuestChapters.lua
 Pages.lua
 News.lua
 RaresMet.lua

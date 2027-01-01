@@ -645,10 +645,11 @@ local function ToList() return B.one and B.side == 'page' and B.listed end
 local function ToLast() return #B.trail > 0 and not (B.one and B.side == 'list') end
 function ns.QuestLogBack()
 	if not Open() then return false end
+	if B.TurnBack() then return true end
 	if ToLast() then B.Back() elseif ToList() then B.Side('list') else B.CloseBook() end
 	return true
 end
-function ns.QuestBackSays() return ToLast() and 'Back to the last page' or ToList() and 'Back to the list' or 'Close the book' end
+function ns.QuestBackSays() return (B.Turns() or ToLast()) and 'Back to the last page' or ToList() and 'Back to the list' or 'Close the book' end
 
 ---------------------------------------------------------------------------
 -- When it is drawn again
@@ -695,6 +696,7 @@ ns.GlobeOn('frame', function(elapsed)
 	if B.dirty or B.since >= EVERY then ns.Try('the quest log', Draw) end
 end)
 local function Stale() B.dirty = true end
+B.Stale = Stale
 for _, event in ipairs({ 'QUEST_LOG_UPDATE', 'QUEST_WATCH_LIST_CHANGED', 'SUPER_TRACKING_CHANGED', 'QUEST_ACCEPTED', 'QUEST_REMOVED',
 	'QUEST_TURNED_IN', 'UNIT_QUEST_LOG_CHANGED', 'PLAYER_LEVEL_UP', 'GROUP_ROSTER_UPDATE' }) do
 	Marks.On(event, Stale)

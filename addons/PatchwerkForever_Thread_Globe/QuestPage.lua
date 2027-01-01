@@ -43,6 +43,7 @@ local function Who(id, field)
 	end
 	return best
 end
+ns.QuestWho = Who
 -- Where a quest can be taken again, in words: from whom and how far; or that it began with an item; nil where that is not known.
 function ns.QuestAgain(id)
 	local who = Who(id, 'startedBy')
@@ -159,15 +160,16 @@ end
 ---------------------------------------------------------------------------
 local ICON = { 'dead', 'place', 'chest', 'dead', 'pin' }
 local KIND = { 'Npc', 'Object', 'Item', 'Npc' }
--- "Level 13, from level 9", red where you are not there yet.
-local function Says(id)
+-- "Level 13, from level 9", red where you are not there yet; plain: without colours, and whether it is done left out.
+local function Says(id, plain)
 	local level, need, me = Level(id), Get('Quest', id, 'requiredLevel'), ns.MyLevel()
 	local words = { level and ('Level %d'):format(level) or 'For every level' }
-	if type(need) == 'number' and need > 1 then words[2] = me and need > me and ('|cffff7a5cfrom level %d|r'):format(need) or ('from level %d'):format(need) end
+	if type(need) == 'number' and need > 1 then words[2] = me and need > me and not plain and ('|cffff7a5cfrom level %d|r'):format(need) or ('from level %d'):format(need) end
 	local dungeon = ns.DungeonOfArea(Get('Quest', id, 'zoneOrSort'))
 	words[#words + 1] = dungeon and 'in ' .. ns.InsideMapOf(dungeon).name or ns.QuestKind(id) == 'group' and 'for a group' or nil
-	return table.concat(words, ', ') .. (db.Done(id) and GREY:format(', done') or '')
+	return table.concat(words, ', ') .. (not plain and db.Done(id) and GREY:format(', done') or '')
 end
+ns.QuestSays = Says
 -- What the quest says it wants, in a line of its tooltip.
 local function Aim(id)
 	local text = Get('Quest', id, 'objectivesText')
@@ -245,6 +247,7 @@ ns.GlobeOn('frame', function()
 	if reading.at >= #reading.ids then
 		gives, reading = reading.by, nil
 		ns.HereStale()
+		if ns.Book then ns.Book.Stale() end
 	end
 end)
 -- Where each kind of thing is worn: the game's numbers of the places.
@@ -270,20 +273,31 @@ local function Prize(id)
 	return one
 end
 ns.PrizeFor = Prize
-PARTS[1] = function(add, id)
+-- What a quest gives: its experience, and its items as they are to you, those for you first (nil while that is read).
+function ns.QuestGives(id)
 	wanted = true
-	local xp, out = ns.QuestXP(id), {}
+	local out = {}
 	for _, item in ipairs(gives and gives[id] or {}) do out[#out + 1] = Prize(item) end
-	if xp < 1 and #out == 0 and gives then return end
-	add({ head = true, text = 'What It Gives' })
-	if xp >= 1 then add({ icon = 'badge', text = ('%s experience'):format(ns.Grouped(math.floor(xp / 10 + 0.5) * 10)) }) end
 	table.sort(out, function(a, b)
 		if a.can ~= b.can then return a.can end
 		if (a.yours ~= nil) ~= (b.yours ~= nil) then return a.yours ~= nil end
 		return a.name < b.name
 	end)
+	return ns.QuestXP(id), gives and out
+end
+-- 'from level 20', 'item level 24, yours 18'
+function ns.PrizeWords(one)
+	return not one.can and 'not for you' or one.need and ('from level %d'):format(one.need) or one.yours and (one.yours > 0 and ('item level %d, yours %d'):format(one.level, one.yours) or 'you wear nothing there') or nil
+end
+PARTS[1] = function(add, id)
+	local xp, out = ns.QuestGives(id)
+	out = out or {}
+	if xp < 1 and #out == 0 and gives then return end
+	add({ head = true, text = 'What It Gives' })
+	if xp >= 1 then add({ icon = 'badge', text = ('%s experience'):format(ns.Grouped(math.floor(xp / 10 + 0.5) * 10)) }) end
 	for _, one in ipairs(out) do
-		local words = not one.can and ', not for you' or one.need and (', from level %d'):format(one.need) or one.yours and (one.yours > 0 and (', item level %d, yours %d'):format(one.level, one.yours) or ', you wear nothing there') or ''
+		local words = ns.PrizeWords(one)
+		words = words and ', ' .. words or ''
 		add({ icon = 'chest', file = one.icon, key = one.id, text = (one.can and one.name or GREY:format(one.name)) .. GREY:format(words), does = 'open its page', click = function() ns.LoreOpen('Item', { one.id }, one.name) end })
 	end
 	if not gives then add({ text = GREY:format('The rest is being read ...') }) end

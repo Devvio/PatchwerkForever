@@ -54,6 +54,7 @@ The quest log, and your journal in it.
 - Each day tells how long you played, the experience you gained, and what you earned or spent.
 - Milestones show their sign, day and place, and how far the next one is; every hundredth quest is one.
 - Write a few words of your own on any day. A day with a note is kept for good; the others stay for seven days of play.
+- Quests Done is a chapter: every quest you have handed in, by zone, each with a page to read it again. It needs QuestieDB.
 
 ## 1.17.0
 

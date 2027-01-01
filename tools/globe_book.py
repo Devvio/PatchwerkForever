@@ -125,6 +125,19 @@ class Book(World):
         end""")
         day(self.ns.Mine(), 1790000000)
 
+    def handed(self, most=15):
+        """The quests of your race up to that level are done; how many."""
+        return self.lua.eval("""function(ns, most)
+            local all, is = {}, {}
+            for _, id in ipairs(ns.Base.QuestDB.Ids('Quest')) do
+                local level = ns.Base.QuestDB.Get('Quest', id, 'questLevel')
+                if type(level) == 'number' and level > 0 and level <= most and ns.QuestForMe(id) then all[#all + 1], is[id] = id, true end
+            end
+            C_QuestLog.GetAllCompletedQuestIDs = function() return all end
+            C_QuestLog.IsQuestFlaggedCompleted = function(id) return is[id] or false end
+            return #all
+        end""")(self.ns, most)
+
     @property
     def c(self):
         return self.ns.ChapterState()
@@ -1451,6 +1464,64 @@ def c241():
         g.frames(40)
         assert g.chapter()[1][0] == "20 September" and g.ns.Book.dayMap.shown, g.chapter()[1]
         assert not g.problems(), (args, g.problems())
+
+
+def c242():
+    """done: every quest you have handed in, by the zone it belongs to, the highest level first, read a part at a time; each with a page like your own: what it asked, who gives and takes it, what it gives and its tale; from page to page and back, by the words over it, by Step Out and by gamepad; read anew when one more is done"""
+    for args in ({}, dict(full=False, text=150)):
+        g = Book(**args)
+        g.frames(60)
+        g.days()
+        n = g.handed()
+        g.tab("Done")
+        g.frames(200)
+        rows, page = g.chapter()
+        assert sum(int(r[1]) for r in rows) == n and rows[-1][0] == "Other" and [r[0] for r in rows[:-1]] == sorted(r[0] for r in rows[:-1]), (n, rows)
+        g.ns.Book.Pick("The Barrens")
+        g.frames(40)
+        rows, page = g.chapter()
+        here = int(next(r[1] for r in rows if r[0] == "The Barrens"))
+        assert page[:2] == ["The Barrens", "%d quests done, the highest level first" % here] and here > 20, page[:3]
+        levels = [int(w.split("level ")[1]) for w in page[2:] if ", level " in w]
+        assert levels == sorted(levels, reverse=True) and len(levels) == here, levels
+        def line(text):
+            b = next(b for b in g.c.right.lines.values() if b.shown and b.words == text)
+            b.scripts["OnClick"](b)
+            g.frames(40)
+            return g.chapter()[1]
+        page = line("Prowlers of the Barrens")
+        assert page[0] == "Prowlers of the Barrens" and page[1].endswith(("done", "yours")) and "Who Gives And Takes It" in page and "The Tale" in page, page
+        back = g.c.right.back
+        assert back.shown and back.text.text == "< The Barrens" and g.ns.QuestBackSays() == "Back to the last page"
+        other = next(b.words for b in g.c.right.lines.values() if b.shown and b.under.shown and "comes" in b.under.text)
+        assert line(other)[0] == other
+        assert back.text.text == "< Prowlers of the Barrens"
+        g.ns.QuestLogBack()
+        g.frames(40)
+        assert g.chapter()[1][0] == "Prowlers of the Barrens"
+        back.scripts["OnClick"](back)
+        g.frames(40)
+        assert g.chapter()[1][0] == "The Barrens" and g.ns.GlobeCovered()
+        # from a day's page too
+        g.ns.DiaryOpen(g.ns.Mine().days[3].day)
+        g.frames(40)
+        assert line("Plainstrider Menace")[0] == "Plainstrider Menace" and back.text.text == "< Yesterday"
+        # one more done
+        g.handed(16)
+        g.tab("Done")
+        g.frames(200)
+        assert sum(int(r[1]) for r in g.chapter()[0]) > n
+        assert not g.problems(), (args, g.problems())
+    # none done; and without QuestieDB there is no such chapter
+    g = Book(before="C_QuestLog.GetAllCompletedQuestIDs = function() return {} end")
+    g.tab("Done")
+    g.frames(60)
+    assert g.c.left.none.shown and g.c.left.none.text == "You have handed in no quest yet.", g.c.left.none.text
+    g = Book()
+    g.lua.eval("function(ns) ns.LoreKnown = function() return false end end")(g.ns)
+    g.ns.Book.Refresh()
+    g.frames(5)
+    assert [t.text.text for t in g.c.tabs.values() if t.shown] == ["Quests", "Your Days"]
 
 
 def main(only=()):

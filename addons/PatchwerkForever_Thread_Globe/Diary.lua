@@ -284,7 +284,7 @@ local function QuestName(id)
 end
 local function QuestLine(P, id)
 	local name, known = QuestName(id), ns.LoreKnown()
-	P.Line(name or ('Quest %d'):format(id), nil, name and known and function() WayOut(function() ns.LoreOpen('Quest', { id }, name) end) end or nil, 'open its page')
+	P.Line(name or ('Quest %d'):format(id), nil, name and known and function() ns.Book.Turn(id) end or nil, 'turn to its page')
 end
 -- A day's order told: its parts ('In The Morning'), each with its sentences and the quests handed in then.
 --   { { head =, words = 'You were in The Barrens, reached level 16 and went on to Durotar.', quests = { id, ... } }, ... }
@@ -435,7 +435,7 @@ ns.Book.AddChapter({ key = 'days', tab = 'Your Days', title = 'Your Days', order
 		return out
 	end,
 	Hide = function() ns.Book.DayMapOff() end,
-	Page = function(key, P) if key == 'stones' then StonesPage(P) else DayPage(DayOf(key), P) end end })
+	Page = function(key, P, within) if within then ns.Book.QuestPage(within, P) elseif key == 'stones' then StonesPage(P) else DayPage(DayOf(key), P) end end })
 function ns.MilestonesOpen() ns.Book.OpenChapter('days', 'stones') end
 ns.FindPage('Milestones', 'first firsts memories achievements', function() return '' end, ns.MilestonesOpen)
 function ns.DiaryOpen(day) ns.Book.OpenChapter('days', day) end
