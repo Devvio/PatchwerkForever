@@ -36,6 +36,7 @@ What you would look up elsewhere.
 - Your Trades: each with your skill, and for mining, herbalism, skinning and fishing the zones that suit your skill best, with what is there and how much.
 - Fishing: what the water of a zone asks for so that nothing gets away, its schools, and which waters suit your skill.
 - Chests and locked boxes: where they can stand in a zone, listed, and all marked at once.
+- A trade's page says when you can learn more of it and who near you teaches that step: or the book, or the quest, for cooking, fishing and first aid.
 
 ### Your own places
 

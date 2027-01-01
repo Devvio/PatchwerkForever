@@ -831,6 +831,33 @@ def c126():
     g.said()
 
 
+def c127():
+    """who teaches me more: when the next step can be learned, the nearest who teaches it, and where it is a book or a quest"""
+    g = World(level=36)
+    g.lua.execute("""GetProfessions = function() return 1, 2, 3, 4, 5 end
+STUB.trades = { { 'Blacksmithing', 1, 140, 150, 0, 0, 164 }, { 'Mining', 1, 30, 75, 0, 0, 186 }, { 'Cooking', 1, 150, 150, 0, 0, 185 }, { 'Fishing', 1, 210, 225, 0, 0, 356 }, { 'First Aid', 1, 225, 225, 0, 0, 129 } }
+GetProfessionInfo = function(i) return unpack(STUB.trades[i]) end STUB.Fire('SKILL_LINES_CHANGED')""")
+    sub = g.lua.eval("function(ns, name) for _, id in ipairs(ns.Base.QuestDB.Ids('Npc')) do if ns.Base.QuestDB.Get('Npc', id, 'name') == name then return ns.Base.QuestDB.Get('Npc', id, 'subName') end end end")
+    here(g)
+    g.ns.TradesOpen()
+    g.frames(3)
+
+    def page(name):
+        lines = g.press(name) and g.whole()
+        g.press("Back To Your Trades")
+        return lines
+    smith = page("Blacksmithing")
+    i = smith.index("Learn More Now")
+    who = [l.split("  ")[0] for l in smith[i + 1:]]
+    assert who and all(sub(g.ns, n).split()[0] in ("Expert", "Artisan") for n in who), [(n, sub(g.ns, n)) for n in who]
+    assert "From 50 On You Can Learn More" in page("Mining")
+    assert "From a book: Expert Cookbook" in page("Cooking")
+    assert any(l.startswith("By a quest: Nat Pagle, Angler Extreme  ") for l in page("Fishing"))
+    aid = page("First Aid")
+    assert any(l.startswith("By a quest: Triage") for l in aid), aid
+    g.said()
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

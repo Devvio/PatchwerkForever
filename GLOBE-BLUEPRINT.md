@@ -875,6 +875,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **126.** Battered, Solid and the other chests, clams, footlockers and lockboxes, by name.
 
+**127.** Teachers by what is written under them (Journeyman, Expert, Artisan) and the game's own bit for one who trains; of your side only.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.
