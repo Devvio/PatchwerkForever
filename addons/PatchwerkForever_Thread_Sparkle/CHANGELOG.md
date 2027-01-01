@@ -95,6 +95,7 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 - **Alert Volume**.
 - **Say The Name** (off): the game's text to speech says what has appeared.
 - **Different Rumble For Each Type** (off): herbs, ore, chests and quests feel different in the hand.
+- **Alert Again After**: 10 seconds to 5 minutes.
 
 ## 1.6.1
 

@@ -1362,6 +1362,18 @@ def c74():
     assert [felt(False, *t) for t in things] == [(1, 0.5)] * 4
 
 
+def c75():
+    """the same herb keeps quiet for as long as you say"""
+    for again, rings in (("10", 4), ("30", 2), ("300", 1)):
+        g = Game({"cueAgain": again, "look.herb.sound": "ping"})
+        g.stub.sounds = g.lua.table()
+        for _ in range(4):
+            g.point("Peacebloom", 1618)
+            g.point()
+            g.stub.time += 16
+        assert len(list(g.stub.sounds.values())) == rings, (again, list(g.stub.sounds.values()))
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

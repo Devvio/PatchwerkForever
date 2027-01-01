@@ -226,6 +226,9 @@ do
 		desc = 'The game\'s text to speech says the object\'s name when its sparkle appears, once for each object.' })
 	add({ key = 'cuePattern', default = false, name = 'Different Rumble For Each Type', parent = 'cueRumble',
 		desc = 'So you know without looking: a long soft rumble for herbs, two short for ore, three short for chests, one long for quests, one short for the rest.' })
+	add({ key = 'cueAgain', default = '30', name = 'Alert Again After',
+		choices = { { '10', '10 Seconds' }, { '30', '30 Seconds' }, { '60', '1 Minute' }, { '300', '5 Minutes' } },
+		desc = 'How long the same object keeps quiet after an alert, so that walking back and forth past it does not ring each time.' })
 	add({ header = true, name = 'Threat' })
 	add({ key = 'threatRumble', default = false, name = 'Rumble When I Pull Threat',
 		desc = 'Rumble the gamepad twice, short, when an enemy turns to attack you: you took it from your tank, or it came for you first. Several at once rumble once. Only while a gamepad is in use.' })

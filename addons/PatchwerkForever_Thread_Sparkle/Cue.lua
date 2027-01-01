@@ -12,7 +12,7 @@
 local ADDON, ns = ...
 if not ns.linked then return end
 
-local AGAIN = 30              -- seconds before the same object alerts again
+local AGAIN = 30              -- seconds before the same object alerts again (Alert Again After)
 local RUMBLE = 0.18           -- seconds the gamepad rumbles
 -- the game's name for each sound (SOUNDKIT), and its number where the game has no such table
 local KITS = { ping = { 'MAP_PING', 3175 }, chime = { 'TELL_MESSAGE', 3081 }, coins = { 'LOOT_WINDOW_COIN_SOUND', 120 },
@@ -104,7 +104,7 @@ end
 function ns.Cue(kind, name, look)
 	local now = GetTime()
 	local key = (name or '?') .. ':' .. tostring(kind)
-	if heard[key] and now - heard[key] < AGAIN then return end
+	if heard[key] and now - heard[key] < (tonumber(ns.Get('cueAgain')) or AGAIN) then return end
 	local sound = look and look.sound or 'none'
 	local rumble = ns.Get('cueRumble') and (ns.Get('cueRumbleFor') == 'all' or sound ~= 'none')
 	local speak = name and (ns.Get('cueSpeak') == 'all' or ns.Get('cueSpeak') == 'alert' and sound ~= 'none')
