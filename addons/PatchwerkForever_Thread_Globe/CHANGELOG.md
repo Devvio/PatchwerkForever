@@ -108,6 +108,7 @@ What you would look up elsewhere.
 - Names of mines and caves stand beside their signs, not across them.
 - Names and arrows at the edge keep clear of the scroll, the scale and open panels.
 - A slender bar beside long lists; it widens under the pointer.
+- The next step's words no longer run across its area's outline.
 
 ### For everybody
 

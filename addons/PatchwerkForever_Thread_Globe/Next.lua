@@ -336,7 +336,7 @@ local function Long(at)
 end
 local state = {}
 -- where its words are tried: under the ring, over it, beside it, at its corners, further off
-local SIDES = { { 0, -1 }, { 0, 1 }, { 1, 0 }, { -1, 0 }, { 0.9, 1 }, { -0.9, 1 }, { 0.9, -1 }, { -0.9, -1 }, { 0, -1.7 }, { 0, 1.7 } }
+local SIDES = { { 0, -1 }, { 0, 1 }, { 1, 0 }, { -1, 0 }, { 0.9, 1 }, { -0.9, 1 }, { 0.9, -1 }, { -0.9, -1 }, { 0, -1.7 }, { 0, 1.7 }, { 0, -2.5 }, { 0, 2.5 } }
 ns.GlobeOn('paint', function()
 	local at = ns.Get('globeRoute') and ns.Next() or nil
 	state.at, state.seen, state.box = at, nil, nil
@@ -379,6 +379,7 @@ ns.GlobeOn('paint', function()
 	for _, side in ipairs(SIDES) do
 		local cx, cy = x + side[1] * (out + w), y + side[2] * (out + h)
 		local under = Marks.Room.Under(cx - w, cx + w, cy - h, cy + h, least)
+		if ns.AreaLinesUnder and not (least and under >= least) then under = under + ns.AreaLinesUnder(cx - w, cx + w, cy - h, cy + h) end
 		if side == state.side then under = under - 1 end
 		if not least or under < least then best, least, bx, by = side, under, cx, cy end
 	end

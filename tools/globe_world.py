@@ -2872,6 +2872,23 @@ def c184():
     assert not g.problems(), g.problems()
 
 
+def c185():
+    """the next step's words stand clear of its area's outline, near its ring"""
+    for name in ("zone", "group"):
+        g = globe_shot.Game(1920, 1080, globe_shot._before(globe_shot.SHOTS[name][0]))
+        globe_shot.SHOTS[name][0](g)
+        g.frames(40)
+        st = g.ns.NextState()
+        l, r, b, t = [st.box[i] for i in (1, 2, 3, 4)]
+        x, y = st.seen[1], st.seen[2]
+        w, h = (r - l) / 2, (t - b) / 2
+        before = g.ns.AreaLinesUnder(x - w, x + w, y - 20 - 2 * h, y - 20)      # (right under the ring, where they used to be)
+        now = g.ns.AreaLinesUnder(l, r, b, t)
+        assert before > 300 and now <= before / 3, (name, before, now)
+        assert abs((l + r) / 2 - x) < 160 and abs((b + t) / 2 - y) < 100, (name, l, r, b, t, x, y)
+        assert not list(g.problems()), list(g.problems())
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

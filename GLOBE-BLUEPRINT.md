@@ -991,6 +991,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **184.** `ns.Rail` in Panels.lua; the room that takes a click is unchanged (`ns.Reach`, 7 points round it).
 
+**185.** `ns.AreaLinesUnder` in QuestAreas.lua counts the outline under a box; Next.lua adds it to what Marks.Room says, and tries two places further off.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

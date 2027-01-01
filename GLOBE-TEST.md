@@ -453,3 +453,4 @@ Cycles 101 to 200 (`GLOBE-CYCLES-4.md`), built and checked outside the game and 
 | 182 | Zoom in to Elwynn Forest with mines shown | Jasperlode Mine and Fargodeep Mine are read beside their signs |
 | 183 | Text Size at its largest, a zone with a neighbour to the north-west | Its arrow stands to the right of the scroll, readable |
 | 184 | Open Settings and point at the bar at the right | It grows brighter and wider; a click under it goes a page on |
+| 185 | A route to a quest with an area, zoomed to the zone | Its name and how far are read on plain ground |
