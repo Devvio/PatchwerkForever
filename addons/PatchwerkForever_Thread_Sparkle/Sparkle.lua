@@ -1447,6 +1447,8 @@ local function Told(was)
 		TYPES[was.kind] or was.kind, how)
 end
 
+function ns.SparkleMark() return live end          -- (for the checks in tools/sparkle_cycles.py)
+
 -- /sparkle status: what the game is pointing at just now, and why it does or does not sparkle.
 function ns.SparkleSay()
 	Refresh()

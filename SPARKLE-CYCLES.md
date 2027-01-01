@@ -1,0 +1,211 @@
+# Sparkle (Thread): cycles 1 to 100
+
+Written 2027-01-01, at Sparkle 1.6.1, for a first run of 100 on Sparkle. The steps and rules of a cycle are those of `GLOBE-CYCLES.md`; what is different is here.
+
+## What it is for
+
+Sparkle shows **that** something is there. A player who stops in front of it wants to know more: can I take it, is it worth it, what does it count toward, how much have I got, what did I walk past. And it should be good to look at, easy to read, and easy to turn down.
+
+Eight questions are the measure:
+
+1. What is it?
+2. Can I take it, and if not, what is missing?
+3. Is it worth my while?
+4. Is it still there, and how far?
+5. What did I get, and how well is it going?
+6. What did I leave behind, and why?
+7. How do I make it quieter, louder, plainer, or easier to see?
+8. Why does nothing sparkle?
+
+## The rules, besides the old ones
+
+- **Only what the game says.** Nothing is searched for and nothing is done for the player. Each thing of the game's asked for here is in the `forever` interface source, is called guarded, and has an answer for when it gives none or keeps it secret.
+- **Saved choices are kept.** New settings start so that somebody who had Sparkle 1.6.1 set to their liking is not surprised; where one starts on, it says so under Choices.
+- **The game's own frames are left alone.** Nothing is hidden, moved or dressed that is not Sparkle's.
+- **New pictures come from `tools/media.py`**, out of formulas.
+- **One version**: Sparkle 1.7.0. The base and the other Threads are not touched.
+- **Each cycle has its check**: `python tools/sparkle_cycles.py N`. All of them, with `lua_sparkle.py` and `lua_wisp.py`, run before each commit.
+
+## The queue
+
+Ten of a kind, and every tenth looks the nine before it over. The state of each is its last column.
+
+### A. What it is
+
+Sparkle hung a light on a thing and knew little about it.
+
+| Cycle | Name | What it is for | State |
+|---|---|---|---|
+| 1 | **By its number** | The game's number for a thing says what it is, in any language, with or without Routes | |
+| 2 | **A second line** | Under the name: the skill it asks for, in the color your skill gives it | |
+| 3 | **Too hard for you** | Herbs And Ore I Cannot Gather looks at your skill level too, not only at the profession | |
+| 4 | **In the game's own words** | Where the tooltip says in red what is missing, that is believed before any table | |
+| 5 | **Skinning has levels** | A corpse says the Skinning it asks for, and one too hard for you says so | |
+| 6 | **The tool for it** | No mining pick or skinning knife in your bags: said before you bend down | |
+| 7 | **Locked** | A locked chest says it is locked | |
+| 8 | **What the quest still wants** | A quest object or quest corpse says what it counts toward: 3/8 | |
+| 9 | **The bobber** | Your fishing bobber is a kind of its own, with its own look | |
+| 10 | **Looked over** | /sparkle status says everything the second line knows | |
+
+### B. To be read
+
+A name on grass, snow and sand.
+
+| Cycle | Name | What it is for | State |
+|---|---|---|---|
+| 11 | **A shade behind the words** | A soft dark patch behind the name, so it reads on snow | |
+| 12 | **Long names** | A long name is cut short with dots, not run across the screen | |
+| 13 | **Letters your language has** | A font without your language's letters is not used | |
+| 14 | **Color by skill** | Names in the color of what a thing would teach you | |
+| 15 | **Colors for color blindness** | One button: nine colors that stay apart for color blind eyes | |
+| 16 | **What kind it is, in words** | Herb, Ore, Chest under the name, for who cannot go by color | |
+| 17 | **How far** | Yards to a node Routes remembers, counting down as you walk | |
+| 18 | **Previewed whole** | The preview shows the second line too | |
+| 19 | **In the right order** | Above the icon, the name stays over its second line and both clear the icon | |
+| 20 | **Looked over** | No line says anything twice, and none is longer than it need be | |
+
+### C. New looks
+
+Sixteen effects, and none for a fisher or a far-sighted eye.
+
+| Cycle | Name | What it is for | State |
+|---|---|---|---|
+| 21 | **Petals** | Blossoms opening and blown away: herbs | |
+| 22 | **Crystals** | Shards that catch the light one after the other: ore | |
+| 23 | **Runes** | A ring of signs turning on the ground: quest objects | |
+| 24 | **Bubbles** | Bubbles that rise and burst: the bobber | |
+| 25 | **Arrow** | A bouncing arrow: the loudest and plainest of all | |
+| 26 | **Stardust** | A rising spiral of fine lights | |
+| 27 | **Softer at night** | By night the world is dark and a sparkle needs less light | |
+| 28 | **Your own looks** | Three places to keep a whole set of looks and bring it back | |
+| 29 | **A look to give away** | A set of looks as a line of text, to copy and to paste | |
+| 30 | **Looked over** | A third preset, Bright, and every effect drawn at every size | |
+
+### D. How it comes and goes
+
+It was there, and then it was not.
+
+| Cycle | Name | What it is for | State |
+|---|---|---|---|
+| 31 | **It leaves softly** | A sparkle fades out, as it fades in | |
+| 32 | **No flicker** | The game letting go for a blink does not start it over | |
+| 33 | **Yours** | A burst of light when you have gathered it | |
+| 34 | **How long yet** | A ring that closes while you gather | |
+| 35 | **Reduce Motion** | Every effect at rest: light, without movement | |
+| 36 | **While you ride** | Hide While Mounted | |
+| 37 | **As far as the camera** | Farther out with the camera, the sparkle is smaller with the world | |
+| 38 | **Slow machines** | Where the game runs slowly the effects are drawn half as often | |
+| 39 | **Nothing done twice** | A look at the same thing in the same state does no work | |
+| 40 | **Looked over** | Coming, going, gathering and riding, in one walk | |
+
+### E. What you gathered
+
+The bags know how much. Nobody knows how well.
+
+| Cycle | Name | What it is for | State |
+|---|---|---|---|
+| 41 | **A tally** | Each herb, vein, chest and corpse you took is counted, for this character | |
+| 42 | **Today** | /sparkle today: what you gathered since you logged in | |
+| 43 | **A page for it** | Sparkle: Gathered, the most first | |
+| 44 | **By the hour** | How many an hour, leaving out the time you did something else | |
+| 45 | **What it taught you** | Skill gained is counted and said with the rest | |
+| 46 | **Nothing left to learn** | Herbs and ore that teach you nothing more can be dimmed | |
+| 47 | **The first of its kind** | The first time you gather something new is a small occasion | |
+| 48 | **Where you found them** | The zone each came from, and the best one | |
+| 49 | **Room in your bags** | Bags full: said on the thing before you gather it | |
+| 50 | **Looked over** | The tally kept small, and kept right | |
+
+### F. What you passed
+
+A list with names and yards, and no reasons.
+
+| Cycle | Name | What it is for | State |
+|---|---|---|---|
+| 51 | **Where it is** | The zone, for what is too far to give in yards | |
+| 52 | **How long ago** | 2 h ago, 3 days ago | |
+| 53 | **Why you left it** | What you could not take then says what it asked for | |
+| 54 | **Now you can** | Your skill has reached what you passed: told once | |
+| 55 | **Only what you want** | Remember chests only, or everything | |
+| 56 | **All of it on the route** | One button puts all that is near on My Route | |
+| 57 | **As long as you like** | Kept for 1 day, 3, 7 or 30 | |
+| 58 | **It is gone** | A chest you go back to that is no longer there comes off the list | |
+| 59 | **Passed again** | How often you have walked past the same thing | |
+| 60 | **Looked over** | The list as one thing: order, length, words | |
+
+### G. Loot wisps
+
+Pretty, and it could tell you something.
+
+| Cycle | Name | What it is for | State |
+|---|---|---|---|
+| 61 | **How many** | x3 on the icon that flies | |
+| 62 | **One wisp for a heap** | Ten pieces of one thing are one wisp | |
+| 63 | **Leave the junk** | No wisp for gray items, if you like | |
+| 64 | **Its name as it lands** | The item's name over the bag, in its quality's color | |
+| 65 | **Your last free slots** | Three or fewer left: the number on the bag as it lands | |
+| 66 | **A sound for something rare** | Only for a Rare item or better | |
+| 67 | **Tails** | Specks, Stardust or none | |
+| 68 | **Straight home** | A straight flight; and with Reduce Motion none, only the glow | |
+| 69 | **Where your bags are** | Where wisps land can be chosen, for a UI without a bag bar | |
+| 70 | **Looked over** | Twelve things at once, in every mix of settings | |
+
+### H. Alerts
+
+One beep for everything.
+
+| Cycle | Name | What it is for | State |
+|---|---|---|---|
+| 71 | **More sounds** | Five more of the game's own | |
+| 72 | **As loud as you like** | Alert Volume | |
+| 73 | **Say its name** | The name spoken aloud, by the game's own text to speech | |
+| 74 | **A rumble for each kind** | Herbs, ore, chests and quests feel different in the hand | |
+| 75 | **How soon again** | How long the same thing keeps quiet | |
+| 76 | **Not in a fight** | Alerts can rest while you fight | |
+| 77 | **Only what you can take** | No alert for what you cannot gather | |
+| 78 | **Rare finds** | Black Lotus is always worth a sound | |
+| 79 | **Seen, not heard** | A soft flash at the screen's edge | |
+| 80 | **Looked over** | Alerts that come together, and none twice | |
+
+### I. Fishing and threat
+
+Two alerts that knew one thing each.
+
+| Cycle | Name | What it is for | State |
+|---|---|---|---|
+| 81 | **The lure** | Your lure is about to run out | |
+| 82 | **What you caught** | Fish counted with the rest | |
+| 83 | **Got away** | Casts, and how many gave something | |
+| 84 | **Before it turns** | A light rumble as you come near to pulling threat | |
+| 85 | **Who it is** | The enemy's name on the screen | |
+| 86 | **The tank's side** | A tank is told of an enemy lost | |
+| 87 | **A red edge** | Threat seen at the screen's edge | |
+| 88 | **Not for the weak** | No threat alert for enemies far below your level | |
+| 89 | **Voices too** | Speech is turned down with the music while you fish | |
+| 90 | **Looked over** | A fight and an hour's fishing, played through | |
+
+### J. The whole
+
+Everything above, and someone who has just installed it.
+
+| Cycle | Name | What it is for | State |
+|---|---|---|---|
+| 91 | **On this patch** | Where the game closes the waypoint, its settings are not in the way | |
+| 92 | **On and off** | A key and /sparkle on, off | |
+| 93 | **Two more keys** | Add the nearest passed chest to My Route; say what is in front of you | |
+| 94 | **Why does nothing sparkle?** | /sparkle check goes through everything that can be wrong | |
+| 95 | **The first time** | One line in chat at the first login, and never again | |
+| 96 | **In other languages** | Everything above with German names and no English word to go by | |
+| 97 | **By gamepad** | Every key in the binding list, every page reachable | |
+| 98 | **An evening** | Speed and memory over four hours | |
+| 99 | **The words** | README, commands and options say what is so | |
+| 100 | **The end** | One sitting from login to logout with all of it | |
+
+## Choices
+
+<!-- choices -->
+
+## To look at in the game
+
+None of it has been seen in the game. What to look at, by cycle:
+
+<!-- look -->

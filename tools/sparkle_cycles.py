@@ -1,0 +1,199 @@
+"""The checks of Sparkle (Thread)'s cycles (SPARKLE-CYCLES.md): one a cycle, each in a game of its own.
+
+    python sparkle_cycles.py            all of them
+    python sparkle_cycles.py 3 17       only those
+
+Each would fail without its cycle. They run on the stand-in for the game (wowstub.lua, with what
+lua_sparkle.py adds and what is added here). What they prove: the code runs, and does the right thing
+with the stand-in's answers. What they cannot: how it looks, or that the game answers so.
+"""
+import os
+import sys
+import time
+import traceback
+
+import lua_sparkle as base
+from lua_sparkle import ADDONS, BASE, HERE, SPARKLE, LuaRuntime, toc_files
+
+# what this run asks of the game, besides: pictures that remember their place, size and light
+MORE = r"""
+date, time = os.date, function() return 1800000000 + math.floor(STUB.time) end
+local Create = CreateFrame
+function CreateFrame(...)
+    local frame = Create(...)
+    local Make = frame.CreateTexture
+    function frame:CreateTexture(...)
+        local tex = Make(self, ...)
+        local Size, Alpha, Turn = tex.SetSize, tex.SetAlpha, tex.SetRotation
+        function tex:SetSize(w, h) Size(self, w, h) self.w, self.h = w, h end
+        function tex:SetAlpha(a) Alpha(self, a) self.alpha = a end
+        function tex:SetRotation(a) Turn(self, a) self.turn = a end
+        return tex
+    end
+    return frame
+end
+STUB.items, STUB.free = {}, 20
+C_Item.GetItemCount = function(id) return STUB.items[id] or 0 end
+C_Container = { GetContainerNumFreeSlots = function(bag) return bag == 0 and STUB.free or 0, 0 end, GetContainerNumSlots = function(bag) return bag == 0 and 20 or 0 end }
+function UnitLevel(unit) if unit == 'player' then return STUB.level or 20 end return STUB.soft and STUB.soft.level or 5 end
+function UnitCastingInfo(unit)
+    local c = unit == 'player' and STUB.cast
+    if not c then return nil end
+    return c.name, c.name, 136245, c.start, c.ends, false, 'cast', false, c.id
+end
+function GetWeaponEnchantInfo() local l = STUB.lure if not l then return false end return true, l, 0, 263 end
+function GetFramerate() return STUB.fps or 60 end
+function GetLocale() return STUB.locale or 'enUS' end
+STUB.spoken = {}
+C_VoiceChat = { GetTtsVoices = function() return { { voiceID = 0, name = 'Voice' } } end,
+    SpeakText = function(voice, text, rate, volume, overlap) assert(type(voice) == 'number' and type(text) == 'string' and type(rate) == 'number' and type(volume) == 'number') STUB.spoken[#STUB.spoken + 1] = text end }
+C_DateAndTime = C_DateAndTime or {}
+C_DateAndTime.IsDayTime = function() return STUB.night ~= true end
+function GetRealZoneText() return STUB.zone or 'The Barrens' end
+"""
+HERBS = "Cursor_Crosshair_GatherHerbs_64"
+MINE = "Cursor_Crosshair_Mine_64"
+
+
+class Game:
+    """Sparkle on its base in a game of its own, logged in."""
+
+    def __init__(self, settings=None, before=None, login=True, saved=None):
+        lua = self.lua = LuaRuntime(unpack_returned_tuples=True)
+        lua.execute(open(os.path.join(HERE, "wowstub.lua"), encoding="utf-8").read())
+        lua.execute(base.MORE)
+        lua.execute(MORE)
+        lua.execute("""
+            function print(...)
+                local out = {}
+                for i = 1, select('#', ...) do out[#out + 1] = tostring((select(i, ...))) end
+                STUB.messages[#STUB.messages + 1] = table.concat(out, ' ')
+            end
+            tinsert = table.insert
+        """)
+        self.G, self.stub = lua.globals(), lua.globals().STUB
+        meta = {}
+        for addon in (BASE, SPARKLE):
+            meta[addon] = {}
+            for line in open(os.path.join(ADDONS, addon, addon + ".toc"), encoding="utf-8"):
+                if line.startswith("## ") and ":" in line:
+                    key, value = line[3:].split(":", 1)
+                    meta[addon][key.strip()] = value.strip()
+        self.G.C_AddOns.GetAddOnMetadata = lambda name, field: meta.get(name, {}).get(field)
+        if before:
+            lua.execute(before)
+        if settings or saved:
+            db = lua.eval(saved) if saved else lua.table()
+            if settings:
+                db.settings = lua.table_from(settings)
+            self.G.PatchwerkForever_Thread_SparkleDB = db
+        load = lua.eval("function(code, name, addon, ns) return assert(loadstring(code, name))(addon, ns) end")
+        self.tables = {}
+        for addon in (BASE, SPARKLE):
+            self.tables[addon] = lua.table()
+            for path in toc_files(os.path.join(ADDONS, addon), addon):
+                load(open(path, encoding="utf-8").read(), "@" + addon + "/" + os.path.basename(path), addon, self.tables[addon])
+            self.stub.Fire("ADDON_LOADED", addon)
+        self.ns = self.tables[SPARKLE]
+        assert self.ns.linked
+        self.said = 0
+        self.plate = self.G.CreateFrame("Frame")
+        self.plate.cx, self.plate.cy = 500, 300
+        if login:
+            self.stub.Fire("PLAYER_LOGIN")
+            self.stub.Fire("PLAYER_ENTERING_WORLD", True, False)
+            self.chat()
+
+    def chat(self):
+        new = list(self.stub.messages.values())[self.said:]
+        self.said += len(new)
+        wrong = [t for t in new if "a problem in" in t.lower()]
+        assert not wrong, wrong
+        return " / ".join(new).replace("|cffffe680", "").replace("|r", "")
+
+    def slash(self, text):
+        self.chat()
+        self.G.SlashCmdList.PATCHWERKFOREVER_SPARKLE(text)
+        return self.chat()
+
+    def point(self, name=None, entry=1617, cursor=HERBS, kind="GameObject", serial="0", **more):
+        """The game points at this (nothing without a name)."""
+        if name:
+            guid = "%s-0-1-1-1-%d-%s" % (kind, entry, serial)
+            soft = {"name": name, "guid": guid, "cursor": cursor, "plate": self.plate}
+            soft.update(more)
+            if isinstance(soft.get("tips"), list):
+                soft["tips"] = self.lua.table_from([self.lua.table_from(t) for t in soft["tips"]])
+            self.stub.soft = self.lua.table_from(soft)
+        else:
+            self.stub.soft = None
+        self.stub.Fire("PLAYER_SOFT_INTERACT_CHANGED", "old", name and self.stub.soft.guid or "")
+        return self.mark()
+
+    def corpse(self, name="Mottled Boar", entry=3098, **more):
+        return self.point(name, entry, None, "Creature", dead=True, **more)
+
+    def mark(self):
+        m = self.ns.SparkleMark()
+        return m if m and m.shown else None
+
+    def words(self):
+        """The name and the line under it, as shown."""
+        m = self.mark()
+        if not m:
+            return None, None
+        return (m.name.text if m.name.shown else None), (m.detail.text if m.detail.shown else None)
+
+    def run(self, seconds, step=0.05):
+        for _ in range(int(seconds / step + 0.5)):
+            self.stub.time += step
+            self.lua.execute("for _, f in ipairs(STUB.frames) do if f.shown and f.scripts.OnUpdate then f.scripts.OnUpdate(f, %f) end end" % step)
+        self.chat()
+
+    def afters(self):
+        self.stub.RunAfters()
+
+    def skills(self, **ranks):
+        """Professions by rank: herb=75, ore=20, skin=5."""
+        line = {"herb": 182, "ore": 186, "skin": 393, "fish": 356}
+        self.stub.profs = self.lua.table_from([line[k] for k in ranks])
+        self.G.GetProfessionInfo = self.lua.eval("function(r) return function(i) local one = r[i] return 'Profession', 136246, one[1], 300, 2, 0, one[2], 0 end end")(
+            self.lua.table_from([self.lua.table_from([v, line[k]]) for k, v in ranks.items()]))
+        self.lua.execute("function GetProfessions() local p = STUB.profs return p[1] and 1 or nil, p[2] and 2 or nil, nil, p[3] and 3 or nil, nil end")
+        self.stub.Fire("SKILL_LINES_CHANGED")
+
+    def press(self, name):
+        found = [b for b in self.stub.buttons.values() if b.name == name]
+        assert found, "no button " + name
+        found[0].click()
+        return self.chat()
+
+    def setting(self, key):
+        found = [d for d in self.ns.settings.values() if d.key == key]
+        assert found, "no setting " + key
+        return found[0]
+
+
+# ---------------------------------------------------------------- the cycles
+
+
+def main(only):
+    todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
+    if only:
+        todo = [t for t in todo if t[0] in only]
+    failed, start = 0, time.time()
+    for n, check in todo:
+        try:
+            check()
+            if only:
+                print("  cycle %d, %s" % (n, check.__doc__))
+        except Exception:
+            failed += 1
+            print("  cycle %d FAILED, %s" % (n, check.__doc__))
+            traceback.print_exc()
+    print("Sparkle's cycles: %s  (%d checks, %.0f s)" % ("%d failed." % failed if failed else "all passed.", len(todo), time.time() - start))
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main([int(a) for a in sys.argv[1:]]))

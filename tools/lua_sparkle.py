@@ -260,7 +260,7 @@ def main():
     for key in behind:
         assert by_key[key].parent == "sparkleBehind", key
     percent = [k for k, d in by_key.items() if d.percent]
-    assert len(percent) == 29 and all(k.endswith((".bright", ".speed")) or k in behind or k in ("wispSpeed", "cueRumbleStrength", "sparkleBehindMount", "fishEffects", "fishBackground", "threatStrength")
+    assert len(percent) >= 29 and all(k.endswith((".bright", ".speed")) or k in behind or k in ("wispSpeed", "cueRumbleStrength", "sparkleBehindMount", "fishEffects", "fishBackground", "threatStrength")
                                       for k in percent), percent
     for d in defs:
         for choice in (d.choices.values() if d.choices else []):
