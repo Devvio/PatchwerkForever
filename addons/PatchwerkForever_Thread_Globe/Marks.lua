@@ -856,6 +856,8 @@ local function Paint(r)
 			local half = m.shown / 2
 			Room.Take(m.sx - half, m.sx + half, m.sy - half, m.sy + half)
 			if m.more and not Opened(m) then Room.Take(m.sx + half * 0.7, m.sx + half * 0.7 + 16, m.sy + half * 0.8 - 7, m.sy + half * 0.8 + 7) end
+		elseif m.outlined then
+			Room.Take(m.sx - 9, m.sx + 9, m.sy - 6, m.sy + 6)      -- (only what is written on it)
 		end
 	end
 	if mez and mez > SEEN then Room.Take(mex - G.YOU / 2, mex + G.YOU / 2, mey - G.YOU / 2, mey + G.YOU / 2) end

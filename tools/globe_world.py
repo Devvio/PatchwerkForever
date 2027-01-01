@@ -668,6 +668,37 @@ def c119():
     g.said()
 
 
+def c120():
+    """the review: names keep clear of the levels written on the land; the land, the lists and the card together cost little"""
+    g = World(level=16)
+    g.ns.Set("globeLevels", True)
+    here(g)
+    g.ns.HereShow(None)
+    g.ns.G.GlideTo(g.ns.G.MyPlace()[1], g.ns.G.look.r * 2.6)
+    g.frames(90)
+    marks = land(g)[1]
+    names = list(g.ns.TownsState().values())
+    hit = [(n.name, m.mark.text) for n in names for m in marks if abs(n.x - m.x) < n.w + 8 and abs(n.y - m.y) < n.h + 5]
+    assert len(names) > 8 and len(marks) > 20 and not hit, (len(names), hit)
+    # standing still: what the land adds to a frame is next to nothing; turning about, little
+    def cost(on, turn):
+        g.ns.Set("globeLevels", on)
+        g.frames(20)
+        best = []
+        for k in range(3):
+            t = time.time()
+            for i in range(30):
+                if turn:
+                    g.ns.G.look.lon = g.ns.G.look.lon + (0.0002 if i % 2 else -0.0002)
+                g.frames(1)
+            best.append((time.time() - t) / 30)
+        return 1000 * min(best)
+    still, moved = cost(True, False) - cost(False, False), cost(True, True) - cost(False, True)
+    assert still < 1.5 and moved < 6, (still, moved)
+    print("    the land: %.2f ms a frame standing still, %.2f turning" % (still, moved))
+    g.said()
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

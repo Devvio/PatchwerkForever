@@ -29,6 +29,7 @@ What you would look up elsewhere.
 - Towns whose people will attack you have the other side's sign on the map and say so, on their page too.
 - Around You: what lives within sight of you, the nearest first, and how many of those are too strong.
 - Click the ground, and the card says who lives there, with their levels, and a word when it is too much for you.
+- Place names make room for the levels written on the land.
 
 ### Your own places
 

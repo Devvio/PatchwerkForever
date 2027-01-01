@@ -861,6 +861,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **119.** `ns.GroundSays(map, x, y, zone)`; only for ground that was clicked (`ground = true`), not for cards of marks.
 
+**120.** Marks.lua takes room for what an `outlined` mark has written on it.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.
