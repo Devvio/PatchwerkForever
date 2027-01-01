@@ -833,6 +833,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **105.** `Says`, `WantedFor` and `Gives` in LorePage.lua. Wanted For goes by QuestieDB's objectives of the quests in the log that are not done: killed, or carrying what is asked for. The target's number comes out of its `UnitGUID`. The checks' quest log now has the quests' real numbers, so what is told of them is told from the real database.
 
+**106.** `About` in LorePage.lua. Items made by a profession alone are not found by name: QuestieDB says of no way to have them.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

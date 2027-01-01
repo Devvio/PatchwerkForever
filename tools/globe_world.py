@@ -208,12 +208,12 @@ def c103():
     """any item: a page with every way to have it, the nearest of each, and only what is for you"""
     g = World(level=16)
     title, lines = g.take("copper ore", "Item")
-    assert title == "Copper Ore" and lines[0] == "Gathered Or Found In" and lines[1].startswith("Copper Vein  ") and "yards" in lines[1], lines
+    assert title == "Copper Ore" and lines[1] == "Gathered Or Found In" and lines[2].startswith("Copper Vein  ") and "yards" in lines[2], lines
     assert "Now And Then Dropped By" in lines and any(re.match(r"and \d{3} more", l) for l in lines), lines
     title, lines = g.take("strider meat", "Item")
-    assert lines[0] == "Dropped By" and re.match(r"Greater Plainstrider, level 11-12, 33%  \d+ yards", lines[1]), lines
+    assert lines[1] == "Dropped By" and re.match(r"Greater Plainstrider, level 11-12, 33%  \d+ yards", lines[2]), lines
     title, lines = g.take("refreshing spring", "Item")
-    assert lines[0] == "Sold By" and "Barg" in lines[1] and "From A Quest" in lines and not any("Elwynn" in l for l in lines), lines
+    assert lines[1] == "Sold By" and "Barg" in lines[2] and "From A Quest" in lines and not any("Elwynn" in l for l in lines), lines
     # one in another: its own page, and back
     g.take("linen cloth", "Item")
     title, lines = g.press("Mysterious Lockbox")
@@ -231,7 +231,7 @@ def c103():
     # by the gamepad's letters the first line is lit
     g.ns.LoreOpen("Item", g.lua.eval("{ 2770 }"), "Copper Ore", True, True)
     g.frames(6)
-    assert g.ns.HereSel() == 2, g.ns.HereSel()
+    assert g.ns.HereSel() == 3, g.ns.HereSel()
     g.said()
 
 
@@ -273,6 +273,20 @@ def c105():
     assert first.startswith("Greater Plainstrider  your target, level 11-12, "), first
     guid(g.lua.eval("'Player-970-0002FD64'"))
     assert "your target" not in " ".join(g.find(""))
+    g.said()
+
+
+def c106():
+    """a page for an item: what it is, the level it needs, how many you have, and which of your quests ask for it"""
+    g = World(level=16, before="C_Item = C_Item or {} C_Item.GetItemCount = function(id, bank) return ({ [5096] = 3, [2770] = 12 })[id] or 0 end ")
+    title, lines = g.take("prowler claws", "Item")
+    assert lines[0] == "For a quest, you have 3" and lines[1] == "Wanted For" and lines[2].startswith("Prowlers of the Barrens") and "Savannah Prowler" in " ".join(lines), lines
+    title, lines = g.take("copper ore", "Item")
+    assert lines[0] == "For a trade, you have 12", lines
+    title, lines = g.take("healing potion", "Item")
+    assert lines[0] == "To use up, needs level 12", lines
+    title, lines = g.take("superior healing potion", "Item")
+    assert lines[0] == "To use up, needs level 35", lines
     g.said()
 
 

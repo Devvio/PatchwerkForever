@@ -366,3 +366,4 @@ Cycles 101 to 200 (`GLOBE-CYCLES-4.md`), built and checked outside the game and 
 | 104 | Type copper vein and press a zone in its page | The globe goes there, near enough to see that zone's part with them |
 | 105 | Target a creature and open Find A Place | It is the first line, 'your target'; pressed, its page opens |
 | 105 | Look up a creature one of your quests asks for | The quest stands under Wanted For |
+| 106 | Look up an item you carry | 'You have' and the number in your bags and bank together |

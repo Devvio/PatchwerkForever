@@ -11,6 +11,7 @@ What you would look up elsewhere.
 - Anvils, forges, mailboxes, meeting stones, veins, herbs and chests are found by name too, with how far the nearest is. Their page lists every zone they are in and how many places there are in each; press a zone to go and see.
 - A creature's page: its levels and what it is to you, the nearest one, every zone it is in, which of your quests want it, and the quests it gives.
 - Your target is the first line of Find A Place.
+- An item's page also tells what it is for, the level it needs, how many you have (your bank's too) and which of your quests ask for it.
 
 ### What lives and grows there
 

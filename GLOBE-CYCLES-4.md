@@ -207,8 +207,9 @@ Less, lighter, clear.
 | 102 | done | Find A Place finds any creature by three letters of its name: its levels, elite or rare, its trade, and the nearest of them or the zone it is in | `e8d2a93` |
 | 103 | done | Find A Place finds any item, and its page lists every way to have it, the nearest first: who sells it, what it is gathered from, who drops it and how often, which quest gives it, what it is inside of. On the way: Skyborne characters were shown almost no quests to pick up; they are now | `78f261c` |
 | 104 | done | Find A Place finds whatever stands there by its name: anvils, forges, mailboxes, meeting stones, veins, herbs, chests. Its page tells the nearest and every zone it is in, with how many places; a zone pressed shows all of them there | `1e2d98f` |
-| 105 | done | A creature looked up has a page: its trade, levels and what it is to you (too strong, attacks only when attacked, on your side), the nearest, every zone it is in, which of your quests want it and the quests it gives. With a creature targeted, Find A Place offers it before anything is typed | (cycle 105) |
-| 106 to 200 | to do | | |
+| 105 | done | A creature looked up has a page: its trade, levels and what it is to you (too strong, attacks only when attacked, on your side), the nearest, every zone it is in, which of your quests want it and the quests it gives. With a creature targeted, Find A Place offers it before anything is typed | `4c6ef70` |
+| 106 | done | The page of an item begins with what it is: its picture, its kind, the level it needs (red while you are below it), how many you have with the bank's, and your quests that ask for it | (cycle 106) |
+| 107 to 200 | to do | | |
 
 ## Choices taken
 

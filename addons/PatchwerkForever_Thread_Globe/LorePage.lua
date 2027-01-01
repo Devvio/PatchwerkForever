@@ -160,8 +160,37 @@ function WAYS.itemDrops(add, list)
 	return n - EACH
 end
 
+-- What it is, how many you carry, and which of your quests ask for it.
+local KIND = { [0] = 'to use up', [1] = 'bag', [2] = 'weapon', [4] = 'armour', [5] = 'reagent', [6] = 'ammunition', [7] = 'for a trade', [9] = 'recipe', [12] = 'for a quest', [13] = 'key' }
+local Instant = C_Item and C_Item.GetItemInfoInstant or GetItemInfoInstant
+local Carried = C_Item and C_Item.GetItemCount or GetItemCount
+local function About(id, add)
+	local words, needs = { KIND[Get('Item', id, 'class') or -1] }, Get('Item', id, 'requiredLevel')
+	if needs and needs > 1 then words[#words + 1] = needs > (ns.MyLevel() or needs) and ('|cffff7a5cneeds level %d|r'):format(needs) or ('needs level %d'):format(needs) end
+	local have = ns.NumberOf(ns.Ask(Carried, id, true)) or 0       -- (true: with the bank's, as it was last seen)
+	words[#words + 1] = have > 0 and ns.Count(have, 'you have 1', 'you have %d') or nil
+	local _, _, _, icon
+	if type(Instant) == 'function' then
+		local ok, _, _, _, _, file = pcall(Instant, id)
+		icon = ok and file or nil
+	end
+	local line = table.concat(words, ', ')
+	if line ~= '' or icon then add({ icon = 'place', file = icon, text = line ~= '' and line:gsub('^%l', string.upper) or Get('Item', id, 'name') }) end
+	local n = 0
+	for _, quest in ipairs(ns.QuestPlaces()) do
+		for _, o in ipairs(not quest.done and db.Objectives(quest.id) or {}) do
+			if o.slot == 3 and o.id == id then
+				n = n + 1
+				if n == 1 then add({ head = true, text = 'Wanted For' }) end
+				add(ns.QuestLine(quest))
+			end
+		end
+	end
+end
+
 local function Item(id, add)
 	local any
+	About(id, add)
 	for _, way in ipairs(ns.ItemWays(id)) do
 		local more = WAYS[way.what](add, way.list, id)
 		any = any or more ~= nil
