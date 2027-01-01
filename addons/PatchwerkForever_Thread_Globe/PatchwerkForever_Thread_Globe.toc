@@ -94,6 +94,7 @@ Plan.lua
 Days.lua
 Diary.lua
 Pages.lua
+News.lua
 RaresMet.lua
 Wild.lua
 Land.lua

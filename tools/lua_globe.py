@@ -938,6 +938,7 @@ def main():
         ns.Set(key, False)
     assert ns.Get("globeMapKey") is False, "the map key is taken as it comes"
 
+    ns.Kept().news = 'seen'
     ns.Kept().welcomed = True        # (the first opening's panel has checks of its own: newer)
     step("/globe opens it: our own world picture (no game maps, no ground yet), continents' and seas' names")
     slash("")

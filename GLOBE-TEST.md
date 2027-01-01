@@ -460,3 +460,4 @@ Cycles 101 to 200 (`GLOBE-CYCLES-4.md`), built and checked outside the game and 
 | 189 | Open What Is Here in a zone with many things | Each line's distance is joined to its name by a faint line |
 | 190 | With What Is Here open, change Text Size from 100 to 150 | The list grows at once, nothing overlaps, and names on the map make way |
 | 191 | Go To, All Pages | About twenty lists under five headings; each opens, and Back or Escape returns |
+| 192 | Open the globe for the first time after the update | One line says Tools, What Is New; the page has up to seven lines, each opens what it names, and the line in Tools is gone afterwards |

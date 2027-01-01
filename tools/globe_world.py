@@ -3015,6 +3015,44 @@ def c191():
     assert not g.problems(), g.problems()
 
 
+def c192():
+    """the first minute again: one who had the globe before is told once that it can do more, and finds What Is New first at the foot of Tools until it is opened; a newcomer gets How To Use The Globe with a word on finding things, and no news"""
+    g = World(level=16, at=(1, -450, -2650))
+    here(g)
+    g.ns.Toggle(False)
+    g.frames(3)
+    g.ns.Kept().news = None
+    g.ns.Toggle(True)
+    g.frames(5)
+    assert "What Is New" in g.ns.SayState().words, g.ns.SayState().words
+    tools = g.menu("tools")
+    assert "What Is New" in tools
+    tools["What Is New"].click()
+    g.frames(5)
+    st = g.ns.HereState()
+    assert st.title == "What Is New" and 5 <= len(st.all) <= 8, [l.text for l in st.all.values()]
+    for l in list(st.all.values()):
+        if l.click:
+            g.ns.NewsOpen()
+            l.click()
+            g.frames(5)
+            assert not g.problems(), (l.text, g.problems())
+    assert "What Is New" not in g.menu("tools") and g.ns.Kept().news == "1.17"
+    # said no second time
+    said = len(g.stub.messages) if g.stub.messages else 0
+    g.ns.Toggle(False)
+    g.ns.Toggle(True)
+    g.frames(5)
+    assert (len(g.stub.messages) if g.stub.messages else 0) == said
+    # a newcomer
+    g = globe_shot.Game()
+    g.open(first=True)
+    g.frames(10)
+    assert g.ns.WelcomeState().shown and g.ns.Kept().news == "first" and not (g.ns.SayState().words or "").count("What Is New")
+    assert "Go To finds any place" in g.ns.WelcomeState().panel.more.GetText(g.ns.WelcomeState().panel.more)
+    assert not list(g.problems()), list(g.problems())
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

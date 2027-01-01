@@ -1005,6 +1005,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **191.** `Pages.lua`, from the same store Find A Place asks (`ns.FindPages`); a list with nothing to say now is left out.
 
+**192.** `News.lua`, kept as `news` in the account's own ('first', 'told', '1.17'). The next version changes `OF` and its list; 'told' and 'first' then need comparing with the version.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

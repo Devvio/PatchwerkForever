@@ -17,7 +17,7 @@ local GROUPS = {
 	{ 'Creatures And Things', 'Who Lives Here', 'Where To Fight', 'Rares', 'World Bosses', 'What Grows Here', 'Leather' },
 	{ 'On The Road', 'Who Sells It', 'Where To Rest', 'Graveyards', 'Flight Points To Find', 'Meet In The Middle' },
 	{ 'You', 'Your Places', 'Your Trades', 'Your Last Days', 'Milestones' },
-	{ 'The World', 'Today In The World' },
+	{ 'The World', 'Today In The World', 'What Is New' },
 }
 local PAGE = { title = 'All Pages', flat = false }
 function PAGE.Lines()
