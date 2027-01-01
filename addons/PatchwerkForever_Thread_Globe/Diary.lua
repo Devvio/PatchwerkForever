@@ -15,6 +15,7 @@ local floor, max, abs = math.floor, math.max, math.abs
 local GREY = ns.SOFT
 local DAYS = 7                        -- days kept
 local OLD = 80                        -- points of the way of a day older than that, kept for its note
+local LONG = 2 * 3600                 -- seconds between two looks that are no playing any more (a computer asleep, its clock set anew)
 local STRIDE = 120                    -- yards between two points of a day's way
 local POINTS = 400                    -- points of it at most: then every second one goes, and the stride is twice as long
 local LEAP = 1500                     -- farther than this from the last point, a new piece begins (a flight, a ship, a stone)
@@ -65,7 +66,7 @@ end
 local seen, xp, whole, coins
 local function Count(day)
 	local now = Clock()
-	if day and now and seen and now > seen then day.played = (day.played or 0) + now - seen end
+	if day and now and seen and now > seen and now - seen < LONG then day.played = (day.played or 0) + now - seen end
 	seen = now or seen
 	local has, of, money = ns.NumberOf(ns.Ask(UnitXP, 'player')), ns.NumberOf(ns.Ask(UnitXPMax, 'player')), ns.NumberOf(ns.Ask(rawget(_G, 'GetMoney')))
 	if day and has and xp and whole then
@@ -232,7 +233,7 @@ function DAY.Lines()
 	return out
 end
 local function Open(day)
-	DAY.day, DAY.title = day, Name(day)
+	DAY.day, DAY.title = day, day.many or Name(day)
 	ns.HereShow(DAY, light())
 	Marks.Changed('diary')
 	-- (the way you went, whole in the picture: that of the continent you were on last)
@@ -344,28 +345,86 @@ local function Parts(day)
 	end
 	return out
 end
-local function DayPage(day, P)
-	P.Title(Name(day), LongDate(day.t))
-	local yards = floor(Yards(day.way) / 100 + 0.5) * 100
-	if day == Kept()[#Kept()] and Name(day) == 'Today' then Count(day) end
-	local told = Parts(day)
-	local function Globe() WayOut(function() Open(day) end) end
-	-- the way, on its map
-	local map = ns.Book.DayMap(day, P.Width(), P.Part(MAP_HIGH, MAP_PART), Globe, function(one)
-		if one[2] == 'quest' then return (QuestName(one[3]) or 'A quest') .. ', handed in' end
-		return one[2] == 'level' and ('Level %s'):format(tostring(one[3])) or 'You died here'
-	end)
-	if map then P.Frame(map, map:GetHeight()) end
-	-- its figures
+local function Span(seconds)
+	local minutes = floor(seconds / 60)
+	return minutes >= 60 and ('%d h %d min'):format(floor(minutes / 60), minutes % 60) or minutes .. ' min'
+end
+-- Its figures, those that were noted.
+local function Figures(P, day, yards)
 	local figures = {}
 	local function Figure(value, words) figures[#figures + 1] = { value, words } end
-	local played = floor((day.played or 0) / 60)
-	if played >= 1 then Figure(played >= 60 and ('%d h %d min'):format(floor(played / 60), played % 60) or played .. ' min', 'played') end
+	if (day.played or 0) >= 60 then Figure(Span(day.played), 'played') end
 	if (day.xp or 0) > 0 then Figure(ns.Grouped(day.xp), 'experience') end
 	local money = day.money or 0
 	if abs(money) >= 1 then Figure(ns.Coins(abs(money)), money > 0 and 'earned' or 'spent') end
 	if yards >= 100 then Figure(ns.Grouped(yards), 'yards walked') end
 	P.Figures(figures)
+end
+local function GlobeButton(P, day)
+	if #day.way > 1 then P.Button('Show On Globe', function() WayOut(function() Open(day) end) end, 'Closes the book: the way you went lies on the globe.') end
+end
+local function MapOf(P, day, Named)
+	local map = ns.Book.DayMap(day, P.Width(), P.Part(MAP_HIGH, MAP_PART), function() WayOut(function() Open(day) end) end, Named)
+	if map then P.Frame(map, map:GetHeight()) end
+end
+local function Named(one)
+	if one[2] == 'quest' then return (QuestName(one[3]) or 'A quest') .. ', handed in' end
+	return one[2] == 'level' and ('Level %s'):format(tostring(one[3])) or 'You died here'
+end
+
+-- The seven days up to today as one day (many: what it is called): their ways, levels and deaths on one map.
+local BARS = 0.24                     -- their columns: so high for the page's width
+local WEEK = 'Seven Days'
+local function Week()
+	local now = Clock()
+	local out = { day = 'week', many = WEEK, t = now, zones = {}, quests = {}, levels = {}, deaths = 0, dungeons = {}, way = {}, tale = {}, played = 0, xp = 0, money = 0, days = {} }
+	local yards = 0
+	for back = 6, 0, -1 do
+		local t = now and now - back * 86400
+		local day = t and DayOf(Date('%Y-%m-%d', t))
+		out.days[#out.days + 1] = { t = t, day = day }
+		if day then
+			for _, list in ipairs({ 'zones', 'quests', 'levels', 'dungeons' }) do for _, one in ipairs(day[list]) do Put(out[list], one) end end
+			for i, p in ipairs(day.way) do out.way[#out.way + 1] = i == 1 and { p[1], p[2], p[3], true } or p end
+			for _, one in ipairs(type(day.tale) == 'table' and day.tale or {}) do if one[2] == 'level' or one[2] == 'death' then out.tale[#out.tale + 1] = one end end
+			for _, sum in ipairs({ 'deaths', 'played', 'xp', 'money' }) do out[sum] = out[sum] + (day[sum] or 0) end
+			yards = yards + Yards(day.way)
+		end
+	end
+	return out, floor(yards / 100 + 0.5) * 100
+end
+local function WeekPage(P)
+	local week, yards = Week()
+	P.Title(WEEK, On(week.t - 6 * 86400) .. ' to ' .. On(week.t))
+	MapOf(P, week, Named)
+	Figures(P, week, yards)
+	if week.played >= 60 then
+		P.Head('How Long You Played')
+		local list, most = {}, nil
+		for i, one in ipairs(week.days) do
+			local played = one.day and one.day.played or 0
+			list[i] = { value = played, over = played >= 3600 and ('%.1f h'):format(played / 3600):gsub('%.0 h', ' h') or floor(played / 60) .. ' min', under = Date('%a', one.t) or '', name = one.day and Name(one.day) or Date('%A', one.t),
+				says = Span(played), click = one.day and function() ns.DiaryOpen(one.day.day) end or nil }
+			if played > 0 and (not most or played > most.value) then most = list[i] end
+		end
+		P.Frame(ns.Book.DayBars(list, P.Width(), P.Part(BARS, BARS)), P.Part(BARS, BARS))
+		P.Aloud(('The longest was %s, %s.'):format(most.name, most.says))
+	end
+	local says = {}
+	if #week.quests > 0 then says[#says + 1] = ('handed in %s'):format(ns.Count(#week.quests, 'a quest', '%d quests')) end
+	if #week.levels > 0 then says[#says + 1] = ('reached level %d'):format(math.max(unpack(week.levels))) end
+	if #week.dungeons > 0 then says[#says + 1] = 'went into ' .. And(week.dungeons) end
+	if week.deaths > 0 then says[#says + 1] = ns.Count(week.deaths, 'died once', 'died %d times') end
+	if #says > 0 then P.Gap(6) P.Say('You ' .. And(says) .. '.') end
+	GlobeButton(P, week)
+end
+local function DayPage(day, P)
+	P.Title(Name(day), LongDate(day.t))
+	local yards = floor(Yards(day.way) / 100 + 0.5) * 100
+	if day == Kept()[#Kept()] and Name(day) == 'Today' then Count(day) end
+	local told = Parts(day)
+	MapOf(P, day, Named)
+	Figures(P, day, yards)
 	P.Note('days', day.day)
 	if #told == 0 then
 		-- (a day noted before its order was)
@@ -386,7 +445,7 @@ local function DayPage(day, P)
 		if #p.quests > 0 then P.Say(ns.Count(#p.quests, 'You handed in a quest:', 'You handed in %d quests:'), 'soft', true) end
 		for _, id in ipairs(p.quests) do QuestLine(P, id) end
 	end
-	if #day.way > 1 then P.Button('Show On Globe', Globe, 'Closes the book: the way you went that day lies on the globe.') end
+	GlobeButton(P, day)
 end
 local ICONS = { ride = 'stable', flight = 'flight', party = 'door', raid = 'door', rare = 'boss', great = 'boss' }
 -- Milestones: every tenth level, and what this character did first, the last one first; each where it was.
@@ -431,11 +490,12 @@ ns.Book.AddChapter({ key = 'days', tab = 'Your Days', title = 'Your Days', order
 			local day = all[i]
 			out[#out + 1] = { key = day.day, text = Name(day), note = ns.NoteOf('days', day.day), right = #day.quests > 0 and ns.Count(#day.quests, '1 quest', '%d quests') or #day.levels > 0 and 'a level' or ns.Count(#day.zones, '1 zone', '%d zones') }
 		end
-		out[#out + 1] = { key = 'stones', text = 'Milestones', right = tostring(#Stones()) }
+		if #all > 1 then out[#out + 1] = { key = 'week', text = WEEK, apart = true } end
+		out[#out + 1] = { key = 'stones', text = 'Milestones', apart = #all == 1, right = tostring(#Stones()) }
 		return out
 	end,
 	Hide = function() ns.Book.DayMapOff() end,
-	Page = function(key, P, within) if within then ns.Book.QuestPage(within, P) elseif key == 'stones' then StonesPage(P) else DayPage(DayOf(key), P) end end })
+	Page = function(key, P, within) if within then ns.Book.QuestPage(within, P) elseif key == 'stones' then StonesPage(P) elseif key == 'week' then WeekPage(P) else DayPage(DayOf(key), P) end end })
 function ns.MilestonesOpen() ns.Book.OpenChapter('days', 'stones') end
 ns.FindPage('Milestones', 'first firsts memories achievements', function() return '' end, ns.MilestonesOpen)
 function ns.DiaryOpen(day) ns.Book.OpenChapter('days', day) end

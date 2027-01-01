@@ -2,6 +2,8 @@
 -- sepia, where you began and where you stopped, and a mark where you reached a level, handed in a quest or died, each
 -- named when it is pointed at. Of a day on two continents, the one you went farther on.
 --
+-- And the seven columns of a week: how long you played on each day, named over it, with the day under it; pressed, its page.
+--
 -- Made with the first day that has a way; drawn with its page only.
 local ADDON, ns = ...
 if not ns.Book then return end
@@ -9,12 +11,12 @@ local B, Marks = ns.Book, ns.Marks
 local min, max = math.min, math.max
 local RED = { 0.62, 0.08, 0.05 }
 local WIDE = 2.4                      -- the line's width
-local MOST = 150                      -- pieces of it at most; every second point is passed over while there are more
+local MOST, MANY = 150, 320           -- pieces of it at most, and of seven days in one; every second point is passed over while there are more
 local AT_LEAST = 700                  -- yards across
 local MARK = 15
 local MARKS = 24                      -- marks at most
 local KINDS = { quest = 'done', level = 'star', death = 'dead' }
-local f
+local f, bars
 
 local function Build()
 	f = CreateFrame('Button', nil, B.pages.right.scroll.child)
@@ -72,7 +74,7 @@ function B.DayMap(day, width, high, go, Named)
 	f.strip:SetSize(ns.TextWide(f.caption) + 16, B.Room(13) + 8)
 	-- the way
 	local way, every = day.way, 1
-	while #way / every > MOST do every = every * 2 end
+	while #way / every > (day.many and MANY or MOST) do every = every * 2 end
 	local n, last = 0, nil
 	local first, final
 	for i, p in ipairs(way) do
@@ -120,16 +122,73 @@ function B.DayMap(day, width, high, go, Named)
 		b:Show()
 		put[#put + 1] = { x, y, icon = icon, m = b }
 	end
-	Put('flag', 'Where you stopped', final[2], final[3], true)
+	if not day.many then Put('flag', 'Where you stopped', final[2], final[3], true) end
 	for _, kind in ipairs({ 'level', 'death', 'quest' }) do
 		for _, one in ipairs(type(day.tale) == 'table' and day.tale or {}) do
 			if one[2] == kind and one[4] == map then Put(KINDS[kind], Named(one), one[5], one[6]) end
 		end
 	end
-	Put('dot', 'Where you began', first[2], first[3], true)
+	if not day.many then Put('dot', 'Where you began', first[2], first[3], true) end
 	for i = m + 1, #f.marks do f.marks[i]:Hide() end
 	f.counts = { lines = n, marks = m }
 	B.dayMap = f                          -- (for the checks outside the game)
 	return f
 end
-function B.DayMapOff() if f then f:Hide() end end
+
+-- Columns on one line: list of { value, over = words over it, under = under it, name, says = of its tip, click }.
+local THICK = 24                      -- a column at most
+function B.DayBars(list, width, high)
+	if not bars then
+		bars = CreateFrame('Frame', nil, B.pages.right.scroll.child)
+		bars.line = bars:CreateTexture(nil, 'ARTWORK')
+		bars.line:SetTexture(B.PLAIN)
+		bars.line:SetVertexColor(B.INK[1], B.INK[2], B.INK[3], 0.45)
+		bars.line:SetHeight(1)
+		bars.all = {}
+		for i = 1, 7 do
+			local c = CreateFrame('Button', nil, bars)
+			c.bar = c:CreateTexture(nil, 'ARTWORK')
+			c.bar:SetTexture(B.PLAIN)
+			c.bar:SetVertexColor(RED[1], RED[2], RED[3], 0.85)
+			c.over = c:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
+			c.over:SetPoint('BOTTOM', c.bar, 'TOP', 0, 3)
+			c.under = c:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
+			c.under:SetPoint('BOTTOM', c, 'BOTTOM', 0, 1)
+			c.lit = c:CreateTexture(nil, 'HIGHLIGHT')
+			c.lit:SetAllPoints(c)
+			c.lit:SetColorTexture(B.INK[1], B.INK[2], B.INK[3], 0.08)
+			c:SetScript('OnClick', function(self) if self.one.click then self.one.click() end end)
+			c:SetScript('OnEnter', function(self) ns.Tip(self, 'ANCHOR_TOP', { name = self.one.name, lines = { self.one.says }, does = self.one.click and { 'turn to its page' } or nil }) end)
+			c:SetScript('OnLeave', ns.TipOff)
+			bars.all[i] = c
+		end
+	end
+	local most, foot = 1, B.Room(18)
+	for _, one in ipairs(list) do most = max(most, one.value) end
+	local room, wide = high - foot - B.Room(18), width / 7
+	bars:SetSize(width, high)
+	bars.line:SetPoint('BOTTOMLEFT', bars, 'BOTTOMLEFT', 0, foot)
+	bars.line:SetPoint('BOTTOMRIGHT', bars, 'BOTTOMRIGHT', 0, foot)
+	for i, c in ipairs(bars.all) do
+		local one = list[i]
+		c.one = one
+		c:SetPoint('BOTTOMLEFT', bars, 'BOTTOMLEFT', (i - 1) * wide, 0)
+		c:SetSize(wide, high)
+		c:EnableMouse(one.value > 0 or one.click ~= nil)
+		c.bar:SetPoint('BOTTOM', c, 'BOTTOM', 0, foot)
+		c.bar:SetSize(min(THICK, wide - 8), max(1, room * one.value / most))
+		c.bar:SetShown(one.value > 0)
+		for _, fs in ipairs({ c.over, c.under }) do B.Font(fs, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1) end
+		B.Ink(c.over, B.INK)
+		B.Ink(c.under, B.INK_SOFT)
+		c.over:SetText(one.over)
+		c.over:SetShown(one.value > 0)
+		c.under:SetText(one.under)
+	end
+	return bars
+end
+function B.DayMapOff()
+	if f then f:Hide() end
+	if bars then bars:Hide() end
+end
+function B.BarsState() return bars end

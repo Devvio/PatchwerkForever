@@ -8,7 +8,7 @@
 --
 -- A chapter is a table (B.AddChapter):
 --     key, tab, title, order           its name in the code, on its tab and over its list; where its tab stands
---     Rows()                           its list: { { key =, text =, right =, note = words under it in your ink }, ... } or { head = true, text = }; its second value,
+--     Rows()                           its list: { { key =, text =, right =, note = words under it in your ink }, ... } or { head = true, text = }; apart: some space over it. Its second value,
 --                                      the words at the head's right
 --     Page(key, P, within)             writes the page of the one picked, with P's functions below; not called with none picked.
 --                                      within: what was turned to from that page (B.Turn), nil on the page itself
@@ -227,7 +227,7 @@ local function Build()
 	R.texts, R.lines, R.buttons = {}, {}, {}
 	Scrolled(R)
 	function R.foot.Cut(top, foot)
-		for _, fs in ipairs(R.texts) do fs:SetAlpha(((fs.high or 0) > Room(26) or B.Whole(fs, top, foot)) and 1 or 0) end
+		for _, fs in ipairs(R.texts) do fs:SetAlpha((not fs.whole and (fs.high or 0) > Room(26) or B.Whole(fs, top, foot)) and 1 or 0) end
 		for _, b in ipairs(R.lines) do b:SetAlpha(B.Whole(b, top, foot) and 1 or 0) end
 	end
 	B.pages.left, B.pages.right = L, R
@@ -338,7 +338,7 @@ local function DrawList(c)
 		local r = Row(i)
 		r.row = row
 		local on = not row.head and row.key == picks[c.key]
-		if row.head and y > 0 then y = y + GAP end
+		if (row.head or row.apart) and y > 0 then y = y + GAP end
 		r:SetPoint('TOPLEFT', L.scroll.child, 'TOPLEFT', 0, -y)
 		Font(r.text, row.head and 'QuestTitleFont' or 'GameFontNormal', row.head and 'GameFontNormalLarge' or 'GameFontNormal', row.head and 0.8 or 1.06)
 		Ink(r.text, row.head and RUBRIC or row.ink and INKS[row.ink] or INK)
@@ -406,7 +406,7 @@ local function Text(words, font, fallback, scale, ink, x, width)
 	fs:ClearAllPoints()
 	fs:SetPoint('TOPLEFT', R.scroll.child, 'TOPLEFT', x or 0, -y)
 	fs:Show()
-	fs.top, fs.high = y, ns.TextHigh(fs, nil, width or Width())
+	fs.top, fs.high, fs.whole = y, ns.TextHigh(fs, nil, width or Width()), nil
 	return fs
 end
 -- The page's title, and a line under it.
@@ -429,6 +429,8 @@ function P.Say(words, ink, small)
 	y = y + fs.high + (small and 4 or 7)
 end
 function P.Gap(by) y = y + by end
+-- What a picture on the page tells, for Read Aloud.
+function P.Aloud(words) say[#say + 1] = words end
 P.Width = Width
 -- So high for the page's width, and no more than a part of its height.
 function P.Part(high, most) return floor(min(Width() * high, B.right:GetHeight() * most)) end
@@ -516,6 +518,8 @@ function P.Figures(list)
 			fs.top = y + (n == 2 and one[3].high + 1 or 0)
 			fs:SetPoint('TOPLEFT', R.scroll.child, 'TOPLEFT', col * width / across, -fs.top)
 		end
+		-- (a figure is drawn with its word, or not yet)
+		one[3].high, one[3].whole = one[3].high + 1 + one[4].high, true
 		if col == across - 1 or i == #list then y = one[4].top + one[4].high + 6 end
 	end
 end

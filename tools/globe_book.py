@@ -114,11 +114,11 @@ class Book(World):
             end
             mine.days = {
                 Day(9, { zones = { 14 }, quests = { 786, 790 }, levels = { 6, 7 }, way = Way(-600, -4300, 20, 30, 20) }),
-                Day(2, { zones = { 17 }, deaths = 2, way = Way(-400, -2600, 6, -90, 30) }),
+                Day(2, { zones = { 17 }, deaths = 2, played = 1500, way = Way(-400, -2600, 6, -90, 30) }),
                 Day(1, { zones = { 17, 14, 1637 }, quests = { 844, 870, 877 }, levels = { 16 }, deaths = 1, played = 12300, xp = 14820, money = 12345, dungeons = { 'Wailing Caverns' }, way = Way(-450, -2650, 40, -60, 35),
                     tale = { { now - D - 18000, 'zone', 17 }, { now - D - 17000, 'quest', 844, 1, -1050, -2290 }, { now - D - 16500, 'quest', 870 }, { now - D - 16000, 'level', 16, 1, -1650, -1950 }, { now - D - 15000, 'zone', 14 }, { now - D - 14900, 'zone', 1637 },
                         { now - D + 9000, 'zone', 17 }, { now - D + 9600, 'dungeon', 'Wailing Caverns' }, { now - D + 11000, 'death', false, 1, -2250, -1600 }, { now - D + 11500, 'death' }, { now - D + 15000, 'quest', 877 } } }),
-                Day(0, { zones = { 17 }, quests = { 845 }, way = Way(-450, -2650, 8, 40, 70) }),
+                Day(0, { zones = { 17 }, quests = { 845 }, played = 4100, xp = 3000, way = Way(-450, -2650, 8, 40, 70) }),
             }
             mine.firsts = { since = now - 40 * D, flight = { t = now - 9 * D, map = 1, x = -441, y = -2596, words = 'First Flight' }, party = { t = now - D, map = 1, x = -740, y = -2210, words = 'First Dungeon: Wailing Caverns' } }
             mine.levels = { { level = 10, t = now - 9 * D, map = 1, x = -600, y = -4300 } }
@@ -1230,7 +1230,7 @@ def c236():
         g.tab("Your Days")
         assert g.c.key == "days", g.c.key
         rows, page = g.chapter()
-        assert [r[0] for r in rows] == ["Today", "Yesterday", "Saturday", "12 September", "Milestones"], rows
+        assert [r[0] for r in rows] == ["Today", "Yesterday", "Saturday", "12 September", "Seven Days", "Milestones"], rows
         tabs = [t for t in g.c.tabs.values() if t.shown]
         assert tabs[0].text.text == "Quests" and "Your Days" in [t.text.text for t in tabs]
         at = [g.rect(t) for t in tabs]
@@ -1442,7 +1442,7 @@ def c241():
         assert not n.edit.shown and not n.button.shown and g.stub.writes is None
         assert g.ns.NoteOf("days", name).startswith("The caverns with Torben"), g.ns.NoteOf("days", name)
         rows = [r for r in g.c.rows.values() if r.shown]
-        assert [bool(r.note.shown) for r in rows] == [False, True, False, False, False], [r.note.shown for r in rows]
+        assert [bool(r.note.shown) for r in rows] == [False, True, False, False, False, False], [r.note.shown for r in rows]
         g.ns.DiaryOpen(name)
         g.frames(40)
         assert any(w.startswith("Your note: The caverns") for w in g.chapter()[1])
@@ -1559,6 +1559,49 @@ def c243():
             b.scripts["OnClick"](b)
             g.frames(40)
             assert any(w.startswith("For you after ") for w in g.chapter()[1]), g.chapter()[1]
+        assert not g.problems(), (args, g.problems())
+
+
+def c244():
+    """the week: seven days up to today on one page: their ways, levels and deaths on one map, their figures in all, and a column for each day by how long you played, each as high as its time, named and pressed for its page; a clock set anew is no time played"""
+    for args in ({}, dict(full=False, text=150), dict(text=200)):
+        g = Book(**args)
+        g.frames(60)
+        g.days()
+        g.ns.DiaryOpen("week")
+        g.frames(60)
+        page = g.chapter()[1]
+        assert page[:2] == ["Seven Days", "15 September to 21 September"], page
+        assert any(w.startswith("4 h 58 min") for w in page) and "17,820 experience" in page and any(w.startswith("The longest was Yesterday, 3 h 25 min") for w in page), page
+        assert page[-1] == "You handed in 4 quests, reached level 16, went into Wailing Caverns and died 3 times.", page
+        bars = g.ns.Book.BarsState()
+        cols = list(bars.all.values())
+        assert [c.under.text for c in cols] == ["Tue", "Wed", "Thu", "Fri", "Sat", "Sun", "Mon"], [c.under.text for c in cols]
+        high = [g.rect(c.bar)[3] - g.rect(c.bar)[1] if c.bar.shown else 0 for c in cols]
+        assert high[:4] == [0] * 4 and high[5] > high[6] > high[4] > 0 and abs(high[4] / high[5] - 1500 / 12300) < 0.03, high
+        box = g.rect(bars)
+        over = [g.rect(c.over) for c in cols if c.over.shown]
+        assert all(a[2] <= b[0] + 1 for a, b in zip(over, over[1:])) and all(r[3] <= box[3] + 1 for r in over), (args, over, box)
+        assert all(r[2] - r[0] >= 30 for r in map(g.rect, cols))
+        says = [m.says for m in g.ns.Book.dayMap.marks.values() if m.shown]
+        assert says == ["Level 16", "You died here"], says
+        cols[5].scripts["OnEnter"](cols[5])
+        cols[5].scripts["OnLeave"](cols[5])
+        cols[5].scripts["OnClick"](cols[5])
+        g.frames(40)
+        assert g.chapter()[1][0] == "Yesterday" and not bars.shown
+        g.ns.DiaryOpen("week")
+        g.frames(60)
+        b = g.c.right.buttons[1]
+        b.scripts["OnClick"](b)
+        g.frames(60)
+        assert g.ns.HereState().title == "Seven Days" and not g.ns.GlobeCovered()
+        before = [d.played for d in g.ns.Mine().days.values()][-1]
+        g.stub.now += 9 * 3600
+        g.event("PLAYER_MONEY")
+        g.ns.DiaryOpen("week")
+        g.frames(30)
+        assert [d.played for d in g.ns.Mine().days.values()][-1] - before < 60
         assert not g.problems(), (args, g.problems())
 
 

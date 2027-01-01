@@ -560,3 +560,4 @@ Cycles 201 to 250 (`GLOBE-CYCLES-5.md`), built and checked outside the game and 
 | 241 | Press Write A Note on Today, write, press Enter | Your words in blue on the page, and under Today in the list; still there after a reload |
 | 242 | Press Done at the head of the book, a zone, a quest, and a quest of its tale | Each on a page of its own; the words over it, Escape or B lead back one page at a time |
 | 243 | Press To Pick Up at the head of the book, then a quest, then Add To My Route | Quests near you with who gives them; what one asks and gives; it is the last stop of My Route |
+| 244 | Open Your Days, then Seven Days, on the second day you play this version | A column for each day you played, the longest the highest, and one map of both days |
