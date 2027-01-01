@@ -1140,6 +1140,21 @@ def c59():
     assert "Silverleaf (Herb), 0 yd, passed 2 times" in g.slash("passed"), g.slash("passed")
 
 
+def c60():
+    """a line is never longer than it can be read: what it is, where, and two things more, what stops you first; a hundred passed leave eighty"""
+    g = Game()
+    g.skills(ore=40)
+    passing(g, "Iron Deposit", 1735, 0.0, MINE)
+    g.stub.time += 8000
+    passing(g, "Iron Deposit", 1735, 0.0, MINE)
+    g.stub.time += 8000
+    assert g.ns.PassedRows()[1].text == "Iron Deposit (Ore), 0 yd, needs Ore craft 125, 2 h ago", g.ns.PassedRows()[1].text
+    for i in range(100):
+        passing(g, "Silverleaf", 1617, 100.0 + 30 * i)
+    rows = [r.text for r in g.ns.PassedRows().values()]
+    assert len(rows) == 80 and max(map(len, rows)) < 70
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

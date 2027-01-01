@@ -10,11 +10,13 @@
 --   - Add To Route puts it on My Route (the base's, as a place), which Routes (Thread) leads you along
 --     and Tracker (Thread) and the Globe show;
 --   - herbs and ore are given to Routes (Thread) through the base's Gather service (Gather:Note, base
---     2.9.0), so they show on its maps with the spots you gathered from and a gathering run goes there.
+--     2.9.0), so they show on its maps with the spots you gathered from and a gathering run goes there;
+--   - when your skill reaches what one asked for, that is said; a chest that is gone comes off the list.
 -- Gathering or opening one later takes it off the list.
 --
 -- Saved in PatchwerkForever_Thread_SparkleDB.passed = { { name =, kind = 'herb', 'ore' or 'loot', map =,
--- x =, y = (world coordinates, as the game gives your own place), at = (the date, in seconds) }, ... }.
+-- x =, y = (world coordinates, as the game gives your own place), at = (the date, in seconds), zone =,
+-- lacks = (what it asked for: { craft =, need = } or { words = }), times = (walks past it) }, ... }.
 local ADDON, ns = ...
 if not ns.linked then return end
 
@@ -177,12 +179,17 @@ local function Lacked(entry)
 	return (', needs %s%s'):format(tostring(lacks.craft), lacks.need and ' ' .. lacks.need or '')
 end
 
+-- One line: what it is and where, and at most two things more, so that it stays one line.
 local function Said(item)
 	local entry = item.entry
 	-- (near: in yards; farther, or on another continent: the zone it is in, where that was known)
 	local far = item.yards and (item.yards <= NEARBY or not entry.zone) and ('%d yd'):format(math.floor(item.yards + 0.5))
 		or entry.zone or 'on another map'
-	return ('%s (%s), %s%s%s'):format(entry.name, KINDS[entry.kind] or entry.kind, far, Ago(entry), Lacked(entry)) .. ((tonumber(entry.times) or 1) > 1 and (', passed %d times'):format(entry.times) or '')
+	local text, more = ('%s (%s), %s'):format(entry.name, KINDS[entry.kind] or entry.kind, far), 0
+	for _, one in ipairs({ Lacked(entry), Ago(entry), (tonumber(entry.times) or 1) > 1 and (', passed %d times'):format(entry.times) or '' }) do
+		if one ~= '' and more < 2 then text, more = text .. one, more + 1 end
+	end
+	return text
 end
 
 -- Puts an entry on My Route. True when it was added.
