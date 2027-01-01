@@ -917,6 +917,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **147.** What is for a group: the game's own tag for the quest, a raid's flag, or that it is done in a dungeon (the lights at night tell them the same way).
 
+**148.** QuestieDB keeps this by item, so all items are asked once, 500 a frame, when the first page of a quest is open. Whether you can use one is the game's answer.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

@@ -1560,6 +1560,43 @@ def c147():
     assert not g.problems(), g.problems()
 
 
+def c148():
+    """what it gives you: a quest's experience and its items before you take it, those you can use first, with the item level against what you wear"""
+    g = World(level=16, at=(1, -450, -2650), before="""
+C_PlayerInfo = C_PlayerInfo or {}
+C_PlayerInfo.CanUseItem = function(id) return id % 2 == 0 end
+WORNPLACE, WORNITEM = {}, {}
+C_Item = C_Item or {}
+C_Item.GetItemInfoInstant = function(id) return id, 'Armor', 'Cloth', WORNPLACE[id] or '', 134400 + id % 10, 4, 1 end
+GetInventoryItemID = function(_, slot) return WORNITEM[slot] end
+""")
+    db = g.ns.Base.QuestDB
+    here(g)
+    reading(g, 80)
+    by = {}
+    for i in db.Ids("Item").values():
+        for q in (db.Get("Item", i, "questRewards") or {}).values() if db.Get("Item", i, "questRewards") else ():
+            by.setdefault(q, []).append(i)
+    quest = next(q for q, items in by.items() if g.ns.QuestForMe(q) and len(items) >= 3 and len({i % 2 for i in items}) == 2 and all((db.Get("Item", i, "requiredLevel") or 0) <= 16 for i in items))
+    items = by[quest]
+    can, cannot = [i for i in items if i % 2 == 0], [i for i in items if i % 2]
+    names = lambda ids: sorted(db.Get("Item", i, "name") for i in ids)
+    g.lua.globals().WORNPLACE[can[0]] = "INVTYPE_CHEST"
+    g.lua.globals().WORNITEM[5] = can[-1]
+    g.ns.QuestOpen(quest)
+    g.frames(90)
+    whole = g.whole()
+    i = whole.index("What It Gives")
+    got = [re.split(r", (?:item level|not for|you wear|from level)", l)[0].split("  ")[0] for l in whole[i + 1:] if "experience" not in l][:len(items)]
+    assert sorted(got) == names(items) and sorted(got[:len(can)]) == names(can), (got, names(items))
+    assert got[0] == db.Get("Item", can[0], "name") and "yours %d" % db.Get("Item", can[-1], "itemLevel") in " ".join(whole), whole
+    assert sum("not for you" in l for l in whole) == len(cannot)
+    assert any(l.endswith(" experience") for l in whole), whole
+    g.press(got[0])
+    assert g.here()[0] == got[0]
+    assert not g.problems(), g.problems()
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

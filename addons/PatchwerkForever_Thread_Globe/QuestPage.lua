@@ -186,3 +186,67 @@ ns.LoreKinds[#ns.LoreKinds + 1] = { kind = 'Quest', name = 'Quest',
 		return type(by) == 'table' and next(by) ~= nil and ns.QuestForMe(id) and not db.InLog(id)
 	end,
 	Words = function(id) return (Level(id) and ('quest, level %d'):format(Level(id)) or 'quest') .. (db.Done(id) and ', done' or '') end }
+
+---------------------------------------------------------------------------
+-- What it gives
+---------------------------------------------------------------------------
+-- The items know which quests give them, so every item is asked once, a few each frame, when the first page is open.
+local AT_ONCE = 500
+local gives, reading                  -- { [quest] = { items } }; { ids, at }
+local wanted = false
+ns.GlobeOn('frame', function()
+	if gives or not wanted or not db:Ready() then return end
+	reading = reading or { ids = db.Ids('Item'), at = 0, by = {} }
+	for i = reading.at + 1, math.min(#reading.ids, reading.at + AT_ONCE) do
+		for _, quest in ipairs(Get('Item', reading.ids[i], 'questRewards') or {}) do
+			local list = reading.by[quest] or {}
+			reading.by[quest] = list
+			list[#list + 1] = reading.ids[i]
+		end
+	end
+	reading.at = reading.at + AT_ONCE
+	if reading.at >= #reading.ids then
+		gives, reading = reading.by, nil
+		ns.HereStale()
+	end
+end)
+-- Where each kind of thing is worn: the game's numbers of the places.
+local WORN = { INVTYPE_HEAD = { 1 }, INVTYPE_NECK = { 2 }, INVTYPE_SHOULDER = { 3 }, INVTYPE_CHEST = { 5 }, INVTYPE_ROBE = { 5 }, INVTYPE_WAIST = { 6 }, INVTYPE_LEGS = { 7 }, INVTYPE_FEET = { 8 }, INVTYPE_WRIST = { 9 },
+	INVTYPE_HAND = { 10 }, INVTYPE_FINGER = { 11, 12 }, INVTYPE_TRINKET = { 13, 14 }, INVTYPE_CLOAK = { 15 }, INVTYPE_WEAPON = { 16, 17 }, INVTYPE_2HWEAPON = { 16 }, INVTYPE_WEAPONMAINHAND = { 16 },
+	INVTYPE_WEAPONOFFHAND = { 17 }, INVTYPE_SHIELD = { 17 }, INVTYPE_HOLDABLE = { 17 }, INVTYPE_RANGED = { 18 }, INVTYPE_RANGEDRIGHT = { 18 }, INVTYPE_THROWN = { 18 }, INVTYPE_RELIC = { 18 } }
+local Instant = C_Item and C_Item.GetItemInfoInstant or GetItemInfoInstant
+-- An item as it is to you: { id, name, icon, can (you can use it), level (its item level), yours (that of the worst you wear there; 0: nothing) }.
+local function Prize(id)
+	local one = { id = id, name = Get('Item', id, 'name'), level = Get('Item', id, 'itemLevel') or 0 }
+	if type(Instant) == 'function' then
+		local ok, _, _, _, place, icon = pcall(Instant, id)
+		one.icon = ok and icon or nil
+		for _, slot in ipairs(ok and WORN[place or ''] or {}) do
+			local worn = ns.NumberOf(ns.Ask(GetInventoryItemID, 'player', slot))
+			one.yours = math.min(one.yours or 1e6, worn and Get('Item', worn, 'itemLevel') or 0)
+		end
+	end
+	local need = Get('Item', id, 'requiredLevel')
+	one.need = type(need) == 'number' and need > (ns.MyLevel() or need) and need or nil
+	local can = C_PlayerInfo and ns.Ask(C_PlayerInfo.CanUseItem, id)
+	one.can = one.need ~= nil or ns.Plain(can) and can ~= false
+	return one
+end
+PARTS[1] = function(add, id)
+	wanted = true
+	local xp, out = ns.QuestXP(id), {}
+	for _, item in ipairs(gives and gives[id] or {}) do out[#out + 1] = Prize(item) end
+	if xp < 1 and #out == 0 and gives then return end
+	add({ head = true, text = 'What It Gives' })
+	if xp >= 1 then add({ icon = 'badge', text = ('%s experience'):format(ns.Grouped(math.floor(xp / 10 + 0.5) * 10)) }) end
+	table.sort(out, function(a, b)
+		if a.can ~= b.can then return a.can end
+		if (a.yours ~= nil) ~= (b.yours ~= nil) then return a.yours ~= nil end
+		return a.name < b.name
+	end)
+	for _, one in ipairs(out) do
+		local words = not one.can and ', not for you' or one.need and (', from level %d'):format(one.need) or one.yours and (one.yours > 0 and (', item level %d, yours %d'):format(one.level, one.yours) or ', you wear nothing there') or ''
+		add({ icon = 'chest', file = one.icon, key = one.id, text = (one.can and one.name or GREY:format(one.name)) .. GREY:format(words), does = 'open its page', click = function() ns.LoreOpen('Item', { one.id }, one.name) end })
+	end
+	if not gives then add({ text = GREY:format('The rest is being read ...') }) end
+end

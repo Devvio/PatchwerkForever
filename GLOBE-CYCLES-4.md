@@ -249,8 +249,9 @@ Less, lighter, clear.
 | 144 | done | Worth A Detour: the places on your continent where three or more quests for you start together, by the experience they give for the time they take with the way there counted; each shown with its quests | `abdee87` |
 | 145 | done | A zone's list says how many of its quests for your race and class are done; Zones By Quests Done lists the zones you have begun, the one nearest to done first, with how many are left | `664cda7` |
 | 146 | done | Quests Of Your Class in Find A Place: those only your class has, yours now, to be had, for later with what each waits for, and done | `c0d9110` |
-| 147 | done | Quests for more than one player stand under For A Group in a zone's list, each with the dungeon it is for, and a quest's page says for a group or in which dungeon | (cycle 147) |
-| 148 to 200 | to do | | |
+| 147 | done | Quests for more than one player stand under For A Group in a zone's list, each with the dungeon it is for, and a quest's page says for a group or in which dungeon | `32a92a6` |
+| 148 | done | A quest's page says what it gives before you take it: experience, and its items with their pictures, those you can use first, with the item level beside that of what you wear | (cycle 148) |
+| 149 to 200 | to do | | |
 
 ## Choices taken
 
@@ -270,5 +271,6 @@ Less, lighter, clear.
 - **141.** A chain that branches is counted as a whole; the last quest is named only where there is one last quest.
 - **142.** The line in What Is Here opened the window of Routes (Thread) before, where that addon is installed. It opens the globe's own list now, for everybody and by gamepad too; Routes' window is a line at its foot, and Shift-click on a zone opens it as ever.
 - **144.** Group quests are not counted toward a detour: whoever goes there alone cannot do them.
+- **148.** Item levels are put side by side and nothing is called better: what is better for you is yours to say.
 
 ## End

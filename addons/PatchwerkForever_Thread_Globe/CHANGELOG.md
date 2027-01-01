@@ -65,6 +65,7 @@ What you would look up elsewhere.
 - **How far a zone is done**: 12 of 96, over its list; and Zones By Quests Done in Find A Place, the one nearest to done first.
 - **Quests Of Your Class** (Find A Place: class): what there is to have, what waits for which level, and what is done.
 - Quests for a group are kept apart in a zone's list, with the dungeon they are for.
+- **What It Gives** on a quest's page, before you take it: the experience and the items, those you can use first, with the item level of what you wear there now.
 
 ### On the road
 
