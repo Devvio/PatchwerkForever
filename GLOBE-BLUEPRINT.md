@@ -843,6 +843,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **110.** Reading all 47,600 names takes about 40 frames, once a session and only once somebody looks something up; they are kept as three texts of together under a megabyte.
 
+**111.** Wild.lua: `ns.WildIn(zone)` reads a zone when it is first asked for, 40 creatures a frame after one pass over all numbers (1,500 a frame) that sorts them by their zone; eight zones are kept. `ns.WildParts` sorts them. For your level is from six below to three above you.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

@@ -84,6 +84,7 @@ TownPage.lua
 LoreShown.lua
 LorePage.lua
 LoreBag.lua
+Wild.lua
 Gates.lua
 City.lua
 House.lua

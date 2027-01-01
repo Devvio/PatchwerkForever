@@ -34,9 +34,14 @@ end
 local stack = {}                      -- the pages gone through: { kind, ids, name }, the one shown last
 local PAGE = { flat = false }
 
+local from                            -- the list its first page was opened from
 -- fresh: looked up anew, with no page before it.
 local function Open(kind, ids, name, light, fresh)
-	if fresh or ns.HereShowing() ~= PAGE then stack = {} end
+	if fresh or ns.HereShowing() ~= PAGE then
+		stack = {}
+		-- (opened out of another list: the way back leads there)
+		from = not fresh and not ns.ListOn() and ns.HereShowing() or nil
+	end
 	local top = stack[#stack]
 	if not (top and top.kind == kind and top.ids[1] == ids[1]) then stack[#stack + 1] = { kind = kind, ids = ids, name = name } end
 	ns.HereShow(PAGE, light or ns.Using() ~= 'mouse' or nil)
@@ -147,7 +152,7 @@ function WAYS.npcDrops(add, _, id)
 	for i = 1, math.min(EACH, #near) do
 		local npc = near[i].ids[1]
 		local words = ns.CreatureWords(npc) .. (rate[npc] and (', %s%%'):format(rate[npc] < 1 and ('%.1f'):format(rate[npc]) or ('%.0f'):format(rate[npc])) or '')
-		add(Line(near[i], 'Creature', 'skull', words))
+		add(Line(near[i], 'Creature', 'dead', words))
 	end
 	return math.max(#near, all_of > WEIGHED and all_of or 0) - EACH
 end
@@ -400,6 +405,10 @@ function PAGE.Lines()
 			table.remove(stack)
 			ns.HereShow(PAGE, ns.Using() ~= 'mouse' or nil)
 		end })
+	end
+	if from and #stack == 1 then
+		local title = from.title
+		add({ icon = 'point', turn = math.pi / 2, text = 'Back To ' .. (type(title) == 'function' and title() or title), does = 'go back to it', click = function() ns.HereShow(from, ns.Using() ~= 'mouse' or nil) end })
 	end
 	if page then PAGES[page.kind](page, add) end
 	return out

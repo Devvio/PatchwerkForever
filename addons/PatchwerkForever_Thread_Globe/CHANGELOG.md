@@ -20,6 +20,8 @@ What you would look up elsewhere.
 
 ### What lives and grows there
 
+- Who Lives Here, in What Is Here: the creatures of a zone for your level, and a line each for the rare ones, the ones too strong, the elite and those no match for you. Press one for its page. Needs QuestieDB.
+
 ### Your own places
 
 ### Quests

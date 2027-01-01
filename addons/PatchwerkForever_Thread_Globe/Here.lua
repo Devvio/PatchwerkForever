@@ -142,6 +142,10 @@ local function Lines(zone, ui)
 	if #people > 0 then
 		add({ icon = 'dot', tint = { 0.45, 0.85, 0.45 }, text = Count(#people, people[1] .. ' is here', '%d friends and guild members'), tip = people })
 	end
+	if ns.WildLine then
+		local line = ns.WildLine(zone)
+		if line then add(line) end
+	end
 	if #out == 0 then add({ text = GREY:format('Nothing here for you just now.') }) end
 	if ns.ZonesAround then add({ icon = 'point', text = 'The Zones Around', click = ns.ZonesAround, does = 'list them, with their levels' }) end
 	-- (you are in it: how to get on from here)

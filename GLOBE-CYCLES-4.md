@@ -212,8 +212,9 @@ Less, lighter, clear.
 | 107 | done | Show Them All on a page marks every place of a creature, a vein, a herb or a chest on the land at once, with the nearest ringed; of an item, the places of what it is had from. They stay until put away, and What Is Here tells of them | `ed2a788` |
 | 108 | done | An item is looked up from your bags: dropped on the globe or on Find A Place's line, or Shift-clicked while that line is open. It goes back to its bag and its page opens | `2b2ab69` |
 | 109 | done | What is found is in order of how close its name is, whatever it is, and the list goes on past its last row with Down or the mouse wheel (up to sixty). Creatures and chests in dungeons and raids are found too: Edwin VanCleef is in The Deadmines, and what he drops says so | `d455a6b` |
-| 110 | done | Group A looked over. The find list is wider and its rows keep to one line (long ones wrapped into the next); it says Looking For More while the names are first read; your own side's people no longer have their level in red. A letter typed costs less than an eighth of a second here in the slowest case | (cycle 110) |
-| 111 to 200 | to do | | |
+| 110 | done | Group A looked over. The find list is wider and its rows keep to one line (long ones wrapped into the next); it says Looking For More while the names are first read; your own side's people no longer have their level in red. A letter typed costs less than an eighth of a second here in the slowest case | `3be4926` |
+| 111 | done | What Is Here leads to Who Lives Here: the creatures of the zone that are for your level, each with its levels, and a line each for the one of a kind, the rare, the too strong, those for more than one and those no match for you. Each opens its page, and its page leads back | (cycle 111) |
+| 112 to 200 | to do | | |
 
 ## Choices taken
 
@@ -221,5 +222,6 @@ Less, lighter, clear.
 - **103.** What a smith, tailor or cook makes is not on an item's page: QuestieDB does not tell it. Where more than a hundred creatures drop a thing and nobody knows how often, the page says Now And Then Dropped By.
 - **104.** An anvil, a mailbox or a vein is one entry however many there are: its page has the zones.
 - **107.** One thing is shown at a time: two kinds of dots would need a key to tell them apart.
+- **111.** People of your own side and animals of level 1 that only hop about are left out of Who Lives Here: a town's page tells of its people.
 
 ## End

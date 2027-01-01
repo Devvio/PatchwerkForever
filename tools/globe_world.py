@@ -445,6 +445,39 @@ def timed(g, text):
     return time.perf_counter() - t
 
 
+def here(g):
+    """What Is Here, open, of the zone the player is in."""
+    g.ns.Kept().here = True
+    g.ns.GoToPlace(g.lua.eval("function(ns) local G = ns.G local c, z = G.ZoneAt(select(2, G.MyPlace())) return ns.ZonePlace(c, z) end")(g.ns))
+    g.frames(90)
+    return g.here()
+
+
+def c111():
+    """who lives in a zone: those for your level as a list, the others behind a line each, and back again"""
+    g = World(level=16)
+    title, lines = here(g)
+    n = int(re.search(r"Who Lives Here  (\d+) for your level", "\n".join(lines)).group(1))
+    assert 30 < n < 90, n
+    title, lines = g.press("Who Lives Here")
+    assert title == "Who Lives In The Barrens", title
+    assert [l.split("  ")[0] for l in lines[:6]] == ["One Of A Kind", "Rare", "Too Strong For You", "For More Than One", "No Match For You", "For Your Level"], lines
+    whole = g.whole()
+    assert "Savannah Prowler  14-15" in whole and len(whole) == n + 6 and not any("Sergra" in l or "Chicken" in l for l in whole), whole
+    title, lines = g.press("Too Strong For You")
+    assert title == "Too Strong For You In The Barrens" and lines[0].startswith("Back To All") and not any("Savannah Prowler" in l for l in lines), lines
+    title, lines = g.press("Back To All Of Them")
+    title, lines = g.press("Burning Blade Bruiser")
+    assert title == "Burning Blade Bruiser" and lines[0] == "Back To Who Lives In The Barrens", lines
+    assert g.press("Back To Who")[0] == "Who Lives In The Barrens"
+    # of another level: other ones
+    g = World(level=40)
+    here(g)
+    title, lines = g.press("Who Lives Here")
+    assert len(lines) <= 8 and "No Match For You  1" in " ".join(lines), lines
+    g.said()
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")
