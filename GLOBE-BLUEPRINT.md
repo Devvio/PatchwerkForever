@@ -849,6 +849,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **113.** `ns.LoreShow(name, groups, Again)`: a group with a name makes marks that are pointed at and pressed, one without it the quiet dots; `Again` opens the list they came from.
 
+**114.** RaresMet.lua: `PLAYER_TARGET_CHANGED` and `PLAYER_TARGET_DIED`, the creature's number out of its GUID, kept in `ns.Mine().rares`. These three events are heard while the globe is shut; each does one comparison and stops unless the target is rare.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

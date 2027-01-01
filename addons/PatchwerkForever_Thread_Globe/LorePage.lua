@@ -376,6 +376,8 @@ local PAGES = {
 	Item = Item,
 	Npc = function(page, add)
 		add({ text = Says(page.ids[1]) })
+		local met = ns.RareMetSays and ns.RareMetSays(page.ids)
+		if met then add({ text = GREY:format(met) }) end
 		Places(page, add)
 		for i, quest in ipairs(WantedFor('Npc', page.ids)) do
 			if i == 1 then add({ head = true, text = 'Wanted For' }) end

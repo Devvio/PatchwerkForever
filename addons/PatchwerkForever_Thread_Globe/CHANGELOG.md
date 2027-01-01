@@ -23,6 +23,7 @@ What you would look up elsewhere.
 - Who Lives Here, in What Is Here: the creatures of a zone for your level, and a line each for the rare ones, the ones too strong, the elite and those no match for you. Press one for its page. Needs QuestieDB.
 - Zones Colored By Level goes on into the zone: each stretch of ground is tinted by who lives there, with the level written on it, 15+ for elite. Smaller stretches as you zoom in. Needs QuestieDB.
 - The rare creatures of a zone: a list with their levels, and Show Them All marks every haunt of theirs by name. The same for the elite.
+- The rare creatures you have met and slain are ticked off in the zone's list, and their page tells when. Kept for each character, from now on.
 
 ### Your own places
 

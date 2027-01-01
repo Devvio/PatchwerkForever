@@ -114,8 +114,10 @@ local FEW = 4                         -- with no more places than this it is som
 
 local function Levels(one) return ns.LevelsText(one.low, one.high, '') end
 local function Line(one)
-	return { icon = one.rank and one.rank:find('rare') and 'place' or nil, text = one.name .. (one.rank and one.rank ~= 'rare' and GREY:format(', ' .. one.rank) or ''), far = Levels(one), key = one.name,
-		tip = { ns.PlacesSaid(one.n), one.how == 'calm' and 'Attacks only when attacked.' or one.how == 'theirs' and 'Of the other side.' or nil }, does = 'open its page',
+	local rare = one.rank and one.rank:find('rare')
+	local met = rare and ns.RareMet(one.ids)
+	return { icon = rare and (met == 'slain' and 'done' or met and 'ask' or 'place') or nil, text = one.name .. (one.rank and one.rank ~= 'rare' and GREY:format(', ' .. one.rank) or ''), far = Levels(one), key = one.name,
+		tip = { ns.PlacesSaid(one.n), one.how == 'calm' and 'Attacks only when attacked.' or one.how == 'theirs' and 'Of the other side.' or rare and ns.RareMetSays(one.ids) or nil }, does = 'open its page',
 		click = function() ns.LoreOpen('Npc', one.ids, one.name) end }
 end
 

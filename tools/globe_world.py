@@ -538,6 +538,48 @@ def c113():
     g.said()
 
 
+def target(g, id, kind="rare", dead=False, other=False):
+    """The player targets a creature; and it dies (other: it was somebody else's)."""
+    g.lua.execute("""
+UnitGUID = (function(was) return function(u) if u == 'target' then return STUB.target end return was(u) end end)(UnitGUID)
+UnitClassification = function(u) return STUB.targetClass end
+UnitIsTapDenied = function() return STUB.tapped or false end
+time = function() return STUB.now or 1772600000 end
+date = function(f, t) return os.date('!' .. f, t) end""" if not g.stub.targeting else "")
+    g.stub.targeting = True
+    g.stub.target, g.stub.targetClass, g.stub.tapped = "Creature-0-3135-1-12-%d-0000136DF9" % id, kind, other
+    g.stub.Fire("PLAYER_TARGET_CHANGED")
+    if dead:
+        g.stub.Fire("PLAYER_TARGET_DIED")
+
+
+def c114():
+    """the rares you have met and slain: noted for this character, ticked off in the list, and told on the page"""
+    g = World(level=16)
+    ids = g.lua.eval("function(ns, name) for _, id in ipairs(ns.Base.QuestDB.Ids('Npc')) do if ns.Base.QuestDB.Get('Npc', id, 'name') == name then return id end end end")
+    dishu, sludge, stone = ids(g.ns, "Dishu"), ids(g.ns, "Sludge Beast"), ids(g.ns, "Stonearm")
+    target(g, dishu, dead=True)
+    target(g, dishu, dead=True)
+    target(g, sludge)
+    target(g, stone, dead=True, other=True)              # somebody else's: met, not slain
+    target(g, 3244, "normal", dead=True)
+    kept = g.ns.Mine().rares
+    assert set(kept.keys()) == {dishu, sludge, stone} and kept[dishu].times == 2 and not kept[stone].slain, dict(kept)
+    here(g)
+    g.press("Who Lives Here")
+    g.press("Rare")
+    icon = lambda name: next(l.icon for l in g.ns.HereState().all.values() if plain(l.text or "").startswith(name))
+    assert (icon("Dishu"), icon("Sludge Beast"), icon("Brokespear")) == ("done", "ask", "place")
+    title, lines = g.press("Dishu")
+    assert any(l.startswith("You have slain it, last on March 4, 2 times") for l in lines), lines
+    # a number the game keeps to itself: nothing is noted
+    g.lua.execute("issecretvalue = function(v) return v == STUB.target end")
+    n = len(list(kept.keys()))
+    target(g, 5865)
+    assert len(list(kept.keys())) == n
+    g.said()
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")
