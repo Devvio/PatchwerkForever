@@ -2921,6 +2921,29 @@ def c187():
     assert not g.problems(), g.problems()
 
 
+def c188():
+    """lines of the days have signs of their own, in the one hand of all signs: the sun or the moon, a cloud, a clock, a star"""
+    g = World(level=60, at=(1, -450, -2650))
+    here(g)
+    g.lua.execute("STUB.day = true C_DateAndTime.GetSecondsUntilDailyReset = function() return 7200 end")
+    g.ns.Kept().weather = g.lua.table()
+    g.ns.Kept().weather[331] = g.lua.table(kind=1, much=0.9, at=g.stub.time - 320)
+    g.ns.DaysOpen()
+    g.frames(5)
+    sign = lambda what: next(l.icon for l in g.ns.HereState().all.values() if what in l.text)
+    assert (sign("It is day"), sign("Ashenvale"), sign("Daily Quests")) == ("sun", "cloud", "clock")
+    g.lua.execute("STUB.day = false")
+    g.ns.DaysOpen()
+    g.frames(5)
+    assert sign("It is night") == "moon"
+    g.event("PLAYER_LEVEL_UP", 60)
+    g.ns.MilestonesOpen()
+    g.frames(5)
+    assert sign("Level 60") == "star"
+    pictures(g)
+    assert not g.problems(), g.problems()
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

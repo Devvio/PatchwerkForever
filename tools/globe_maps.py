@@ -3065,7 +3065,7 @@ def c97():
     signs = open(os.path.join(here_, "Signs.lua"), encoding="utf-8").read()
     ours = {os.path.basename(p)[5:-4] for p in glob.glob(os.path.join(here_, "Media", "mark_*.tga"))}
     words = set(re.findall(r"\b(\w+) = '", signs[signs.index("local PICTURE"):signs.index("local SPECIAL")]))
-    assert ours - words == {"ring", "next", "point", "done"}, ours - words
+    assert ours - words == {"ring", "next", "point", "done", "sun", "moon", "star", "cloud", "clock"}, ours - words
     g.said()
 
 

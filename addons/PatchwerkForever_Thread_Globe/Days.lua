@@ -245,8 +245,8 @@ PARTS[3] = function(add)
 	end
 	local day, week = ns.NumberOf(ns.Ask(clock.GetSecondsUntilDailyReset)), ns.NumberOf(ns.Ask(clock.GetSecondsUntilWeeklyReset))
 	if (ns.MyLevel() or 0) >= TOP then
-		if day and day > 0 then mine[#mine + 1] = { icon = 'bang', text = 'Daily Quests', far = 'in ' .. ns.Long(day) } end
-		if week and week > 0 then mine[#mine + 1] = { icon = 'boss', text = 'The Week Of The Raids', far = 'in ' .. ns.Long(week) } end
+		if day and day > 0 then mine[#mine + 1] = { icon = 'clock', text = 'Daily Quests', far = 'in ' .. ns.Long(day) } end
+		if week and week > 0 then mine[#mine + 1] = { icon = 'clock', text = 'The Week Of The Raids', far = 'in ' .. ns.Long(week) } end
 	end
 	for i, line in ipairs(mine) do
 		if i == 1 then add({ head = true, text = 'Starts Over' }) end
@@ -299,11 +299,11 @@ PARTS[4] = function(add)
 	if not ns.SunTurns then return end
 	add({ head = true, text = 'The Sky' })
 	local what, secs = ns.SunTurns()
-	add({ icon = 'you', text = what == 'dusk' and 'It is day' or 'It is night', far = secs and ('%s in %s'):format(what == 'dusk' and 'night falls' or 'the sun rises', ns.Took(math.max(60, secs))) or nil,
+	add({ icon = what == 'dusk' and 'sun' or 'moon', text = what == 'dusk' and 'It is day' or 'It is night', far = secs and ('%s in %s'):format(what == 'dusk' and 'night falls' or 'the sun rises', ns.Took(math.max(60, secs))) or nil,
 		tip = not secs and { 'How long still is known once the globe has seen a dawn and a dusk.' } or nil })
 	for _, one in ipairs(ns.WeatherList()) do
 		local usual = one.lasts and ('usually lasts %s'):format(ns.Took(one.lasts)) or nil
-		add({ icon = 'place', key = one.id, text = ('%s in %s'):format(one.words, one.name), far = one.on and one.lasts and one.lasts > one.on and ('about %s more'):format(ns.Took(one.lasts - one.on)) or usual,
+		add({ icon = 'cloud', key = one.id, text = ('%s in %s'):format(one.words, one.name), far = one.on and one.lasts and one.lasts > one.on and ('about %s more'):format(ns.Took(one.lasts - one.on)) or usual,
 			tip = { one.ago, usual and 'It ' .. usual .. '.' or nil }, does = 'show that zone', click = function() ns.GoToPlace({ name = one.name, kind = 'Zone', p = one.p, reach = 0.06 }, true) end })
 	end
 end

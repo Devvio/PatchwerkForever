@@ -997,6 +997,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **187.** `Lands.lua`: our own words by the zones' numbers. Small drawn hills and trees beside names were weighed and left out: about one name in seven tells its land, so most hills would have gone without.
 
+**188.** Drawn by tools/globe_marks.py as all our signs are; they stand in lists only, so the page of what the signs on the map mean does not have them.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

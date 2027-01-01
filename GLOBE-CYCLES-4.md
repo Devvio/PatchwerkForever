@@ -289,8 +289,9 @@ Less, lighter, clear.
 | 184 | done | The bar beside a long list is half as wide and a quieter gold, so the list is read and not its bar; under the pointer it is as broad and bright as before, and it is as easy to hit | `ac570fc` |
 | 185 | done | The words of your next step stand clear of its quest area's outline: over it, under it or further off, whichever side is freest, still close to its ring | `f54e7c9` |
 | 186 | done | The ships' and zeppelins' courses are quieter: their dashes stand further apart, under half of the way is ink, and each dash is as plain against the sea as the contrast check asks | `9fd928b` |
-| 187 | done | Each zone's kind of land in plain words (dry savanna, swamp, snow and mountains): in its line of Find A Place and in the tips of the zones for your level; and a zone is found by it, desert or snow typed gives those zones, the ones for your level first | (cycle 187) |
-| 188 to 200 | to do | | |
+| 187 | done | Each zone's kind of land in plain words (dry savanna, swamp, snow and mountains): in its line of Find A Place and in the tips of the zones for your level; and a zone is found by it, desert or snow typed gives those zones, the ones for your level first | `5434d8a` |
+| 188 | done | Signs of one hand: all 42 were laid side by side and are of one ink and weight; what stood out were signs borrowed for lines of the new pages, so five were drawn for them in the same hand: sun, moon, star, cloud and clock | (cycle 188) |
+| 189 to 200 | to do | | |
 
 ## Choices taken
 

@@ -111,6 +111,7 @@ What you would look up elsewhere.
 - A slender bar beside long lists; it widens under the pointer.
 - The next step's words no longer run across its area's outline.
 - Ships' courses lie more quietly on the sea.
+- Signs of their own for day and night, the weather, a level reached and how long something takes.
 
 ### For everybody
 

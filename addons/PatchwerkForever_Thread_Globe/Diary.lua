@@ -146,7 +146,7 @@ function DAY.Lines()
 	local function add(line) out[#out + 1] = line end
 	local yards = Yards(day.way)
 	if yards >= 100 then add({ icon = 'you', text = ns.Grouped(floor(yards / 100 + 0.5) * 100) .. ' yards gone', tip = { 'The dotted line on the globe is the way you went.' } }) end
-	for _, level in ipairs(day.levels) do add({ icon = 'next', text = ('Reached level %d'):format(level) }) end
+	for _, level in ipairs(day.levels) do add({ icon = 'star', text = ('Reached level %d'):format(level) }) end
 	if day.deaths > 0 then add({ icon = 'dead', text = ns.Count(day.deaths, 'Died once', 'Died %d times') }) end
 	for _, name in ipairs(day.dungeons) do
 		local dungeon = ns.InsideNamed and ns.InsideNamed(name)
@@ -196,7 +196,7 @@ function STONES.Lines()
 	end
 	local mine = ns.Mine()
 	for _, one in ipairs(type(mine.levels) == 'table' and mine.levels or {}) do
-		if one.level and one.level % 10 == 0 then Add(('Level %d'):format(one.level), one, 'next') end
+		if one.level and one.level % 10 == 0 then Add(('Level %d'):format(one.level), one, 'star') end
 	end
 	for what, one in pairs(Firsts()) do if type(one) == 'table' then Add(one.words, one, ICONS[what] or 'flag') end end
 	local death = type(mine.deaths) == 'table' and mine.deaths[1]

@@ -282,7 +282,7 @@ function page.Lines()
 		step.fare = step.kind == 'flight' and ns.Fare(step.from.flight, step.to.flight) or nil
 		if step.fare then cost = cost + step.fare elseif step.kind == 'flight' then sure = false end
 	end
-	add({ icon = 'you', text = 'About ' .. ns.Took(way.secs), far = cost > 0 and (sure and '' or 'more than ') .. ns.Coins(cost) or nil })
+	add({ icon = 'clock', text = 'About ' .. ns.Took(way.secs), far = cost > 0 and (sure and '' or 'more than ') .. ns.Coins(cost) or nil })
 	local have = ns.NumberOf(ns.Ask(rawget(_G, 'GetMoney')))
 	if have and have < cost then add({ inset = true, text = RED:format('You have too little for its flights') }) end
 	for i, step in ipairs(way.steps) do
