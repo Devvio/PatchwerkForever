@@ -485,4 +485,8 @@ BINDING_HEADER_PATCHWERKFOREVER_SPARKLE = ns.TITLE
 BINDING_NAME_PATCHWERKFOREVER_SPARKLE_IGNORE = ns.BINDING
 BINDING_NAME_PATCHWERKFOREVER_SPARKLE_SWITCH = 'Turn Sparkles On Or Off'
 function PatchwerkForever_Thread_Sparkle_Switch() ns.Try('sparkle', ns.SparkleSwitch) end
+BINDING_NAME_PATCHWERKFOREVER_SPARKLE_ROUTE = 'Nearest Passed Chest To My Route'
+function PatchwerkForever_Thread_Sparkle_Route() ns.Try('what you passed', ns.PassedRoute) end
+BINDING_NAME_PATCHWERKFOREVER_SPARKLE_SAY = 'Say What Is In Front Of Me'
+function PatchwerkForever_Thread_Sparkle_Say() ns.Try('sparkle', ns.SparkleTell) end
 function PatchwerkForever_Thread_Sparkle_Ignore() ns.Try('ignore', ns.IgnoreToggle) end

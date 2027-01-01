@@ -1673,6 +1673,21 @@ def c92():
     assert g.mark()
 
 
+def c93():
+    """two more keys: the nearest passed chest onto My Route, and what is in front of you, in chat and aloud"""
+    g = Game()
+    passing(g, "Battered Chest", 2843, 0.0, "Cursor_LootAll")
+    g.chat()
+    g.G.PatchwerkForever_Thread_Sparkle_Route()
+    assert '"Chest: Battered Chest" added to My Route.' in g.chat()
+    g.G.PatchwerkForever_Thread_Sparkle_Say()
+    assert "Nothing in front of you" in g.chat()
+    g.skills(ore=40)
+    g.point("Tin Vein", 1732, MINE)
+    g.G.PatchwerkForever_Thread_Sparkle_Say()
+    assert "Tin Vein, Ore. Ore craft 65 (you have 40)." in g.chat() and g.stub.spoken[1] == "Tin Vein, Ore. Ore craft 65 (you have 40)."
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

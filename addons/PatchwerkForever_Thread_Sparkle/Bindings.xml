@@ -5,4 +5,10 @@
 	<Binding name="PATCHWERKFOREVER_SPARKLE_SWITCH" category="BINDING_CATEGORY_PatchwerkForever">
 		if PatchwerkForever_Thread_Sparkle_Switch then PatchwerkForever_Thread_Sparkle_Switch() end
 	</Binding>
+	<Binding name="PATCHWERKFOREVER_SPARKLE_ROUTE" category="BINDING_CATEGORY_PatchwerkForever">
+		if PatchwerkForever_Thread_Sparkle_Route then PatchwerkForever_Thread_Sparkle_Route() end
+	</Binding>
+	<Binding name="PATCHWERKFOREVER_SPARKLE_SAY" category="BINDING_CATEGORY_PatchwerkForever">
+		if PatchwerkForever_Thread_Sparkle_Say then PatchwerkForever_Thread_Sparkle_Say() end
+	</Binding>
 </Bindings>

@@ -191,7 +191,7 @@ Everything above, and someone who has just installed it.
 |---|---|---|---|
 | 91 | **On this patch** | Where the game closes the waypoint, its settings are not in the way | done |
 | 92 | **On and off** | A key and /sparkle on, off | done |
-| 93 | **Two more keys** | Add the nearest passed chest to My Route; say what is in front of you | |
+| 93 | **Two more keys** | Add the nearest passed chest to My Route; say what is in front of you | done |
 | 94 | **Why does nothing sparkle?** | /sparkle check goes through everything that can be wrong | |
 | 95 | **The first time** | One line in chat at the first login, and never again | |
 | 96 | **In other languages** | Everything above with German names and no English word to go by | |

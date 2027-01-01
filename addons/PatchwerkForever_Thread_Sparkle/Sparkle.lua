@@ -1761,6 +1761,17 @@ end
 
 function ns.SparkleMark(preview) return preview and test or live end          -- (for the checks in tools/sparkle_cycles.py)
 
+-- The key Say What Is In Front Of Me: its name, its kind and the second line, in chat and aloud where the game has a voice.
+function ns.SparkleTell()
+	Refresh()
+	if not (Pointed() and last) then return ns.Print('Nothing in front of you.') end
+	local parts = { ('%s, %s'):format(last.name or 'Unnamed', TYPES[last.kind] or last.kind) }
+	for _, one in ipairs(ns.DetailsOf(last, true)) do parts[#parts + 1] = one.text end
+	local words = table.concat(parts, '. ') .. '.'
+	ns.Print(words)
+	if ns.Speak then ns.Speak(words) end
+end
+
 -- /sparkle on and off, and the key binding (the other way round from now).
 function ns.SparkleSwitch(on)
 	if on == nil then on = not ns.Get('sparkle') end
