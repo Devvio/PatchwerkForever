@@ -643,7 +643,7 @@ def c118():
     assert title == "Around You" and len(lines) > 4, lines
     near = g.ns.WildNear(1, -900, -2200, 120, g.ns.ZoneInView(g.ns.G.look.r))
     far = [one[3] for one in near.values()]
-    assert far == sorted(far) and far[-1] <= 120 and len(g.whole()) == len(far)
+    assert far == sorted(far) and far[-1] <= 120 and len(g.whole()) == len(far) + 1
     # of level 60 none is too strong
     g = World(level=60, at=(1, -900.0, -2200.0))
     assert not any("too strong" in l for l in here(g)[1])
@@ -2033,6 +2033,100 @@ def c160():
         assert not any("List" in r for r in n.find(text, 10)), (text, n.find(text, 10))
     for w in (g, n):
         assert not w.problems(), w.problems()
+
+
+FLY = """
+STUB.taxi = {}
+do
+    local function Taxi(ui, id, name, map, x, y, known)
+        local l, r, t, b = unpack(STUB.worldMaps[ui], 2, 5)
+        STUB.taxi[ui] = STUB.taxi[ui] or {}
+        table.insert(STUB.taxi[ui], { nodeID = id, name = name, position = CreateVector2D((l - y) / (l - r), (t - x) / (t - b)), faction = 0, isUndiscovered = not known })
+    end
+    Taxi(1414, 25, 'The Crossroads, The Barrens', 1, -437, -2596, true)
+    Taxi(1414, 80, 'Ratchet, The Barrens', 1, -898, -3769, true)
+    Taxi(1414, 23, 'Orgrimmar, Durotar', 1, 1677, -4315, true)
+    Taxi(1414, 22, 'Thunder Bluff, Mulgore', 1, -1197, 29, true)
+    Taxi(1414, 40, 'Gadgetzan, Tanaris', 1, -7048, -3780, false)
+    Taxi(1415, 18, 'Booty Bay, Stranglethorn', 0, -14448, 506, true)
+    Taxi(1415, 20, "Grom'gol, Stranglethorn", 0, -12417, 144, true)
+end
+STUB.flightLinks = { [1] = { { 25, 80, 60 }, { 25, 23, 110 }, { 25, 22, 95 }, { 22, 40, 300 }, { 80, 40, 260 } }, [0] = { { 18, 20, 80 } } }
+"""
+
+
+def fly(g):
+    """The flight points and flights of FLY in place of the stand-in's own."""
+    g.lua.execute(FLY)
+    g.event("TAXIMAP_CLOSED")
+    g.frames(3)
+
+
+def way(g, name, x, y, land=1):
+    """The way to a place: (seconds, [(kind, to)])."""
+    w = g.ns.Way(g.lua.table(map=land, x=x, y=y, name=name))
+    return w and (w.secs, [(s.kind, s.to.name) for s in w.steps.values()], [s.secs for s in w.steps.values()])
+
+
+def c161():
+    """the quickest way: on foot, flying, by ship and by hearthstone weighed against each other, with its steps and its time; over the sea too; the card says it in a line and opens it"""
+    g = World(level=16, at=(1, -450, -2650))
+    here(g)
+    fly(g)
+    secs, steps, each = way(g, "Bluff", -1280, 127)
+    assert steps == [("walk", "The Crossroads"), ("flight", "Thunder Bluff"), ("walk", "Bluff")] and abs(sum(each) - secs) < 0.01, (steps, each, secs)
+    secs, steps, _ = way(g, "Camp", -600, -2700)
+    assert steps == [("walk", "Camp")] and abs(secs - ((150 ** 2 + 50 ** 2) ** 0.5) * 1.2 / 7) < 0.1, (secs, steps)
+    # over the sea: fly to the dock's town, sail, walk on
+    secs, steps, each = way(g, "Booty Bay", -14448, 506, 0)
+    assert [s[0] for s in steps] == ["walk", "flight", "walk", "boat", "walk"] and steps[3][1] == "Booty Bay" and abs(sum(each) - secs) < 0.01, (steps, secs)
+    # two flights after each other are one step
+    g.lua.execute("STUB.taxi[1414][5].isUndiscovered = false")
+    g.event("TAXIMAP_CLOSED")
+    g.frames(3)
+    secs, steps, _ = way(g, "Gadgetzan", -7100, -3800)
+    assert [s for s in steps if s[0] == "flight"] == [("flight", "Gadgetzan")], steps
+    # the hearthstone, where it is ready; and not where it is not
+    far = (1700, -4400)
+    g.stub.bind = "Valley of Strength"
+    assert way(g, "The Valley", *far)[1][0][0] == "walk"            # (nobody knows where that is)
+    p = g.stub.player
+    p.x, p.y = 1640, -4440
+    g.event("HEARTHSTONE_BOUND")
+    p.x, p.y = -450, -2650
+    g.frames(90)
+    secs, steps, _ = way(g, "The Valley", *far)
+    assert [s[0] for s in steps] == ["hearth", "walk"] and secs < 30, (steps, secs)
+    g.lua.execute("STUB.hearth = { STUB.time, 3600 }")
+    g.frames(90)
+    secs2, steps, _ = way(g, "The Valley", *far)
+    assert steps[0][0] == "walk" and secs2 > secs, steps
+    # never longer than straight there
+    for x, y in ((-2000, -1500), (900, -3000), (-900, -3700), (-3000, -2400)):
+        secs, steps, _ = way(g, "There", x, y)
+        assert secs <= ((x + 450) ** 2 + (y + 2650) ** 2) ** 0.5 * 1.2 / 7 + 0.01
+    # one who was seen to ride goes faster
+    slow = way(g, "There", -3000, -2400)[0]
+    g.lua.execute("IsMounted = function() return true end GetUnitSpeed = function() return 0, 11.2 end")
+    g.event("PLAYER_MOUNT_DISPLAY_CHANGED")
+    g.frames(200)
+    assert way(g, "There", -3000, -2400)[0] < slow * 0.75
+    # the card says it, and its steps are a press away
+    g.ns.Card(g.lua.table(name="Booty Bay", what="Place", map=0, x=-14448, y=506))
+    g.frames(3)
+    assert "On another continent\nQuickest: fly from The Crossroads, about " in g.ns.CardState().far, g.ns.CardState().far
+    push(g, "way")
+    title, lines = g.here()
+    assert title == "The Way To Booty Bay" and lines[0].startswith("About ") and any(l.startswith("Boat to Booty Bay  ") for l in lines), lines
+    g.ns.CardClose()
+    g.ns.Card(g.lua.table(name="Near", what="Place", map=1, x=-600, y=-2700))
+    g.frames(3)
+    assert "way" not in dict(g.ns.CardState().buttons) and "Quickest" not in g.ns.CardState().far
+    t = time.time()
+    for i in range(20):
+        g.ns.Way(g.lua.table(map=1, x=-2000 - i, y=-3000, name="x"))
+    assert (time.time() - t) / 20 < 0.01, (time.time() - t) / 20
+    assert not g.problems(), g.problems()
 
 
 def main(only=()):

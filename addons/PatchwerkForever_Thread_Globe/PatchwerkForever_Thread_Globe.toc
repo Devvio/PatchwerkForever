@@ -89,6 +89,7 @@ QuestLists.lua
 Needs.lua
 Graves.lua
 Rest.lua
+Plan.lua
 RaresMet.lua
 Wild.lua
 Land.lua

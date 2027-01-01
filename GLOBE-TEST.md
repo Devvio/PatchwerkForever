@@ -427,3 +427,5 @@ Cycles 101 to 200 (`GLOBE-CYCLES-4.md`), built and checked outside the game and 
 | 158 | Press The Crossroads' or Ratchet's name | Friendly with Orgrimmar, or Neutral with Ratchet, as your reputation page has it |
 | 159 | Open the globe in a town with mail waiting and half-full bags | Before You Leave Town lists them with the mailbox and the merchant; seen to, each line goes |
 | 160 | With worn armor, open What Is Here in a zone with much in it | You Need, then In and the zone's name, then everything that was there before, by wheel or stick to the end |
+| 161 | Open the card of a far town or one over the sea | Quickest: fly from ..., about so many minutes; The Way There lists walk, flight, ship, walk |
+| 161 | Bind at an inn in a city, open the globe elsewhere | The hearthstone's mark stands at that inn |

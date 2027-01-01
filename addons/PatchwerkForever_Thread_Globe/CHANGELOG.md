@@ -82,6 +82,10 @@ What you would look up elsewhere.
 - **Before You Leave Town**: in a town the same list says it sooner, and adds your mail, the flight point you have not got yet and the quests to pick up there.
 - What you need stands over What Is Here under a heading of its own; the zone's lines follow under the zone's name.
 
+### Getting there
+
+- **The quickest way** to any place, the other continent's too: on foot, flying, by ship and by hearthstone, as one answer. The card says it in a line; The Way There lists the steps.
+
 ### Days and looks
 
 ### For everybody

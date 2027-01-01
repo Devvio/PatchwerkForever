@@ -135,6 +135,9 @@ end
 local innOf = {}                       -- (the last inn asked for, and its place: { name, place })
 function ns.HearthPlace()
 	local inn = Bound()
+	-- (where you stood when you were bound there: the inn itself, in a city too)
+	local stood = inn and ns.Mine().inn
+	if type(stood) == 'table' and stood.name == inn then return inn, Marks.Where(stood.map, stood.x, stood.y) end
 	if inn and innOf.name ~= inn then innOf.name, innOf.place = inn, ns.PlaceNamed(inn) end
 	if inn and innOf.place then return inn, innOf.place.p end
 end
@@ -161,5 +164,9 @@ Marks.Source('hearth', {
 			end })
 	end,
 })
-Marks.On('HEARTHSTONE_BOUND', function() Marks.Changed('hearth') end)
+Marks.On('HEARTHSTONE_BOUND', function()
+	local inn, map, x, y = Bound(), ns.UnitGround('player')
+	ns.Mine().inn = inn and map and G.continents[map] and { name = inn, map = map, x = x, y = y } or nil
+	Marks.Changed('hearth')
+end)
 Marks.On('PLAYER_ENTERING_WORLD', function() Marks.Changed('hearth') end)

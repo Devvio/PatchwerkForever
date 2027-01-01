@@ -4,7 +4,7 @@
 --     Flight Point, The Barrens         what it is, and the zone
 --     1,300 yards away                  how far, how long on foot and riding
 --     3 min on foot, 2 min riding
---     4 min by flight from Ratchet      where Routes (Thread) knows the flights, and flying is the quicker
+--     Quickest: fly from Ratchet, about 4 min       where that is quicker than straight there (Plan.lua)
 --     [Take Me There] [Add To Route] [Share]
 --
 -- It opens on a click where a click does nothing else: a mark with no page of its own, or the ground of a zone
@@ -87,6 +87,7 @@ local BUTTONS = {
 		tip = 'Sets your map pin there and leads you to it.' },
 	{ id = 'route', words = 'Add To Route', click = Route, tip = 'Puts it at the end of My Route.', on = function() return type(MyRoute) == 'table' and MyRoute.Add end },
 	{ id = 'map', words = 'Its Map', click = function() ns.InsideOpen(at.inside) end, tip = "Opens the map of the dungeon that is behind this door.", on = function() return at.inside ~= nil end },
+	{ id = 'way', words = 'The Way There', click = function() ns.WayOpen(at) end, tip = 'Lists its steps, and how long each takes.', on = function() return ns.WaySays ~= nil and G.continents[at.map] ~= nil and ns.WaySays(at) ~= nil end },
 	{ id = 'page', words = 'What Is There', click = function() ns.TownPage(at.name, lit and true or nil) end, tip = 'Lists what is in this place, and who works there.',
 		on = function() return at.what == 'Place' and not at.flat and ns.TownNamed ~= nil and ns.TownNamed(at.name) ~= nil end },
 	{ id = 'keep', words = 'Keep This Place', click = function() ns.KeepPlace(at) end, tip = 'Puts a mark of your own there, with a name you give it.',
@@ -165,14 +166,13 @@ local function Way()
 	local out = {}
 	if at.inside and ns.InDungeon(at.inside) then return 'You are in it' end
 	local far, yards = ns.Away(at.map, at.x, at.y)
-	if not yards then return 'On another continent' end
+	local quick = ns.WaySays and G.continents[at.map] and ns.WaySays(at)
+	if not yards then return 'On another continent' .. (quick and '\n' .. quick or '') end
 	if yards < 20 then return 'You are here' end
 	out[1] = far
-	local foot, ride, riding = ns.Walk(yards)
+	local foot, ride = ns.Walk(yards)
 	out[2] = ('%s on foot, %s riding'):format(foot, ride)
-	local secs, from = nil, nil
-	if ns.FlightTo then secs, from = ns.FlightTo(at.map, at.x, at.y) end
-	if secs and secs < riding then out[3] = ('About %s by flight, from %s'):format(ns.Took(secs), from) end
+	out[3] = quick
 	return table.concat(out, '\n')
 end
 

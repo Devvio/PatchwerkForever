@@ -262,8 +262,9 @@ Less, lighter, clear.
 | 157 | done | Where To Rest in Find A Place: how much of a level your rest doubles, whether you are resting, and the five nearest inns with their towns | `3cacae1` |
 | 158 | done | A town's page says your standing with its people and how far to the next, by whose people most who work there are | `43aa1ef` |
 | 159 | done | Before You Leave Town: in a town or a city the list says what you need sooner (armor under 80%, eight free places or fewer), with the mail that waits, its flight point if it is not yours yet, and how many quests there are to pick up there; gone when nothing is on it | `e9cdf23` |
-| 160 | done | Review of 151 to 159: what you need takes none of the room of the zone's own lines and stands apart from them under In The Barrens; the zone's list holds 20 lines and scrolls; dungeons in it have their door | (cycle 160) |
-| 161 to 200 | to do | | |
+| 160 | done | Review of 151 to 159: what you need takes none of the room of the zone's own lines and stands apart from them under In The Barrens; the zone's list holds 20 lines and scrolls; dungeons in it have their door | `9e413e6` |
+| 161 | done | The quickest way: on foot or riding, by the flights you have, by ship, zeppelin or tram, and by hearthstone, weighed against each other over the whole world; the card of a place says it in a line (another continent's too), and The Way There lists its steps with the time of each; where the hearthstone is in it, also how long it is without | (cycle 161) |
+| 162 to 200 | to do | | |
 
 ## Choices taken
 
@@ -289,5 +290,7 @@ Less, lighter, clear.
 - **154.** The game decides by zone which graveyard is yours and does not tell before you die, so the nearest is named and its tooltip says that.
 - **155.** A reagent is asked for only once you have carried it: a mage who never ports is not told to buy runes.
 - **159.** Quests to hand in are not on it: they stand by name right under it, in the zone's own lines.
+- **161.** One new button on the card, The Way There, and only where the quickest way is more than going straight.
+- **161.** The times are for comparing ways; the line Routes (Thread) draws over real roads stays the one to follow.
 
 ## End
