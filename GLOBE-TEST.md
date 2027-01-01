@@ -379,3 +379,4 @@ Cycles 101 to 200 (`GLOBE-CYCLES-4.md`), built and checked outside the game and 
 | 113 | What Is Here, Who Lives Here, Rare, Show Them All | Each haunt says whose it is when pointed at; press one for its page |
 | 114 | Target a rare creature, and slain one if you can, then look at the zone's list of rares | A question mark for met, a tick for slain; its page tells the day |
 | 115 | Who Lives Here, For More Than One, Where They Are | The camps of elites you know of, by the names of their places |
+| 116 | Who Lives Here, Where To Fight | Places you would go to yourself; the first is not far and has plenty of your level |

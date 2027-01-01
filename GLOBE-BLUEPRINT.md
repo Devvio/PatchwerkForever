@@ -853,6 +853,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **115.** Fight.lua, from the squares of Land.lua where half or more are elite.
 
+**116.** `ns.FightWhere(zone)`: squares of 260 yards with six or more of your level and not a quarter as many that are too strong; how good one is falls to half with 1,500 yards of way.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.
