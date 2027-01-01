@@ -27,6 +27,7 @@ local things = {
 	-- (a list of the globe's own, a menu for who has no mouse: its first list, or away with it)
 	{ is = ns.ListOn, close = function() ns.ListStep('back') end, says = ns.ListBack },
 	{ is = ns.CardShown, close = ns.CardClose, says = 'Close' },
+	{ is = function() return ns.HereLine() ~= nil and ns.HereBack(true) end, close = false, back = ns.HereBack, says = 'Go back' },
 	{ is = function() return ns.HereLine() ~= nil and not ns.ListOn() end, close = ns.HereLetGo, says = 'Leave the list' },
 	{ is = ns.SlipBack, close = false, back = ns.SlipOpen, says = 'Back to its page' },
 	-- (these are left by Back: it is for the globe under them)

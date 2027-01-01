@@ -3053,6 +3053,68 @@ def c192():
     assert not list(g.problems()), list(g.problems())
 
 
+def c193():
+    """everything new by gamepad and by keys: each of All Pages opens with its first line of use lit, and Back leads to All Pages again with the line lit that was pressed; a page opened from a page leads back step by step; out of What Is Here as well"""
+    for hands in ("pad", "keys"):
+        g = World(level=60, at=(1, -450, -2650))
+        here(g)
+        ns = g.ns
+        go, back, down = (("PAD1", "PAD2", "PADDDOWN") if hands == "pad" else ("ENTER", "BACKSPACE", "DOWN"))
+        def press(b, n=5):
+            (g.pad if hands == "pad" else g.key)(b)
+            g.frames(n)
+        line = lambda: plain(ns.HereLine().text) if ns.HereLine() else None
+        def to(words):
+            for _ in range(60):
+                if line() and words in line():
+                    return
+                press(down, 2)
+            raise AssertionError((hands, words, "not reached", ns.HereState().title))
+        if hands == "keys":
+            g.key("LEFT")
+        press("PADDDOWN" if hands == "pad" else "SPACE")
+        to("Go To")
+        press(go)
+        to("All Pages")
+        press(go)
+        names = [l.text for l in ns.HereState().all.values() if l.click]
+        for name in names:
+            assert ns.HereState().title == "All Pages", (hands, name, ns.HereState().title)
+            to(name)
+            press(go, 8)
+            title = ns.HereState().title
+            assert title != "All Pages" and line(), (hands, name, title)
+            clicks = [l for l in ns.HereState().all.values() if l.click]
+            assert len(clicks) == 1 or not line().startswith("Back To"), (hands, name, line())
+            assert ns.BackSays() == "Go back", ns.BackSays()
+            for _ in range(3):
+                press(back)
+                if ns.HereState().title == "All Pages":
+                    break
+            assert ns.HereState().title == "All Pages" and not g.problems(), (hands, name, title, ns.HereState().title, g.problems())
+        # three deep, and back
+        to("Who Lives Here")
+        press(go, 8)
+        to("Where To Fight")
+        press(go, 8)
+        press(back)
+        assert ns.HereState().title.startswith("Who Lives In") and "Where To Fight" in line(), (ns.HereState().title, line())
+        press(back)
+        assert "Who Lives Here" == line(), line()
+        press(back)
+        assert line() is None and ns.HereState().shown
+        # out of What Is Here
+        ns.HereShow(None)
+        ns.Kept().here = True
+        ns.HereLight(True)
+        g.frames(5)
+        to("Who Lives Here")
+        press(go, 8)
+        press(back)
+        assert ns.HereShowing() is None and "Who Lives Here" in line(), (hands, line())
+        assert not g.problems(), g.problems()
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

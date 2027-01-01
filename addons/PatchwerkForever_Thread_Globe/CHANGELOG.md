@@ -21,6 +21,7 @@ What you would look up elsewhere.
 - Find A Place knows what kind of land a zone is: type *desert*, *jungle* or *snow*.
 - **All Pages** in Go To: every list of the globe in one place, by subject.
 - **What Is New**: said once after the update, then in Tools until you have opened it.
+- **Back** returns from a page to the page it was opened from, by mouse, keys and gamepad.
 
 ### What lives and grows there
 

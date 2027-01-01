@@ -294,8 +294,7 @@ local function Row(i)
 		ns.TipOff()
 		if not (line and line.click) then return end
 		if sel then sel = self.n end
-		ns.Try('the globe', line.click)
-		ns.HereStale()
+		ns.HerePressed(line)
 	end)
 	row:SetScript('OnEnter', function(self)
 		local line = self.line
@@ -314,7 +313,38 @@ end
 local list                            -- another list laid in the panel in place of What Is Here (Ways.lua, Lists.lua): { title, Lines, flat (on flat maps too) }
 local wish                            -- the line to light once the panel is laid: its number, or true for the first that can be pressed
 -- Another list in the panel, or none (What Is Here again, if it was open): laid anew; and the one there.
+-- A list opened from another leads back to it: by a line of its own that says so, or by the one it is given (Lay); and
+-- by Back, while a line of it is lit, with the line lit there that was pressed.
+local trail = {}                      -- the lists gone through to the one that is there: { list (false: What Is Here), sel }
+local backing                         -- a line that leads back is being pressed
+local function LeadsBack(line) return line.turn and line.click and (line.does or ''):find('^go back') and true or false end
+local function Press(line)
+	backing = LeadsBack(line)
+	ns.Try('the globe', line.click)
+	backing = nil
+	ns.HereStale()
+end
+function ns.HerePressed(line) Press(line) end
+local function Trail(one, light)
+	if not one or one.menu or list and list.menu then
+		trail = {}
+	elseif one ~= list then
+		for i, was in ipairs(trail) do
+			if was.list == one then
+				for k = #trail, i, -1 do trail[k] = nil end
+				return light and was.sel or light
+			end
+		end
+		-- (a list made anew each time it is asked for is known by its title)
+		local last = trail[#trail]
+		if backing then
+			if last and last.list and last.list.title == one.title then trail[#trail] = nil end
+		elseif list or On() and panel and panel:IsShown() then trail[#trail + 1] = { list = list or false, sel = sel } end
+	end
+	return light
+end
 function ns.HereShow(one, light)
+	light = Trail(one, light)
 	list, shown, sel, wish = one, nil, nil, light
 	G.Changed()
 end
@@ -450,6 +480,17 @@ local function Hand() return ns.TextScale() + (ns.Get('globeBold') and 100 or 0)
 -- stepped to stays, or the one above it that can be pressed.
 local function Lay(what)
 	local lines = list and list.Lines() or what and what.Lines and what.Lines() or what and Lines(what, ns.MapOfZone(what)) or Next()
+	-- (opened from another list, and it has no line that leads back: it gets one)
+	local was = list and trail[#trail]
+	if was and was.list then
+		local leads = false
+		for _, line in ipairs(lines) do leads = leads or LeadsBack(line) end
+		if not leads then
+			local title = was.list.title
+			table.insert(lines, 1, { icon = 'point', turn = math.pi / 2, text = 'Back To ' .. (type(title) == 'function' and title() or title or 'The List'), does = 'go back',
+				click = function() ns.HereShow(was.list, ns.Using() ~= 'mouse' or nil) end })
+		end
+	end
 	local from = 1
 	local wide = nil
 	if shown and shown.what == what then
@@ -475,7 +516,9 @@ local function Lay(what)
 	shown = { what = what, lines = lines, heads = heads, made = GetTime(), wide = wide, scale = Hand() }
 	if wish then
 		sel = wish == true and 1 or wish
-		while wish == true and lines[sel] and not lines[sel].click do sel = sel + 1 end
+		while wish == true and lines[sel] and (not lines[sel].click or LeadsBack(lines[sel])) do sel = sel + 1 end
+		-- (nothing there but the way back)
+		if wish == true and not lines[sel] then sel = #lines end
 		from, wish = max(1, sel - 3), nil
 	end
 	while sel and not (lines[sel] and lines[sel].click) do sel = sel > 1 and sel - 1 or nil end
@@ -524,8 +567,21 @@ function ns.HerePages() return shown and shown.rows < #shown.lines or false end
 function ns.HerePress()
 	local line = sel and shown and panel:IsShown() and shown.lines[sel]
 	if not (line and line.click) then return false end
-	ns.Try('the globe', line.click)
-	ns.HereStale()
+	Press(line)
+	return true
+end
+-- Back to the list it was opened from, where there is one (ask: only whether there is).
+function ns.HereBack(ask)
+	if not (list and not list.menu and shown and panel:IsShown()) then return false end
+	for _, line in ipairs(shown.lines) do
+		if LeadsBack(line) then
+			if not ask then Press(line) end
+			return true
+		end
+	end
+	local was = trail[#trail]
+	if not was then return false end
+	if not ask then ns.HereShow(nil, was.sel or true) end
 	return true
 end
 function ns.HereSel() return sel end
@@ -621,7 +677,7 @@ end)
 
 -- For the checks outside the game.
 function ns.HereState()
-	local out = { on = On(), shown = panel and panel:IsShown() or false, panel = panel, lines = {} }
+	local out = { on = On(), shown = shown and panel and panel:IsShown() or false, panel = panel, lines = {} }
 	if not out.shown then return out end
 	out.count, out.all = #shown.lines, shown.lines
 	out.title, out.levels = panel.title:GetText(), panel.levels:GetText()

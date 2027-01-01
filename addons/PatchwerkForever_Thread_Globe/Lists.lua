@@ -21,7 +21,7 @@ local G = ns.G
 
 local BOX = 'Interface\\Buttons\\UI-CheckBox-'
 local stack = {}                      -- the lists gone through: { build, entries, title, sel }
-local LIST = { flat = true }
+local LIST = { flat = true, menu = true }
 
 ---------------------------------------------------------------------------
 -- A menu's lines
@@ -256,7 +256,7 @@ function ns.ListStep(what, held)
 		if line and line.more then ns.HerePress() end
 	elseif what == 'left' or what == 'back' then
 		if mine then Back() return true end
-		if what == 'left' then return ns.HereLetGo() end
+		if what == 'left' then return ns.HereBack() or ns.HereLetGo() end
 		return false
 	elseif what == 'press' then
 		return ns.HerePress()
