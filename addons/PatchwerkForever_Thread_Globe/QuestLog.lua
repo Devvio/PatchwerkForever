@@ -872,9 +872,10 @@ function ns.QuestStep(what, held, far)
 		end
 		return true
 	end
-	local all = B.asking and { B.noButton, B.yesButton } or B.shown and { B.showButton, B.routeButton, B.mineButton, B.trackButton, B.shareButton, B.abandonButton, B.left.order } or { B.left.order }
+	local all = B.asking and { B.noButton, B.yesButton } or B.shown and { B.showButton, B.routeButton, B.mineButton, B.trackButton, B.abandonButton, B.left.order } or { B.left.order }
 	if B.one then all[#all] = B.right.back end
 	if B.shown and not B.asking and B.right.read:IsShown() then table.insert(all, #all, B.right.read) end
+	if B.shown and not B.asking and B.shareButton:IsShown() then table.insert(all, 5, B.shareButton) end
 	local at
 	for i, b in ipairs(all) do if b == B.book.lit then at = i end end
 	if what == 'press' then
@@ -894,7 +895,7 @@ end
 function ns.QuestLit()
 	if B.one and B.side == 'list' and B.book.lit ~= B.left.order then return B.picked and 'Read it' or nil end
 	local b = B.book.lit or B.asking and B.noButton or B.shown and B.showButton or B.left.order
-	return b == B.left.order and 'Change the order' or (b == B.right.read or b == B.right.back) and b.text:GetText() or b.GetText and b:GetText() or nil
+	return b == B.left.order and 'Change the order' or type(b.text) == 'table' and b.text.GetText and b.text:GetText() or b.GetText and b:GetText() or nil
 end
 -- The page scrolled while a stick or key is held (Globe.lua's Update): up by so many seconds of it.
 function ns.QuestPull(z)

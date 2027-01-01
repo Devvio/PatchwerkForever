@@ -2165,7 +2165,7 @@ def main():
     assert dp.castSheet.shown and dp.castSheet.icon.endswith("gutter"), "the turning page throws no shadow"
     assert dp.ribbon.shown and dp.ribbon.icon.endswith("ribbon") and dp.foldR.icon.endswith("gutter") and dp.well.icon.endswith("well"), \
         "the book's shadows are missing"
-    assert len(dp.buttons) == 8 and all(len(nine) == 9 and all(t.icon.endswith("soft") and t.shown for t in nine.values())
+    assert len(dp.buttons) == 4 and all(len(nine) == 9 and all(t.icon.endswith("soft") and t.shown for t in nine.values())
                                         for nine in dp.buttons.values()), "the buttons have no shadows"
     assert len(dp.overview) == 9 and dp.press.icon.endswith("press"), "the overview lies flat on the page"
     frames(30)
@@ -5180,20 +5180,16 @@ def main():
     stub.shift = False
     assert stub.linked == "|Hitem:929|h[Item 929]|h", "a Shift-click on a reward did not link it"
     b = ql.buttons
-    # (the buttons: the globe's on top, the game's own below, Abandon at the far end and in red; each says what it does)
-    assert lua.eval("function(a, b) return rawequal(a.anchor, b) end")(b.show, b.route) and b.abandon.text.startswith("|cff8c1"), b.abandon.text
+    # (the two buttons, and the rest as words under them, Share only in a group; each says what it does)
+    assert lua.eval("function(a, b) return rawequal(a.anchor, b) end")(b.show, b.route) and b.abandon.text.text == "Abandon" and not b.share.shown
     for key, title in (("route", "Route To Quest"), ("show", "Show On Globe"), ("mine", "Add To My Route"), ("track", "Untrack Quest"),
                        ("share", "Share Quest"), ("abandon", "Abandon Quest")):
         but = b[key]
         but.scripts["OnEnter"](but)
         assert stub.tip.title == title and len(stub.tip.lines) == 1, (key, stub.tip.title)
         but.scripts["OnLeave"](but)
-    b.share.scripts["OnEnter"](b.share)
-    assert list(stub.tip.lines.values()) == ["You are not in a group."], "a greyed Share does not say why"
-    b.share.scripts["OnLeave"](b.share)
     # (the buttons, as the game's quest log has them, and the globe's)
     assert b.route.shown and b.route.text == "Route To Quest" and b.route.enabled and b.mine.enabled and b.abandon.enabled
-    assert not b.share.enabled, "Share Quest offered out of a group"
     b.route.scripts["OnClick"](b.route)
     frames(5)
     assert Ch.Get(Ch) and Ch.Get(Ch).id == 9101 and ns.QuestLogState().buttons.route.text == "Stop Routing", "Route To Quest did not route to it"
@@ -5203,16 +5199,16 @@ def main():
     stops = list(R.Entries(R).values())
     assert len(stops) == 1 and stops[0].id == 9101 and not b.mine.enabled, "Add To My Route did not add it"
     R.Clear(R)
-    assert b.track.text == "Untrack"
+    assert b.track.text.text == "Untrack"
     b.track.scripts["OnClick"](b.track)
-    assert 9101 not in list(stub.watched.values()) and b.track.text == "Track", "Untrack did not untrack it"
+    assert 9101 not in list(stub.watched.values()) and b.track.text.text == "Track", "Untrack did not untrack it"
     b.track.scripts["OnClick"](b.track)
-    assert 9101 in list(stub.watched.values()) and b.track.text == "Untrack", "Track did not track it"
+    assert 9101 in list(stub.watched.values()) and b.track.text.text == "Untrack", "Track did not track it"
     lua.execute("STUB.group = { party1 = { name = 'Kargal', x = -1765, y = -2443, map = 1 } }")
     stub.Fire("GROUP_ROSTER_UPDATE")
     stub.Fire("QUEST_LOG_UPDATE")
     frames(3)
-    assert b.share.enabled, "Share Quest not offered in a group"
+    assert b.share.shown and b.share.enabled, "Share Quest not offered in a group"
     b.share.scripts["OnClick"](b.share)
     assert lua.eval("STUB.pushed") == 1, "Share did not share it"
     lua.execute("STUB.group = {}")

@@ -41,6 +41,7 @@ The quest log, and your journal in it.
 - Experience is given as a part of a level as well, and the standing a quest earns you is named.
 - The Tale says which part of a longer story the quest is, and opens the quests before and after it.
 - The story is set as in an old book: a large first letter, and paragraphs that stand apart.
+- Two large buttons for what is done most; the rest are words under them, and Share is there only in a group.
 
 ## 1.17.0
 

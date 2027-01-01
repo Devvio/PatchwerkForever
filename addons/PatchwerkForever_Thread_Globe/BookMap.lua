@@ -142,7 +142,7 @@ end
 -- A scale: a round number of yards, no more than a third of the map's width; in the corner at the foot where nothing else is.
 local function PutScale()
 	local f, box = B.overview, B.ov.box
-	for _, t in ipairs({ f.rule, f.yards }) do Showing(t, box ~= nil) end
+	for _, t in ipairs({ f.rule, f.yards, f.strip }) do Showing(t, box ~= nil) end
 	if not box then return end
 	local most, n = box.bw / 3, 10
 	for _, one in ipairs(ROUND) do if one <= most then n = one end end
@@ -163,6 +163,9 @@ local function PutScale()
 	f.yards:ClearAllPoints()
 	f.rule:SetPoint('BOTTOM' .. side, f, 'BOTTOM' .. side, in_, 5)
 	f.yards:SetPoint('BOTTOM' .. side, f, 'BOTTOM' .. side, in_, 8)
+	f.strip:ClearAllPoints()
+	f.strip:SetPoint('BOTTOM' .. side, f, 'BOTTOM' .. side, 0, 0)
+	f.strip:SetSize(wide - 6, 10 + B.Room(12))
 end
 
 DrawOverview = function(d)
@@ -505,7 +508,10 @@ function B.BuildMap()
 	B.overview.you:SetTexture('Interface\\AddOns\\' .. ADDON .. '\\Media\\mark_you')
 	B.overview.way = B.overview:CreateTexture(nil, 'OVERLAY')
 	B.overview.way:SetTexture('Interface\\AddOns\\' .. ADDON .. '\\Media\\mark_point')
-	-- (its scale, in the corner)
+	-- (its scale, in the corner, on a strip of plain paper)
+	B.overview.strip = B.overview:CreateTexture(nil, 'ARTWORK', nil, 7)
+	B.overview.strip:SetTexture(PLAIN)
+	B.overview.strip:SetVertexColor(0.86, 0.72, 0.48, 0.85)
 	B.overview.rule = B.overview:CreateTexture(nil, 'OVERLAY')
 	B.overview.rule:SetTexture(PLAIN)
 	B.overview.rule:SetVertexColor(INK[1], INK[2], INK[3], 0.9)

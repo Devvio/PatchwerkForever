@@ -23,6 +23,8 @@ local CLOSE = 20                      -- yards: nearer than this nothing points 
 local SAY_EVERY = 0.5                 -- how far it is, said anew this often (seconds)
 local SMALL = 46                      -- a portrait's ring is not drawn smaller, nor a map lower
 local BUTTON_H = 24                   -- the buttons' height
+local WARNING = { 0.48, 0.02, 0.02 }  -- Abandon's ink: small words need a darker red than large ones
+local GAP = 14                        -- between the small words under them, at the least
 local ICON = 26                       -- a reward's picture
 local BODY = 1.12                     -- the right page's words, this much larger than the game's quest log has them
 local TURNIN = { 0.86, 0.62, 0.05 }   -- the turn-in's question mark, the game's yellow
@@ -31,9 +33,35 @@ local TURNIN = { 0.86, 0.62, 0.05 }   -- the turn-in's question mark, the game's
 -- The right page: the quest selected
 ---------------------------------------------------------------------------
 B.texts, B.prizes, B.asks, B.links, B.look = {}, {}, {}, {}, {}
--- (their widths are the page's: their words as large as fit)
+-- How high the words under the two buttons are, and all of it with the rule over them.
+local function WordsHigh() return max(22, B.Room(18)) end
+local function FootHigh() return BUTTON_H + 6 + WordsHigh() + 8 end
+
+-- The two buttons' words as large as fit; what is done seldom are words in a row under them, from edge to edge, as large as
+-- the row holds.
 local function ButtonsFit()
-	for _, b in ipairs({ B.routeButton, B.mineButton, B.showButton, B.abandonButton, B.trackButton, B.shareButton, B.yesButton, B.noButton }) do ns.ButtonFit(b) end
+	for _, b in ipairs({ B.routeButton, B.showButton, B.yesButton, B.noButton }) do ns.ButtonFit(b) end
+	local row, room = {}, B.right.at and B.right.at.lw or 300
+	for _, b in ipairs({ B.mineButton, B.trackButton, B.shareButton, B.abandonButton }) do if b.wanted then row[#row + 1] = b end end
+	local k, sum = 1.1, 0
+	repeat
+		sum = 0
+		for _, b in ipairs(row) do
+			Font(b.text, 'GameFontHighlightSmall', 'GameFontHighlightSmall', k)
+			Ink(b.text, not b:IsEnabled() and INK_SOFT or b.ink)
+			b.text:SetAlpha(b:IsEnabled() and 1 or 0.49)
+			b.wide = ns.TextWide(b.text)
+			sum = sum + b.wide
+		end
+		k = k - 0.1
+	until k < 0.45 or sum + GAP * (#row - 1) <= room
+	local x, gap = 0, #row > 1 and max(4, (room - sum) / (#row - 1)) or 0
+	for _, b in ipairs(row) do
+		b:SetSize(b.wide, WordsHigh())
+		b:ClearAllPoints()
+		b:SetPoint('BOTTOMLEFT', B.right, 'BOTTOMLEFT', x, 0)
+		x = x + b.wide + gap
+	end
 end
 
 -- fn read with the quest selected in the game's own quest log; what was selected is selected again.
@@ -521,7 +549,7 @@ local function Place()
 	y = y + ns.TextHigh(B.right.now, nil, lw - from) + 8
 	B.overview:SetPoint('TOPLEFT', B.right, 'TOPLEFT', 0, -y)
 	-- (the map gives way until a few lines of the words below it are seen)
-	local p, map = B.portrait, floor(max(0, min(at.map, lh - y - 2 * BUTTON_H - 26 - ns.PageFootHigh() - Room(18) - Room(WORDS))))
+	local p, map = B.portrait, floor(max(0, min(at.map, lh - y - FootHigh() - 12 - ns.PageFootHigh() - Room(18) - Room(WORDS))))
 	if p:IsShown() then
 		local words = ns.TextHigh(p.name, nil, at.side) + ns.TextHigh(p.under, nil, at.side) + 4
 		-- (the ring as large as leaves its words room beside the map; where that is too small to know anything by, the map has
@@ -755,14 +783,15 @@ local function DrawDetails()
 	B.routeButton:SetEnabled(ns.QuestRoute ~= nil)
 	B.mineButton:SetEnabled(type(MyRoute) == 'table' and MyRoute.Add ~= nil and not Ask(MyRoute.Has, MyRoute, 'quest', d.id))
 	B.abandonButton:SetEnabled(Ask(log.CanAbandonQuest, d.id) ~= false)
-	B.abandonButton:SetText(Coloured(ns.Get('globeBrass') ~= false and INK_RED or { 1, 0.45, 0.38 }, Word('ABANDON_QUEST_ABBREV', 'Abandon')))
 	local watched = B.Watched(d.id)
-	B.trackButton:SetText(watched and Word('UNTRACK_QUEST_ABBREV', 'Untrack') or Word('TRACK_QUEST_ABBREV', 'Track'))
-	ButtonsFit()
+	B.trackButton.text:SetText(watched and Word('UNTRACK_QUEST_ABBREV', 'Untrack') or Word('TRACK_QUEST_ABBREV', 'Track'))
 	B.trackButton:SetEnabled(watched ~= nil)
-	B.shareButton:SetEnabled((Ask(rawget(_G, 'IsInGroup')) and Ask(log.IsPushableQuest, d.id)) and true or false)
+	B.shareButton:SetEnabled(Ask(log.IsPushableQuest, d.id) and true or false)
+	for _, b in ipairs({ B.mineButton, B.trackButton, B.shareButton, B.abandonButton }) do b.wanted = true end
+	B.shareButton.wanted = Ask(rawget(_G, 'IsInGroup')) and true or false
+	ButtonsFit()
 	if B.asking then B.askText:SetText(Question(d)) end
-	for _, b in ipairs({ B.routeButton, B.mineButton, B.showButton, B.abandonButton, B.trackButton, B.shareButton }) do b:SetShown(not B.asking) end
+	for _, b in ipairs({ B.routeButton, B.showButton, B.mineButton, B.trackButton, B.shareButton, B.abandonButton }) do b:SetShown(not B.asking and b.wanted ~= false) end
 	Showing(B.askText, B.asking)
 	B.yesButton:SetShown(B.asking and true or false)
 	B.noButton:SetShown(B.asking and true or false)
@@ -770,7 +799,7 @@ end
 
 -- The right page's buttons, and Abandon's question (apart from Build: Lua keeps a function to 60 upvalues).
 local function BuildButtons()
-	-- its buttons: the globe's above, the game's own below (Abandon at the far end, in red), under a rule; each
+	-- its buttons: the two used most, and under them as words the rest (Abandon at the far end, in red), under a rule; each
 	-- says what it does when pointed at, and why it cannot be pressed when it cannot
 	local function ButtonTip(self)
 		if not self.tip then return end
@@ -789,9 +818,24 @@ local function BuildButtons()
 		ns.GlobeFit(b, 'tab')
 		return b
 	end
+	-- (small words, in the ink of what can be pressed)
+	local function Small(text, click, tip, ink)
+		local b = CreateFrame('Button', nil, B.right)
+		b.text = b:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
+		b.text:SetPoint('CENTER', b, 'CENTER', 0, 0)
+		b.text:SetText(text)
+		b.ink = ink or RUBRIC
+		b:SetScript('OnClick', click)
+		b.tip = tip
+		if b.SetMotionScriptsWhileDisabled then b:SetMotionScriptsWhileDisabled(true) end
+		b:SetScript('OnEnter', ButtonTip)
+		b:SetScript('OnLeave', B.Leave)
+		ns.Reach(b, 4)
+		return b
+	end
 	local function Quest() return B.shown and B.shown.id end
 	local function Grey(self, why) if self.IsEnabled and not self:IsEnabled() then return why end end
-	B.trackButton = Button('Track', function()
+	B.trackButton = Small('Track', function()
 		local id = Quest()
 		if not id then return end
 		B.Track(id)
@@ -799,17 +843,13 @@ local function BuildButtons()
 		if B.Watched(Quest()) then return 'Untrack Quest', 'Takes it out of the quest tracker.' end
 		return 'Track Quest', Grey(self, 'This client cannot say what the quest tracker shows.') or 'Shows it in the quest tracker.'
 	end)
-	B.trackButton:SetPoint('BOTTOMLEFT', B.right, 'BOTTOMLEFT', 0, 0)
-	B.shareButton = Button(Word('SHARE_QUEST_ABBREV', 'Share'), function() if Quest() then B.Share(Quest()) end end, function(self)
-		local why = not Ask(rawget(_G, 'IsInGroup')) and 'You are not in a group.' or 'This quest cannot be shared.'
-		return 'Share Quest', Grey(self, why) or 'Offers it to the others in your group.'
+	B.shareButton = Small(Word('SHARE_QUEST_ABBREV', 'Share'), function() if Quest() then B.Share(Quest()) end end, function(self)
+		return 'Share Quest', Grey(self, 'This quest cannot be shared.') or 'Offers it to the others in your group.'
 	end)
-	B.shareButton:SetPoint('LEFT', B.trackButton, 'RIGHT', 4, 0)
-	B.abandonButton = Button(Word('ABANDON_QUEST_ABBREV', 'Abandon'), function()
+	B.abandonButton = Small(Word('ABANDON_QUEST_ABBREV', 'Abandon'), function()
 		B.asking = true
 		B.Refresh()
-	end, function(self) return 'Abandon Quest', Grey(self, 'This quest cannot be abandoned.') or 'Takes it out of your quest log. You are asked first.' end)
-	B.abandonButton:SetPoint('BOTTOMRIGHT', B.right, 'BOTTOMRIGHT', 0, 0)
+	end, function(self) return 'Abandon Quest', Grey(self, 'This quest cannot be abandoned.') or 'Takes it out of your quest log. You are asked first.' end, WARNING)
 	B.routeButton = Button('Route To Quest', function()
 		if Quest() and ns.QuestRoute then ns.QuestRoute(Quest()) end
 		B.Refresh()
@@ -817,11 +857,10 @@ local function BuildButtons()
 		if ns.QuestChosen and ns.QuestChosen(Quest()) then return 'Stop Routing', 'Your route goes back to what it followed before.' end
 		return 'Route To Quest', Grey(self, 'Needs Routes (Thread).') or 'Your route leads to this quest: where its objectives are, or where it is turned in.'
 	end)
-	B.routeButton:SetPoint('BOTTOMLEFT', B.trackButton, 'TOPLEFT', 0, 6)
 	B.showButton = Button('Show On Globe', function() if Quest() then B.ShowQuest(Quest()) end end,
 		function() return 'Show On Globe', 'Closes the quest log and turns the globe to where this quest is done.' end)
-	B.showButton:SetPoint('LEFT', B.routeButton, 'RIGHT', 4, 0)
-	B.mineButton = Button('Add To My Route', function()
+	B.showButton:SetPoint('LEFT', B.routeButton, 'RIGHT', 6, 0)
+	B.mineButton = Small('Add To My Route', function()
 		local d = B.shown
 		if d then B.AddStop('quest', d.id, d.title) end
 		B.Refresh()
@@ -829,13 +868,10 @@ local function BuildButtons()
 		local why = type(MyRoute) == 'table' and MyRoute.Add and 'This quest is already in My Route.' or 'Needs Routes (Thread).'
 		return 'Add To My Route', Grey(self, why) or 'Adds it to My Route, the stops you set out yourself.'
 	end)
-	B.mineButton:SetPoint('LEFT', B.showButton, 'RIGHT', 4, 0)
 	B.buttonRule = B.right:CreateTexture(nil, 'ARTWORK')
 	B.buttonRule:SetTexture(PLAIN)
 	B.buttonRule:SetVertexColor(RUBRIC[1], RUBRIC[2], RUBRIC[3], 0.5)
 	B.buttonRule:SetHeight(1.2)
-	B.buttonRule:SetPoint('BOTTOMLEFT', B.right, 'BOTTOMLEFT', 0, 2 * BUTTON_H + 14)
-	B.buttonRule:SetPoint('BOTTOMRIGHT', B.right, 'BOTTOMRIGHT', 0, 2 * BUTTON_H + 14)
 	-- Abandon asks first, on the page, where the buttons were
 	B.askText = B.right:CreateFontString(nil, 'OVERLAY', 'GameFontHighlight')
 	B.askText:SetPoint('BOTTOMLEFT', B.right, 'BOTTOMLEFT', 0, BUTTON_H + 8)
@@ -914,10 +950,12 @@ function B.LayoutRight(lw, lh)
 	B.portrait.under:SetWidth(side)
 	B.dscroll:ClearAllPoints()
 	B.dscroll:SetPoint('TOPLEFT', B.right, 'TOPLEFT', 0, -ovH - Room(90))
-	B.dscroll:SetPoint('BOTTOMRIGHT', B.right, 'BOTTOMRIGHT', 0, 2 * BUTTON_H + 22 + ns.PageFootHigh())
+	B.dscroll:SetPoint('BOTTOMRIGHT', B.right, 'BOTTOMRIGHT', 0, FootHigh() + 8 + ns.PageFootHigh())
 	B.dchild:SetWidth(max(1, lw))
-	local third = (lw - 8) / 3
-	for _, b in ipairs({ B.routeButton, B.mineButton, B.showButton, B.abandonButton, B.trackButton, B.shareButton }) do b:SetSize(third, BUTTON_H) end
+	for _, b in ipairs({ B.routeButton, B.showButton }) do b:SetSize((lw - 6) / 2, BUTTON_H) end
+	B.routeButton:ClearAllPoints()
+	B.routeButton:SetPoint('BOTTOMLEFT', B.right, 'BOTTOMLEFT', 0, WordsHigh() + 6)
+	for _, side in ipairs({ 'LEFT', 'RIGHT' }) do B.buttonRule:SetPoint('BOTTOM' .. side, B.right, 'BOTTOM' .. side, 0, FootHigh()) end
 	B.yesButton:SetSize((lw - 4) / 2, BUTTON_H)
 	B.noButton:SetSize((lw - 4) / 2, BUTTON_H)
 	ButtonsFit()

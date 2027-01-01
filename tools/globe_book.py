@@ -105,6 +105,8 @@ class Book(World):
             w = max(w for _, w in lines) / 4
             left = L if r.just == "LEFT" else R - w if r.just == "RIGHT" else (L + R - w) / 2
             mid = (768 - e.T + 768 - e.B) / 2
+            if len(e.text) == 1 and size > 24 and e.text.isupper():      # (a large letter: nothing of it is under its foot)
+                mid, H = mid - size * 0.13, size * 0.8
             box = (max(left, e.cl), max(mid - H / 2, 768 - e.ct), min(left + w, e.cr), min(mid + H / 2, 768 - e.cb))
             if box[2] - box[0] > 2 and box[3] - box[1] > 2:
                 out.append((plain(e.text),) + box)
@@ -976,6 +978,37 @@ def c230():
         g.tidy()
         g.click("The Zhevra")
     g.said()
+
+
+def c231():
+    """fewer buttons at once: the route and the globe are the two buttons of a page, the rest small words in a row under them, from edge to edge, at every text size; Share only in a group; each still says what it does and why it cannot be pressed"""
+    for full, text in ((True, 100), (True, 200), (False, 70), (False, 200)):
+        g = Book(full=full, text=text)
+        g.click("The Zhevra")
+        b = g.s.buttons
+        small = [b.mine, b.track, b.share, b.abandon]
+        assert b.route.shown and b.show.shown and not b.share.shown
+        def row():
+            seen = [g.rect(x) for x in small if x.shown]
+            L, B_, R, T = g.rect(g.ns.Book.right)
+            assert all(abs(r[1] - B_) < 0.5 and r[3] - r[1] >= 21.9 for r in seen), seen
+            assert abs(seen[0][0] - L) < 1 and abs(seen[-1][2] - R) < 1, (seen, L, R)
+            assert all(p[2] + 3.5 <= q[0] for p, q in zip(seen, seen[1:])), seen
+            big = g.rect(b.route), g.rect(b.show)
+            assert all(r[1] >= seen[0][3] + 5 for r in big) and abs(big[1][2] - R) < 1, big
+        row()
+        g.tidy()
+        g.lua.execute("IsInGroup = function() return true end C_QuestLog.IsPushableQuest = function() return true end")
+        g.frames(260)
+        assert b.share.shown
+        row()
+        g.tidy()
+        for x in small:
+            x.scripts["OnEnter"](x)
+            assert g.stub.tip.title and len(list(g.stub.tip.lines.values())) >= 1, x.text.text
+            x.scripts["OnLeave"](x)
+        g.ns.QuestHand("right") if g.ns.QuestHand else None
+        g.said()
 
 
 def main(only=()):

@@ -308,7 +308,7 @@ local function BuildDepth()
 	B.depth.well:SetVertexColor(0, 0, 0, 0.7)
 	-- each button on a little shadow of its own
 	B.depth.buttons = {}
-	for _, b in ipairs({ B.routeButton, B.mineButton, B.showButton, B.abandonButton, B.trackButton, B.shareButton, B.yesButton, B.noButton }) do
+	for _, b in ipairs({ B.routeButton, B.showButton, B.yesButton, B.noButton }) do
 		B.depth.buttons[#B.depth.buttons + 1] = Under(b, 4, 2, -3, 0.5)
 	end
 end

@@ -543,3 +543,5 @@ Cycles 201 to 250 (`GLOBE-CYCLES-5.md`), built and checked outside the game and 
 | 228 | Read to the foot of a quest's page | Experience: 1,450, 10% of a level; Standing: Orgrimmar +100; ... |
 | 229 | Read to the end of a quest that leads to others, and press Next: ... | Part 1 of 4; its page opens, in the book if it is yours, else over the globe with the way back at the foot |
 | 230 | Open a quest with a long description | The first letter is large, its foot on the foot of the second line; no word is missing or there twice |
+| 231 | Look at the foot of a page, alone and in a group | Two gold buttons, under them Add To My Route, Track, Abandon; Share between them in a group |
+| 231 | By gamepad go right along them | Each is lit in turn, the words too |
