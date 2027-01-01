@@ -94,6 +94,8 @@ ns.settings = {
 		desc = 'A short burst of light in the object\'s color when you have gathered, opened or skinned it.' },
 	{ key = 'sparkleRing', default = false, name = 'Show Gathering Progress', parent = 'sparkle',
 		desc = 'A ring around the object that closes while you gather from it, and has closed when you are done.' },
+	{ key = 'sparkleZoom', default = false, name = 'Scale With Camera', parent = 'sparkle',
+		desc = 'The sparkle is smaller when your camera is far out and larger when it is close, as the world around it is. Its Size is for a camera 15 yards out.' },
 	{ key = 'sparkleStill', default = false, name = 'Reduce Motion', parent = 'sparkle',
 		desc = 'Show every sparkle at rest: its light without its movement. There is no burst when you gather. Sparkles still fade in and out.' },
 	{ button = 'Apply', name = 'Apply Subtle Preset', click = function() ns.SparkleSubtle() end,

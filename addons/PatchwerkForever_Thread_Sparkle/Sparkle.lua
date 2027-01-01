@@ -636,6 +636,7 @@ local function Nearness(yards, reach)
 end
 ns.Nearness = Nearness
 
+local CLOSE, FAR = 0.5, 1.5    -- Scale With Camera: the least and the most of its size
 -- Reduce Motion: the moment at which the most of an effect is lit, found by trying once for each effect.
 local rest = {}
 local function Rest(m, look)
@@ -689,7 +690,15 @@ local function NewMark()
 			self.near, self.yards = 1, nil
 		end
 		local near = self.near or 1
-		look.def.tick(self, self.parts, self.time, look.size * (0.7 + 0.3 * near), look.bright * arrived * near)
+		if self.zooms then
+			-- (after the camera, a little behind it, so it does not jump with the wheel)
+			local zoom, told = Zoom()
+			local want = told and Fade((ASSUMED / math.max(zoom, 1) - CLOSE) / (FAR - CLOSE)) * (FAR - CLOSE) + CLOSE or 1
+			self.zoomed = (self.zoomed or want) + (want - (self.zoomed or want)) * math.min(1, elapsed * 10)
+		else
+			self.zoomed = nil
+		end
+		look.def.tick(self, self.parts, self.time, look.size * (self.zoomed or 1) * (0.7 + 0.3 * near), look.bright * arrived * near)
 		if self.arriving then
 			self.name:SetAlpha(arrived)
 			self.detail:SetAlpha(arrived)
@@ -1269,6 +1278,7 @@ local function Update()
 	-- gather from it)
 	live.dim = (cannot == 'dim' and DIM or 1) * (Gathering(name) and ns.Get('sparkleGathering') and GATHER_FADE or 1)
 	live.behind = ns.Get('sparkleBehind') and true or false
+	live.zooms = ns.Get('sparkleZoom') and true or false
 	if fresh and ns.Cue then ns.Cue(kind, name, look) end
 	if live.behind then
 		Tuck(live)

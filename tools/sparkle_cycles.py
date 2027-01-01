@@ -784,6 +784,19 @@ def c36():
     assert g.mark()
 
 
+def c37():
+    """Scale With Camera: half as large from far out, half again as large close by, its own size at 15 yards, off, or where the game does not say"""
+    g = Game({"sparkleZoom": True, "look.herb.effect": "brackets"})
+    def size(zoom):
+        g.lua.execute("function GetCameraZoom() return %s end" % zoom)
+        m = g.point("Peacebloom", 1618)
+        g.run(2)
+        return round(m.parts.a.w / m.look.size / 0.26, 2)
+    assert [size(z) for z in (15, 30, 50, 10, 2, "nil")] == [1.0, 0.5, 0.5, 1.5, 1.5, 1.0]
+    g.ns.Set("sparkleZoom", False)
+    assert size(30) == 1.0
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

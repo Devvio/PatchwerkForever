@@ -49,6 +49,7 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 - **Show Gathering Progress** (off): a ring that closes around the object while you gather.
 - **Reduce Motion** (off): every sparkle at rest, light without movement.
 - **Hide While Mounted** (off).
+- **Scale With Camera** (off): smaller from far out, larger close by.
 
 ## 1.6.1
 
