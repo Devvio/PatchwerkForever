@@ -1371,7 +1371,11 @@ def c142():
     g.press(line.split(",")[0])
     title, lines = g.here()
     whole = g.whole()
-    now = [l for l in whole if ", level" in l]
+    now = []
+    for l in whole[1:]:
+        if "  " not in l:
+            break
+        now.append(l)
     assert title == "Quests In The Barrens" and whole[0] == "To Pick Up Now" and len(now) == int(line.split()[0]), (line, len(now))
     yards = [int(l.split("  ")[1].split()[0].replace(",", "")) for l in now if "yards" in l]
     assert yards == sorted(yards) and len(yards) > 10, yards
@@ -1389,6 +1393,44 @@ def c142():
     assert all("from level" in l or ", after " in l for l in later[1:]), [l for l in later[1:] if "from level" not in l and ", after " not in l][:5]
     # found by name, for the zone in the picture
     assert any(r.startswith("Quests To Pick Up") for r in g.find("new quests", 5))
+    assert not g.problems(), g.problems()
+
+
+def c143():
+    """soon: what opens at your next two levels and after the quests you have, in the zone's list and for the whole world, and nothing that is open now"""
+    g = World(level=16, at=(1, -450, -2650))
+    here(g)
+    reading(g)
+    db = g.ns.Base.QuestDB
+    g.take("open soon", "List")
+    title, whole = g.here()[0], g.whole()
+    assert title == "Quests That Open Soon" and "At Level 17" in whole and "At Level 18" in whole, whole[:5]
+    i, j = whole.index("At Level 17"), whole.index("At Level 18")
+    ids = {db.Get("Quest", q.id, "name"): q for q in g.ns.QuestsAll().values()}
+    some = 0
+    for a, b, level in ((i, j, 17), (j, len(whole), 18)):
+        for l in whole[a + 1:b]:
+            name = re.split(r", level|  ", l)[0]
+            if name in ids:
+                some += 1
+                assert not ids[name].now
+    assert some > 8, whole
+    if "After Those You Have" in whole:
+        k = whole.index("After Those You Have")
+        assert k < i
+    # the same in the zone's own list
+    g.ns.QuestsHere(next(z for z in g.ns.ZONES[1].zones.values() if g.ns.G.ZoneName(z) == "Ashenvale"))
+    g.frames(5)
+    assert any(l.startswith("At Level 1") for l in g.whole()), g.whole()
+    # a level higher, what was for level 17 is to be had
+    was = [re.split(r", level|  ", l)[0] for l in whole[i + 1:j] if "more, further" not in l]
+    g.stub.level = 17
+    g.event("PLAYER_LEVEL_UP", 17)
+    g.frames(80)
+    ids = {}
+    for q in g.ns.QuestsAll().values():
+        ids.setdefault(db.Get("Quest", q.id, "name"), []).append(q.now)
+    assert all(any(ids.get(n, [True])) for n in was), [n for n in was if not any(ids.get(n, [True]))]
     assert not g.problems(), g.problems()
 
 

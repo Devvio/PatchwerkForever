@@ -907,6 +907,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **142.** `QuestLists.lua`. The reading of QuestLights.lua now keeps every quest left for you with its place; the lists are made from that.
 
+**143.** Soon is: nothing but the level is missing, and it is at most two away; or nothing but one quest, and it is in your log.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

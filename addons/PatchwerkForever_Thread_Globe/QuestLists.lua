@@ -119,3 +119,55 @@ SECTIONS[9] = function(add, list, zone)
 end
 local function There() return ns.LoreKnown() and ns.ZoneMeant() and G.ZoneName(ns.ZoneMeant()) end
 ns.FindPage('Quests To Pick Up', 'new quests available', There, function() ns.QuestsHere(ns.ZoneMeant()) end)
+
+---------------------------------------------------------------------------
+-- Soon
+---------------------------------------------------------------------------
+-- What opens with your next two levels, and what opens when a quest you have now is handed in.
+local SOON, EACH = 2, 12
+local function Soon(list)
+	local me = ns.MyLevel()
+	local out = { after = {} }
+	if not me then return out end
+	for _, one in ipairs(list) do
+		if not one.now then
+			local need, waits = Need(one.id), ns.QuestNeeds(one.id)
+			if #waits == 0 and need > me and need <= me + SOON then
+				out[need] = out[need] or {}
+				table.insert(out[need], one)
+			elseif need <= me and #waits == 1 and db.InLog(waits[1]) then
+				table.insert(out.after, one)
+			end
+		end
+	end
+	return out
+end
+SECTIONS[7] = function(add, list)
+	local soon = Soon(list)
+	Head(add, 'After Those You Have', Near(soon.after))
+	for level = (ns.MyLevel() or 0) + 1, (ns.MyLevel() or 0) + SOON do
+		for i, one in ipairs(Near(soon[level] or {})) do
+			if i == 1 then add({ head = true, text = 'At Level ' .. level }) end
+			add(Line(one))
+		end
+	end
+end
+-- The same of all zones.
+ns.FindPage('Quests That Open Soon', 'next level later new quests', function() return ns.LoreKnown() and '' end, function()
+	Show('Quests That Open Soon', function()
+		local all = ns.QuestsAll()
+		if not all then return { READING } end
+		local out = {}
+		local soon = Soon(all)
+		local function Part(title, list)
+			if #list == 0 then return end
+			out[#out + 1] = { head = true, text = title }
+			for i, one in ipairs(Near(list)) do if i <= EACH then out[#out + 1] = Line(one) end end
+			if #list > EACH then out[#out + 1] = { text = GREY:format(('and %d more, further away'):format(#list - EACH)) } end
+		end
+		Part('After Those You Have', soon.after)
+		for level = (ns.MyLevel() or 0) + 1, (ns.MyLevel() or 0) + SOON do Part('At Level ' .. level, soon[level] or {}) end
+		if #out == 0 then out[1] = { text = GREY:format('Nothing new opens with your next two levels.') } end
+		return out
+	end)
+end)

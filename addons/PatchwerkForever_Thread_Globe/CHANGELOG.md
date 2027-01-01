@@ -60,6 +60,7 @@ What you would look up elsewhere.
 - **Any quest by its name** in Find A Place: who gives it and where, what it asks, what must be done before it, and what it leads to.
 - The quest log's page says **What It Leads To**: the next quest, how many follow, and the last of them.
 - **Quests In** a zone: the line in What Is Here opens a list, the nearest first. A press shows who gives it and opens its page; those for later say what they wait for.
+- **Quests That Open Soon** (Find A Place: soon): what you can have at your next two levels, and what follows when you hand in what you carry.
 
 ### On the road
 
