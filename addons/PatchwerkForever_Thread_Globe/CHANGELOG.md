@@ -40,6 +40,7 @@ The quest log, and your journal in it.
 - Rewards say how they compare with what you wear, and what they sell for; the one worth most to a vendor says so.
 - Experience is given as a part of a level as well, and the standing a quest earns you is named.
 - The Tale says which part of a longer story the quest is, and opens the quests before and after it.
+- The story is set as in an old book: a large first letter, and paragraphs that stand apart.
 
 ## 1.17.0
 

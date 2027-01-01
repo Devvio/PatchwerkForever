@@ -1085,6 +1085,8 @@ The queue and the choices are in `GLOBE-CYCLES-5.md`; here is how each was built
 
 **229.** `ns.QuestTale(id)` (QuestPage.lua) takes the place of `QuestLeads`: it walks back by what each quest needs, a done one first where one of several is enough. `Over(all, i, t, ...)` lays a button on any line of the page.
 
+**230.** `Initial` splits the first paragraph once for each text, width and text size (`B.cap`); the letter is the body's own font, since where another font's foot lies cannot be asked.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

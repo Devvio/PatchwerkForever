@@ -218,6 +218,55 @@ local function Text(i)
 	return fs
 end
 
+-- The large letter a long paragraph begins with: the letter (nil where the paragraph is too short, or begins with no letter of
+-- ours), what stands beside it, and the rest of it, which goes under both. Worked out once for each page and width.
+local CAP, ASCENT = 2.7, 0.93          -- its size and where its foot is, by the size of the text
+B.cap = {}
+local function Initial(text, width)
+	local c = B.cap
+	local scale = ns.TextScale()
+	if c.text == text and c.width == width and c.scale == scale then return c.letter, c.beside, c.rest end
+	c.text, c.width, c.scale, c.letter = text, width, scale, nil
+	local letter, body = text:match('^(%a)(.+)$')
+	if not letter then return nil end
+	if not c.fs then
+		c.fs = B.dchild:CreateFontString(nil, 'OVERLAY', 'GameFontHighlight')
+		c.try = B.dchild:CreateFontString(nil, 'OVERLAY', 'GameFontHighlight')
+		c.try:Hide()
+	end
+	for _, fs in ipairs({ c.fs, c.try }) do Font(fs, 'QuestFont', 'GameFontHighlight', BODY) end
+	if not c.try.GetFont then return nil end
+	local file, size, flags = c.try:GetFont()
+	if not (file and tonumber(size)) then return nil end
+	c.fs:SetFont(file, size * CAP, flags or '')
+	Ink(c.fs, RUBRIC)
+	c.fs:SetText(letter)
+	c.wide = ns.TextWide(c.fs) + 3
+	if c.try.SetSpacing then c.try:SetSpacing(2) end
+	c.try:SetWordWrap(true)
+	local function High(words, wide)
+		c.try:SetWidth(wide)
+		c.try:SetText(words)
+		return ns.TextHigh(c.try, words, wide)
+	end
+	local high = High('x\nx', width)
+	if High(text, width) < high * 1.4 or c.wide > width / 4 then return nil end
+	-- (as many words as two lines beside it hold)
+	local to, at = 0, 1
+	while true do
+		local stop = body:find('%s', at)
+		if High(body:sub(1, (stop or #body + 1) - 1), width - c.wide) > high + 1 then break end
+		to, at = stop and stop - 1 or #body, (stop or #body) + 1
+		if not stop then break end
+	end
+	if to < 1 then return nil end
+	c.beside, c.rest = body:sub(1, to), (body:sub(to + 1):gsub('^%s+', ''))
+	c.high = high
+	c.up = ASCENT * size * (CAP - 1) - (high + 2) / 2
+	c.letter = letter
+	return letter, c.beside, c.rest
+end
+
 -- One of the things asked: pointed at, its ground stands out on the map and the portrait is of it; pressed, its page opens.
 local function Thing(line)
 	for _, t in ipairs(B.shown and B.shown.things or {}) do if t.n == line.n then return t end end
@@ -531,8 +580,8 @@ local function DrawDetails()
 	-- the rest, in the part that scrolls
 	local width = B.dchild:GetWidth()
 	local y, t, p = 2, 0, 0
-	local function Put(text, font, fallback, colour, gap, line)
-		say[#say + 1] = line and ns.LineSays(line) or text
+	local function Put(text, font, fallback, colour, gap, line, quiet)
+		if not quiet then say[#say + 1] = line and ns.LineSays(line) or text end
 		t = t + 1
 		local fs = Text(t)
 		-- (headings in the game's quest title font as it is; what is read at length a little larger)
@@ -551,6 +600,42 @@ local function DrawDetails()
 		fs.top, fs.high = y, tonumber(fs.GetStringHeight and fs:GetStringHeight()) or 14
 		y = y + fs.high + (gap or 4)
 	end
+	-- What is told, in paragraphs; a long one that begins it has its first letter large, two lines deep, in the headings' ink.
+	local function Told(text)
+		say[#say + 1] = text
+		local first = true
+		for part in (text:gsub('\r', '') .. '\n'):gmatch('[ \t]*([^\n]*)\n') do
+			if part ~= '' then
+				local cap, beside, rest = nil, nil, nil
+				if first then cap, beside, rest = Initial(part, width) end
+				if cap then
+					local top, fs = y, B.cap.fs
+					t = t + 1
+					local by = Text(t)
+					Font(by, 'QuestFont', 'GameFontHighlight', BODY)
+					by:SetWidth(width - B.cap.wide)
+					by:SetWordWrap(true)
+					by:SetText(beside)
+					Ink(by, INK)
+					if by.SetSpacing then by:SetSpacing(2) end
+					by:ClearAllPoints()
+					by:SetPoint('TOPLEFT', B.dchild, 'TOPLEFT', B.cap.wide, -top)
+					by:Show()
+					ns.LineMarks(by, B.dchild, nil, 1)
+					by.top, by.high = top, B.cap.high
+					fs:ClearAllPoints()
+					fs:SetPoint('TOPLEFT', B.dchild, 'TOPLEFT', 0, -top + B.cap.up)
+					fs:Show()
+					y = top + B.cap.high + 2
+					if rest ~= '' then Put(rest, 'QuestFont', 'GameFontHighlight', INK, 8, nil, true) else y = y + 6 end
+				else
+					Put(part, 'QuestFont', 'GameFontHighlight', INK, 8, nil, true)
+				end
+				first = false
+			end
+		end
+	end
+	if B.cap.fs then B.cap.fs:Hide() end
 	local function Prizes(items)
 		-- (two beside each other, where there is room for their words)
 		local across = width >= NARROW_PRIZES * ns.TextScale() and 2 or 1
@@ -603,7 +688,7 @@ local function DrawDetails()
 	if d.text and d.text ~= '' then
 		y = y + PART
 		Put(Word('QUEST_DESCRIPTION', 'Description'), 'QuestTitleFont', 'GameFontNormal', RUBRIC)
-		Put(d.text, 'QuestFont', 'GameFontHighlight', INK, 4)
+		Told(d.text)
 	end
 	if #d.choices + #d.items > 0 or (d.money or 0) > 0 or (d.xp or 0) > 0 or d.named or d.standing then
 		y = y + PART

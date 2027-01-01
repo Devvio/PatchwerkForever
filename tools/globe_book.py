@@ -952,6 +952,32 @@ def c229():
     g.said()
 
 
+def c230():
+    """its words: what is told stands in paragraphs, and a long one begins with a large letter, two lines deep, its foot on the second line; every word is there once, and read aloud as before"""
+    g = Book()
+    told = g.lua.eval("function(ns) return ns.Book.shown.text end")
+    for title in ("The Zhevra",):
+        g.click(title)
+        g.foot()
+        cap = g.ns.Book.cap
+        text = told(g.ns)
+        assert cap.letter == text[0] and cap.fs.shown, cap.letter
+        first = text.split("\n")[0]
+        assert cap.letter + cap.beside + " " + cap.rest == first or cap.letter + cap.beside == first, (cap.beside, cap.rest)
+        words = [plain(t.text) for t in g.ns.Book.texts.values() if t.shown]
+        for part in [p for p in text.split("\n") if p.strip()][1:]:
+            assert part.strip() in words, part
+        assert text.split("\n")[0] in str(g.ns.QuestWords(True))
+        g.tidy()
+    for full, text in ((True, 200), (False, 70), (False, 130)):
+        g = Book(full=full, text=text)
+        g.click("The Zhevra")
+        g.foot()
+        g.tidy()
+        g.click("The Zhevra")
+    g.said()
+
+
 def main(only=()):
     if not globe_world.REAL:
         print("Globe (Thread), the book: passed over, no checkout of QuestieDB (see globe_world.py).")

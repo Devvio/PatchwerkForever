@@ -135,8 +135,9 @@ Looked at in the large picture, in the window as it comes, and with Text Size at
 | 226 | done | Each thing asked, pointed at, says how far the nearest is, and the portrait is of it; pressed, its page opens over the globe: where it is, what drops it, who sells it. What is done can be looked up too | `a8a6ddc` |
 | 227 | done | Under each reward stands what it would be to you: its item level beside that of what you wear there, or that you wear nothing there, or that it is not for you, and what it sells for; of those to choose from the one that sells best says so. Pointed at, the game's window of what you wear opens beside it. On a narrow page they stand one under the other | `a28f52f` |
 | 228 | done | Among the rewards, the experience is said as a part of a level too, and whose regard the quest raises or lowers and by how much, the most first, those of one amount together | `075c347` |
-| 229 | done | The page ends with the quest's place in its tale: Part 2 of 4, or how many came before it and how many follow where the tale branches, and the quest before it, the next ones and the last, each pressed to read its page | (cycle 229) |
-| 230 to 250 | to do | | |
+| 229 | done | The page ends with the quest's place in its tale: Part 2 of 4, or how many came before it and how many follow where the tale branches, and the quest before it, the next ones and the last, each pressed to read its page | `32a270a` |
+| 230 | done | What a quest tells stands in paragraphs with air between them, and a long one begins with a large letter in the headings' ink, two lines deep | (cycle 230) |
+| 231 to 250 | to do | | |
 
 ## Reserve
 
@@ -164,5 +165,6 @@ Looked at in the large picture, in the window as it comes, and with Text Size at
 - **227.** It compares, and recommends nothing: an item level is not everything.
 - **228.** The standing is QuestieDB's, from before this game's own changes: an amount may differ by a little.
 - **229.** Where a tale branches it is not numbered: Part 3 of 12 would not be true of any one way through it.
+- **230.** A short text has no large letter.
 
 ## End
