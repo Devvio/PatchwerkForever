@@ -14,7 +14,7 @@
 --     empty                            what the list says with nothing in it
 --     First()                          the one picked as it is opened (without it the first)
 -- Its frames are made once and shared by all of them. Nothing of it runs while the book is shut.
-local _, ns = ...
+local ADDON, ns = ...
 if not ns.Book then return end
 local B = ns.Book
 local G = ns.G
@@ -384,9 +384,9 @@ function P.Gap(by) y = y + by end
 P.Width = Width
 -- So high for the page's width, and no more than a part of its height.
 function P.Part(high, most) return floor(min(Width() * high, B.right:GetHeight() * most)) end
--- A line, with words at its right; click: it can be pressed (does: what that does).
-function P.Line(words, right, click, does)
-	say[#say + 1] = words .. ((right or '') ~= '' and ', ' .. right or '')
+-- A line, with words at its right; click: it can be pressed (does: what that does). icon: a mark before it; under: words under it.
+function P.Line(words, right, click, does, icon, under)
+	say[#say + 1] = words .. ((right or '') ~= '' and ', ' .. right or '') .. (under and ', ' .. under or '')
 	n = n + 1
 	local b = R.lines[n]
 	if not b then
@@ -394,9 +394,14 @@ function P.Line(words, right, click, does)
 		b.text = b:CreateFontString(nil, 'OVERLAY', 'GameFontHighlight')
 		b.text:SetJustifyH('LEFT')
 		b.text:SetWordWrap(true)
-		b.text:SetPoint('TOPLEFT', b, 'TOPLEFT', 0, -3)
 		b.right = b:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
 		b.right:SetPoint('TOPRIGHT', b, 'TOPRIGHT', -2, -4)
+		b.under = b:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
+		b.under:SetJustifyH('LEFT')
+		b.under:SetWordWrap(true)
+		b.under:SetPoint('TOPLEFT', b.text, 'BOTTOMLEFT', 0, -1)
+		b.icon = b:CreateTexture(nil, 'ARTWORK')
+		b.icon:SetPoint('TOPLEFT', b, 'TOPLEFT', 0, -3)
 		b.lit = b:CreateTexture(nil, 'HIGHLIGHT')
 		b.lit:SetAllPoints(b)
 		b.lit:SetColorTexture(INK[1], INK[2], INK[3], 0.08)
@@ -414,10 +419,26 @@ function P.Line(words, right, click, does)
 	Font(b.right, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1)
 	Ink(b.right, INK_SOFT)
 	b.right:SetText(right or '')
-	local wide = Width() - ((right or '') ~= '' and ns.TextWide(b.right) + 12 or 0)
+	local size = Room(17)
+	local from = icon and size + 7 or 0
+	Showing(b.icon, icon ~= nil)
+	if icon then
+		b.icon:SetTexture('Interface\\AddOns\\' .. ADDON .. '\\Media\\mark_' .. icon)
+		b.icon:SetSize(size, size)
+	end
+	b.text:SetPoint('TOPLEFT', b, 'TOPLEFT', from, -3)
+	local wide = Width() - from - ((right or '') ~= '' and ns.TextWide(b.right) + 12 or 0)
 	b.text:SetWidth(wide)
 	b.text:SetText(words)
 	local high = max(22, ns.TextHigh(b.text, nil, wide) + 6)
+	Showing(b.under, under ~= nil)
+	if under then
+		Font(b.under, 'GameFontHighlightSmall', 'GameFontHighlightSmall', 1.1)
+		Ink(b.under, INK_SOFT)
+		b.under:SetWidth(Width() - from)
+		b.under:SetText(under)
+		high = high + ns.TextHigh(b.under, nil, Width() - from) + 5
+	end
 	b:SetSize(Width(), high)
 	b:EnableMouse(click ~= nil)
 	b:Show()

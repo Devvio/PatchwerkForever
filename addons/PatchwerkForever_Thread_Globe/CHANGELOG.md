@@ -52,6 +52,7 @@ The quest log, and your journal in it.
 - A day reads like a diary: what you did in the morning, the afternoon and the evening, in the order you did it, with the quests you handed in under each.
 - Each day has its map: the way you went drawn in red ink, with marks where you reached a level, handed in a quest or died.
 - Each day tells how long you played, the experience you gained, and what you earned or spent.
+- Milestones show their sign, day and place, and how far the next one is; every hundredth quest is one.
 
 ## 1.17.0
 

@@ -2802,6 +2802,7 @@ def c179():
     g.ns.MilestonesOpen()
     lines = chapter(g)[1]
     words = [l.split(",")[0] for l in lines]
+    assert words.pop(2) == "Next is level 30", lines
     assert set(words[2:]) == {"First Death", "Level 20", "First Ride", "First Steps In Kalimdor", "First Dungeon: Wailing Caverns"} and words[2] == "First Dungeon: Wailing Caverns", lines
     assert words[1] == "Noted since 21 September 2026", lines
     b = next(b for b in g.ns.ChapterState().right.lines.values() if b.shown and b.text.text == "First Death")

@@ -1,10 +1,10 @@
 -- Globe (Thread): your last days, and what you did first.
 --
 --     Your Days                      Yesterday                                    Milestones
---     Today        3 quests          You went 1,700 yards, through The            Level 20           4 March, Ashenvale
---     Yesterday    12 quests         Barrens and Durotar. You reached             First Flight       20 February, The Barrens
---     Monday       a level           level 16.                                    First Dungeon ...
---     Milestones                     12 Quests Handed In ...
+--     Today        3 quests          (the way you went, on its map)               Level 20
+--     Yesterday    12 quests         2 h 10 min   8,400 experience                  4 March, Ashenvale
+--     Monday       a level           In The Morning                               First Flight
+--     Milestones                     You were in The Barrens and ...                20 February, The Barrens
 --
 -- A chapter of the book (Chapters.lua), a day told in the order it went. Shown on the globe from a day's page, the way you went that day lies on the globe as a dotted line. A day's zones, quests, levels,
 -- deaths, dungeons and way are kept for the last seven days this character was played, from the time this version is
@@ -122,6 +122,11 @@ Marks.On('QUEST_TURNED_IN', function(id)
 	if not day then return end
 	Put(day.quests, id)
 	Tell(day, 'quest', id)
+	-- (every hundredth quest)
+	local done = ns.Ask(C_QuestLog and C_QuestLog.GetAllCompletedQuestIDs)
+	local n = type(done) == 'table' and #done or 0
+	local hundred = floor(n / 100) * 100
+	if hundred > 0 and n - hundred < 3 then ns.First('quests' .. hundred, ('%s Quests Done'):format(ns.Grouped(hundred))) end
 end)
 Marks.On('PLAYER_LEVEL_UP', function(level)
 	local day = ns.NumberOf(level) and Today()
@@ -244,6 +249,12 @@ local function And(names)
 	local last = table.remove(out)
 	return #out > 0 and table.concat(out, ', ') .. ' and ' .. last or last
 end
+-- '4 March', with the year where it is not this one.
+local function On(t)
+	local now = Clock()
+	local same = now and Date('%Y', t) == Date('%Y', now)
+	return ((Date(same and '%d %B' or '%d %B %Y', t) or ''):gsub('^0', ''))
+end
 local function LongDate(t) return ((Date('%A, %d %B %Y', t) or ''):gsub(' 0', ' ')) end
 local function WayOut(go)
 	ns.Book.CloseBook()
@@ -362,17 +373,18 @@ local function DayPage(day, P)
 	end
 	if #day.way > 1 then P.Button('Show On Globe', Globe, 'Closes the book: the way you went that day lies on the globe.') end
 end
+local ICONS = { ride = 'stable', flight = 'flight', party = 'door', raid = 'door', rare = 'boss', great = 'boss' }
 -- Milestones: every tenth level, and what this character did first, the last one first; each where it was.
 local function Stones()
 	local out = {}
-	local function Add(words, one) out[#out + 1] = { t = one.t or 0, text = words, p = one.map and Marks.Where(one.map, one.x, one.y) } end
+	local function Add(words, one, icon) out[#out + 1] = { t = one.t or 0, text = words, icon = icon or 'star', p = one.map and Marks.Where(one.map, one.x, one.y) } end
 	local mine = ns.Mine()
 	for _, one in ipairs(type(mine.levels) == 'table' and mine.levels or {}) do
 		if one.level and one.level % 10 == 0 then Add(('Level %d'):format(one.level), one) end
 	end
-	for _, one in pairs(Firsts()) do if type(one) == 'table' then Add(one.words, one) end end
+	for what, one in pairs(Firsts()) do if type(one) == 'table' then Add(one.words, one, ICONS[what] or what:find('^land') and 'flag' or what:find('^quests') and 'done') end end
 	local death = type(mine.deaths) == 'table' and mine.deaths[1]
-	if death then Add('First Death', death) end
+	if death then Add('First Death', death, 'dead') end
 	table.sort(out, function(a, b)
 		if a.t ~= b.t then return a.t > b.t end
 		return a.text < b.text
@@ -384,11 +396,16 @@ local function StonesPage(P)
 	P.Title('Milestones', since and 'Noted since ' .. (Date('%d %B %Y', since) or ''):gsub('^0', '') or nil)
 	local all = Stones()
 	if #all == 0 then P.Say('None yet.', 'soft') end
+	-- (the next one you come to)
+	local level = ns.NumberOf(ns.Ask(UnitLevel, 'player'))
+	local most = ns.NumberOf(ns.Ask(rawget(_G, 'GetMaxPlayerLevel'))) or 60
+	local to = level and (floor(level / 10) + 1) * 10
+	if to and to <= most then P.Say(('Next is level %d, %s away.'):format(to, ns.Count(to - level, 'one level', '%d levels')), 'soft', true) end
 	for _, one in ipairs(all) do
 		local zone = one.p and select(2, G.ZoneAt(one.p))
-		P.Line(one.text, ((Date('%d %B', one.t) or ''):gsub('^0', '')) .. (zone and ', ' .. G.ZoneName(zone) or ''), one.p and function()
+		P.Line(one.text, nil, one.p and function()
 			WayOut(function() ns.GoToPlace({ name = one.text, kind = 'Milestone', p = one.p }, true) end)
-		end or nil, 'show where it was')
+		end or nil, 'show where it was', one.icon, On(one.t) .. (zone and ', ' .. G.ZoneName(zone) or ''))
 	end
 end
 ns.Book.AddChapter({ key = 'days', tab = 'Your Days', title = 'Your Days', order = 4, empty = 'The first day is noted as you go.',

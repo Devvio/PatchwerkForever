@@ -145,8 +145,9 @@ Looked at in the large picture, in the window as it comes, and with Text Size at
 | 236 | done | Tabs at the head of the book, small leaves of its own paper: Quests and, for now, Your Days (To Pick Up and Done join them as they are written). A chapter has its list on the left page and what is picked of it on the right; Your Last Days and Milestones left the small panel and are its first: a day is told in sentences, with the quests handed in under it, and Show On Globe shuts the book and lays the way on the globe | `1ebae99` |
 | 237 | done | A day is told in the order it went: In The Morning, In The Afternoon, In The Evening, At Night, each with what you did in sentences and the quests handed in then under it, each leading to its page; walking to and fro over an edge is one line; the yards come last. Days noted by earlier versions are told in short | `d65b043` |
 | 238 | done | A day's page begins with its map: the way you went in red ink over the game's own map in sepia, a flag where you stopped, a mark where you reached a level, handed in a quest or died, each named when pointed at; pressed, it lies on the globe. A flight breaks the line; of two continents, the one you went farther on. The quest's overview and it are inked by one function | `c220544` |
-| 239 | done | Under the map four figures: how long you played, the experience you gained, what you earned or spent in all, and the yards you walked; kept from one look to the next, over levels, loading screens and logins. What was not noted, or the game hides, is left out | (cycle 239) |
-| 240 to 250 | to do | | |
+| 239 | done | Under the map four figures: how long you played, the experience you gained, what you earned or spent in all, and the yards you walked; kept from one look to the next, over levels, loading screens and logins. What was not noted, or the game hides, is left out | `83ea9fa` |
+| 240 | done | Each milestone has its sign, its name, and under it the day (with the year where it is another) and the zone; first stands the next one you come to, and how many levels it is away; every hundredth quest done is one from now on | (cycle 240) |
+| 241 to 250 | to do | | |
 
 ## Reserve
 
@@ -182,5 +183,6 @@ Looked at in the large picture, in the window as it comes, and with Text Size at
 - **236.** The open tab is bright, the others darker; they stand on the rim, where the page loses no room to them
 - **237.** The hours are told by the parts of the day, not by the clock
 - **239.** Money is told as one sum, earned or spent, not as two
+- **240.** Every hundredth quest counts from now on: for those before it nobody knows the day
 
 ## End

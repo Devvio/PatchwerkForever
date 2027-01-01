@@ -1377,6 +1377,36 @@ def c239():
     assert not any("experience" in w or "earned" in w for w in g.chapter()[1]) and not g.problems(), g.problems()
 
 
+def c240():
+    """milestones: each with its sign, its day and its place under it, the year where it is another, the next one you come to first; every hundredth quest is one; pressed, it is shown where it was"""
+    for args in ({}, dict(full=False, text=200)):
+        g = Book(before="DONE = 99 C_QuestLog.GetAllCompletedQuestIDs = function() local out = {} for i = 1, DONE do out[i] = i end return out end", **args)
+        g.frames(60)
+        g.days()
+        now = 1_790_000_000
+        g.ns.Mine().levels[2] = g.lua.table(level=20, t=now - 300 * 86400, map=1, x=2700, y=-500)
+        g.event("QUEST_TURNED_IN", 844, 1, 1)
+        g.lua.execute("DONE = 101")
+        g.event("QUEST_TURNED_IN", 870, 1, 1)
+        g.event("QUEST_TURNED_IN", 877, 1, 1)
+        g.ns.MilestonesOpen()
+        g.frames(60)
+        page = g.chapter()[1]
+        assert page[2] == "Next is level 20, 4 levels away." and page[3].startswith("100 Quests Done, 21 September"), page
+        assert "Level 20, 25 November 2025, Ashenvale" in page and len([w for w in page if "Quests Done" in w]) == 1, page
+        icons = [b.icon for b in g.c.right.lines.values() if b.shown]
+        assert len(icons) == 5 and all(i.shown for i in icons)
+        for b in g.c.right.lines.values():
+            if b.shown:
+                r, i, w = g.rect(b), g.rect(b.icon), g.rect(b.text)
+                assert i[2] <= w[0] and r[3] - r[1] >= 22, (args, r, i, w)
+        b = next(b for b in g.c.right.lines.values() if b.shown and b.words == "First Flight")
+        b.scripts["OnClick"](b)
+        g.frames(60)
+        assert not g.ns.GlobeCovered() and g.ns.CardState().name == "First Flight"
+        assert not g.problems(), (args, g.problems())
+
+
 def main(only=()):
     if not globe_world.REAL:
         print("Globe (Thread), the book: passed over, no checkout of QuestieDB (see globe_world.py).")
