@@ -287,8 +287,9 @@ Less, lighter, clear.
 | 182 | done | A place's name no longer lies across its own sign: it stands over or under a mine's, a cave's or a lift's picture, and as many names are written as before | `ace83bc` |
 | 183 | done | Nothing is written under the scroll, the scale or an open panel any more: names find another place, and an arrow at the edge that would stand behind one moves beside it, its words with it | `a628cd4` |
 | 184 | done | The bar beside a long list is half as wide and a quieter gold, so the list is read and not its bar; under the pointer it is as broad and bright as before, and it is as easy to hit | `ac570fc` |
-| 185 | done | The words of your next step stand clear of its quest area's outline: over it, under it or further off, whichever side is freest, still close to its ring | (cycle 185) |
-| 186 to 200 | to do | | |
+| 185 | done | The words of your next step stand clear of its quest area's outline: over it, under it or further off, whichever side is freest, still close to its ring | `f54e7c9` |
+| 186 | done | The ships' and zeppelins' courses are quieter: their dashes stand further apart, under half of the way is ink, and each dash is as plain against the sea as the contrast check asks | (cycle 186) |
+| 187 to 200 | to do | | |
 
 ## Choices taken
 

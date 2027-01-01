@@ -107,7 +107,7 @@ Marks.Source('crossings', {
 						if w then at[#at + 1] = w end
 					end
 				end
-				line({ at = at, colour = (KINDS[c.kind] or KINDS.boat).colour, width = 7.75, dashed = true })
+				line({ at = at, colour = (KINDS[c.kind] or KINDS.boat).colour, width = 7.75, dashed = true, dash = 12, gap = 15 })
 			end
 		end
 		for _, lift in ipairs(Trails.Lifts and Trails:Lifts() or {}) do

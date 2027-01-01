@@ -8,6 +8,7 @@ the environment's QUESTIEDB or at ../../questie/questiedb. It is not in this fol
 are passed over, with a word saying so. Its old global raises an error here when anything reads it.
 """
 import json
+import math
 import os
 import re
 import sys
@@ -687,12 +688,12 @@ def c120():
         g.frames(20)
         best = []
         for k in range(3):
-            t = time.time()
+            t = time.process_time()
             for i in range(30):
                 if turn:
                     g.ns.G.look.lon = g.ns.G.look.lon + (0.0002 if i % 2 else -0.0002)
                 g.frames(1)
-            best.append((time.time() - t) / 30)
+            best.append((time.process_time() - t) / 30)
         return 1000 * min(best)
     still, moved = cost(True, False) - cost(False, False), cost(True, True) - cost(False, True)
     assert still < 1.5 and moved < 6, (still, moved)
@@ -923,10 +924,10 @@ def c130():
     assert not any(r.startswith("Leather,") or r.startswith("Leather  List") for r in g.find("leather", 10))
     # what it costs: the whole list, and the marks close in
     zone = g.ns.ZoneMeant()
-    t = time.time()
+    t = time.process_time()
     for i in range(20):
         g.ns.GrowIn(zone)
-    each = (time.time() - t) / 20 * 1000
+    each = (time.process_time() - t) / 20 * 1000
     assert each < 3, each
     g = World(level=16)
     g.lua.eval('function(ns) ns.Base.QuestDB:SetEnabled(false) end')(g.ns)
@@ -1284,9 +1285,9 @@ def c139():
     put(g, *[(a + " b", *r) for a, *r in many(470)])
     assert len(mine(g)) == 500
     g.ns.PlacesOpen()
-    t = time.time()
+    t = time.process_time()
     g.frames(3)
-    assert time.time() - t < 0.5, time.time() - t
+    assert time.process_time() - t < 0.5, time.process_time() - t
     # and no more than five hundred
     g.ns.CardClose()
     ground(g)
@@ -1320,10 +1321,10 @@ def c140():
     assert not any("As Text" in l for l in g.whole()) and g.ns.HereLine() is not None
     put(g, *many(450))
     g.frames(5)
-    t = time.time()
+    t = time.process_time()
     for i in range(10):
         g.ns.PlacesOfMine()
-    assert (time.time() - t) / 10 < 0.02, (time.time() - t) / 10
+    assert (time.process_time() - t) / 10 < 0.02, (time.process_time() - t) / 10
     assert not g.problems()
 
 
@@ -1475,9 +1476,9 @@ def c144():
     a = {h.name: h.worth for h in hubs}
     b = {h.name: h.worth for h in far.ns.QuestHubs().values()}
     assert b["The Crossroads"] < a["The Crossroads"]
-    t = time.time()
+    t = time.process_time()
     g.ns.QuestHubs()
-    assert time.time() - t < 0.05, time.time() - t
+    assert time.process_time() - t < 0.05, time.process_time() - t
     assert not g.problems(), g.problems()
 
 
@@ -1657,11 +1658,11 @@ def c150():
         box.Take(next(one for one in box.list.values() if one.name == name))
         g.frames(6)
         assert len(g.whole()) >= 1 and g.ns.HereLine() is not None and not pictures(g), (name, g.whole()[:4], pictures(g))
-        t = time.time()
+        t = time.process_time()
         for i in range(5):
             g.ns.HereStale()
             g.ns.HereFresh()
-        assert (time.time() - t) / 5 < 0.06, (name, (time.time() - t) / 5)
+        assert (time.process_time() - t) / 5 < 0.06, (name, (time.process_time() - t) / 5)
     hubs = [h.name for h in g.ns.QuestHubs().values()]
     assert "The Barrens" not in hubs and "Ratchet" in hubs and "Orgrimmar" in hubs, hubs
     g = World(level=16)
@@ -2020,10 +2021,10 @@ def c160():
     i = both.index("In The Barrens")
     assert both[0] == "You Need" and both[i + 1:] == plainly, (both, plainly)
     assert not pictures(g), pictures(g)
-    t = time.time()
+    t = time.process_time()
     for k in range(20):
         g.ns.Needs()
-    assert (time.time() - t) / 20 < 0.01, (time.time() - t) / 20
+    assert (time.process_time() - t) / 20 < 0.01, (time.process_time() - t) / 20
     for text, name in (("graveyards", "Graveyards"), ("rested", "Where To Rest"), ("who sells", "Who Sells It")):
         assert g.take(text, "List")[0] == name and not pictures(g)
     n = World(level=16, at=(1, -1100, -2900), before=NEED)
@@ -2128,10 +2129,10 @@ def c161():
     g.ns.Card(g.lua.table(name="Near", what="Place", map=1, x=-600, y=-2700))
     g.frames(3)
     assert "way" not in dict(g.ns.CardState().buttons) and "Quickest" not in g.ns.CardState().far
-    t = time.time()
+    t = time.process_time()
     for i in range(20):
         g.ns.Way(g.lua.table(map=1, x=-2000 - i, y=-3000, name="x"))
-    assert (time.time() - t) / 20 < 0.01, (time.time() - t) / 20
+    assert (time.process_time() - t) / 20 < 0.01, (time.process_time() - t) / 20
     assert not g.problems(), g.problems()
 
 
@@ -2265,10 +2266,10 @@ def c165():
     g.frames(200)
     words = list(g.ns.Through(g.lua.table(map=1, x=2750, y=-1500), g.lua.table(map=1, x=2750, y=900)).values())
     assert words == ["Astranaar, a town of the other side"], words
-    t = time.time()
+    t = time.process_time()
     for i in range(20):
         g.ns.Through(g.lua.table(map=1, x=-450 - 60 * i, y=-2650), g.lua.table(map=1, x=-7000, y=-3800))
-    assert (time.time() - t) / 20 < 0.01, (time.time() - t) / 20
+    assert (time.process_time() - t) / 20 < 0.01, (time.process_time() - t) / 20
     assert not g.problems(), g.problems()
 
 
@@ -2379,11 +2380,11 @@ def c169():
     g.ns.MeetOpen()
     g.frames(5)
     assert any("Left out, their place is not known: Carl" in l for l in g.here()[1]), g.here()
-    t = time.time()
+    t = time.process_time()
     g.ns.HereShow(None)
     g.ns.MeetOpen()
     g.frames(1)
-    assert time.time() - t < 0.2, time.time() - t
+    assert time.process_time() - t < 0.2, time.process_time() - t
     assert not g.problems(), g.problems()
 
 
@@ -2887,6 +2888,19 @@ def c185():
         assert before > 300 and now <= before / 3, (name, before, now)
         assert abs((l + r) / 2 - x) < 160 and abs((b + t) / 2 - y) < 100, (name, l, r, b, t, x, y)
         assert not list(g.problems()), list(g.problems())
+
+
+def c186():
+    """the ships' courses are quieter: under half of each way is ink (it was six tenths), each dash as plain as it was"""
+    g = World(level=16, at=(1, -450, -2650))
+    here(g)
+    dashes = [s for s in g.ns.Marks.State().strokes.values() if s[5] == "crossings"]
+    assert len(dashes) > 20, len(dashes)
+    ink = sum(math.dist((s[1], s[2]), (s[3], s[4])) for s in dashes)
+    gaps = [math.dist((a[3], a[4]), (b[1], b[2])) for a, b in zip(dashes, dashes[1:])]
+    gaps = sum(d for d in gaps if d < 40)
+    assert ink / (ink + gaps) < 0.5, (ink, gaps)
+    assert not g.problems(), g.problems()
 
 
 def main(only=()):

@@ -993,6 +993,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **185.** `ns.AreaLinesUnder` in QuestAreas.lua counts the outline under a box; Next.lua adds it to what Marks.Room says, and tries two places further off.
 
+**186.** Thinner lines were tried and fell under 3 to 1 against the sea, so the width stays and the gaps grow.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.
