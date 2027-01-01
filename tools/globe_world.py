@@ -2350,6 +2350,39 @@ def c168():
     assert not g.problems(), g.problems()
 
 
+def c169():
+    """meet in the middle: the towns the whole party is soonest at, by who takes longest; who cannot be placed is named; the other side's towns are left out"""
+    g = World(level=16, at=(1, -450, -2650))
+    here(g)
+    fly(g)
+    assert not any("Meet In The Middle" in r for r in g.find("meet in", 5))
+    g.lua.execute("""
+        STUB.group.party1 = { name = 'Anna', map = 1, x = 1600, y = -4400 }
+        STUB.group.party2 = { name = 'Bert', map = 1, x = -900, y = -3700 }
+    """)
+    g.event("GROUP_ROSTER_UPDATE")
+    g.frames(10)
+    title, lines = g.take("meet in the", "List")
+    assert title == "Meet In The Middle" and len(lines) == 8, lines
+    n = [g.ns.HereState().all[i + 1] for i in range(8)]
+    each = [list(l.tip.values()) for l in n]
+
+    assert all(len(t) == 3 and t[0].startswith("You: ") and t[1].startswith("Anna: ") for t in each)
+    names = [l.split("  ")[0] for l in lines]
+    assert "Ratchet" in names or "The Crossroads" in names, names
+    g.lua.execute("STUB.group.party3 = { name = 'Carl' }")
+    g.event("GROUP_ROSTER_UPDATE")
+    g.ns.MeetOpen()
+    g.frames(5)
+    assert any("Left out, their place is not known: Carl" in l for l in g.here()[1]), g.here()
+    t = time.time()
+    g.ns.HereShow(None)
+    g.ns.MeetOpen()
+    g.frames(1)
+    assert time.time() - t < 0.2, time.time() - t
+    assert not g.problems(), g.problems()
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

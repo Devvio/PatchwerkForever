@@ -179,6 +179,20 @@ function ns.Way(to, from, bare)
 	kept[key] = { at = GetTime(), way = Steps(start, to, best, inn) or nil }
 	return kept[key].way
 end
+-- How long it takes one to any place, from where they are: a function told a place; asked for many places at once.
+function ns.TimesFrom(from)
+	local best = Spread(from)
+	return function(to)
+		local speed = Speed()
+		local yards = Apart(from, to)
+		local least = yards and yards * BENDS / speed or huge
+		for i, one in pairs(best) do
+			local d = Apart(Nodes()[i], to)
+			if d then least = math.min(least, one.secs + d * BENDS / speed) end
+		end
+		return least < huge and least or nil
+	end
+end
 local function Forget() nodes, kept = nil, {} end
 ns.GlobeOn('show', Forget)
 Marks.On('TAXIMAP_CLOSED', Forget)

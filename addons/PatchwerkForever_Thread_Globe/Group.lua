@@ -37,6 +37,7 @@ local function Shows(one) return one.p ~= nil or ns.LandName(one.map) ~= nil end
 local function Show(one) ns.ShowPlace(one.map, one.x, one.y, one.name, 'In Your Group') end
 
 local LIGHT = { 1, 1, 1 }
+local MEET = { title = 'Meet In The Middle', flat = false }
 local function Build(root)
 	root:CreateTitle('Your Group')
 	local people = Listed()
@@ -50,6 +51,7 @@ local function Build(root)
 		if not Shows(one) and line and line.SetEnabled then line:SetEnabled(false) end
 	end
 	if root.CreateDivider then root:CreateDivider() end
+	if #people > 0 and ns.TimesFrom then root:CreateButton(MEET.title, ns.MeetOpen) end
 	ns.GroupMenu(root)
 end
 
@@ -90,6 +92,49 @@ ns.GlobeOn('frame', function(elapsed)
 	since = 0
 	if ns.DungeonUp() and Who(ns.GroupPeople()) ~= told then ns.HereStale() end
 end)
+
+-- Meet In The Middle: the towns your whole party is soonest at, by the time of whoever takes longest. Each is taken to have
+-- the flights you have, and to go as fast as you.
+local TOWNS = 8
+local function Together()
+	local c, _, x, y = G.MyPlace()
+	local all, lost = {}, {}
+	if c then all[1] = { name = 'You', go = ns.TimesFrom({ map = c.map, x = x, y = y }) } end
+	for _, one in ipairs(ns.GroupPeople()) do
+		-- (of a raid, your own party)
+		if one.party and not one.off then
+			if one.p then all[#all + 1] = { name = one.name, go = ns.TimesFrom(one) } else lost[#lost + 1] = one.name end
+		end
+	end
+	return all, lost
+end
+function MEET.Lines()
+	local all, lost = Together()
+	local out, towns = {}, {}
+	for _, town in ipairs(#all > 1 and ns.TownPlaces() or {}) do
+		if town.town and not (ns.TownTheirs and ns.TownTheirs(town)) then
+			local map, x, y = ns.Marks.Place(town.p)
+			local to, last, tip = { map = map, x = x, y = y }, 0, {}
+			for i, one in ipairs(all) do
+				local secs = one.go(to)
+				if not secs then last = nil break end
+				last, tip[i] = math.max(last, secs), one.name .. ': ' .. ns.Took(math.max(1, secs))
+			end
+			if last then towns[#towns + 1] = { town = town, last = last, tip = tip } end
+		end
+	end
+	table.sort(towns, function(a, b) return a.last < b.last end)
+	for i = 1, math.min(TOWNS, #towns) do
+		local one = towns[i]
+		out[i] = { icon = 'place', key = one.town.name, text = one.town.name, far = 'all there in ' .. ns.Took(math.max(1, one.last)), tip = one.tip, does = 'show it, and how to send it to your group',
+			click = function() ns.GoToPlace({ name = one.town.name, kind = 'Place', p = one.town.p }, true) end }
+	end
+	if #out == 0 then out[1] = { text = ns.SOFT:format('The game does not say where any of your group is.') } end
+	if #lost > 0 then out[#out + 1] = { text = ns.SOFT:format('Left out, their place is not known: ' .. table.concat(lost, ', ')) } end
+	return out
+end
+function ns.MeetOpen() ns.HereShow(MEET, ns.Using() ~= 'mouse' or nil) end
+ns.FindPage(MEET.title, 'group gather together meeting', function() return #ns.GroupPeople() > 0 and '' or nil end, ns.MeetOpen)
 
 function ns.GlobeGroupMenu(owner) G.Menu(owner, Build) end
 

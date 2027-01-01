@@ -959,6 +959,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **168.** `Mine().pin = { map, x, y, name, off }`, `ns.PinName`; looked at once a second while the globe is open, not in flight.
 
+**169.** `ns.TimesFrom(from)`: one search for each person, then every town is looked up in it. Others are taken to have your flights and your speed, since the game says neither.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

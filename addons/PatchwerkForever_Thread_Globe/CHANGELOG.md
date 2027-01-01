@@ -92,6 +92,7 @@ What you would look up elsewhere.
 - The steps of a way go into My Route with one press: each stop says what to do there, *Fly to Thunder Bluff*, *Boat to Booty Bay*.
 - Where you go next says how long it takes by the quickest way beside how far it is.
 - Take Me There's pin has the name of the place, and is put away when you have arrived (Undo brings it back).
+- **Meet In The Middle** (Group menu): the towns your whole party can be at soonest.
 
 ### Days and looks
 
