@@ -196,3 +196,12 @@ function ns.TallySay()
 	end
 	return any
 end
+
+---------------------------------------------------------------------------
+-- The first of its kind
+---------------------------------------------------------------------------
+ns.OnTally(function(was, entry, name)
+	if entry.n ~= 1 or not ns.Get('tallyFirst') or not KINDS[entry.kind] or entry.kind == 'quest' then return end
+	was.first = true                                  -- (a larger burst: Moments.lua)
+	ns.Print(('%s: the first in your tally.'):format(name))
+end)

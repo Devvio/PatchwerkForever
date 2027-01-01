@@ -278,6 +278,8 @@ do
 	add({ voice = 'Patchwerk can count to many. Patchwerk has gathered many.' })
 	add({ key = 'tally', default = true, name = 'Count What I Gather',
 		desc = 'Count the herbs, ore, chests, quest objects, skins and corpses you take, for each of your characters. Nothing leaves your computer.' })
+	add({ key = 'tallyFirst', default = true, name = 'Celebrate Firsts', parent = 'tally',
+		desc = 'The first time you gather a new kind of herb, ore or chest the burst of light is larger, and a line in chat says so.' })
 	if LISTS then
 		add({ list = function() return ns.TallyRows() end, name = 'Gathered',
 			empty = 'Nothing gathered yet. What you take is counted here, the most first.',

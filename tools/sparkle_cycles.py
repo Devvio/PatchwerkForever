@@ -958,6 +958,22 @@ def c46():
     assert g.mark().dim == 1
 
 
+def c47():
+    """the first of a kind is said once and bursts larger; the second is an ordinary one"""
+    g = Game()
+    def take(serial):
+        m = g.point("Black Lotus", 176589, serial=serial)
+        m.cx, m.cy = 640, 400
+        g.run(0.5)
+        g.gather("Black Lotus", seconds=0.1)
+        size = g.ns.Moments.burst.look.size
+        return size / m.look.size
+    g.lua.execute("STUB.messages = {}")
+    g.said = 0
+    assert abs(take("1") - 1.8) < 1e-6 and sum("the first in your tally" in t for t in g.stub.messages.values()) == 1
+    assert abs(take("2") - 1) < 1e-6 and sum("the first in your tally" in t for t in g.stub.messages.values()) == 1
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

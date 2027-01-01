@@ -90,6 +90,7 @@ function ns.Burst(was)
 	if not m then return end
 	local look = ns.Look(was.kind)
 	look.effect, look.def, look.bright, m.Every = 'burst', burst, 1, Bursting
+	if was.first then look.size = look.size * 1.8 end
 	ns.Dress(m, look)
 	m.age = 1
 	m:Show()

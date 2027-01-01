@@ -61,6 +61,7 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 - After ten minutes of gathering it says how many an hour, leaving out the time you did something else.
 - Skill gained is said with it: Herbalism +12, now 87.
 - **Herbs And Ore That Teach Nothing** can be dimmed.
+- **Celebrate Firsts**: the first of each new herb, vein or chest gets a larger burst and a line in chat.
 
 ## 1.6.1
 

@@ -110,7 +110,7 @@ The bags know how much. Nobody knows how well.
 | 44 | **By the hour** | How many an hour, leaving out the time you did something else | done |
 | 45 | **What it taught you** | Skill gained is counted and said with the rest | done |
 | 46 | **Nothing left to learn** | Herbs and ore that teach you nothing more can be dimmed | done |
-| 47 | **The first of its kind** | The first time you gather something new is a small occasion | |
+| 47 | **The first of its kind** | The first time you gather something new is a small occasion | done |
 | 48 | **Where you found them** | The zone each came from, and the best one | |
 | 49 | **Room in your bags** | Bags full: said on the thing before you gather it | |
 | 50 | **Looked over** | The tally kept small, and kept right | |
@@ -212,6 +212,7 @@ Everything above, and someone who has just installed it.
 - **20.** Three parts at most on the line. What stops you comes before how far it is.
 - **33.** On to begin with; it lasts 0.7 s and covers nothing.
 - **34.** Off to begin with, since the game has a cast bar.
+- **47.** "The first in your tally", not "your first ever": Sparkle has only counted since 1.7.0.
 <!-- choices -->
 
 ## To look at in the game
