@@ -61,7 +61,7 @@ A name on grass, snow and sand.
 | 16 | **What kind it is, in words** | Herb, Ore, Chest under the name, for who cannot go by color | done |
 | 17 | **How far** | Yards to a node Routes remembers, counting down as you walk | done |
 | 18 | **Previewed whole** | The preview shows the second line too | done |
-| 19 | **In the right order** | Above the icon, the name stays over its second line and both clear the icon | |
+| 19 | **In the right order** | Above the icon, the name stays over its second line and both clear the icon | done |
 | 20 | **Looked over** | No line says anything twice, and none is longer than it need be | |
 
 ### C. New looks

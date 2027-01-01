@@ -668,6 +668,17 @@ local function Short(text, most)
 	return text
 end
 
+-- Where the name stands: below the anchor's middle, or above the game's icon (else the anchor's middle), with
+-- room for the line under it.
+local function Place(m)
+	local fs, anchor, far = m.name, m.anchorTo, m.far
+	fs:ClearAllPoints()
+	if ns.Get('namePlace') ~= 'above' then return fs:SetPoint('TOP', anchor, 'CENTER', 0, -far) end
+	local icon = Icon(anchor)
+	local lift = far + (m.detail:IsShown() and m.lift or 0)
+	if icon then fs:SetPoint('BOTTOM', icon, 'TOP', 0, lift) else fs:SetPoint('BOTTOM', anchor, 'CENTER', 0, lift) end
+end
+
 -- The line under the name: smaller, each part in its own color. (Of itself when how far it is changes.)
 local Shade
 local function Under(m, details)
@@ -679,6 +690,7 @@ local function Under(m, details)
 		under:SetText(table.concat(parts, '  '))
 		under:Show()
 	end
+	Place(m)
 	Shade(m)
 end
 
@@ -720,24 +732,15 @@ local function Write(m, anchor, text, look, details, was)
 	else
 		fs:SetTextColor(look.r, look.g, look.b)
 	end
-	local far = ns.Get('nameOffset') or 14
-	fs:ClearAllPoints()
-	if ns.Get('namePlace') == 'above' then
-		local icon = Icon(anchor)
-		if icon then
-			fs:SetPoint('BOTTOM', icon, 'TOP', 0, far)
-		else
-			fs:SetPoint('BOTTOM', anchor, 'CENTER', 0, far)
-		end
-	else
-		fs:SetPoint('TOP', anchor, 'CENTER', 0, -far)
-	end
+	m.anchorTo, m.far = anchor, ns.Get('nameOffset') or 14
 	fs:SetText(Short(text, LONG))
 	fs:Show()
 	local small = math.max(8, floor(size * 0.8 + 0.5))
 	if not (path and under:SetFont(path, small, flags)) and game then under:SetFont(game, small, flags) end
 	under:ClearAllPoints()
 	under:SetPoint('TOP', fs, 'BOTTOM', 0, -2)
+	-- (above the icon, the name makes room for the line below it)
+	m.lift = ns.Get('namePlace') == 'above' and small + 4 or 0
 	Under(m, details)
 end
 -- (for the waypoint's sparkle, Waypoint.lua, which is made and dressed as an object's is)

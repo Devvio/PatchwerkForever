@@ -34,6 +34,8 @@ function CreateFrame(...)
     local Font = frame.CreateFontString
     function frame:CreateFontString(...)
         local fs = Font(self, ...)
+        local At = fs.SetPoint
+        function fs:SetPoint(p, to, rel, x, y) At(self, p, to, rel, x, y) self.y = y end
         function fs:GetStringWidth() return #(self.text or '') * (self.size or 12) * 0.5 end
         return fs
     end
@@ -460,6 +462,20 @@ def c18():
     g.ns.SparkleTest("ore")
     assert not g.ns.SparkleMark(True).detail.shown
     g.press("Preview All Types")
+
+
+def c19():
+    """above the icon the name moves up by the height of its second line, and back down without one; below, nothing moves"""
+    g = Game({"namePlace": "above", "nameOffset": 10})
+    m = g.point("Battered Chest", 2843, "Cursor_LootAll")
+    assert m.name.point == "BOTTOM" and m.name.y == 10
+    g.point("Tin Vein", 1732, MINE)
+    assert m.name.y == 10 + 10 + 4 and m.detail.point == "TOP" and g.lua.eval("function(a, b) return a == b end")(m.detail.to, m.name), m.name.y
+    g.ns.Set("nameDetail", "off")
+    assert m.name.y == 10
+    g.ns.Set("nameDetail", "all")
+    g.ns.Set("namePlace", "below")
+    assert m.name.point == "TOP" and m.name.y == -10
 
 
 def main(only):
