@@ -634,6 +634,22 @@ def c117():
     g.said()
 
 
+def c118():
+    """who is about: the creatures within sight of you, the nearest first, and how many are too strong"""
+    g = World(level=16, at=(1, -900.0, -2200.0))
+    title, lines = here(g)
+    assert any(re.match(r"Around You  (\d+ kinds|\d+ too strong)", l) for l in lines), lines
+    title, lines = g.press("Around You")
+    assert title == "Around You" and len(lines) > 4, lines
+    near = g.ns.WildNear(1, -900, -2200, 120, g.ns.ZoneInView(g.ns.G.look.r))
+    far = [one[3] for one in near.values()]
+    assert far == sorted(far) and far[-1] <= 120 and len(g.whole()) == len(far)
+    # of level 60 none is too strong
+    g = World(level=60, at=(1, -900.0, -2200.0))
+    assert not any("too strong" in l for l in here(g)[1])
+    g.said()
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

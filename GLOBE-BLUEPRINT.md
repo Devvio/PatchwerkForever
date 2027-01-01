@@ -857,6 +857,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **117.** `ns.TownTheirs(town)`: three or more of the other side near its middle, and five for each of yours (Northwatch Hold keeps one of the Horde prisoner). Known once the zone has been in the picture.
 
+**118.** `ns.WildNear(map, x, y, yards, zone)`; sight is 120 yards. It tells where creatures live, not where one stands at this moment.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

@@ -101,6 +101,77 @@ function ns.FightLine(zone, part)
 end
 
 ---------------------------------------------------------------------------
+-- Around a spot
+---------------------------------------------------------------------------
+-- Who one would fight within so many yards of a place: { { one, how many, yards to the nearest }, ... }, the nearest first;
+-- nil while the zone is read.
+function ns.WildNear(map, x, y, yards, zone)
+	local list = ns.WildIn(zone)
+	if not list then return nil end
+	local out, most = {}, yards * yards
+	for _, one in ipairs(list) do
+		if ns.WildGame(one) then
+			local n, least
+			for _, spot in ipairs(one.spots) do
+				if spot[1] == map then
+					local d = (spot[2] - x) ^ 2 + (spot[3] - y) ^ 2
+					if d <= most then
+						n = (n or 0) + 1
+						least = least and math.min(least, d) or d
+					end
+				end
+			end
+			if n then out[#out + 1] = { one, n, math.sqrt(least) } end
+		end
+	end
+	table.sort(out, function(a, b) return a[3] < b[3] end)
+	return out
+end
+
+local function Mine()
+	local c, me, x, y = G.MyPlace()
+	if not (c and me) then return nil end
+	return c.map, x, y, select(2, G.ZoneAt(me))
+end
+local function Bad(near)
+	local n = 0
+	for _, one in ipairs(near) do
+		local how = ns.WildFor(one[1])
+		if one[1].how ~= 'calm' and (how == 'strong' or how == 'group') then n = n + 1 end
+	end
+	return n
+end
+
+local AROUND = { title = 'Around You' }
+function AROUND.Lines()
+	local map, x, y, zone = Mine()
+	local near = map and ns.WildNear(map, x, y, SIGHT, zone)
+	if not near then return { { text = GREY:format('Looking who lives there ...') } } end
+	local out = {}
+	for _, one in ipairs(near) do
+		local wild = one[1]
+		local how = ns.WildFor(wild)
+		local calm = wild.how == 'calm'
+		local words = calm and ', lets you be' or how == 'strong' and ', too strong' or how == 'group' and ', elite' or ''
+		out[#out + 1] = { icon = not calm and (how == 'strong' or how == 'group') and 'dead' or nil, text = wild.name .. GREY:format(words), far = ns.LevelsText(wild.low, wild.high, ''), key = wild.name,
+			tip = { ns.Count(one[2], '1 place within sight', '%d places within sight') }, does = 'open its page', click = function() ns.LoreOpen('Npc', wild.ids, wild.name) end }
+	end
+	if #out == 0 then out[1] = { text = GREY:format('Nothing that one would fight.') } end
+	return out
+end
+-- The line of What Is Here, of the zone you are in.
+function ns.AroundLine(zone)
+	local map, x, y, mine = Mine()
+	if not map or mine ~= zone then return nil end
+	local near = ns.WildNear(map, x, y, SIGHT, zone)
+	if near and #near == 0 then return nil end
+	local bad = near and Bad(near) or 0
+	return { icon = 'you', text = 'Around You', far = bad > 0 and ('%d too strong'):format(bad) or near and ns.Count(#near, '1 kind', '%d kinds') or '', does = 'list who lives within sight of you',
+		click = function() ns.HereShow(AROUND, ns.Using() ~= 'mouse' or nil) end }
+end
+ns.WildNew(function() if ns.HereShowing() == AROUND then ns.HereStale() end end)
+
+---------------------------------------------------------------------------
 -- Towns of the other side
 ---------------------------------------------------------------------------
 local PEOPLE = 3                      -- so many of theirs, and five for each of yours (their prisoner), make a town theirs
