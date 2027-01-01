@@ -559,6 +559,18 @@ def c23():
     assert abs(math.remainder(math.atan2(now[1] - 0.5, now[0] - 0.5) - before, 2 * math.pi)) > 0.3
 
 
+def c24():
+    """bubbles rise and burst: each grows in its last moment while it fades; the themed preset puts them on the bobber"""
+    g = Game()
+    seen = g.drawn("bubbles", 12)
+    for k in "abcde":
+        pairs = [(a[k], b[k]) for a, b in zip(seen, seen[1:])]
+        assert sum(b[1] > a[1] for a, b in pairs) > 0.9 * len(pairs)
+        assert any(b[2] > a[2] * 1.05 and b[4] < a[4] - 0.08 for a, b in pairs), k
+    assert "bubbles on the fishing bobber" in g.press("Apply Themed Preset")
+    assert g.ns.Get("look.bobber.effect") == "bubbles"
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

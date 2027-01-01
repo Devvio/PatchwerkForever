@@ -431,6 +431,17 @@ local EFFECTS = {
 				Spot(p[LETTERS[i]], m, cos(way) * s * 0.4, sin(way) * s * 0.4 * FLAT + u * s * 0.4, s * 0.08, a * 0.8 * sin(u * PI))
 			end
 		end },
+	-- Bubbles that rise, wobbling, and burst.
+	bubbles = { pieces = { { 'a', 'bubble' }, { 'b', 'bubble' }, { 'c', 'bubble' }, { 'd', 'bubble' }, { 'e', 'bubble' } },
+		tick = function(m, p, t, s, a)
+			for i = 1, 5 do
+				local n, u = Turn(t, 2.2 + 0.35 * i, i * 0.37)
+				local burst = Fade((u - 0.9) / 0.1)
+				local size = s * (0.09 + 0.10 * Chance(i + 2, n)) * (0.5 + 0.5 * Fade(u * 3)) * (1 + 0.7 * burst)
+				Spot(p[LETTERS[i]], m, (Chance(i, n) - 0.5) * s * 0.6 + sin(t * 2.2 + i * 1.7) * s * 0.03,
+					-s * 0.2 + u * s * (0.4 + 0.2 * Chance(i + 6, n)), size, a * 0.9 * Fade(u * 6) * (1 - burst))
+			end
+		end },
 	none = { pieces = {}, tick = function() end },
 }
 
@@ -1445,12 +1456,12 @@ end
 
 -- Apply Themed Preset (1.5.0): an effect drawn for each kind.
 local THEMED = { herb = 'leaves', ore = 'embers', loot = 'coins', quest = 'rays', questcorpse = 'rays', corpse = 'coins',
-	skin = 'leaves', bobber = 'ripple', other = 'glow', waypoint = 'beam' }
+	skin = 'leaves', bobber = 'bubbles', other = 'glow', waypoint = 'beam' }
 function ns.SparkleThemed()
 	for _, kind in ipairs(ns.KINDS) do
 		ns.Set('look.' .. kind[1] .. '.effect', THEMED[kind[1]] or 'glow')
 	end
-	ns.Print('Themed preset applied: falling leaves on herbs and skinnable corpses, embers on ore, coin glints on chests and corpses with loot, sun rays on quest objects and quest corpses, a soft glow on the rest, a light beam on the waypoint. Change any of them under ' .. ns.APPEARANCE .. '.')
+	ns.Print('Themed preset applied: falling leaves on herbs and skinnable corpses, embers on ore, coin glints on chests and corpses with loot, sun rays on quest objects and quest corpses, bubbles on the fishing bobber, a soft glow on the rest, a light beam on the waypoint. Change any of them under ' .. ns.APPEARANCE .. '.')
 end
 
 ---------------------------------------------------------------------------

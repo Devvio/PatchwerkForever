@@ -73,7 +73,7 @@ Sixteen effects, and none for a fisher or a far-sighted eye.
 | 21 | **Petals** | Blossoms opening and blown away: herbs | done |
 | 22 | **Crystals** | Shards that catch the light one after the other: ore | done |
 | 23 | **Runes** | A ring of signs turning on the ground: quest objects | done |
-| 24 | **Bubbles** | Bubbles that rise and burst: the bobber | |
+| 24 | **Bubbles** | Bubbles that rise and burst: the bobber | done |
 | 25 | **Arrow** | A bouncing arrow: the loudest and plainest of all | |
 | 26 | **Stardust** | A rising spiral of fine lights | |
 | 27 | **Softer at night** | By night the world is dark and a sparkle needs less light | |

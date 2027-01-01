@@ -22,6 +22,7 @@ local EFFECTS = {
 	{ 'petals', 'Blossom' },
 	{ 'crystals', 'Crystals' },
 	{ 'runes', 'Runes' },
+	{ 'bubbles', 'Bubbles' },
 	{ 'none', 'None (Name Only)' },
 }
 -- (the waypoint's place on screen comes from C_Navigation, which patch 1.60.2 closes to addons)
@@ -85,7 +86,7 @@ ns.settings = {
 	{ button = 'Apply', name = 'Apply Subtle Preset', click = function() ns.SparkleSubtle() end,
 		desc = 'Set every object type to a subtle effect: glints on herbs, ore and skinnable corpses, a faint shimmer on chests and corpses with loot, a ground ripple on quest objects and quest corpses, fireflies on the rest, a light beam on the waypoint. Only the effect changes; your colors and sizes are kept.' },
 	{ button = 'Apply', name = 'Apply Themed Preset', click = function() ns.SparkleThemed() end,
-		desc = 'Set every object type to an effect drawn for it: falling leaves on herbs and skinnable corpses, embers on ore, coin glints on chests and corpses with loot, sun rays on quest objects and quest corpses, a soft glow on the rest, a light beam on the waypoint. Only the effect changes; your colors and sizes are kept.' },
+		desc = 'Set every object type to an effect drawn for it: falling leaves on herbs and skinnable corpses, embers on ore, coin glints on chests and corpses with loot, sun rays on quest objects and quest corpses, bubbles on the fishing bobber, a soft glow on the rest, a light beam on the waypoint. Only the effect changes; your colors and sizes are kept.' },
 
 	-- the name written over the object
 	{ page = 'Sparkle: Names', voice = 'Patchwerk likes to know what a thing is before he picks it up.' },
