@@ -1003,6 +1003,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **190.** Found in a picture at Text Size 150. Here.lua compares how its words are written at each frame; Panels.lua asks for one drawing when its panels lie otherwise.
 
+**191.** `Pages.lua`, from the same store Find A Place asks (`ns.FindPages`); a list with nothing to say now is left out.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

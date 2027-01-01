@@ -19,6 +19,7 @@ What you would look up elsewhere.
 - Find A Place's list is wider, and a long line no longer runs into the next.
 - Find A Place opens lists too: type herbs, rares, mining or leather and the list for the zone in view is there to pick.
 - Find A Place knows what kind of land a zone is: type *desert*, *jungle* or *snow*.
+- **All Pages** in Go To: every list of the globe in one place, by subject.
 
 ### What lives and grows there
 

@@ -292,8 +292,9 @@ Less, lighter, clear.
 | 187 | done | Each zone's kind of land in plain words (dry savanna, swamp, snow and mountains): in its line of Find A Place and in the tips of the zones for your level; and a zone is found by it, desert or snow typed gives those zones, the ones for your level first | `5434d8a` |
 | 188 | done | Signs of one hand: all 42 were laid side by side and are of one ink and weight; what stood out were signs borrowed for lines of the new pages, so five were drawn for them in the same hand: sun, moon, star, cloud and clock | `02da469` |
 | 189 | done | Lists are set like a book's table of chapters: a faint line leads from a line's words to what stands at its right, where the two are far apart, so the eye keeps its line; headings and short gaps have none | `961ad9b` |
-| 190 | done | The looks as one thing: an open list is laid anew the moment Text Size or Bolder Text changes (its words lay over each other until the next look before), and when a panel comes, goes or grows the map is drawn once more so that its names keep clear of it | (cycle 190) |
-| 191 to 200 | to do | | |
+| 190 | done | The looks as one thing: an open list is laid anew the moment Text Size or Bolder Text changes (its words lay over each other until the next look before), and when a panel comes, goes or grows the map is drawn once more so that its names keep clear of it | `e8b8bd1` |
+| 191 | done | All Pages, one line in Go To: every list the globe has, by what it is about (quests, creatures and things, on the road, you, the world), so none has to be known by its name; the menus and settings themselves were counted and have not grown in this run | (cycle 191) |
+| 192 to 200 | to do | | |
 
 ## Choices taken
 

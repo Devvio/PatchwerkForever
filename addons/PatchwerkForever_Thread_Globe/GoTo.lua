@@ -109,6 +109,7 @@ local function Build(root)
 
 	Line()
 	if ns.AllMaps then root:CreateButton('All Maps', function() ns.AllMaps() end) end      -- (Atlas.lua)
+	if ns.PagesOpen then root:CreateButton('All Pages', function() ns.PagesOpen() end) end      -- (Pages.lua)
 	root:CreateButton('The Whole Globe', Whole)
 	if ns.MapMenu then ns.MapMenu(root) end                -- (the game's own world map: MapKey.lua)
 end

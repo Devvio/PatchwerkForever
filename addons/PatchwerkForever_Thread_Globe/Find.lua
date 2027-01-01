@@ -178,6 +178,15 @@ function ns.ZoneMeant()
 	local _, me = G.MyPlace()
 	return me and select(2, G.ZoneAt(me)) or nil
 end
+-- All of them that have something to say now: { { name, about (the zone, or ''), Open }, ... }. (Pages.lua)
+function ns.FindPages()
+	local out = {}
+	for _, page in ipairs(pages) do
+		local about = page.Here()
+		if about then out[#out + 1] = { name = page.name, about = about, Open = page.Open } end
+	end
+	return out
+end
 local function Pages(want)
 	local out = {}
 	for _, page in ipairs(#want >= 3 and pages or {}) do

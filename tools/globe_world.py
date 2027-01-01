@@ -2990,6 +2990,31 @@ def c190():
     assert not g.problems(), g.problems()
 
 
+def c191():
+    """all pages: one line in Go To lists every list the globe has, by what it is about; each opens; one with nothing to say now is not there; none is without a group"""
+    g = World(level=60, at=(1, -450, -2650))
+    here(g)
+    w = g.menu("goto")
+    w["All Pages"].click()
+    g.frames(5)
+    st = g.ns.HereState()
+    assert st.title == "All Pages"
+    names = [l.text for l in st.all.values()]
+    assert {"Quests To Pick Up", "Today In The World", "Milestones", "World Bosses", "Who Sells It", "Graveyards"} <= set(names), names
+    assert "More" not in names and "Meet In The Middle" not in names, names
+    for l in list(st.all.values()):
+        if l.click:
+            l.click()
+            g.frames(8)
+            assert g.ns.HereState().shown and g.ns.HereState().title != "All Pages" and not g.problems(), (l.text, g.ns.HereState().title, g.problems())
+    g.lua.execute("STUB.group.party1 = { name = 'Anna', map = 1, x = 1600, y = -4400 }")
+    g.event("GROUP_ROSTER_UPDATE")
+    g.ns.PagesOpen()
+    g.frames(5)
+    assert "Meet In The Middle" in [l.text for l in g.ns.HereState().all.values()]
+    assert not g.problems(), g.problems()
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")
