@@ -8,6 +8,7 @@ What you would look up elsewhere.
 
 - Find A Place finds creatures: type three letters of a name for its levels, whether it is elite or rare, and how far the nearest one is, or its zone. With a gamepad the letters lead to them too. Needs QuestieDB.
 - Items too: Find A Place finds them by name and opens a page with every way to have one. Who sells it, what it is gathered from, what drops it and how often, which of your side's quests give it, what it is found inside of, the nearest of each first. Press a line to see it on the globe.
+- Anvils, forges, mailboxes, meeting stones, veins, herbs and chests are found by name too, with how far the nearest is. Their page lists every zone they are in and how many places there are in each; press a zone to go and see.
 
 ### What lives and grows there
 

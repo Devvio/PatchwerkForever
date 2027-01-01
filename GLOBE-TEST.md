@@ -362,3 +362,5 @@ Cycles 101 to 200 (`GLOBE-CYCLES-4.md`), built and checked outside the game and 
 | 102 | Type three letters and watch the picture | It does not stutter while the names are read the first time |
 | 103 | Find A Place, type an item you would buy or gather (Refreshing Spring Water, Copper Ore) and press Enter | A page with its sellers or its veins, the nearest first; the first seller is the one you know of |
 | 103 | With a Skyborne character, zoom in to a zone for your level | Quests to pick up are marked and counted in What Is Here |
+| 104 | In a town, Find A Place, type mailbox, and press Enter | The mailbox you know of; the page lists the zones with others |
+| 104 | Type copper vein and press a zone in its page | The globe goes there, near enough to see that zone's part with them |

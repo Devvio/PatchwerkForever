@@ -829,6 +829,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **103.** LorePage.lua: a list for What Is Here's panel, with a stack of pages behind it; `ns.LoreOpen(kind, ids, name, light, fresh)`. Of the hundreds that drop a common thing, those with a known chance and then those nearest your level are weighed, 60 at most: each one's places are worked out from QuestieDB and kept, and that is not free. An item has no place of its own, so Find's `Go` opens its page and remembers it by `lore`. **The Skyborne**: their bits are the 33rd and 34th of QuestieDB's race masks and `bit.band` sees 32; `Fits(mask, one)` counts instead (base, Routes, `ns.Fits`).
 
+**104.** Things are the third kind in Lore.lua's `KINDS`; a page's zones come from `ByZone` in LorePage.lua (spots grouped by the zone the land belongs to, the nearest zone first, with their middle and how far they reach for `G.FitRadius`).
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

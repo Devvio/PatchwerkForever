@@ -173,9 +173,132 @@ local function Item(id, add)
 end
 
 ---------------------------------------------------------------------------
+-- A creature, or a thing that stands about
+---------------------------------------------------------------------------
+-- Its places by zone, the nearest zone first: { { name, n, p (their middle), reach }, ... }.
+local function ByZone(kind, ids)
+	local byZone, out = {}, {}
+	local _, me = G.MyPlace()
+	for _, spot in ipairs(ns.LoreSpots(kind, ids)) do
+		local p = Marks.Where(spot[1], spot[2], spot[3])
+		if p then
+			local _, zone = G.ZoneAt(p)
+			local key = zone or spot[1]
+			local one = byZone[key]
+			if not one then
+				one = { name = zone and G.ZoneName(zone) or 'Elsewhere', n = 0, all = {}, near = -1 }
+				byZone[key], out[#out + 1] = one, one
+			end
+			one.n = one.n + 1
+			one.all[one.n] = p
+			one.near = math.max(one.near, me and G.Dot(me, p) or 0)
+		end
+	end
+	for _, one in ipairs(out) do
+		local x, y, z = 0, 0, 0
+		for _, p in ipairs(one.all) do x, y, z = x + p[1], y + p[2], z + p[3] end
+		local d = math.sqrt(x * x + y * y + z * z)
+		one.p, one.reach = { x / d, y / d, z / d }, REACH
+		for _, p in ipairs(one.all) do one.reach = math.max(one.reach, math.acos(math.min(1, G.Dot(one.p, p))) * 1.15) end
+	end
+	table.sort(out, function(a, b) return a.near > b.near end)
+	return out
+end
+
+local function Places(page, add)
+	local spot, yards = ns.LoreNearest(page.kind, page.ids)
+	if not spot then return end
+	local near = { name = page.name, spot = spot, yards = yards }
+	local far = Far(near)
+	add({ icon = 'pin', text = 'The Nearest', far = far, does = 'show it on the globe', click = Show(near, page.kind == 'Npc' and 'Creature' or 'Thing') })
+	add({ head = true, text = 'Where It Is' })
+	for i, one in ipairs(ByZone(page.kind, page.ids)) do
+		if i <= EACH then
+			add({ icon = 'place', text = one.name, key = one.name, far = ns.Count(one.n, '1 place', '%d places'), does = 'show all of them there', click = function()
+				ns.UndoLook()
+				G.GlideTo(one.p, G.FitRadius(one.reach))
+			end })
+		end
+	end
+end
+
+-- Your quests that want it: one of these numbers killed, used or carrying what is asked for.
+local function WantedFor(kind, ids)
+	local is, out = {}, {}
+	for _, id in ipairs(ids) do is[id] = true end
+	for _, quest in ipairs(ns.QuestPlaces()) do
+		if not quest.done then
+			for _, o in ipairs(db.Objectives(quest.id)) do
+				local hit = (kind == 'Npc' and o.slot == 1 or kind == 'Object' and o.slot == 2) and is[o.id]
+				for _, from in ipairs(not hit and o.slot == 3 and Get('Item', o.id, kind == 'Npc' and 'npcDrops' or 'objectDrops') or {}) do hit = hit or is[from] end
+				if hit then
+					out[#out + 1] = quest
+					break
+				end
+			end
+		end
+	end
+	return out
+end
+
+-- The quests it has: to pick up now or later, and those already done (grey).
+local function Gives(ids, add)
+	local n, seen = 0, {}
+	for _, id in ipairs(ids) do
+		for _, quest in ipairs(Get('Npc', id, 'questStarts') or {}) do
+			local name = Get('Quest', quest, 'name')
+			if name and not seen[quest] and ns.QuestForMe(quest) then
+				seen[quest] = true
+				if n == 0 then add({ head = true, text = 'Quests It Has' }) end
+				n = n + 1
+				if n <= EACH then
+					local done, level = db.Done(quest), Get('Quest', quest, 'questLevel')
+					add({ icon = done and 'done' or 'bang', text = done and GREY:format(name .. ', done') or name, far = level and level > 0 and ('level %d'):format(level) or '' })
+				end
+			end
+		end
+	end
+	if n > EACH then add({ text = GREY:format(('and %d more'):format(n - EACH)) }) end
+end
+
+-- What a creature is to you, in a sentence.
+local function Says(id)
+	local me, low, high = ns.MyLevel(), Get('Npc', id, 'minLevel'), Get('Npc', id, 'maxLevel')
+	local rank = ns.CreatureRank(id)
+	local trade = Get('Npc', id, 'subName')
+	local to = Get('Npc', id, 'friendlyToFaction')
+	-- (to both sides and with no work to do: an animal that lets you be until it is struck)
+	local calm = to == 'AH' and (Get('Npc', id, 'npcFlags') or 0) == 0 and not (type(trade) == 'string' and trade ~= '')
+	local words = (type(trade) == 'string' and trade ~= '' and trade .. ', ' or '') .. ns.LevelsText(low or 0, high or low or 0, (low == high and 'level ' or 'levels ')) .. (rank and ' ' .. rank or '')
+	local so = type(to) == 'string' and not calm and (db.Friendly(id) and 'on your side' or 'of the other side')
+		or (rank and rank ~= 'rare') and (me and high and me >= high + 8 and 'elite, but far below you' or 'more than one player can take on')
+		or me and low and (low > me + 3 and 'too strong for you' or high < me - 8 and 'no match for you' or nil)
+	if calm then so = (so and so .. ', ' or '') .. 'attacks only when attacked' end
+	return words .. (so and GREY:format(', ' .. so) or '')
+end
+
+---------------------------------------------------------------------------
 -- The page
 ---------------------------------------------------------------------------
-local PAGES = { Item = function(page, add) Item(page.ids[1], add) end }
+local PAGES = {
+	Item = function(page, add) Item(page.ids[1], add) end,
+	Npc = function(page, add)
+		add({ text = Says(page.ids[1]) })
+		Places(page, add)
+		for i, quest in ipairs(WantedFor('Npc', page.ids)) do
+			if i == 1 then add({ head = true, text = 'Wanted For' }) end
+			add(ns.QuestLine(quest))
+		end
+		Gives(page.ids, add)
+	end,
+	Object = function(page, add)
+		Places(page, add)
+		for i, quest in ipairs(WantedFor('Object', page.ids)) do
+			if i == 1 then add({ head = true, text = 'Wanted For' }) end
+			add(ns.QuestLine(quest))
+		end
+	end,
+}
 ns.LorePages = PAGES
 
 function PAGE.Lines()

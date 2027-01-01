@@ -61,6 +61,7 @@ end
 
 local KINDS = {
 	{ kind = 'Npc', name = 'Creature', There = function(id) return Any(Get('Npc', id, 'spawns')) or Any(Get('Npc', id, 'waypoints')) end, Words = ns.CreatureWords },
+	{ kind = 'Object', name = 'Thing', There = function(id) return Any(Get('Object', id, 'spawns')) end, Words = function() return 'stands there' end },
 	{ kind = 'Item', name = 'Item', There = function(id) return #ns.ItemWays(id) > 0 end, Words = ItemWords },
 }
 ns.LoreKinds = KINDS

@@ -263,6 +263,7 @@ local function Go(one, plain)
 	if one.kind == 'Next Stop' then return end           -- (it is another tomorrow, and has a ring and a tooltip of its own)
 	Remember(one)
 	if shown then return end
+	if one.lore and ns.LoreOpen then ns.LoreOpen(one.lore.kind, one.lore.ids, one.name, nil, true) end
 	if one.kind ~= 'Zone' and ns.Card then ns.Card({ name = one.name, what = one.kind, p = one.p, ring = plain, inside = one.dungeon }) end
 end
 ns.GoToPlace, ns.LastPlaces = Go, Last

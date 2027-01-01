@@ -205,12 +205,14 @@ Less, lighter, clear.
 |---|---|---|---|
 | 101 | done | QuestieDB is asked through `GetLibQuestieDB`, as its authors now want it, by the base, Routes and the globe; an older copy is still asked the old way. The checks ask the real database, with every zone where the game has it | `f6af241` |
 | 102 | done | Find A Place finds any creature by three letters of its name: its levels, elite or rare, its trade, and the nearest of them or the zone it is in | `e8d2a93` |
-| 103 | done | Find A Place finds any item, and its page lists every way to have it, the nearest first: who sells it, what it is gathered from, who drops it and how often, which quest gives it, what it is inside of. On the way: Skyborne characters were shown almost no quests to pick up; they are now | (cycle 103) |
-| 104 to 200 | to do | | |
+| 103 | done | Find A Place finds any item, and its page lists every way to have it, the nearest first: who sells it, what it is gathered from, who drops it and how often, which quest gives it, what it is inside of. On the way: Skyborne characters were shown almost no quests to pick up; they are now | `78f261c` |
+| 104 | done | Find A Place finds whatever stands there by its name: anvils, forges, mailboxes, meeting stones, veins, herbs, chests. Its page tells the nearest and every zone it is in, with how many places; a zone pressed shows all of them there | (cycle 104) |
+| 105 to 200 | to do | | |
 
 ## Choices taken
 
 - **101.** Contract 5 is asked for, not the newest (8): nothing of ours needs more, and every release from now on answers it.
 - **103.** What a smith, tailor or cook makes is not on an item's page: QuestieDB does not tell it. Where more than a hundred creatures drop a thing and nobody knows how often, the page says Now And Then Dropped By.
+- **104.** An anvil, a mailbox or a vein is one entry however many there are: its page has the zones.
 
 ## End

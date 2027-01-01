@@ -112,6 +112,10 @@ class World(Maps):
         self.frames(6)
         return self.here()
 
+    def middle(self):
+        """The zone in the middle of the picture."""
+        return self.lua.eval("function(G) local a, o = G.look.lat, G.look.lon local _, z = G.ZoneAt({ math.cos(a) * math.cos(o), math.cos(a) * math.sin(o), math.sin(a) }) return z and G.ZoneName(z) end")(self.ns.G)
+
     def press(self, text):
         """A line of the panel that begins so, pressed."""
         row = next(l.row for l in self.ns.HereState().lines.values() if plain(l.text).startswith(text))
@@ -221,6 +225,22 @@ def c103():
     g.ns.LoreOpen("Item", g.lua.eval("{ 2770 }"), "Copper Ore", True, True)
     g.frames(6)
     assert g.ns.HereSel() == 2, g.ns.HereSel()
+    g.said()
+
+
+def c104():
+    """anything that stands there: an anvil, a mailbox, a vein; and its page with the zones it is in"""
+    g = World(level=16)
+    for what in ("anvil", "forge", "mailbox", "meeting stone", "copper vein"):
+        one = next(l for l in g.find(what, 60) if l.lower().startswith(what + "  "))
+        assert re.search(r"stands there, [\d,]+ yards", one), one
+    title, lines = g.take("copper vein", "Thing")
+    assert title == "Copper Vein" and lines[0].startswith("The Nearest  450 yards") and "The Barrens  58 places" in lines and "Durotar  172 places" in lines, lines
+    # its card beside it, and a zone pressed shows all of them there
+    assert g.ns.CardState().name == "Copper Vein"
+    g.press("Durotar")
+    g.frames(60)
+    assert g.middle() == "Durotar", g.middle()
     g.said()
 
 
