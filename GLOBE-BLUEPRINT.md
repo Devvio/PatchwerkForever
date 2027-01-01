@@ -1019,6 +1019,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **198.** `c.wait` of a crossing is half its whole round, not its stay at a dock: `Round` (Sky.lua) reckons the stay from it. `ns.QuestAsks(id)`: trade or standing wanting.
 
+**199.** `Reach(one)` (Find.lua) is how close what was looked up is shown; `Beside` (Card.lua) where the card lies; `Room` (Marks.lua) holds the coordinates' plate for everyone, so nothing is written under it.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

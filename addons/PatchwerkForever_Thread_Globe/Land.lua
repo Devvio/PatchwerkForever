@@ -112,7 +112,7 @@ Marks.Source('land', {
 			if cell.n >= LEAST then
 				local red, green, blue = ns.LevelColour(cell.level, cell.level)
 				mark({ map = cell.map, x = cell.x, y = cell.y, icon = Marks.Icon('dot'), tint = { red, green, blue }, alpha = 0.55, yards = size * 0.72, most = 200, under = true, outlined = true,
-					text = cell.level .. (cell.elite and '+' or '') })
+					text = 'L' .. cell.level .. (cell.elite and '+' or '') })
 			end
 		end
 	end,

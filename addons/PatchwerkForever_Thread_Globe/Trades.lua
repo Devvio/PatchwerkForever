@@ -139,7 +139,7 @@ local function Suits(zone, what, rank)
 	if n < 5 then return nil end
 	table.sort(names, function(a, b) return a.n > b.n end)
 	local words = {}
-	for i = 1, min(2, #names) do words[i] = ('%d %s'):format(names[i].n, names[i].name) end
+	for i = 1, min(2, #names) do words[i] = ('%s %d'):format(names[i].name, names[i].n) end
 	return n, table.concat(words, ', ')
 end
 
@@ -188,7 +188,7 @@ local function Trade(line)
 	Show(mine.name or 'Your Trade', function(add)
 		local one = ns.MySkills()[line] or mine
 		add({ icon = 'point', turn = math.pi / 2, text = 'Back To Your Trades', does = 'go back', click = ns.TradesOpen })
-		add({ text = ('Your skill is %d, of %d%s.'):format(one.rank, one.most, line == 393 and (', enough for creatures up to level %d'):format(Skins(one.rank)) or '') })
+		add({ text = ('Your skill is %d of %d%s.'):format(one.rank, one.most, line == 393 and (', enough for creatures up to level %d'):format(Skins(one.rank)) or '') })
 		Learn(add, one)
 		local what = TEACH[line] and TEACH[line].what
 		if not what then return end

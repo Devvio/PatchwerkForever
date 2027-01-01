@@ -300,8 +300,9 @@ Less, lighter, clear.
 | 195 | done | Measured against 1.16.0 with the real QuestieDB: a drawing costs the same (632 against 629 thousand steps), a still frame the same (28.4 against 28.1), and the globe itself keeps 0.4 MB more; the rest is what QuestieDB lays out as it is asked. Cut: the house a vendor stands in is looked for among those near, not all of a continent's (the worst moment of a search from five drawings' worth to two), items are asked for no more than is needed, and the quest chains of other classes are not read | `8116405` |
 | 196 | done | Nothing stalls: what a page needs that takes long (who sells what, what grows where, the quests of your class, who teaches a trade) is read a part each frame, and the page says so until it is there. Of all pages none costs a frame more than three drawings when it opens. Closing the globe in the middle of it puts it off, no more | `470bbe9` |
 | 197 | done | Tried without QuestieDB, without Routes, and without either: every page offered opens and has something to say. Where a search finds nothing it says so, and that QuestieDB would add creatures and items where it is not installed; All Pages ends with the same hint | `cacf3e4` |
-| 198 | done | Three readers who had not built it went through the run: two through the code, one as a player. The two found twenty faults, each tried and mended: the wait for a ship was told too long, quests of trades you have not learned stood under To Pick Up Now, zones with quests that close each other could never be finished, a ghost was told the time by hearthstone, the open sea counted as a town, What Is Here stopped without QuestieDB when two things were needed, and smaller ones. What the player found is 199 | (cycle 198) |
-| 199 to 200 | to do | | |
+| 198 | done | Three readers who had not built it went through the run: two through the code, one as a player. The two found twenty faults, each tried and mended: the wait for a ship was told too long, quests of trades you have not learned stood under To Pick Up Now, zones with quests that close each other could never be finished, a ghost was told the time by hearthstone, the open sea counted as a town, What Is Here stopped without QuestieDB when two things were needed, and smaller ones. What the player found is 199 | `71413b2` |
+| 199 | done | What the third reader found as a player. What is looked up is shown with the land round it and you in it where you are near (it was shown so close that nothing could be known again); Show Them All goes out to where they are; the card lies clear of the page it came with, in a small window and with large text too; levels on the land read L16, so that they are not taken for the stops of your route; the next place shows its name alone where there is no room, and is never cut off at the edge; the lists say Named Creatures, Elite, lets you be; makers' own names for things are left out of Find A Place | (cycle 199) |
+| 200 to 200 | to do | | |
 
 ## Choices taken
 
@@ -340,5 +341,6 @@ Less, lighter, clear.
 - **179.** A character already at a high level begins its firsts from now: the line at the end says since when.
 - **187.** Words and not pictures for the land: the relief is drawn already, and the map stays calm.
 - **198.** - **198.** Times of departure kept by older versions are thrown away once, since half of them were reckoned wrong. They come back the next time you see a ship leave.
+- **199.** - **199.** The list of a quest's page keeps the order it had; the reader would have had Take Me There first everywhere.
 
 ## End

@@ -133,6 +133,7 @@ local function Zone(id)
 	end
 end
 
+local AROUND = 420                    -- yards of the land shown round a day's way, at least
 local DAY = { flat = false }          -- day: whose page it is
 local LIST = { title = 'Your Last Days', flat = false }
 local function Back() return { icon = 'point', turn = math.pi / 2, text = 'Back To ' .. LIST.title, does = 'go back', click = function() ns.DiaryOpen() end } end
@@ -148,7 +149,7 @@ function DAY.Lines()
 	local out = { Back() }
 	local function add(line) out[#out + 1] = line end
 	local yards = Yards(day.way)
-	if yards >= 100 then add({ icon = 'you', text = ns.Grouped(floor(yards / 100 + 0.5) * 100) .. ' yards gone', tip = { 'The dotted line on the globe is the way you went.' } }) end
+	if yards >= 100 then add({ icon = 'you', text = ns.Grouped(floor(yards / 100 + 0.5) * 100) .. ' yards travelled', tip = { 'The dotted line on the globe is the way you went.' } }) end
 	for _, level in ipairs(day.levels) do add({ icon = 'star', text = ('Reached level %d'):format(level) }) end
 	if day.deaths > 0 then add({ icon = 'dead', text = ns.Count(day.deaths, 'Died once', 'Died %d times') }) end
 	for _, name in ipairs(day.dungeons) do
@@ -173,6 +174,22 @@ local function Open(day)
 	DAY.day, DAY.title = day, Name(day)
 	ns.HereShow(DAY, light())
 	Marks.Changed('diary')
+	-- (the way you went, whole in the picture: that of the continent you were on last)
+	local mid, all, map = { 0, 0, 0 }, {}, day.way[#day.way] and day.way[#day.way][1]
+	for _, spot in ipairs(day.way) do
+		local p = spot[1] == map and Marks.Where(spot[1], spot[2], spot[3])
+		if p then
+			all[#all + 1] = p
+			for i = 1, 3 do mid[i] = mid[i] + p[i] end
+		end
+	end
+	local d = (mid[1] ^ 2 + mid[2] ^ 2 + mid[3] ^ 2) ^ 0.5
+	if #all < 2 or d == 0 then return end
+	for i = 1, 3 do mid[i] = mid[i] / d end
+	local reach = AROUND / G.RW
+	for _, p in ipairs(all) do reach = math.max(reach, math.acos(math.min(1, G.Dot(mid, p))) * 1.15) end
+	ns.UndoLook()
+	G.GlideTo(mid, G.FitRadius(reach))
 end
 function LIST.Lines()
 	local out, all = {}, Kept()

@@ -23,6 +23,7 @@ What you would look up elsewhere.
 - **What Is New**: said once after the update, then in Tools until you have opened it.
 - **Back** returns from a page to the page it was opened from, by mouse, keys and gamepad.
 - A search that finds nothing says so, and All Pages says what QuestieDB would add where it is missing.
+- What you look up is shown with the land around it, and with you in the picture where you are near. Show Them All goes out as far as there are some.
 
 ### What lives and grows there
 
@@ -45,6 +46,7 @@ What you would look up elsewhere.
 - A trade's page says when you can learn more of it and who near you teaches that step: or the book, or the quest, for cooking, fishing and first aid.
 - A Round Of Them: the nearest herbs and ore for your skill, ten of them, put into My Route in the order to walk.
 - Leather: the beasts of a zone with the skinning each asks for, up to what level you can skin, and which zones have them.
+- Levels on the land are written L16.
 
 ### Your own places
 
@@ -127,6 +129,7 @@ What you would look up elsewhere.
 - Read To Me reads the new pages whole, headings and plain facts too.
 - Searching by name no longer makes the picture stutter.
 - Pages that take long to work out are filled in as they are read, and the picture goes on meanwhile.
+- A place's card no longer lies over the list it came from, in a small window too.
 
 ## 1.16.0
 

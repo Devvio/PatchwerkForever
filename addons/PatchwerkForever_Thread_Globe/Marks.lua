@@ -711,6 +711,7 @@ end
 local Room = Marks.NewRoom()
 Marks.Room = Room
 
+local PLATE_W, PLATE_H = 90, 32       -- points at the foot of the picture that the coordinates have
 local cand, taken, kept = {}, {}, {}
 local function Paint(r)
 	local b = G.Basis()
@@ -852,11 +853,13 @@ local function Paint(r)
 	-- (the room they take, for the names and words laid after them; and what lies over the picture)
 	Room.Clear()
 	if ns.EachOver then ns.EachOver(Room.Take) end
+	local words = ns.TextScale()
+	if not flat then Room.Take(-PLATE_W * words, PLATE_W * words, yLow, yLow + PLATE_H * words) end
 	for _, m in ipairs(placed) do
 		if not (m.under or m.glow or m.minor) then
 			local half = m.shown / 2
 			Room.Take(m.sx - half, m.sx + half, m.sy - half, m.sy + half)
-			if m.more and not Opened(m) then Room.Take(m.sx + half * 0.7, m.sx + half * 0.7 + 16, m.sy + half * 0.8 - 7, m.sy + half * 0.8 + 7) end
+			if m.more and not Opened(m) then Room.Take(m.sx + half * 0.7, m.sx + half * 0.7 + 16 * ns.TextScale(), m.sy + half * 0.8 - 7 * ns.TextScale(), m.sy + half * 0.8 + 7 * ns.TextScale()) end
 		elseif m.outlined then
 			Room.Take(m.sx - 9, m.sx + 9, m.sy - 6, m.sy + 6)      -- (only what is written on it)
 		elseif m.minor and not (m.under or m.glow) then

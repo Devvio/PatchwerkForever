@@ -135,7 +135,7 @@ local function Steps(from, to, best, inn)
 	if least == huge then return nil end
 	local steps = {}
 	local function Put(kind, a, b, secs)
-		if kind == 'walk' and secs < 5 and b ~= to then return end
+		if kind == 'walk' and (secs < 5 and b ~= to or secs < 10 and a ~= from) then return end
 		local after = steps[1]
 		if kind == 'flight' and after and after.kind == 'flight' then
 			after.from, after.secs = a, after.secs + secs
@@ -294,7 +294,7 @@ function page.Lines()
 	for i, step in ipairs(way.steps) do
 		local kind, one = KINDS[step.kind] or KINDS.boat, step.to
 		local tip = step.kind == 'flight' and { step.fare and 'Costs ' .. ns.Coins(step.fare) or 'What it costs is known once you have been to that flight master.' } or nil
-		add({ icon = kind[1], key = i, text = kind[2]:format(step.kind == 'walk' and one.dock and one.dock:format(one.name) or one.name or page.to.name), far = ns.Took(step.secs), tip = tip, does = 'show it on the globe', click = function()
+		add({ icon = kind[1], key = i, text = kind[2]:format(step.kind == 'walk' and (one.dock and one.dock:format(one.name) or one.flight and 'the flight master at ' .. one.name) or one.name or page.to.name), far = ns.Took(step.secs), tip = tip, does = 'show it on the globe', click = function()
 			ns.GoToPlace({ name = one.name, kind = 'Place', p = Marks.Where(one.map, one.x, one.y), map = one.map, x = one.x, y = one.y }, true)
 		end })
 		for _, words in ipairs(step.kind == 'walk' and ns.Through(step.from, one) or {}) do

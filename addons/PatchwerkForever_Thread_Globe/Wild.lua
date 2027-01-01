@@ -114,7 +114,7 @@ function ns.WildGame(one) return one.high - one.low <= 15 and (one.how == 'foe' 
 -- Who Lives Here
 ---------------------------------------------------------------------------
 -- What is for your level stands in the list; the others are behind a line each, above it: many creatures live in a zone.
-local PARTS = { { 'few', 'One Of A Kind' }, { 'rare', 'Rare' }, { 'strong', 'Too Strong For You' }, { 'group', 'For More Than One' }, { 'grey', 'No Match For You' } }
+local PARTS = { { 'few', 'Named Creatures' }, { 'rare', 'Rare' }, { 'strong', 'Too Strong For You' }, { 'group', 'Elite' }, { 'grey', 'No Match For You' } }
 local PART = {}
 for _, one in ipairs(PARTS) do PART[one[1]] = one[2] end
 local FEW = 4                         -- with no more places than this it is somebody, not a kind
@@ -124,7 +124,7 @@ local function Line(one)
 	local rare = one.rank and one.rank:find('rare')
 	local met = rare and ns.RareMet(one.ids)
 	return { icon = rare and (met == 'slain' and 'done' or met and 'ask' or 'place') or nil, text = one.name .. (one.rank and one.rank ~= 'rare' and GREY:format(', ' .. one.rank) or ''), far = Levels(one), key = one.name,
-		tip = { ns.PlacesSaid(one.n), one.how == 'calm' and 'Attacks only when attacked.' or one.how == 'theirs' and 'Of the other side.' or rare and ns.RareMetSays(one.ids) or nil }, does = 'open its page',
+		tip = { ns.PlacesSaid(one.n), one.how == 'calm' and 'Lets you be until you strike it.' or one.how == 'theirs' and 'Of the other side.' or rare and ns.RareMetSays(one.ids) or nil }, does = 'open its page',
 		click = function() ns.LoreOpen('Npc', one.ids, one.name) end }
 end
 
@@ -154,7 +154,7 @@ function ns.WildHere(zone, part)
 	page = { Lines = function()
 		local parts, out = ns.WildParts(zone), {}
 		if not parts then return { { text = GREY:format('Looking who lives there ...') } } end
-		if part then out[1] = { icon = 'point', turn = math.pi / 2, text = 'Back To All Of Them', does = 'go back', click = function() ns.WildHere(zone) end } end
+		if part then out[1] = { icon = 'point', turn = math.pi / 2, text = 'Back To Who Lives Here', does = 'go back', click = function() ns.WildHere(zone) end } end
 		if not part then
 			for _, one in ipairs(PARTS) do
 				if #parts[one[1]] > 0 then

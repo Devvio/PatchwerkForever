@@ -3771,7 +3771,7 @@ def main():
     ns.Set("globeNetwork", False)
     assert not strokes("network")
     ns.Set("globeNetwork", True)
-    cycle = 108 + 172 + 116 + 172
+    cycle = 2 * 172
     stub.time = cycle * 1000 + 8                 # (just out of Ratchet: in the picture)
     ns.Marks.Changed("ships")
     go(-1300, -4300, 900)

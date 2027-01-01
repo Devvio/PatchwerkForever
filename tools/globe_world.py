@@ -252,7 +252,7 @@ def c103():
     g.press("Battered Chest")
     g.frames(60)
     assert g.ns.CardState().name == "Battered Chest"
-    assert any(l.startswith("Linen Cloth  item, ") for l in g.find("")), g.find("")
+    assert any(l.startswith("Linen Cloth  item: ") for l in g.find("")), g.find("")
     g.ns.FindBox().Hide(g.ns.FindBox())
     assert any("Linen Cloth" in k for k in g.menu("goto")), list(g.menu("goto"))
     skyborne()
@@ -268,8 +268,8 @@ def c104():
     g = World(level=16)
     for what in ("anvil", "forge", "mailbox", "meeting stone", "copper vein"):
         one = next(l for l in g.find(what, 60) if l.lower().startswith(what + "  "))
-        assert re.search(r"stands there, [\d,]+ yards", one), one
-    title, lines = g.take("copper vein", "Thing")
+        assert re.search(r"(vein|object), [\d,]+ yards", one), one
+    title, lines = g.take("copper vein", "Object")
     assert title == "Copper Vein" and lines[0] == "Asks for Mining 1." and lines[1].startswith("The Nearest  450 yards") and "The Barrens  58 places" in lines and "Durotar  172 places" in lines, lines
     # its card beside it, and a zone pressed shows all of them there
     assert g.ns.CardState().name == "Copper Vein"
@@ -283,7 +283,7 @@ def c105():
     """a page for a creature: what it is to you, its quests, which of yours want it; and your target is the first offered"""
     g = World(level=16)
     title, lines = g.take("greater plainstr", "Creature")
-    assert lines[0] == "levels 11-12, attacks only when attacked" and "Wanted For" not in lines, lines      # (that quest is done)
+    assert lines[0] == "levels 11-12, lets you be" and "Wanted For" not in lines, lines      # (that quest is done)
     title, lines = g.take("savannah prowler", "Creature")
     assert lines[lines.index("Wanted For") + 1].startswith("Prowlers of the Barrens"), lines
     title, lines = g.press("Prowlers of the Barrens")
@@ -321,7 +321,7 @@ def c106():
 def c107():
     """all its places on the land: marked until put away, chosen round the middle of the picture, and never in the pointer's way"""
     g = World(level=16)
-    g.take("copper vein", "Thing")
+    g.take("copper vein", "Object")
     g.press("Show Them All")
     dots = lambda: [m for m in g.ns.Marks.State().marks.values() if m.under and m.mark.size == 13]
     g.press("Durotar")
@@ -476,12 +476,12 @@ def c111():
     assert 30 < n < 90, n
     title, lines = g.press("Who Lives Here")
     assert title == "Who Lives In The Barrens", title
-    assert [l.split("  ")[0] for l in lines[1:7]] == ["One Of A Kind", "Rare", "Too Strong For You", "For More Than One", "No Match For You", "Color The Land By Level"], lines
+    assert [l.split("  ")[0] for l in lines[1:7]] == ["Named Creatures", "Rare", "Too Strong For You", "Elite", "No Match For You", "Color The Land By Level"], lines
     whole = g.whole()
     assert "Savannah Prowler  14-15" in whole and len(whole) == n + 8 and not any("Sergra" in l or "Chicken" in l for l in whole), whole
     title, lines = g.press("Too Strong For You")
-    assert title == "Too Strong For You In The Barrens" and lines[0].startswith("Back To All") and not any("Savannah Prowler" in l for l in lines), lines
-    title, lines = g.press("Back To All Of Them")
+    assert title == "Too Strong For You In The Barrens" and lines[0].startswith("Back To Who") and not any("Savannah Prowler" in l for l in lines), lines
+    title, lines = g.press("Back To Who Lives Here")
     title, lines = g.press("Burning Blade Bruiser")
     assert title == "Burning Blade Bruiser" and lines[0] == "Back To Who Lives In The Barrens", lines
     assert g.press("Back To Who")[0] == "Who Lives In The Barrens"
@@ -508,7 +508,7 @@ def c112():
     g.press("Color The Land By Level")
     g.frames(30)
     texts, marks = land(g)
-    assert len(texts) > 15 and {"14", "15", "17"} <= set(texts) and any(t.endswith("+") for t in texts), texts
+    assert len(texts) > 15 and {"L14", "L15", "L17"} <= set(texts) and any(t.endswith("+") for t in texts), texts
     # low in the north, high in the south: as the Barrens are
     level = lambda m: int(m.mark.text.rstrip("+"))
     north = [level(m) for m in marks if m.mark.x > -900]
@@ -600,14 +600,14 @@ def c115():
     g = World(level=16)
     here(g)
     g.press("Who Lives Here")
-    g.press("For More Than One")
+    g.press("Elite")
     title, lines = g.press("Where They Are")
     assert title == "Elite Ground In The Barrens" and any(l.startswith("Thorn Hill  ") for l in lines) and any("Razormane Berserker 18-19" in l for l in lines), lines
     assert not any("Plainstrider" in l for l in lines), lines
     g.press("Thorn Hill")
     g.frames(60)
     assert g.ns.CardState().name == "Thorn Hill"
-    assert g.press("Back To For More")[0] == "For More Than One In The Barrens"
+    assert g.press("Back To Elite")[0] == "Elite In The Barrens"
     g.said()
 
 
@@ -761,7 +761,7 @@ def c122():
             "Briarthorn": "You can, and seldom", "Bruiseweed": "You can, and often", "Heavy Thorium Vein": None}
     trades(g, 74, 130)
     for name, words in want.items():
-        title, lines = g.take(name.lower(), "Thing")
+        title, lines = g.take(name.lower(), "Object")
         assert title == name and (words is None or words in lines[0] or words in lines[1]), (name, lines)
         assert words or not any("Asks for" in l or "You can" in l for l in lines), lines
     g.said()
@@ -800,7 +800,7 @@ def c124():
     title, lines = g.press("Mining")
     lines = g.whole()
     i = lines.index("Where For Your Skill")
-    assert title == "Mining" and lines[1] == "Your skill is 74, of 75." and lines[i + 1].startswith("The Barrens") and lines[i + 2] == "33 Tin Vein", lines
+    assert title == "Mining" and lines[1] == "Your skill is 74 of 75." and lines[i + 1].startswith("The Barrens") and lines[i + 2] == "Tin Vein 33", lines
     assert not any(l.startswith(z) for l in lines for z in ("Westfall", "Loch Modan", "Darkshore")), lines
     # at the end of the trade: thorium, and no teacher
     trades(g, 300, 300)
@@ -1867,7 +1867,8 @@ def c154():
     assert g.ns.CardState().what.startswith("Graveyard")
     title, _ = g.take("graveyards", "List")
     yards = [int(re.search(r"([\d,]+) yards", l).group(1).replace(",", "")) for l in g.whole() if "yards" in l]
-    assert title == "Graveyards" and len([l for l in g.whole() if not l.startswith("Back To ")]) == len(spots) and yards == sorted(yards), (len(g.whole()), len(spots))
+    assert title == "Graveyards" and len(yards) == min(12, len(spots)) and yards == sorted(yards), (len(yards), len(spots))
+    assert g.whole()[-1] == "and %d more further off" % (len(spots) - 12), g.whole()[-1]
     g.ns.CardClose()
     g.ns.GoToPlace(g.lua.table(name="There", map=1, x=-1100, y=-2900, p=g.ns.Marks.Where(1, -1100, -2900), ground=True), True)
     g.frames(40)
@@ -1891,7 +1892,8 @@ def c155():
     g, w = page(('Warrior', 'WARRIOR', 1), 16)
     assert [l.split(",")[0].split("  ")[0] for l in w] == ["Food", "A Bag"] and "yards" in w[0], w
     h, l = page(('Hunter', 'HUNTER', 3), 26)
-    assert any(x.startswith("Arrows, Razor Arrow") for x in l) and any(x.startswith("Bullets, Solid Shot") for x in l) and any(x.startswith("Water, Sweet Nectar") for x in l), l
+    tips = " ".join(str(t) for one in h.ns.HereState().all.values() if one.tip for t in one.tip.values())
+    assert "Sells Razor Arrow." in tips and "Sells Solid Shot." in tips and "Sells Sweet Nectar." in tips and any(re.match(r"Arrows, \w", x) for x in l), (tips, l)
     s, l = page(('Shaman', 'SHAMAN', 7), 31)
     assert any(x.startswith("Ankh  ") for x in l), l
     d, l = page(('Druid', 'DRUID', 11), 42)
@@ -3095,6 +3097,7 @@ def c193():
             assert ns.HereState().title == "All Pages", (hands, name, ns.HereState().title)
             to(name)
             press(go, 8)
+            g.settle()
             title = ns.HereState().title
             assert title != "All Pages" and line(), (hands, name, title)
             clicks = [l for l in ns.HereState().all.values() if l.click]
@@ -3152,6 +3155,7 @@ def c194():
         ns.HereShow(None)
         n = len(g.stub.spoken)
         show()
+        g.settle()
         g.frames(36)
         sayall()
         want = [(l.text, l.far) for l in ns.HereState().all.values()][:40]
@@ -3437,12 +3441,12 @@ def c198():
     here(g)
     ns = g.ns
     g.take("gamon", "Creature")
-    g.take("copper vein", "Thing")
+    g.take("copper vein", "Object")
     g.press("The Nearest")
     assert ns.Mine().found[1].name == "Copper Vein" and ns.Mine().found[1].lore
     assert not [one.name for one in ns.Mine().found.values() if one.filled]
     near = lambda: [(m.mark.p[1], m.mark.p[2]) for m in ns.Marks.State().marks.values() if m.mark.what == "The Nearest"]
-    g.take("copper vein", "Thing")
+    g.take("copper vein", "Object")
     g.press("Show Them All")
     g.frames(10)
     was = near()
@@ -3475,6 +3479,86 @@ def c198():
     g.stub.player.x, g.stub.player.y = -1000, -2500
     g.frames(200)
     assert g.whole() != was, was
+    assert not g.problems(), g.problems()
+
+
+def c199():
+    """as a player would: what is looked up is shown with the land round it and you in it, Show Them All goes out to the zone, the card lies clear of the page it came with in the large picture and in a small window, a day's way is in view, the next place's words are not written over others; and what Find A Place leaves out"""
+    def clear(g, what):
+        """The card covers neither its place nor a panel."""
+        g.frames(3)
+        got = g.lua.eval("""function(ns) local c = ns.CardState().frame or ns.CardState().card local _, view, canvas = ns.G.Frames()
+            if not (c and c:IsShown()) then return nil end
+            local l, r, b, t, mx, my = c:GetLeft(), c:GetRight(), c:GetBottom(), c:GetTop(), canvas:GetCenter()
+            local over = 0
+            ns.EachOver(function(pl, pr, pb, pt) pl, pr, pb, pt = pl + mx, pr + mx, pb + my, pt + my
+                over = over + math.max(0, math.min(r, pr) - math.max(l, pl)) * math.max(0, math.min(t, pt) - math.max(b, pb)) end)
+            return over, view:GetLeft() - l, r - view:GetRight() end""")(g.ns)
+        assert got and got[0] < 1 and got[1] <= 0 and got[2] <= 0, (what, got)
+    def yards(g):
+        """How many yards from the picture's middle to its nearer edge."""
+        w, h = g.ns.G.Size()
+        return min(w, h) / 2 / g.ns.Marks.PointsAYard(g.ns.G.look.r)
+    g = World(level=16, at=(1, -450, -2650))
+    here(g)
+    ns = g.ns
+    for name, kind in (("copper vein", "Object"), ("savannah prowler", "Creature"), ("gamon", "Creature")):
+        g.take(name, kind)
+        g.frames(200)
+        clear(g, name)
+        assert yards(g) > (400 if name != "gamon" else 100), (name, yards(g))
+        if name != "gamon":
+            x, y, z = ns.G.Seen(ns.G.MyPlace()[1], ns.G.look.r, 0)
+            w, h = ns.G.Size()
+            assert abs(x) < w / 2 and abs(y) < h / 2, (name, x, y)
+    g.take("copper vein", "Object")
+    g.press("Show Them All")
+    g.frames(200)
+    seen = [m for m in ns.Marks.State().marks.values() if m.source == "lore" and m.shown]
+    assert len(seen) > 15 or yards(g) > 1500, (len(seen), yards(g))
+    # the days: the way is in the picture
+    g.ns.Mine().days = None
+    for x, y in ((-450, -2650), (-900, -2700), (-1500, -2900), (-2000, -2500)):
+        g.stub.player.x, g.stub.player.y = x, y
+        g.frames(200)
+    g.take("gamon", "Creature")
+    g.take("your last days", "List")
+    title, lines = g.press("Today")
+    g.frames(200)
+    assert any("yards travelled" in l for l in lines), lines
+    x, y, z = ns.G.Seen(ns.Marks.Where(1, -1200, -2700), ns.G.look.r, 0)
+    assert abs(x) < ns.G.Size()[0] / 2 and abs(y) < ns.G.Size()[1] / 2 and (ns.CardState() is None or not ns.CardState().name), (x, y)
+    # the names
+    def found(text):
+        out = g.find(text)
+        ns.FindBox().Hide(ns.FindBox())
+        return out
+    assert not [l for l in found("herbs") if "AQWar" in l] and not [l for l in found("hogger") if "Super" in l]
+    copper = found("copper")
+    assert next(i for i, l in enumerate(copper) if l.startswith("Copper Ore")) < next((i for i, l in enumerate(copper) if "Collector" in l), 99), copper
+    assert g.take("azuregos", "Creature")[1][0].endswith("more than one player can take on"), g.whole()
+    assert not [l for l in found("lord kazzak") if "yards" in l]
+    # the way begins at the flight master, and does not end with a few steps
+    fly(g)
+    g.find("ratchet to thunder bluff")
+    ns.FindBox().Go()
+    g.frames(10)
+    steps = g.whole()
+    assert any(l.startswith("Walk to the flight master at Ratchet") for l in steps) and not [l for l in steps if re.search(r"Walk.* [1-9] sec", l)], steps
+    assert not g.problems(), g.problems()
+    # a window
+    g = World(level=16, at=(1, -450, -2650))
+    here(g)
+    g.ns.GlobeFull(False)
+    g.frames(30)
+    for name, kind in (("copper vein", "Object"), ("savannah prowler", "Creature")):
+        g.take(name, kind)
+        g.frames(200)
+        clear(g, "window " + name)
+    g.set("globeTextSize", 150)
+    g.take("savannah prowler", "Creature")
+    g.frames(200)
+    clear(g, "window, large text")
     assert not g.problems(), g.problems()
 
 

@@ -15,6 +15,7 @@ local GREY = ns.SOFT
 local HEALER = 6491                   -- the game's number for a spirit healer
 local GHOST = 1.25                    -- a ghost is so much quicker than one on foot
 local REACH = 0.006
+local SHOWN = 12
 
 -- The graveyards of your continent, the nearest to a place first (north, west; else to you): { { p, map, x, y, name, off }, ... }.
 local all = {}                        -- by continent, once asked
@@ -92,7 +93,12 @@ end
 ns.FindPage('Graveyards', 'spirit healer cemetery', function() return ns.LoreKnown() and '' end, function()
 	ns.HereShow({ title = 'Graveyards', Lines = function()
 		local out = {}
-		for i, one in ipairs(Graveyards()) do
+		local all = Graveyards()
+		for i, one in ipairs(all) do
+			if i > SHOWN then
+				out[i] = { text = GREY:format(('and %d more further off'):format(#all - SHOWN)) }
+				break
+			end
 			local zone = one.zone and G.ZoneName(one.zone)
 			out[i] = { icon = 'grave', key = i, text = one.name .. (zone and zone ~= one.name and GREY:format(', ' .. zone) or ''), far = (ns.AwayFrom(one.p)), does = 'show it on the globe', click = function() ns.GoToPlace({ name = one.name, kind = 'Graveyard', p = one.p, reach = REACH }, true) end }
 		end

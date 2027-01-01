@@ -68,7 +68,7 @@ local function Lines(town)
 			ns.Say('The game takes no map pin there, so it cannot lead you to it.')
 		end
 	end })
-	add({ icon = 'point', text = 'How To Get There', does = 'show how far it is, and how long that takes', click = Go(town.name, 'Place', town.p) })
+	add({ icon = 'point', text = 'The Way There', does = 'show how far it is, and how long that takes', click = Go(town.name, 'Place', town.p) })
 	add({ icon = 'place', text = 'See It Close By', does = 'go so close that its houses are seen', click = function()
 		ns.UndoLook()
 		G.GlideTo(town.p, CLOSER)

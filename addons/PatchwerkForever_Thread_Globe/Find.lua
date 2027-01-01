@@ -286,8 +286,12 @@ local function Matching(list, text)
 	for _, f in ipairs(found) do if f.rank <= 1 then Put(f.one) end end
 	for _, one in ipairs(lists) do Put(one) end
 	for _, l in ipairs(lands) do Put(l.one) end
-	for _, one in ipairs(offered) do Put(one) end
+	-- (a name before somebody's trade with the word in it)
+	local named = false
+	for _, one in ipairs(lore) do named = named or one.rank <= 1 end
+	for _, one in ipairs(offered) do if not (named and one.rank == 2) then Put(one) end end
 	for _, one in ipairs(lore) do if one.rank <= 1 then Put(one) end end
+	for _, one in ipairs(offered) do if named and one.rank == 2 then Put(one) end end
 	for _, f in ipairs(found) do if f.rank > 1 then Put(f.one) end end
 	for _, one in ipairs(lore) do if one.rank > 1 then Put(one) end end
 	return out
@@ -310,6 +314,19 @@ Marks.Source('found', {
 			what = found.kind })
 	end,
 })
+
+-- How much is shown round a place. Of a spot in the open land there is nothing to know it by close to: so much of the land
+-- that you are in the picture too where you are near, and else that there are names in it. In a town its houses say where it is.
+local CLOSE, TOWN = 0.006, 0.008
+local LAND, BY_YOU, FURTHER = 420, 1400, 650        -- yards: at least; how far you may be to be in it; with you further off
+local function Reach(one)
+	if (one.reach or 0) > CLOSE then return one.reach end
+	local area, _, zone = ns.AreaAt(one.p)
+	local town = area and ns.TownNamed and ns.TownNamed(area)
+	if town and town.town or zone and ns.CITY_SIDES and ns.CITY_SIDES[ns.MapOfZone(zone) or 0] then return TOWN end
+	local _, yards = ns.AwayFrom(one.p)
+	return (yards and yards < BY_YOU and max(LAND, yards * 1.15) or FURTHER) / G.RW
+end
 
 -- Turn the globe to one, and remember it among the last. plain: with no ring there (Go To: GoTo.lua).
 local function Remember(one)
@@ -339,7 +356,7 @@ local function Go(one, plain)
 	ns.UndoLook()
 	-- (a city's quarter is on that city's own map: Quarters.lua)
 	local shown = one.city and ns.FlatOpen(one.city) and ns.FlatOn() and ns.QuarterGo(one.name)
-	if not shown then G.GlideTo(one.p, G.FitRadius(one.reach or SPOT)) end
+	if not shown then G.GlideTo(one.p, G.FitRadius(Reach(one))) end
 	if one.kind == 'Next Stop' then return end           -- (it is another tomorrow, and has a ring and a tooltip of its own)
 	Remember(one)
 	if shown then return end
@@ -365,7 +382,7 @@ ns.PlaceAbout = About
 ---------------------------------------------------------------------------
 -- The box
 ---------------------------------------------------------------------------
-local function Hint() return ns.LoreKnown() and 'Place, quest, creature ...' or 'Place, quest, dungeon ...' end
+local function Hint() return ns.LoreKnown() and 'Place, item, creature ...' or 'Place, quest, dungeon ...' end
 local box
 local function Box()
 	if box then return box end

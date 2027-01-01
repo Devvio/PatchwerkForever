@@ -468,3 +468,6 @@ Cycles 101 to 200 (`GLOBE-CYCLES-4.md`), built and checked outside the game and 
 | 197 | Type nonsense in Find A Place | Nothing by that name. |
 | 198 | Stand at a dock until a ship leaves, and look at the board when the next one comes | The wait it told was right, within a few seconds. This was wrong in every version until now |
 | 198 | With no professions, look at Quests To Pick Up | No quest for a trade you have not learned |
+| 199 | In the small window, with Text Size at 150, look up a creature nearby | Its page on the left, its card beside it, neither over the other, and you can tell where on the map you are |
+| 199 | Copper Vein, then Show Them All | The whole zone with its veins, not one spot |
+| 199 | A hunter with arrows on them: open What Is Here | No line that says you have none. If it says so all the time, tell me: the game may keep them elsewhere than I think |

@@ -19,14 +19,22 @@ local WEIGHED = 60                    -- of many that drop one, so many are look
 local OFTEN = 100                     -- what more than so many drop, and nobody knows how often, is not what one goes to them for
 local REACH = 0.004
 
-local Open
+local Open, ByZone
 -- The line that marks all its places on the globe, or puts them away again (LoreShown.lua).
 local function ShowAll(page, groups)
 	local on, n = ns.LoreShows()
 	on = on == page.name
 	return { icon = 'ring', tint = { 1.00, 0.62, 0.16 }, text = on and 'Show Them No Longer' or 'Show Them All', far = on and ns.PlacesSaid(n) or '',
 		does = on and 'take its places off the globe' or 'mark every place of it on the globe', click = function()
-			if on then ns.LoreShow(nil) else ns.LoreShow(page.name, groups, function() Open(page.kind, page.ids, page.name) end) end
+			if on then ns.LoreShow(nil) else
+				ns.LoreShow(page.name, groups, function() Open(page.kind, page.ids, page.name) end)
+				-- (and so far out that those of the nearest zone are in the picture)
+				local zone = not (ns.FlatOn and ns.FlatOn()) and ByZone(groups[1].kind, groups[1].ids)[1]
+				if zone and G.look.r > G.FitRadius(zone.reach) then
+					ns.UndoLook()
+					G.GlideTo(zone.p, G.FitRadius(zone.reach))
+				end
+			end
 			ns.HereFresh()
 		end }
 end
@@ -258,7 +266,7 @@ end
 -- A creature, or a thing that stands about
 ---------------------------------------------------------------------------
 -- Its places by zone, the nearest zone first: { { name, n, p (their middle), reach }, ... }.
-local function ByZone(kind, ids)
+function ByZone(kind, ids)
 	local byZone, out = {}, {}
 	local _, me = G.MyPlace()
 	for _, spot in ipairs(ns.LoreSpots(kind, ids)) do
@@ -307,7 +315,7 @@ local function Places(page, add)
 	end
 	local near = { name = page.name, spot = spot, yards = yards }
 	local far = Far(near)
-	add({ icon = 'pin', text = 'The Nearest', far = far, does = 'show it on the globe', click = Show(near, page.kind == 'Npc' and 'Creature' or 'Thing') })
+	add({ icon = 'pin', text = 'The Nearest', far = far, does = 'show it on the globe', click = Show(near, page.kind == 'Npc' and 'Creature' or 'Object') })
 	add(ShowAll(page, { { kind = page.kind, ids = page.ids } }))
 	add({ head = true, text = 'Where It Is' })
 	for i, one in ipairs(ByZone(page.kind, page.ids)) do
@@ -367,11 +375,13 @@ local function Says(id)
 	local trade = Get('Npc', id, 'subName')
 	local to = Get('Npc', id, 'friendlyToFaction')
 	-- (to both sides and with no work to do: an animal that lets you be until it is struck)
+	-- (a great one that both sides may talk to is on neither's)
+	if to == 'AH' and rank == 'boss' then to = nil end
 	local calm = to == 'AH' and (Get('Npc', id, 'npcFlags') or 0) == 0 and not (type(trade) == 'string' and trade ~= '')
 	local so = type(to) == 'string' and not calm and (db.Friendly(id) and 'on your side' or 'of the other side')
 		or (rank and rank ~= 'rare') and (me and high and me >= high + 8 and 'elite, but far below you' or 'more than one player can take on')
 		or me and low and (low > me + 3 and 'too strong for you' or high < me - 8 and 'no match for you' or nil)
-	if calm then so = (so and so .. ', ' or '') .. 'attacks only when attacked' end
+	if calm then so = (so and so .. ', ' or '') .. 'lets you be' end
 	local words = (type(trade) == 'string' and trade ~= '' and trade .. ', ' or '') .. ((so or ''):find('on your side', 1, true) and (low == high and 'level %d' or 'levels %d-%d'):format(low or 0, high or low or 0)
 		or ns.LevelsText(low or 0, high or low or 0, (low == high and 'level ' or 'levels '))) .. (rank and ' ' .. rank or '')
 	return words .. (so and GREY:format(', ' .. so) or '')
@@ -413,14 +423,14 @@ function PAGE.Lines()
 	end
 	if stack[#stack - 1] then
 		local before = stack[#stack - 1]
-		add({ icon = 'point', turn = math.pi / 2, text = 'Back To ' .. before.name, does = 'go back to it', click = function()
+		add({ icon = 'point', turn = math.pi / 2, text = ns.BackTo(before.name), does = 'go back to it', click = function()
 			table.remove(stack)
 			ns.HereShow(PAGE, ns.Using() ~= 'mouse' or nil)
 		end })
 	end
 	if from and #stack == 1 then
 		local title = from.title
-		add({ icon = 'point', turn = math.pi / 2, text = 'Back To ' .. (type(title) == 'function' and title() or title), does = 'go back to it', click = function() ns.HereShow(from, ns.Using() ~= 'mouse' or nil) end })
+		add({ icon = 'point', turn = math.pi / 2, text = ns.BackTo(type(title) == 'function' and title() or title), does = 'go back to it', click = function() ns.HereShow(from, ns.Using() ~= 'mouse' or nil) end })
 	end
 	if page then PAGES[page.kind](page, add) end
 	return out

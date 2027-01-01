@@ -23,7 +23,8 @@ local MyRoute = ns.Base and ns.Base.MyRoute
 
 local floor, ceil, max, min, abs = math.floor, math.ceil, math.max, math.min, math.abs
 local PAD, GAP, ASIDE = 9, 6, 32      -- points: round it, between its buttons, and from its place
-local WIDE = 252                      -- its least width, at Text Size 100
+local TOWN, NEAR = 120, 12            -- and from the middle of a town; and how near its place it may lie at the least
+local WIDE = 252                      -- the least room for its buttons side by side, at Text Size 100
 local HIGH = 24                       -- its buttons (points)
 local AGAIN = 1                       -- seconds between two looks at how far it is
 
@@ -191,7 +192,7 @@ function Lay()
 	if live then words = words .. '\n' .. live end
 	c.far:SetText(words)
 	local y = PAD
-	local wide = max(WIDE * s, ns.TextWide(c.title) + 18)
+	local wide = ns.TextWide(c.title) + 18
 	for _, fs in ipairs({ c.title, c.what, c.far }) do
 		local text = fs:GetText()
 		if text and text ~= '' then
@@ -204,9 +205,10 @@ function Lay()
 			fs:Hide()
 		end
 	end
-	wide = floor(min(wide, 330 * s))
+	local least = floor(min(wide, 330 * s))
+	wide = max(floor(WIDE * s), least)
 	-- (the buttons in rows, as many in each as there is room for)
-	local x = 0
+	local x, used = 0, 0
 	y = y + 5
 	for i, one in ipairs(BUTTONS) do
 		local b = c.buttons[i]
@@ -218,13 +220,15 @@ function Lay()
 			b:ClearAllPoints()
 			b:SetPoint('TOPLEFT', c, 'TOPLEFT', PAD + x, -y)
 			b:Show()
+			used = max(used, x + w)
 			x = x + w + GAP
 		else
 			b:Hide()
 		end
 	end
 	if lit and not There(lit) then ns.CardLight(1) end
-	c:SetSize(wide + 2 * PAD, y + HIGH + PAD)
+	-- (no wider than what is in it: in a small window there is little room beside a list)
+	c:SetSize(max(least, used) + 2 * PAD, y + HIGH + PAD)
 end
 
 -- One of your places was changed or taken off: its card with it (YourPlaces.lua).
@@ -246,6 +250,35 @@ function ns.CardLines(root)
 	end
 end
 
+-- Where it lies: right of its place, left of it, under it or over it, whichever covers least of the scroll and the panels (the
+-- list its place was pressed in, above all); the first of those, and wholly in the picture. Away from a town's own houses.
+local boxes, many = {}, 0
+local function Box(l, r, b, t)
+	many = many + 1
+	local box = boxes[many] or {}
+	boxes[many] = box
+	box[1], box[2], box[3], box[4] = l, r, b + G.Lift(), t + G.Lift()
+end
+local SIDES = { { 1, 0 }, { -1, 0 }, { 0, -1 }, { 0, 1 }, { 9, -9 }, { 9, 9 }, { -9, -9 } }       -- (and into a corner, where none of the four is free)
+local function Beside(x, y, w, h, vw, vh)
+	many = 0
+	if ns.EachOver then ns.EachOver(Box) end
+	local best, bx, by
+	for _, side in ipairs(SIDES) do
+		local off = at.town and side[1] ~= 0 and TOWN or ASIDE
+		local cx = max(-vw / 2 + w / 2 + 4, min(vw / 2 - w / 2 - 4, x + side[1] * (off + w / 2)))
+		local cy = max(-vh / 2 + h / 2 + 4, min(vh / 2 - h / 2 - 4, y + side[2] * (off + h / 2)))
+		-- (not over the place itself)
+		local under = abs(x - cx) < w / 2 + NEAR and abs(y - cy) < h / 2 + NEAR and 1e6 or 0
+		for i = 1, many do
+			local box = boxes[i]
+			under = under + max(0, min(cx + w / 2, box[2]) - max(cx - w / 2, box[1])) * max(0, min(cy + h / 2, box[4]) - max(cy - h / 2, box[3]))
+		end
+		if not best or under < best - 1 then best, bx, by = under, cx, cy end
+	end
+	return bx, by
+end
+
 -- Beside its place, on the side where there is room, and wholly in the picture; gone while its place is out
 -- of view (and back with it).
 local function Place()
@@ -264,10 +297,7 @@ local function Place()
 	y = y and y + G.Lift()
 	if not (x and there) or abs(x) > vw / 2 or abs(y) > vh / 2 or (ns.PhotoOn and ns.PhotoOn()) then return c:Hide() end
 	local w, h = c:GetWidth() or 0, c:GetHeight() or 0
-	local right = x + ASIDE + w <= vw / 2
-	local cx = right and x + ASIDE + w / 2 or x - ASIDE - w / 2
-	local cy = max(-vh / 2 + h / 2 + 4, min(vh / 2 - h / 2 - 4, y))
-	cx = max(-vw / 2 + w / 2 + 4, cx)
+	local cx, cy = Beside(x, y, w, h, vw, vh)
 	local _, view = G.Frames()
 	c:ClearAllPoints()
 	c:SetPoint('CENTER', view, 'CENTER', floor(cx + 0.5), floor(cy + 0.5))
@@ -287,6 +317,8 @@ function ns.Card(place)
 	local mine = ns.MyPlaceAt and ns.MyPlaceAt(map, x, y)
 	at = { name = place.name, what = place.what or mine and 'Your Place', p = p, map = map, x = x, y = y, lines = type(place.lines) == 'table' and place.lines or {},
 		ring = place.ring and not mine, mine = mine, sign = mine and mine.sign or place.sign, pin = place.pin, inside = place.inside, ground = place.ground and zone or nil, flat = ns.FlatNow and ns.FlatNow(), zone = zone and G.ZoneName(zone) or nil }
+	local town = at.what == 'Place' and not at.ground and ns.TownNamed and ns.TownNamed(at.name or '')
+	at.town = town and town.town or false
 	Marks.Changed('card')
 	Lay()
 	Place()

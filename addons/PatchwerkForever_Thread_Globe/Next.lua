@@ -335,8 +335,27 @@ local function Long(at)
 	return long
 end
 local state = {}
+local CROWDED = 0.15                  -- so much of its words may lie over something else
 -- where its words are tried: under the ring, over it, beside it, at its corners, further off
 local SIDES = { { 0, -1 }, { 0, 1 }, { 1, 0 }, { -1, 0 }, { 0.9, 1 }, { -0.9, 1 }, { 0.9, -1 }, { -0.9, -1 }, { 0, -1.7 }, { 0, 1.7 }, { 0, -2.5 }, { 0, 2.5 } }
+-- On whichever side of the ring the least lies under words of that half width and height, the first of those (but not away from
+-- where they are for nothing): the side, how much does, and their middle.
+local function Lay(x, y, out, w, h)
+	local best, least, bx, by
+	local xm, low, high = G.Edges()
+	for _, side in ipairs(SIDES) do
+		local cx, cy = x + side[1] * (out + w), y + side[2] * (out + h)
+		local under = Marks.Room.Under(cx - w, cx + w, cy - h, cy + h, least)
+		if ns.AreaLinesUnder and not (least and under >= least) then under = under + ns.AreaLinesUnder(cx - w, cx + w, cy - h, cy + h) end
+		-- (and out of the picture it is cut off)
+		under = under + 2 * h * (max(0, cx + w - xm) + max(0, -xm - cx + w)) + 2 * w * (max(0, cy + h - high) + max(0, low - cy + h))
+		-- (further off they are not seen to be its words)
+		if abs(side[2]) > 1 then under = under + w * h * 0.4 end
+		if side == state.side then under = under - 1 end
+		if not least or under < least then best, least, bx, by = side, under, cx, cy end
+	end
+	return best, least, bx, by
+end
 ns.GlobeOn('paint', function()
 	local at = ns.Get('globeRoute') and ns.Next() or nil
 	state.at, state.seen, state.box = at, nil, nil
@@ -369,20 +388,26 @@ ns.GlobeOn('paint', function()
 	end
 	if state.words ~= words or state.name ~= at.name then
 		state.words, state.name = words, at.name
-		label:SetText(words ~= '' and (at.name .. '\n|cffffffff' .. words .. '|r') or at.name)
-		state.wide, state.high = ns.TextWide(label, label:GetText()), ns.TextHigh(label)
+		state.full = words ~= '' and (at.name .. '\n|cffffffff' .. words .. '|r') or at.name
+		label:SetText(at.name)
+		state.nameWide, state.nameHigh = ns.TextWide(label, at.name), ns.TextHigh(label)
+		label:SetText(state.full)
+		state.fullWide, state.fullHigh, state.short = ns.TextWide(label, state.full), ns.TextHigh(label), false
 	end
-	-- (on whichever side the least lies under them, the first of those: but not away from where they are for nothing)
-	local w, h = state.wide / 2, state.high / 2
 	local out, x, y = (ring.shown or RING) / 2 + 2, ring.sx, ring.sy
-	local best, least, bx, by
-	for _, side in ipairs(SIDES) do
-		local cx, cy = x + side[1] * (out + w), y + side[2] * (out + h)
-		local under = Marks.Room.Under(cx - w, cx + w, cy - h, cy + h, least)
-		if ns.AreaLinesUnder and not (least and under >= least) then under = under + ns.AreaLinesUnder(cx - w, cx + w, cy - h, cy + h) end
-		if side == state.side then under = under - 1 end
-		if not least or under < least then best, least, bx, by = side, under, cx, cy end
+	-- (where there is no room for all of it, the name alone: what is written over other marks nobody reads)
+	local w, h = state.fullWide / 2, state.fullHigh / 2
+	local best, least, bx, by = Lay(x, y, out, w, h)
+	local short = state.full ~= at.name and least > w * h * 4 * CROWDED
+	if short then
+		w, h = state.nameWide / 2, state.nameHigh / 2
+		best, least, bx, by = Lay(x, y, out, w, h)
 	end
+	if short ~= state.short then
+		state.short = short
+		label:SetText(short and at.name or state.full)
+	end
+	state.wide, state.high = w * 2, h * 2
 	state.side = best
 	label:SetJustifyH(best[1] > 0 and 'LEFT' or best[1] < 0 and 'RIGHT' or 'CENTER')
 	label:ClearAllPoints()

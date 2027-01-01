@@ -20,7 +20,6 @@ local COLOUR, TOWN = { 1, 0.88, 0.66 }, { 1, 0.97, 0.88 }
 local MISSED = { 0.80, 0.78, 0.74 }    -- a place you have not discovered yet (Explore.lua): grey, with a question mark after it
 local SIZE, LARGER = 12, 14
 local BEFORE = 2.4                    -- a town's name comes in as if it were so much wider
-local PLATE_W, PLATE_H = 90, 32       -- points at the foot of the picture that the coordinates have
 
 local places                          -- { name, p, town, wide (yards) }, the largest first
 local function Places()
@@ -123,7 +122,6 @@ ns.GlobeOn('paint', function(r)
 		local right, low, high = G.Edges()
 		local _, _, canvas = G.Frames()
 		local Room = Marks.Room
-		Room.Take(-PLATE_W, PLATE_W, low, low + PLATE_H)
 		for _, one in ipairs(quarters or Places()) do
 			local across = one.wide * k
 			if across < FROM or used >= MOST then break end

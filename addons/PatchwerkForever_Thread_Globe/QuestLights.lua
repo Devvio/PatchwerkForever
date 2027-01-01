@@ -344,7 +344,7 @@ local function Read(id, me, cells, zones)
 			if counts == 1 then there[#there + 1] = { id, spot } else there.later = there.later + 1 end
 		end
 		if zone and not seen[zone] then
-			seen[zone] = true
+			seen[zone] = spot
 			local n = zones[zone]
 			if not n then
 				n = { now = 0, later = 0 }
@@ -447,7 +447,12 @@ function ns.QuestsOf(zone)
 	asked = true
 	if not every then return nil end
 	local out = {}
-	for _, one in ipairs(every) do if one.zones[zone] then out[#out + 1] = one end end
+	for _, one in ipairs(every) do
+		local spot = one.zones[zone]
+		-- (one that several give: whoever does here)
+		if spot and spot ~= one.spot then one = { id = one.id, spot = spot, spots = one.spots, zones = one.zones, now = one.now, kind = one.kind, area = areaOf[spot] or nil } end
+		if spot then out[#out + 1] = one end
+	end
 	return out, tally[zone] or { done = 0, all = 0 }
 end
 -- The quests that come after one: their numbers. Nil until they are read.

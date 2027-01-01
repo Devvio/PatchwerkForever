@@ -227,12 +227,12 @@ local function Placed()
 end
 ns.FindPage('Who Sells It', 'food water drink arrows bullets reagents bags vendor shopping supplies', function() return ns.LoreKnown() and '' end, function()
 	ns.HereShow({ title = 'Who Sells It', Lines = function()
-		if not Placed() then return { { text = ns.SOFT:format('Who sells what is being looked up ...') } } end
+		if not Placed() then return { { text = ns.SOFT:format('Looking for sellers ...') } } end
 		local out = {}
 		for i, ware in ipairs(Wares()) do
 			local who = Sellers(ware[2] or {}, 'Sells ' .. (ware[1] == 'A Bag' and 'Bags' or ware[1]), 1)[1]
 			local thing = who and ItemName(who.item)
-			out[i] = { icon = SIGNS[ware[1]] or 'shop', key = ware[1], text = ware[1] .. (thing and thing ~= ware[1] and ns.SOFT:format(', ' .. thing) or ''), far = who and (ns.AwayFrom(who.p)) or 'not on this continent', tip = who and { who.name } or nil,
+			out[i] = { icon = SIGNS[ware[1]] or 'shop', key = ware[1], text = ware[1] .. (who and who.name and ns.SOFT:format(', ' .. who.name) or ''), far = who and (ns.AwayFrom(who.p)) or 'not on this continent', tip = thing and { 'Sells ' .. thing .. '.' } or nil,
 				does = who and 'show the nearest who sells it' or nil, click = who and function() ns.GoToPlace(who, true) end or nil }
 		end
 		return out

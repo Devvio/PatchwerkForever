@@ -564,7 +564,7 @@ local function PaintCartouche(r)
 	f.lore, f.loreAt, f.zone, f.page = lore, at, what.zone or own or nil, what.page and not own
 	local list = (what.zone or own) and 'What Is Here' or 'Zones For You'
 	local word = what.page and ns.FlatWord(what.page) or ''
-	f.here:SetText((word ~= '' or f.page) and word or ns.HereOn and (ns.HereOn() and 'Hide ' .. list or list) or '')
+	f.here:SetText((word ~= '' or f.page) and word or ns.HereOn and (ns.HereOn() and not ns.HereShowing() and 'Hide ' .. list or list) or '')
 	if lore and not FrameScale(LARGE) then lore = nil end
 	local size = lore and LARGE or SMALL
 	local s = FrameScale(size)

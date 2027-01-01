@@ -55,7 +55,7 @@ end
 
 -- The ways an item is had: { { 'vendors', n }, ... }, the surest first. (itemDrops: it is in another item, a chest or a
 -- bag carried; what a smith or a tailor makes is not told by QuestieDB.)
-local WAYS = { { 'vendors', 'sold' }, { 'questRewards', 'from a quest' }, { 'objectDrops', 'gathered or found' }, { 'npcDrops', 'dropped' }, { 'itemDrops', 'in another item' } }
+local WAYS = { { 'vendors', 'sold' }, { 'questRewards', 'from a quest' }, { 'objectDrops', 'gathered' }, { 'npcDrops', 'dropped' }, { 'itemDrops', 'inside another' } }
 function ns.ItemWays(id)
 	local out = {}
 	for _, way in ipairs(WAYS) do
@@ -67,7 +67,7 @@ end
 local function ItemWords(id)
 	local words = {}
 	for i, way in ipairs(ns.ItemWays(id)) do if i <= 2 then words[i] = way.words end end
-	return 'item, ' .. table.concat(words, ' or ')
+	return 'item: ' .. table.concat(words, ', ')
 end
 
 -- (asked of every name with the letters in it that were typed: remembered, and no list is fetched that is not needed)
@@ -82,9 +82,20 @@ local function Had(id)
 	return has[id]
 end
 
+-- (what the makers left standing about, never meant to be read, and what has no level: nobody in the world)
+local INNER = { '^AQ', '_', '%- MFF$', '%[PH%]', 'TEST', '^TEMP ', 'PVP HOLIDAY', '%d%.%d$' }
+local function Real(name)
+	for _, inner in ipairs(INNER) do if name:find(inner) then return false end end
+	return true
+end
+local function Object(id)
+	local name = ns.LoreRaw('Object', id, 'name') or ''
+	return (name:find('Vein$') or name:find('Deposit$')) and 'vein' or 'object'
+end
+
 local KINDS = {
-	{ kind = 'Npc', name = 'Creature', There = function(id) return Any(Get('Npc', id, 'spawns')) or Any(Get('Npc', id, 'waypoints')) end, Words = ns.CreatureWords },
-	{ kind = 'Object', name = 'Thing', There = function(id) return Any(Get('Object', id, 'spawns')) end, Words = function() return 'stands there' end },
+	{ kind = 'Npc', name = 'Creature', There = function(id) return Get('Npc', id, 'maxLevel') ~= 0 and (Any(Get('Npc', id, 'spawns')) or Any(Get('Npc', id, 'waypoints'))) end, Words = ns.CreatureWords },
+	{ kind = 'Object', name = 'Object', There = function(id) return Any(Get('Object', id, 'spawns')) and Real(Get('Object', id, 'name') or '') end, Words = Object },
 	{ kind = 'Item', name = 'Item', There = Had, Words = ItemWords },
 }
 ns.LoreKinds = KINDS

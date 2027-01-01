@@ -259,6 +259,8 @@ local MOST_ROWS = 16                  -- lines in the panel at once, where the p
 local want                            -- what is wanted in it at the last drawing: the zone in the picture, false for the zones for your level, or another list
 
 -- Something of it changed: it is worked out again soon (else only how far things are).
+-- The words of a line that leads back to a page. (From Ratchet To Thunder Bluff reads badly after them.)
+function ns.BackTo(title) return 'Back To ' .. (title:find('^From ') and 'The Way' or title) end
 function ns.HereStale() if shown then shown.stale = true end end
 -- The same, and at once: what it was waiting for is there (Slowly.lua).
 function ns.HereNow() if shown then shown.stale, shown.at = true, -EVERY end end
@@ -489,7 +491,7 @@ local function Lay(what)
 		for _, line in ipairs(lines) do leads = leads or LeadsBack(line) end
 		if not leads then
 			local title = was.list.title
-			table.insert(lines, 1, { icon = 'point', turn = math.pi / 2, text = 'Back To ' .. (type(title) == 'function' and title() or title or 'The List'), does = 'go back',
+			table.insert(lines, 1, { icon = 'point', turn = math.pi / 2, text = ns.BackTo(type(title) == 'function' and title() or title or 'The List'), does = 'go back',
 				click = function() ns.HereShow(was.list, ns.Using() ~= 'mouse' or nil) end })
 		end
 	end
@@ -515,15 +517,19 @@ local function Lay(what)
 		line.under = headed and not line.head
 		if line.head or line.apart then heads = heads + 1 end
 	end
+	-- (it had the way back alone while it was still read: now as if it had just been opened)
+	if shown and shown.what == what and shown.bare and (not sel or lines[sel] and LeadsBack(lines[sel])) then wish = wish or true end
+	local bare = false
 	shown = { what = what, lines = lines, heads = heads, made = GetTime(), wide = wide, scale = Hand() }
 	if wish then
 		sel = wish == true and 1 or wish
 		while wish == true and lines[sel] and (not lines[sel].click or LeadsBack(lines[sel])) do sel = sel + 1 end
 		-- (nothing there but the way back)
-		if wish == true and not lines[sel] then sel = #lines end
+		if wish == true and not lines[sel] then sel, bare = #lines, true end
 		from, wish = max(1, sel - 3), nil
 	end
 	while sel and not (lines[sel] and lines[sel].click) do sel = sel > 1 and sel - 1 or nil end
+	shown.bare = bare
 	Draw(from)
 end
 

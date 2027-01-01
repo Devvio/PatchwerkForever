@@ -2,7 +2,7 @@
 --
 --   Where To Fight     the ground with most creatures of your level near together and few that are too strong for you, the best
 --                      for the way there first (from Who Lives Here)
---   Elite Ground       where more than one is needed (from For More Than One)
+--   Elite Ground       where more than one is needed (from Elite)
 --   Around You         who stands within sight of you, the nearest first, with a word for those too strong (from What Is Here)
 -- All of it out of who lives where (Wild.lua, Land.lua).
 local _, ns = ...
@@ -75,7 +75,7 @@ local function Listed(title, zone, back, Of, none)
 end
 
 local function ToFight(zone)
-	Listed('Where To Fight In ' .. G.ZoneName(zone), zone, { 'Back To All Of Them', function() ns.WildHere(zone) end }, function() return ns.FightWhere(zone) end, 'Nowhere here are many of your level together.')
+	Listed('Where To Fight In ' .. G.ZoneName(zone), zone, { 'Back To Who Lives Here', function() ns.WildHere(zone) end }, function() return ns.FightWhere(zone) end, 'Nowhere here are many of your level together.')
 end
 ns.FindPage('Where To Fight', 'level grind', function() return ns.LoreKnown() and ns.ZoneMeant() and G.ZoneName(ns.ZoneMeant()) end, function() ToFight(ns.ZoneMeant()) end)
 
@@ -85,7 +85,7 @@ function ns.FightLine(zone, part)
 		return { icon = 'tower', text = 'Where To Fight', does = 'list the ground with most creatures of your level', click = function() ToFight(zone) end }
 	end
 	return { icon = 'tower', text = 'Where They Are', does = 'list the ground where more than one is needed', click = function()
-		Listed('Elite Ground In ' .. G.ZoneName(zone), zone, { 'Back To ' .. 'For More Than One', function() ns.WildHere(zone, 'group') end }, function()
+		Listed('Elite Ground In ' .. G.ZoneName(zone), zone, { 'Back To Elite', function() ns.WildHere(zone, 'group') end }, function()
 			local out = {}
 			local cells = ns.LandCells(zone, STRETCH)
 			if not cells then return nil end

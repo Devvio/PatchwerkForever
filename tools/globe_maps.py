@@ -740,7 +740,7 @@ def c60():
     assert "The bar's back door" in g.words(), g.words()
     # Find A Place is itself again after
     g.ns.FindAPlace()
-    assert box.hint.GetText(box.hint).startswith("Place, quest") and not box.ask
+    assert box.hint.GetText(box.hint).startswith("Place, item") and not box.ask
     box.Hide(box)
     # by keys: the cross, Enter, the list; the pin's key does the same
     g.mouse(0, 0)
