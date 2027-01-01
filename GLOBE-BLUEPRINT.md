@@ -1015,6 +1015,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **196.** `Slowly.lua`: `ns.Slowly(fn, Done)` runs fn as a coroutine from the globe's frame, `ns.Breathe(n)` within it rests after 900 things read; outside it does nothing.
 
+**197.** `box.note` in Find.lua: one line under the rows, for what is still read, for nothing found.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

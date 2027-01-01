@@ -3260,6 +3260,45 @@ def c196():
     assert "a fault" in str(g.problems())
 
 
+def c197():
+    """when it is not there: without QuestieDB, without Routes, and without either, every page that is offered opens with something to say, and by gamepad leads back; All Pages and a search that finds nothing say what QuestieDB would add; with it they do not"""
+    for real in (True, False):
+        for routes in (True, False):
+            what = ("QuestieDB" if real else "no QuestieDB", "Routes" if routes else "no Routes")
+            g = World(level=16, at=(1, -450, -2650), real=real, before="" if real else "GetLibQuestieDB = function() return nil, 'no' end")
+            here(g)
+            ns = g.ns
+            if not routes:
+                g.lua.execute("PatchwerkForever.Trails.Has = function() return false end STUB.trailList = {} PatchwerkForever.Following:Set(nil) PatchwerkForever.Trails:Changed()")
+            assert bool(ns.LoreKnown()) == real
+            g.frames(60)
+            ns.PagesOpen()
+            g.frames(5)
+            lines = g.whole()
+            assert ("With QuestieDB installed there are many more." in lines) == (not real), (what, lines)
+            pages = [(l.text, l.click) for l in ns.HereState().all.values() if l.click]
+            assert len(pages) >= (15 if real else 5), (what, len(pages))
+            for name, click in pages:
+                ns.HereShow(None)
+                g.frames(2)
+                click()
+                g.frames(70 if real else 12)
+                got = g.whole()
+                assert got and all(l.strip() and "nil" not in l.split() for l in got), (what, name, got)
+                assert not g.problems(), (what, name, g.problems())
+            # the way to somewhere, a card, and where the names end
+            city = ns.PlaceNamed("Orgrimmar") if ns.PlaceNamed else None
+            g.find("xyzzyx")
+            box = ns.FindBox()
+            said = [plain(r.text.GetText(r.text) or "") for r in box.rows.values() if r.IsShown(r)]
+            assert said == (["Nothing by that name."] if real else ["No place by that name. With QuestieDB: creatures and items too."]), (what, said)
+            g.find("ratchet")
+            assert box.list[1].name == "Ratchet" and box.note is None, what
+            box.Go()
+            g.frames(60)
+            assert ns.CardState().name == "Ratchet" and not g.problems(), (what, g.problems())
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

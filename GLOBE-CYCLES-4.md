@@ -298,8 +298,9 @@ Less, lighter, clear.
 | 193 | done | Back goes back: a page opened from another page returns to it, with the line lit there that was pressed, by the gamepad's second button, by Backspace and by the left direction; a page with no line of its own that leads back is given one, Back To All Pages, for the mouse too. All of the new pages were opened and left again by gamepad and by keys | `ab5e9cc` |
 | 194 | done | Read To Me reads pages whole: headings and lines that only tell something (levels, how many of it you have, a holiday's days, a day's story) cannot be lit, and so were never spoken; now they are read on the way down to the next line, once, and a page with nothing to press is read as it opens | `75b79c5` |
 | 195 | done | Measured against 1.16.0 with the real QuestieDB: a drawing costs the same (632 against 629 thousand steps), a still frame the same (28.4 against 28.1), and the globe itself keeps 0.4 MB more; the rest is what QuestieDB lays out as it is asked. Cut: the house a vendor stands in is looked for among those near, not all of a continent's (the worst moment of a search from five drawings' worth to two), items are asked for no more than is needed, and the quest chains of other classes are not read | `8116405` |
-| 196 | done | Nothing stalls: what a page needs that takes long (who sells what, what grows where, the quests of your class, who teaches a trade) is read a part each frame, and the page says so until it is there. Of all pages none costs a frame more than three drawings when it opens. Closing the globe in the middle of it puts it off, no more | (cycle 196) |
-| 197 to 200 | to do | | |
+| 196 | done | Nothing stalls: what a page needs that takes long (who sells what, what grows where, the quests of your class, who teaches a trade) is read a part each frame, and the page says so until it is there. Of all pages none costs a frame more than three drawings when it opens. Closing the globe in the middle of it puts it off, no more | `470bbe9` |
+| 197 | done | Tried without QuestieDB, without Routes, and without either: every page offered opens and has something to say. Where a search finds nothing it says so, and that QuestieDB would add creatures and items where it is not installed; All Pages ends with the same hint | (cycle 197) |
+| 198 to 200 | to do | | |
 
 ## Choices taken
 

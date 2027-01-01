@@ -427,8 +427,8 @@ local function Box()
 			row.one = one
 			if one then
 				row.text:SetText(('%s  ' .. ns.SOFT):format(one.name, one.about and not one.lore and one.about or About(one)))
-			elseif i == most + 1 and box.reading then
-				row.text:SetText(ns.SOFT:format('Looking for more ...'))
+			elseif i == most + 1 and box.note then
+				row.text:SetText(ns.SOFT:format(box.note))
 			elseif i == most + 1 and (left > 0 or box.from > 1) then
 				row.text:SetText(ns.SOFT:format(left > 0 and ('and %d more: Down, or the mouse wheel'):format(left) or 'the end of the list'))
 			else
@@ -479,8 +479,10 @@ local function Box()
 			row:SetPoint('TOPLEFT', box, 'TOPLEFT', 5, -down - (i - 1) * step)
 		end
 		-- (and a line for how many more there are, or that more names are still being read)
-		box.reading = not (box.ask and box.ask.names) and #(edit:GetText() or '') > 2 and ns.LoreReading()
-		local more = (box.reading or #box.list > min(room, MOST)) and 1 or 0
+		local typed = not (box.ask and box.ask.names) and #(edit:GetText() or '') or 0
+		box.note = typed > 2 and ns.LoreReading() and 'Looking for more ...'
+			or typed > 2 and #box.list == 0 and (ns.LoreKnown() and 'Nothing by that name.' or 'No place by that name. With QuestieDB: creatures and items too.') or nil
+		local more = (box.note or #box.list > min(room, MOST)) and 1 or 0
 		room = min(room - more, MOST)
 		box.rowsShown, box.from = min(room, #box.list), 1
 		back:SetPoint('BOTTOMRIGHT', box, 'BOTTOMRIGHT', 6, -(down - 26) - 6 - (box.rowsShown + more) * step)

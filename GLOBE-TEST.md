@@ -465,3 +465,4 @@ Cycles 101 to 200 (`GLOBE-CYCLES-4.md`), built and checked outside the game and 
 | 194 | With Read To Me on and a gamepad or keys, open a creature's page and step down | Its facts are spoken between the lines that can be pressed; stepping back up they are not said again |
 | 195 | Type three letters in Find A Place right after logging in, and turn the globe | No stutter worth the name; the first search of a session may pause once for a moment while QuestieDB lays out its items |
 | 196 | Open Who Sells It, What Grows Here and Your Trades soon after logging in | The page is there at once; for a moment it may say that it is being looked up |
+| 197 | Type nonsense in Find A Place | Nothing by that name. |

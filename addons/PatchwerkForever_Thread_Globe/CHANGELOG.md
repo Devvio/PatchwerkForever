@@ -22,6 +22,7 @@ What you would look up elsewhere.
 - **All Pages** in Go To: every list of the globe in one place, by subject.
 - **What Is New**: said once after the update, then in Tools until you have opened it.
 - **Back** returns from a page to the page it was opened from, by mouse, keys and gamepad.
+- A search that finds nothing says so, and All Pages says what QuestieDB would add where it is missing.
 
 ### What lives and grows there
 

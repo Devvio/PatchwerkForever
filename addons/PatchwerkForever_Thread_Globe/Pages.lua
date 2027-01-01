@@ -39,6 +39,7 @@ function PAGE.Lines()
 	for _, page in pairs(by) do rest[#rest + 1] = page end
 	table.sort(rest, function(a, b) return a.name < b.name end)
 	Group('More', rest)
+	if not ns.LoreKnown() then out[#out + 1] = { apart = true, text = ns.SOFT:format('With QuestieDB installed there are many more.') } end
 	return out
 end
 function ns.PagesOpen() ns.HereShow(PAGE, ns.Using() ~= 'mouse' or nil) end
