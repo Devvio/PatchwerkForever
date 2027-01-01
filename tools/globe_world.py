@@ -880,6 +880,33 @@ def c128():
     assert not g.problems(), g.problems()
 
 
+def c129():
+    """leather: the beasts of a zone with the skinning each asks for, and the zones whose beasts suit your skill"""
+    g = World(level=16)
+    g.lua.execute("""GetProfessions = function() return 1 end
+STUB.trades = { { 'Skinning', 1, 48, 75, 0, 0, 393 } }
+GetProfessionInfo = function(i) return unpack(STUB.trades[i]) end STUB.Fire('SKILL_LINES_CHANGED')""")
+    here(g)
+    g.press("What Grows Here")
+    g.frames(40)
+    title, lines = g.press("Leather")
+    lines = g.whole()
+    assert title == "Leather In The Barrens" and "Zhevra Runner  30" in lines and "Savannah Prowler  40" in lines and "Stormsnout  80" in lines, lines
+    assert not any(w in l for l in lines for w in ("Harpy", "Kolkar", "Razormane H", "Drudger", "Snarl ")), lines
+    g.press("Back To All")
+    g.press("Your Trades")
+    title, lines = g.press("Skinning")
+    assert lines[1].endswith("enough for creatures up to level 14."), lines
+    assert any(l.startswith("creatures of 10-14") for l in lines), lines
+    # one who does not skin is told of no leather
+    g = World(level=16)
+    here(g)
+    g.press("What Grows Here")
+    g.frames(40)
+    assert not any("Leather" in l for l in g.whole())
+    g.said()
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

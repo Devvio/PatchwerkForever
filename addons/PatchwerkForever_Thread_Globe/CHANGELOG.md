@@ -38,6 +38,7 @@ What you would look up elsewhere.
 - Chests and locked boxes: where they can stand in a zone, listed, and all marked at once.
 - A trade's page says when you can learn more of it and who near you teaches that step: or the book, or the quest, for cooking, fishing and first aid.
 - A Round Of Them: the nearest herbs and ore for your skill, ten of them, put into My Route in the order to walk.
+- Leather: the beasts of a zone with the skinning each asks for, up to what level you can skin, and which zones have them.
 
 ### Your own places
 

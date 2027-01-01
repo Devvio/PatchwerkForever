@@ -230,8 +230,9 @@ Less, lighter, clear.
 | 125 | done | For one who fishes, What Grows Here tells what the water asks for so that nothing gets away, lists the schools, and the page of Fishing has the waters for your skill | `00888b2` |
 | 126 | done | A zone's chests and locked boxes are listed, and Show All marks them on the land at once, each by its name | `2f39654` |
 | 127 | done | Each trade's page says from what skill on you can learn more, and the three nearest who teach that step; for cooking, fishing and first aid the book and the quest they are learned by | `ac97e18` |
-| 128 | done | A Round Of Them puts the ten nearest you can gather and learn by into My Route, each from the last the nearest, and Undo takes them out again | (cycle 128) |
-| 129 to 200 | to do | | |
+| 128 | done | A Round Of Them puts the ten nearest you can gather and learn by into My Route, each from the last the nearest, and Undo takes them out again | `028ca9c` |
+| 129 | done | For one who skins, Leather lists the beasts of a zone with the skill each asks for in the color yours gives it, and the page of Skinning says up to what level you can skin and where such beasts are | (cycle 129) |
+| 130 to 200 | to do | | |
 
 ## Choices taken
 

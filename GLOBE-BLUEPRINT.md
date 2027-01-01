@@ -879,6 +879,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **128.** `ns.GrowRound()`: at least 60 yards apart, within 1,600 of you. A spot tells where one can grow, not that one stands there now.
 
+**129.** Nobody lists which creatures are beasts: told by their names (in English, as the data has them), so one of an odd name is missed. The skill is the game's rule: 10 a level above 10 to level 20, then 5 times the level.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.
