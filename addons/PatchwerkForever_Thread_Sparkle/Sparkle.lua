@@ -1454,6 +1454,7 @@ end
 ---------------------------------------------------------------------------
 -- What the character lacks to gather it.
 local function Lacks(was)
+	if was.red and was.low then return ('the game says "%s"'):format(was.red) end
 	if was.low and was.need then return ('it needs %s %d, you have %d,'):format(was.craft, was.need, was.rank) end
 	return ('this character does not have %s'):format(CRAFTS[was.kind][1])
 end

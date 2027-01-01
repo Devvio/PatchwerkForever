@@ -112,8 +112,52 @@ function ns.Facts(was)
 end
 
 ns.Detail(10, function(was)
-	if not was.need then return nil end
+	if not was.need or was.red then return nil end
 	local text = ('%s %d'):format(was.craft, was.need)
 	if was.low then text = ('%s (you have %d)'):format(text, was.rank) end
 	return text, ns.SkillColour(was.rank, was.need)
 end)
+
+---------------------------------------------------------------------------
+-- What the tooltip says
+---------------------------------------------------------------------------
+-- The lines of the unit's tooltip, each { text, red = the game wrote it in red: it is what you lack };
+-- none where the game gives no tooltip, or keeps it secret.
+local function Lines(unit)
+	local tips, Plain = rawget(_G, 'C_TooltipInfo'), ns.Plain
+	local get = type(tips) == 'table' and tips.GetUnit
+	if type(get) ~= 'function' then return {} end
+	local ok, out = pcall(function()
+		local data, list = get(unit), {}
+		if not (Plain(data) and type(data) == 'table' and Plain(data.lines)) then return list end
+		for _, line in ipairs(data.lines) do
+			local text, c = line.leftText, line.leftColor
+			if Plain(text) and type(text) == 'string' and text ~= '' then
+				local red = type(c) == 'table' and Plain(c.r) and Plain(c.g) and Plain(c.b) and c.r > 0.85 and c.g < 0.35 and c.b < 0.35
+				list[#list + 1] = { text = text, red = red or false }
+			end
+		end
+		return list
+	end)
+	return ok and out or {}
+end
+
+-- The first line is the name; of the others, the first in red is what stops you (not for a creature, whose
+-- level is red when it is far above yours).
+local function Red(lines)
+	for i = 2, #lines do
+		if lines[i].red then return lines[i].text end
+	end
+end
+local Before = ns.Facts
+function ns.Facts(was)
+	Before(was)
+	if not was.corpse then
+		was.lines = Lines('softinteract')
+		was.red = Red(was.lines)
+		-- (the game says you cannot, whatever the table says; and it has nothing in red: you can)
+		if was.red and (was.kind == 'herb' or was.kind == 'ore') then was.low = was.rank ~= nil end
+	end
+	return was
+end
+ns.Detail(11, function(was) return was.red, ns.BAD end)

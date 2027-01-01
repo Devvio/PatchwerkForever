@@ -230,6 +230,24 @@ def c3():
     assert g.point("Peacebloom", 1618) is None and "does not have Herbalism" in g.slash("status")
 
 
+def c4():
+    """a red line of the tooltip is believed before the table, and told in the game's words; not the name's own line, not a white one, not a secret"""
+    g = Game({"sparkleCannot": "dim"})
+    g.skills(ore=300)
+    red = {"r": 1, "g": 0.13, "b": 0.13}
+    tip = lambda *lines: [{"leftText": t, "leftColor": g.lua.table_from(c)} for t, c in lines]
+    g.point("Tin Vein", 1732, MINE, tips=tip(("Tin Vein", red), ("Requires Mining (310)", red)))
+    assert g.words()[1] == "|cffff6a5cRequires Mining (310)|r", g.words()
+    assert abs(g.mark().dim - 0.3) < 1e-6 and 'the game says "Requires Mining (310)"' in g.slash("status")
+    g.point("Tin Vein", 1732, MINE, tips=tip(("Tin Vein", red), ("Mining", {"r": 1, "g": 1, "b": 1})))
+    assert "Ore craft 65" in g.words()[1] and g.mark().dim == 1
+    g.point("Battered Chest", 2843, "Cursor_LootAll", tips=tip(("Battered Chest", red), ("Requires Key", red)))
+    assert g.words()[1] == "|cffff6a5cRequires Key|r"
+    g.lua.execute("C_TooltipInfo.GetUnit = function() return STUB.SECRET end")
+    g.point("Tin Vein", 1732, MINE)
+    assert "Ore craft 65" in g.words()[1]
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

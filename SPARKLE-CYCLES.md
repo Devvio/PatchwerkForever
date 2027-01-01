@@ -39,7 +39,7 @@ Sparkle hung a light on a thing and knew little about it.
 | 1 | **By its number** | The game's number for a thing says what it is, in any language, with or without Routes | done |
 | 2 | **A second line** | Under the name: the skill it asks for, in the color your skill gives it | done |
 | 3 | **Too hard for you** | Herbs And Ore I Cannot Gather looks at your skill level too, not only at the profession | done |
-| 4 | **In the game's own words** | Where the tooltip says in red what is missing, that is believed before any table | |
+| 4 | **In the game's own words** | Where the tooltip says in red what is missing, that is believed before any table | done |
 | 5 | **Skinning has levels** | A corpse says the Skinning it asks for, and one too hard for you says so | |
 | 6 | **The tool for it** | No mining pick or skinning knife in your bags: said before you bend down | |
 | 7 | **Locked** | A locked chest says it is locked | |
@@ -213,4 +213,5 @@ None of it has been seen in the game. What to look at, by cycle:
 
 - **1.** A new herb or vein of Forever's own (Starsilver Vein, Demonsage): does `/sparkle status` call it Ore or Herb?
 - **2.** The second line under a vein: readable, and not in the way?
+- **4.** `/sparkle debug` on a vein too hard for you: does its tooltip have a red line? (Nobody has seen yet whether the game gives an object a tooltip here. Without one the table is used.)
 <!-- look -->
