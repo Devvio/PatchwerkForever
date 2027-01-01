@@ -108,6 +108,8 @@ function ns.WildGame(one) return (one.how == 'foe' or one.how == 'theirs' or one
 ---------------------------------------------------------------------------
 -- What is for your level stands in the list; the others are behind a line each, above it: many creatures live in a zone.
 local PARTS = { { 'few', 'One Of A Kind' }, { 'rare', 'Rare' }, { 'strong', 'Too Strong For You' }, { 'group', 'For More Than One' }, { 'grey', 'No Match For You' } }
+local PART = {}
+for _, one in ipairs(PARTS) do PART[one[1]] = one[2] end
 local FEW = 4                         -- with no more places than this it is somebody, not a kind
 
 local function Levels(one) return ns.LevelsText(one.low, one.high, '') end
@@ -156,13 +158,21 @@ function ns.WildHere(zone, part)
 			end }
 			if #parts.even > 0 then out[#out + 1] = { head = true, text = 'For Your Level' } end
 		end
+		if part == 'rare' or part == 'group' then
+			local words = PART[part] .. ' In ' .. G.ZoneName(zone)
+			local on = ns.LoreShows() == words
+			out[#out + 1] = { icon = 'ring', tint = { 1.00, 0.62, 0.16 }, text = on and 'Show Them No Longer' or 'Show Them All', does = on and 'take their places off the globe' or 'mark every place of theirs, each by its name', click = function()
+				local groups = {}
+				for i, one in ipairs(parts[part]) do groups[i] = { kind = 'Npc', ids = one.ids, name = one.name, says = ('%s, %s'):format(one.low < one.high and ('level %d-%d'):format(one.low, one.high) or ('level %d'):format(one.high), one.rank or '') } end
+				if on then ns.LoreShow(nil) else ns.LoreShow(words, groups, function() ns.WildHere(zone, part) end) end
+				ns.HereFresh()
+			end }
+		end
 		for _, one in ipairs(parts[part or 'even']) do out[#out + 1] = Line(one) end
 		if #out == 0 then out[1] = { text = GREY:format('Nothing that one would fight.') } end
 		return out
 	end }
-	local words = 'Who Lives In ' .. G.ZoneName(zone)
-	for _, one in ipairs(PARTS) do if one[1] == part then words = one[2] .. ' In ' .. G.ZoneName(zone) end end
-	page.title = words
+	page.title = (part and PART[part] or 'Who Lives') .. ' In ' .. G.ZoneName(zone)
 	ns.HereShow(page, ns.Using() ~= 'mouse' or nil)
 end
 ns.WildNew(function() if ns.HereShowing() == page then ns.HereStale() end end)

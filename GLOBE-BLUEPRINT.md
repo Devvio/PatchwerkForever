@@ -847,6 +847,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **112.** Land.lua, a mark source: squares of 90 to 740 yards by zoom, each at the middle of who stands in it, with the middle level of them (not the mean: one guest of 60 does not make a road a 60). Left out: squares with more of your own side than others, those over the border, kinds of four or fewer. `ns.LandZone()` tells Wash.lua which zone not to paint flat.
 
+**113.** `ns.LoreShow(name, groups, Again)`: a group with a name makes marks that are pointed at and pressed, one without it the quiet dots; `Again` opens the list they came from.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

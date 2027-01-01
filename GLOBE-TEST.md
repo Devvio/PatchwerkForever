@@ -376,3 +376,4 @@ Cycles 101 to 200 (`GLOBE-CYCLES-4.md`), built and checked outside the game and 
 | 110 | Type three letters right after logging in | 'Looking for more ...' for about a second, then all of it |
 | 111 | What Is Here in the zone you quest in, then Who Lives Here | The creatures you meet there, with their right levels; press one and its page opens |
 | 112 | Show > Zones Colored By Level, and zoom in to the zone you know best | The levels written on the land are those you meet there; towns of your own side have none |
+| 113 | What Is Here, Who Lives Here, Rare, Show Them All | Each haunt says whose it is when pointed at; press one for its page |

@@ -19,24 +19,24 @@ local WEIGHED = 60                    -- of many that drop one, so many are look
 local OFTEN = 100                     -- what more than so many drop, and nobody knows how often, is not what one goes to them for
 local REACH = 0.004
 
+local Open
 -- The line that marks all its places on the globe, or puts them away again (LoreShown.lua).
 local function ShowAll(page, groups)
-	groups.page = page
 	local on, n = ns.LoreShows()
 	on = on == page.name
 	return { icon = 'ring', tint = { 1.00, 0.62, 0.16 }, text = on and 'Show Them No Longer' or 'Show Them All', far = on and ns.PlacesSaid(n) or '',
 		does = on and 'take its places off the globe' or 'mark every place of it on the globe', click = function()
-			if on then ns.LoreShow(nil) else ns.LoreShow(page.name, groups) end
+			if on then ns.LoreShow(nil) else ns.LoreShow(page.name, groups, function() Open(page.kind, page.ids, page.name) end) end
 			ns.HereFresh()
 		end }
 end
 
-local stack = {}                      -- the pages gone through: { kind, ids, name }, the one shown last
+local stack = {}                     -- the pages gone through: { kind, ids, name }, the one shown last
 local PAGE = { flat = false }
 
 local from                            -- the list its first page was opened from
 -- fresh: looked up anew, with no page before it.
-local function Open(kind, ids, name, light, fresh)
+function Open(kind, ids, name, light, fresh)
 	if fresh or ns.HereShowing() ~= PAGE then
 		stack = {}
 		-- (opened out of another list: the way back leads there)

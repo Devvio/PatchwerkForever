@@ -514,6 +514,30 @@ def c112():
     g.said()
 
 
+def c113():
+    """the rare creatures of a zone: a list with their levels, and every haunt of theirs marked with whose it is"""
+    g = World(level=16)
+    here(g)
+    g.press("Who Lives Here")
+    title, lines = g.press("Rare")
+    assert title == "Rare In The Barrens" and "Dishu  13" in lines and any(l.startswith("Takk the Leaper, rare elite  19") for l in g.whole()), lines
+    g.press("Show Them All")
+    g.frames(20)
+    marks = [m.mark for m in g.ns.Marks.State().marks.values() if m.mark.what and m.mark.what.startswith("level ")]
+    assert len({m.name for m in marks}) > 15 and "level 13, rare" in {m.what for m in marks}, {(m.name, m.what) for m in marks}
+    marks[0].click()
+    g.frames(5)
+    assert g.here()[0] == marks[0].name and g.here()[1][0].startswith("Back To Rare")
+    # What Is Here leads back to the list
+    g.ns.HereShow(None)
+    g.frames(20)
+    assert g.press("Rare In The Barrens")[0] == "Rare In The Barrens"
+    g.press("Show Them No Longer")
+    g.frames(10)
+    assert g.ns.LoreShows() is None or g.ns.LoreShows()[0] is None
+    g.said()
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

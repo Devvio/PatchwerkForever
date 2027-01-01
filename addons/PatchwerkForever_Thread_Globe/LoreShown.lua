@@ -28,7 +28,7 @@ local function Spots(groups)
 				local key = ('%d %d %d'):format(p[1] / APART, p[2] / APART, p[3] / APART)
 				if not near[key] then
 					near[key] = true
-					out[#out + 1] = { p = p, at = me and -G.Dot(me, p) or 0 }
+					out[#out + 1] = { p = p, group = group.name and group or nil, at = me and -G.Dot(me, p) or 0 }
 				end
 			end
 		end
@@ -39,15 +39,16 @@ end
 
 function ns.PlacesSaid(n) return n == 1 and '1 place' or ns.Grouped(n) .. ' places' end
 
--- Shown, or with nothing named put away.
-function ns.LoreShow(name, groups)
-	all = name and { name = name, groups = groups, spots = Spots(groups) } or nil
+-- Shown, or with nothing named put away. Again: what opens the list they were shown from. A group may have a name, and say
+-- what it is (says): then each place of it is a mark of its own, pointed at and pressed like another.
+function ns.LoreShow(name, groups, Again)
+	all = name and { name = name, groups = groups, spots = Spots(groups), Again = Again } or nil
 	Marks.Changed('lore')
 	ns.HereStale()
 end
 function ns.LoreShows() return all and all.name or nil, all and #all.spots or 0 end
 function ns.LoreShowsAgain()
-	if all then ns.LoreOpen(all.groups.page.kind, all.groups.page.ids, all.name) end
+	if all then all.Again() end
 end
 
 Marks.Source('lore', {
@@ -64,8 +65,16 @@ Marks.Source('lore', {
 			for i, one in ipairs(all.spots) do some[i], by[one] = one, -G.Dot(mid, one.p) end
 			table.sort(some, function(a, b) return by[a] < by[b] end)
 		end
-		for i = 1, min(MOST, #some) do mark({ p = some[i].p, icon = Marks.Icon('badge'), tint = RING, size = 13, under = true }) end
-		if all.spots[1] then
+		for i = 1, min(MOST, #some) do
+			local group = some[i].group
+			if group then
+				mark({ p = some[i].p, icon = Marks.Icon('badge'), tint = group.tint or RING, size = 15, rank = 25, minor = true, name = group.name, what = group.says, does = { 'its page' },
+					click = function() ns.LoreOpen(group.kind, group.ids, group.name) end })
+			else
+				mark({ p = some[i].p, icon = Marks.Icon('badge'), tint = RING, size = 13, under = true })
+			end
+		end
+		if all.spots[1] and not all.spots[1].group then
 			mark({ p = all.spots[1].p, icon = Marks.Icon('ring'), tint = RING, size = 24, rank = 60, keep = true, name = all.name, what = 'The Nearest',
 				does = { 'its page' }, click = ns.LoreShowsAgain })
 		end
