@@ -24,6 +24,7 @@ local EFFECTS = {
 	{ 'runes', 'Runes' },
 	{ 'bubbles', 'Bubbles' },
 	{ 'arrow', 'Bouncing Arrow' },
+	{ 'stardust', 'Stardust' },
 	{ 'none', 'None (Name Only)' },
 }
 -- (the waypoint's place on screen comes from C_Navigation, which patch 1.60.2 closes to addons)

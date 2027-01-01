@@ -579,6 +579,15 @@ def c25():
     assert min(a[1] - a[3] / 2 for a in seen) > 0
 
 
+def c26():
+    """stardust: six lights evenly on a spiral that narrows upward; something is always lit"""
+    seen = Game().drawn("stardust", 8)
+    low = [abs(now[k][0]) for now in seen for k in "abcdef" if now[k][1] < 0]
+    high = [abs(now[k][0]) for now in seen for k in "abcdef" if now[k][1] > 0.35]
+    assert max(low) > 0.3 and max(high) < 0.2, (max(low), max(high))
+    assert min(sum(now[k][4] for k in "abcdef") for now in seen) > 2
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

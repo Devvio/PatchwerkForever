@@ -75,7 +75,7 @@ Sixteen effects, and none for a fisher or a far-sighted eye.
 | 23 | **Runes** | A ring of signs turning on the ground: quest objects | done |
 | 24 | **Bubbles** | Bubbles that rise and burst: the bobber | done |
 | 25 | **Arrow** | A bouncing arrow: the loudest and plainest of all | done |
-| 26 | **Stardust** | A rising spiral of fine lights | |
+| 26 | **Stardust** | A rising spiral of fine lights | done |
 | 27 | **Softer at night** | By night the world is dark and a sparkle needs less light | |
 | 28 | **Your own looks** | Three places to keep a whole set of looks and bring it back | |
 | 29 | **A look to give away** | A set of looks as a line of text, to copy and to paste | |

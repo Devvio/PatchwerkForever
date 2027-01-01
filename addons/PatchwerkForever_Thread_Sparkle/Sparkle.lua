@@ -456,6 +456,19 @@ local EFFECTS = {
 			p.b:SetSize(w, w * FLAT)
 			p.b:SetAlpha(Fade(a * 0.7 * (1 - u)))
 		end },
+	-- Fine lights climbing in a spiral that narrows as it goes up, fainter on the far side.
+	stardust = { pieces = { { 'g', 'glow' }, { 'a', 'glint' }, { 'b', 'glint' }, { 'c', 'glint' }, { 'd', 'glint' }, { 'e', 'glint' }, { 'f', 'glint' } }, white = { b = true, e = true },
+		tick = function(m, p, t, s, a)
+			p.g:SetSize(s * 0.5, s * 0.5 * FLAT)
+			p.g:SetAlpha(Fade(a * 0.3))
+			for i, key in ipairs(LETTERS) do
+				local _, u = Turn(t, 3.6, i / 6)
+				local way, wide = u * 4 * PI, s * (0.36 - 0.26 * u)
+				local depth = sin(way)                            -- 1 at the back, -1 at the front
+				Spot(p[key], m, cos(way) * wide, -s * 0.15 + u * s * 0.65 + depth * wide * FLAT * 0.5,
+					s * 0.17 * (1 - 0.2 * depth), a * 0.95 * Fade(u * 8) * Fade((1 - u) * 4) * (0.75 - 0.25 * depth))
+			end
+		end },
 	none = { pieces = {}, tick = function() end },
 }
 

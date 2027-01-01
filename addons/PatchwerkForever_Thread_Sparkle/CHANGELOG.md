@@ -35,6 +35,7 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 - **Runes**: a ring of signs turning on the ground.
 - **Bubbles** that rise and burst; the Themed preset puts them on the fishing bobber.
 - **Bouncing Arrow**: the plainest of all, for who keeps missing things.
+- **Stardust**: a spiral of fine lights, narrowing as it climbs.
 
 ## 1.6.1
 
