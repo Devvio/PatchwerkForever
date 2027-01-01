@@ -3057,7 +3057,7 @@ def c192():
     here(g)
     g.ns.Toggle(False)
     g.frames(3)
-    g.ns.Kept().news = None
+    g.ns.Kept().news = "1.17"            # (one who read the news of the version before)
     g.ns.Toggle(True)
     g.frames(5)
     assert "What Is New" in g.ns.SayState().words, g.ns.SayState().words
@@ -3073,7 +3073,7 @@ def c192():
             l.click()
             g.frames(5)
             assert not g.problems(), (l.text, g.problems())
-    assert "What Is New" not in g.menu("tools") and g.ns.Kept().news == "1.17"
+    assert "What Is New" not in g.menu("tools") and g.ns.Kept().news == g.ns.NewsOf
     # said no second time
     said = len(g.stub.messages) if g.stub.messages else 0
     g.ns.Toggle(False)
@@ -3084,7 +3084,7 @@ def c192():
     g = globe_shot.Game()
     g.open(first=True)
     g.frames(10)
-    assert g.ns.WelcomeState().shown and g.ns.Kept().news == "first" and not (g.ns.SayState().words or "").count("What Is New")
+    assert g.ns.WelcomeState().shown and g.ns.Kept().news == g.ns.NewsOf and not (g.ns.SayState().words or "").count("What Is New")
     assert "Go To finds any place" in g.ns.WelcomeState().panel.more.GetText(g.ns.WelcomeState().panel.more)
     assert not list(g.problems()), list(g.problems())
 

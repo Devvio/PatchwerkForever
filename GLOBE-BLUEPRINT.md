@@ -1125,6 +1125,8 @@ The queue and the choices are in `GLOBE-CYCLES-5.md`; here is how each was built
 
 **249.** `Pose` hides only the pages that do not lie open; `c.Hide(used)` comes after the page is drawn; `B.LinesSeen` cuts a paragraph with `SetMaxLines`; `ns.QuestTale` keeps the last tale. At rest the globe costs 3% more steps than in 1.17.0, moving the same, with the book open 6% more.
 
+**250.** `ns.NewsOf` is the version What Is New tells of; who read that of an earlier one is told once more.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

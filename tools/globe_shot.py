@@ -907,7 +907,7 @@ class Game:
     def open(self, first=False):
         """first: as a new player sees it, with the panel that says how to use it."""
         self.ns.Kept().welcomed = None if first else True
-        self.ns.Kept().news = None if first else 'seen'
+        self.ns.Kept().news = None if first else '1.18'
         self.ns.Toggle(True)
         self.frames()
         view = [f for f in self.stub.frames.values() if f.scripts["OnMouseWheel"]][0]

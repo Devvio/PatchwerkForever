@@ -167,7 +167,7 @@ end
 ns.GlobeOn('show', function()
 	local kept = ns.Kept()
 	if kept.welcomed or InCombatLockdown() then return end
-	kept.welcomed, kept.news = true, kept.news or 'first'      -- (all is new to them: News.lua has nothing to say)
+	kept.welcomed, kept.news = true, kept.news or ns.NewsOf      -- (all is new to them: News.lua has nothing to say)
 	Show()
 end)
 ns.GlobeOn('hide', function() if on then Hide() end end)

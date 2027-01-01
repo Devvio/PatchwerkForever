@@ -501,6 +501,27 @@ If one of these fails, write it down and go on; the rest does not hang on it.
 
 Cycles 201 to 250 (`GLOBE-CYCLES-5.md`), built and checked outside the game and **not seen in it yet**.
 
+For To Pick Up and Done it needs QuestieDB (it comes with Questie); without it those two tabs are not there.
+
+## First: ten minutes, the things most likely to be wrong
+
+If one of these fails, write it down and go on; the rest does not hang on it.
+
+| Cycle | Do this | It should |
+|---|---|---|
+| 203 | In the window as it comes, open the quest log, press a quest, then < All Quests; then the same in full screen | One large page at a time in the window, two in full screen; no word over another, nothing cut |
+| 249 | Press Your Days, then Quests, a quest, Write A Note, and write slowly | The box stays open while you write; Enter keeps the words in blue |
+| 249 | Click lines, buttons and tabs in quick turn, and drag a scroll bar | Every click is taken, no tooltip flickers |
+| 225 | Look at the portrait of a creature a quest asks for, and press it | The creature, with no crossed swords behind it; its page opens |
+| 227 | Open a quest with rewards to choose from | What you wear there and what each sells for agree with the game's own tooltips |
+| 247 | Press Abandon, then Escape | The quest is kept, the book stays open |
+| 246 | With a gamepad: the upper right button three times, down the list, right along the page, the second button | A chapter each time; everything lit in turn; back a page, then shut; your character does nothing meanwhile |
+| 243 | Press To Pick Up | The quests the givers near you really offer, none you have done |
+| 238 | Play a while, then Your Days, Today | The way you went, on the right map; figures near to what you remember |
+| 221 | Walk with a quest's page open | The distance counts down, and nothing stutters |
+
+## All of it, by cycle
+
 | Cycle | Do this | It should |
 |---|---|---|
 | 201 | Open the quest log, turn a few pages, shut it | It is as it was in 1.17.0: this cycle only made room for the next ones |
@@ -570,3 +591,4 @@ Cycles 201 to 250 (`GLOBE-CYCLES-5.md`), built and checked outside the game and 
 | 249 | In the window as it comes, by gamepad, press Abandon and go right | Keep It and Abandon It, one after the other |
 | 249 | Drag the scroll bar of a long page | It follows, and the page with it |
 | 249 | Open Today on the day you update | What you did before the update under Before That |
+| 250 | Open the globe for the first time after the update, then Tools, What Is New | To Pick Up, Done and Your Days are in it, and each opens the book there |

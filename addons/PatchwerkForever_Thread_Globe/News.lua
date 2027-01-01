@@ -10,16 +10,18 @@
 local _, ns = ...
 if not (ns.linked and ns.HereShow) then return end
 
-local OF = '1.17'
+local OF = '1.18'
+ns.NewsOf = OF                         -- (to a newcomer nothing is news: Welcome.lua)
 -- What can be done now: words, a word more, what a press opens (nil: nothing to open), whether it can be used now.
 local NEWS = {
 	{ 'Find any creature, item or quest', 'type its name', function() ns.FindAPlace() end, function() return ns.LoreKnown() end },
 	{ 'All Pages', 'every list, by subject', function() ns.PagesOpen() end },
-	{ 'Quests To Pick Up', 'in any zone', function() ns.QuestsHere(ns.ZoneMeant()) end, function() return ns.LoreKnown() and ns.ZoneMeant() end },
+	{ 'To Pick Up', 'in your quest log: what you can take now', function() ns.Book.OpenChapter('offers') end, function() return ns.LoreKnown() end },
+	{ 'Done', 'in your quest log: all you have handed in', function() ns.Book.OpenChapter('done') end, function() return ns.LoreKnown() end },
+	{ 'Your Days', 'in your quest log: a page for each day', function() ns.DiaryOpen() end },
 	{ 'The quickest way', 'on every card: The Way There' },
 	{ 'Your Places', 'marks of your own on the map', function() ns.PlacesOpen() end },
 	{ 'Today In The World', 'holidays and resets', function() ns.DaysOpen() end },
-	{ 'Your Days', 'and the way you went', function() ns.DiaryOpen() end },
 }
 local PAGE = { title = 'What Is New', flat = true }
 function PAGE.Lines()
@@ -38,8 +40,8 @@ ns.FindPage(PAGE.title, 'news changes update version', function() return '' end,
 
 ns.GlobeOn('show', function()
 	local kept = ns.Kept()
-	if kept.news or InCombatLockdown() then return end
-	-- (said once; it is first in Tools until it is opened)
+	if kept.news == OF or kept.news == 'told' or InCombatLockdown() then return end
+	-- (said once after each such update; it is first in Tools until it is opened)
 	kept.news = 'told'
 	ns.Say('The globe can do more now: Tools, What Is New.')
 end)

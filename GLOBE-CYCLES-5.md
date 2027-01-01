@@ -155,8 +155,8 @@ Looked at in the large picture, in the window as it comes, and with Text Size at
 | 246 | done | By gamepad the upper buttons turn to the chapter before and after, and left and right go on from a quest's buttons to your note and to the quests named on its page, each brought into view. The foot and the Controls page say so, and Read To Me names the chapter you come to. Ctrl with left or right does the same by keys | `8075d50` |
 | 247 | done | The wheel scrolls the page it is over, margins and headings too. The right mouse button goes back a page from everything in the book, a line or a picture as well as the paper, and the mouse's back button goes back one page before it shuts the book. Asked whether to abandon a quest, Escape and every way back keep it. Once you use keys, Tab goes along the page and Ctrl with left or right through the chapters, and nothing moves behind the book | `97679fe` |
 | 248 | done | With Easy To Read, or Aged Paper off, the book's pages are plain and lighter, with no stains behind the words. Read Aloud reads every page of every chapter, and its key reads the list where that lies open alone | `f075468` |
-| 249 | done | Two readers who had not written it went through the whole book. Mended by what they found: once a chapter had been opened the pages were hidden for a moment at every frame, which in the game would have lost presses and shut a note as you began it; by gamepad Abandon could not be confirmed where one page lies open; Back shut the book where it should have gone to the list; the portrait kept its placeholder behind the creature; the day you update on tells its first part too; levels and a first death inside a dungeon are milestones; a note is kept as you log out. A paragraph at the foot of a page shows whole lines only | (cycle 249) |
-| 250 to 250 | to do | | |
+| 249 | done | Two readers who had not written it went through the whole book. Mended by what they found: once a chapter had been opened the pages were hidden for a moment at every frame, which in the game would have lost presses and shut a note as you began it; by gamepad Abandon could not be confirmed where one page lies open; Back shut the book where it should have gone to the list; the portrait kept its placeholder behind the creature; the day you update on tells its first part too; levels and a first death inside a dungeon are milestones; a note is kept as you log out. A paragraph at the foot of a page shows whole lines only | `5ff8d67` |
+| 250 | done | What Is New tells of the book's chapters to those who had 1.17.0; the addon's description, the list of what to look at first and the costs are written down. A sitting with the book from login to logout, by mouse, keys and gamepad in turn, goes through without an error | (cycle 250) |
 
 ## Reserve
 
@@ -204,3 +204,14 @@ Looked at in the large picture, in the window as it comes, and with Text Size at
 - **249.** A paragraph at the foot of a page ends with its last whole line, and the game may put three dots there: better than half a line (this was left open in 210)
 
 ## End
+
+All 50 cycles are done: 50 changes, one commit each. No setting was added and saved choices are kept. Every check passes outside the game. **Nothing of it has been seen in the game yet**: `GLOBE-TEST.md` says under 1.18.0 what to look at, beginning with ten minutes. The next run begins only after that.
+
+What it costs, against 1.17.0, in the stand-in: a frame with the globe at rest 3% more steps, one while it moves the same, one with the book open 6% more. While the globe is shut only the day is noted, as before, with the time played, the experience and the money beside it.
+
+What only the game can tell:
+
+- Whether everything on the pages takes its press, and the note its writing: the fault found in 249 could not be seen outside the game, and it was the gravest of the run.
+- Whether a paragraph cut at the foot of a page ends in three dots, and looks right so.
+- Whether the plain sheet of Easy To Read is soft at its edge.
+- Whether the game names quests you handed in on other days where QuestieDB is not there.

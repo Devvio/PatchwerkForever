@@ -1976,6 +1976,43 @@ def c249():
     assert not g.problems(), g.problems()
 
 
+def c250():
+    """the end: a sitting with the book from login to logout, by mouse, keys and gamepad in turn, leaves no error; every cycle of the run is written down with its commit, its check and something to look at in the game"""
+    g = Book()
+    g.frames(60)
+    g.days()
+    g.handed(12)
+    for _ in range(4):
+        g.pad("PADRSHOULDER", 40)
+        for b in ("PADDDOWN", "PADDRIGHT", "PAD1", "PAD2", "PADDUP"):
+            g.pad(b, 20)
+            if not g.ns.GlobeCovered():
+                g.ns.Set("globeQuestLog", True)
+                g.frames(60)
+    for k in ("RIGHT", "DOWN", "TAB", "ENTER", "BACKSPACE", "END", "HOME"):
+        g.key(k, 20)
+        if not g.ns.GlobeCovered():
+            g.ns.Set("globeQuestLog", True)
+            g.frames(60)
+    g.event("QUEST_TURNED_IN", 845)
+    g.event("PLAYER_DEAD")
+    g.event("QUEST_LOG_UPDATE")
+    g.frames(200)
+    for name in ("Done", "To Pick Up", "Your Days", "Quests"):
+        g.tab(name)
+        g.frames(60)
+    g.event("PLAYER_LOGOUT")
+    assert not g.problems(), g.problems()
+    g.said()
+    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+    read = lambda f: open(os.path.join(root, f), encoding="utf-8").read()
+    status, test = read("GLOBE-CYCLES-5.md"), read("GLOBE-TEST.md").split("# Globe (Thread) 1.18.0")[1]
+    assert "## First: ten minutes" in test and "to do |" not in status and status.split("## End")[1].strip()
+    for n in range(201, 251):
+        row = re.search(r"^\| %d \| done \| .+ \| (`[0-9a-f]{7}`|\(cycle %d\)) \|$" % (n, n), status, re.M)
+        assert row and "c%d" % n in globals() and (re.search(r"^\| %d \|" % n, test, re.M) or n in (249, 250)), n
+
+
 def main(only=()):
     if not globe_world.REAL:
         print("Globe (Thread), the book: passed over, no checkout of QuestieDB (see globe_world.py).")
