@@ -168,8 +168,9 @@ end
 function ns.ServiceWords() return trades end
 
 -- Those who offer what was typed, the nearest of each trade: what is typed out in full first, then your own
--- class's (its trainer), then the nearest.
-function ns.ServicesFor(want)
+-- class's (its trainer), then the nearest. most: so many of each trade; Right(one): whether one will do.
+function ns.ServicesAll() return ready end
+function ns.ServicesFor(want, most, Right)
 	local found = {}
 	local asked = CALLED[want]
 	local mine = UnitClass and select(1, UnitClass('player'))
@@ -192,10 +193,12 @@ function ns.ServicesFor(want)
 	end
 	local out = {}
 	for _, one in ipairs(found) do
-		for _, who in ipairs(Nearest(one.trade, #found == 1 and MOST_EACH or 1)) do
-			who.rank = one.rank
-			who.kind = one.trade == does.repairs and db.Get('Npc', who.id, 'subName') or who.kind
-			out[#out + 1] = who
+		for _, who in ipairs(Nearest(one.trade, most or #found == 1 and MOST_EACH or 1)) do
+			if not Right or Right(who) then
+				who.rank = one.rank
+				who.kind = one.trade == does.repairs and db.Get('Npc', who.id, 'subName') or who.kind
+				out[#out + 1] = who
+			end
 		end
 	end
 	table.sort(out, function(a, b)

@@ -417,3 +417,4 @@ Cycles 101 to 200 (`GLOBE-CYCLES-4.md`), built and checked outside the game and 
 | 149 | In a zone with several of your quests: open its quests, press In One Round | My Route has them, nearest first; one to pick up turns into your quest when you take it; Undo takes all of them out |
 | 150 | Open Zones By Quests Done after some quests | A green tick by a zone done whole, no empty square anywhere |
 | 151 | Fill your bags, or wear your armor down to a third, and open the globe with What Is Here | You Need stands over the list; a press shows the nearest merchant or repairer; after the visit it is gone |
+| 152 | Open your class trainer's list once, gain a level or two, open the globe | You Need says 2 new things to learn with your nearest trainer; after you learned them it is gone |

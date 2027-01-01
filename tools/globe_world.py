@@ -1738,6 +1738,62 @@ def c151():
         assert not w.problems(), w.problems()
 
 
+TEACH = NEED + """
+TEACHES, CRAFT = {}, false
+IsTradeskillTrainer = function() return CRAFT end
+GetNumTrainerServices = function() return #TEACHES end
+GetTrainerServiceInfo = function(i) return TEACHES[i][1], TEACHES[i][2], 134400, TEACHES[i][3] end
+GetTrainerServiceLevelReq = function(i) return TEACHES[i][3] end
+"""
+
+
+def c152():
+    """something new to learn: what your trainer had for later levels is kept, and said at the level that opens it, with your nearest trainer who teaches that far; before the first visit every second level may have something; a trade's trainer is not meant"""
+    g = World(level=16, at=(1, -450, -2650), before=TEACH)
+    here(g)
+    assert not needs(g)
+    teach = lambda *rows: g.lua.globals().__setitem__("TEACHES", g.lua.table_from([g.lua.table_from(r) for r in rows]))
+    def level(n):
+        g.stub.level = n
+        g.event("PLAYER_LEVEL_UP", n)
+    level(17)
+    assert not needs(g)
+    level(18)
+    assert needs(g)[0].startswith("Your trainer may have something new") and "yards" in needs(g)[0], needs(g)
+    teach(("Cleave", "used", 16), ("Thunder Clap", "available", 18), ("Slam", "unavailable", 20), ("Taunt", "unavailable", 20), ("Whirlwind", "unavailable", 24))
+    g.lua.globals().CRAFT = True
+    g.event("TRAINER_SHOW")
+    assert needs(g)[0].startswith("Your trainer may have")
+    g.lua.globals().CRAFT = False
+    g.event("TRAINER_SHOW")
+    assert needs(g)[0].startswith("1 new thing to learn")
+    teach(("Thunder Clap", "used", 18), ("Slam", "unavailable", 20), ("Taunt", "unavailable", 20), ("Whirlwind", "unavailable", 24))
+    g.event("TRAINER_UPDATE")
+    assert not needs(g), needs(g)
+    level(19)
+    assert not needs(g)
+    level(20)
+    assert needs(g)[0].startswith("2 new things to learn"), needs(g)
+    level(24)
+    assert needs(g)[0].startswith("3 new things to learn")
+    # the nearest of your class who teaches more than the first levels
+    db = g.ns.Base.QuestDB
+    near = min((((s[2] - 0) + 450) ** 2 + (s[3] + 2650) ** 2) ** 0.5 for i in db.Ids("Npc").values() if db.Get("Npc", i, "subName") == "Warrior Trainer" and db.Friendly(i) and i not in (3059, 3153) for s in db.NpcSpots(i).values() if s[1] == 1)
+    assert abs(int(re.search(r"([\d,]+) yards", needs(g)[0]).group(1).replace(",", "")) - near) <= 60, (needs(g)[0], near)
+    g.press("3 new things to learn")
+    g.frames(20)
+    assert g.ns.CardState().what.startswith("Warrior Trainer"), g.ns.CardState().what
+    for at in ((1, -2900, -250), (1, -600, -4200)):       # (beside the trainers of the two valleys)
+        h = World(level=16, at=at, before=TEACH)
+        here(h)
+        h.stub.level = 18
+        h.event("PLAYER_LEVEL_UP", 18)
+        needs(h)
+        who = next(n for n in h.ns.Needs().values() if n.key == "learn").who
+        assert who.name not in ("Harutt Thunderhorn", "Frang"), who.name
+    assert not g.problems(), g.problems()
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

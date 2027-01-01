@@ -85,6 +85,61 @@ NEEDS[3] = function()
 	end }
 end
 
+
+---------------------------------------------------------------------------
+-- Something new to learn
+---------------------------------------------------------------------------
+-- What your class's trainer had for later levels is kept when you look at the list (Mine().learn = { level (yours then), left
+-- (had for you and not learned), later = { [level] = how many } }); before the first look, every second level has something new.
+local function Trains() return ((select(2, Ask(UnitClass, 'player')) or ''):lower():gsub('^%l', string.upper)) .. ' Trainer' end
+local VALLEYS = { [9] = true, [132] = true, [154] = true, [221] = true, [363] = true, [256] = true, [188] = true }      -- where new characters begin: those who teach there teach the first levels only
+local FIRST = 6
+
+local function Look()
+	if Ask(rawget(_G, 'IsTradeskillTrainer')) then return end
+	local id = Ask(UnitGUID, 'npc')
+	id = type(id) == 'string' and tonumber(id:match('^%a+%-%d+%-%d+%-%d+%-%d+%-(%d+)'))
+	local trade = id and ns.WorkersKnown() and ns.Base.QuestDB.Get('Npc', id, 'subName')
+	if trade and trade ~= Trains() then return end
+	local n = NumberOf(Ask(GetNumTrainerServices))
+	local me = ns.MyLevel()
+	if not (n and n > 0 and me) then return end
+	local left, later, any = 0, {}, false
+	for i = 1, n do
+		local need = NumberOf(Ask(GetTrainerServiceLevelReq, i)) or 0
+		local got = { pcall(GetTrainerServiceInfo or error, i) }
+		for k = 2, 5 do
+			if got[k] == 'available' then left, any = left + 1, true end
+			if got[k] == 'unavailable' and need > me then later[need], any = (later[need] or 0) + 1, true end
+			any = any or got[k] == 'used' and need > 0
+		end
+	end
+	if not (any and (trade or next(later))) then return end
+	ns.Mine().learn = { level = me, left = left, later = later }
+	ns.HereStale()
+end
+for _, event in ipairs({ 'TRAINER_SHOW', 'TRAINER_UPDATE' }) do Marks.On(event, Look) end
+Marks.On('PLAYER_LEVEL_UP', function(level)
+	level = NumberOf(level) or ns.MyLevel()
+	local kept = ns.Mine()
+	if level and level % 2 == 0 and not kept.learn then kept.learn = { level = level - 1, left = 0, guess = true } end
+	ns.HereStale()
+end)
+
+NEEDS[4] = function()
+	local kept, me = ns.Mine().learn, ns.MyLevel()
+	if type(kept) ~= 'table' or not me then return nil end
+	local n = kept.left or 0
+	for level, more in pairs(kept.later or {}) do if level <= me then n = n + more end end
+	if n == 0 and not kept.guess then return nil end
+	return { key = 'learn', icon = 'trainer', text = kept.guess and 'Your trainer may have something new' or ns.Count(n, '1 new thing to learn', '%d new things to learn'), short = 'your trainer', Who = function()
+		if not ns.WorkersKnown() then return Dealt({ (Ask(UnitClass, 'player') or 'trainer'):lower() }) end
+		local all = ns.ServicesFor(Trains():lower(), 20, function(one) return me <= FIRST or not VALLEYS[select(2, ns.AreaAt(one.p)) or 0] end)
+		return all[1], not ns.ServicesAll()
+	end }
+end
+
+---------------------------------------------------------------------------
 -- What you need now: { { key, icon, text, tip, who (the nearest: { name, kind, p }, or nil) }, ... }; nothing where you are not in the world.
 local waiting = false
 function ns.Needs()

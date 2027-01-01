@@ -253,8 +253,9 @@ Less, lighter, clear.
 | 148 | done | A quest's page says what it gives before you take it: experience, and its items with their pictures, those you can use first, with the item level beside that of what you wear | `7668d37` |
 | 149 | done | In One Round puts your quests of the zone and those to pick up beside the way into My Route, each next to the one before; a quest you have not taken can be added to My Route from its page, and becomes yours there when you take it | `42b7cda` |
 | 150 | done | Review of 141 to 149: a tick of our own for what is done (several lists asked for a picture that was not there); open land is no longer named as a place worth a detour; every page found by name, lit for the gamepad, and under 60 ms in the stand-in | `4cc21bf` |
-| 151 | done | You Need, over What Is Here: worn armor (the weakest piece at 35% or less), full bags (two places or fewer), and for a hunter arrows or bullets under 200, each with the nearest who can help; gone once seen to. Typing repair finds those who repair by what they do, not by what they are called | (cycle 151) |
-| 152 to 200 | to do | | |
+| 151 | done | You Need, over What Is Here: worn armor (the weakest piece at 35% or less), full bags (two places or fewer), and for a hunter arrows or bullets under 200, each with the nearest who can help; gone once seen to. Typing repair finds those who repair by what they do, not by what they are called | `02f144b` |
+| 152 | done | New things to learn: what your class trainer had for later levels is remembered when you look at the list, and at the level that opens some of it You Need says how many, with the nearest trainer of your class who teaches that far; before the first visit every second level says your trainer may have something | (cycle 152) |
+| 153 to 200 | to do | | |
 
 ## Choices taken
 
@@ -276,5 +277,6 @@ Less, lighter, clear.
 - **144.** Group quests are not counted toward a detour: whoever goes there alone cannot do them.
 - **148.** Item levels are put side by side and nothing is called better: what is better for you is yours to say.
 - **151.** It is in What Is Here only: no mark, no sound and no message of its own, for the game itself already warns of broken armor.
+- **152.** No list of spells by level is built in: what is said comes from the trainer's own list, so it is right for this game's changed classes too.
 
 ## End

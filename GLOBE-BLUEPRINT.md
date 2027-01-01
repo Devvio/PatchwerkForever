@@ -925,6 +925,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **151.** `Needs.lua`. Who repairs and who sells is read from what the game says a creature does (QuestieDB's npcFlags) in the same pass as the trades; without QuestieDB it is the nearest you have dealt with.
 
+**152.** Kept as `Mine().learn`: your level, how many were left, how many by level. Trades' trainers are told apart by the game, pet trainers by QuestieDB. Trainers in the seven valleys where characters begin are passed over after level 6.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.
