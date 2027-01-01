@@ -935,6 +935,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **156.** Of the 60 nearest for each thing, grouped by the ground they stand on; the town whose furthest one is nearest wins.
 
+**157.** `Rest.lua`. Innkeepers are those the game lets you bind at (npcFlags), not those so named.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

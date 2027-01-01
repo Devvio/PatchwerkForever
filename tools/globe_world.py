@@ -1918,6 +1918,46 @@ def c156():
     assert found, "no place where it is worth it"
 
 
+def c157():
+    """your rested state: how much of a level it is, whether you are resting, and the nearest inns with the towns they are in; nothing of it once you gain no more levels"""
+    g = World(level=16, at=(1, -450, -2650), before="REST = 7200 UnitXPMax = function() return 12000 end GetXPExhaustion = function() return REST end GetMaxPlayerLevel = function() return 60 end IsResting = function() return STUB.resting or false end")
+    here(g)
+    title, _ = g.take("rested", "List")
+    g.frames(90)
+    whole = g.whole()
+    assert title == "Where To Rest" and whole[0] == "Rested for 60% of a level" and "Inns Near You" in whole, whole
+    inns = whole[whole.index("Inns Near You") + 1:]
+    yards = [int(re.search(r"([\d,]+) yards", l).group(1).replace(",", "")) for l in inns]
+    assert len(inns) == 5 and inns[0].startswith("The Crossroads, ") and yards == sorted(yards), inns
+    g.lua.execute("REST = nil STUB.resting = true")
+    g.event("UPDATE_EXHAUSTION")
+    g.frames(40)
+    assert g.whole()[:2] == ["Not rested", "You are resting here"], g.whole()[:3]
+    g.stub.level = 60
+    g.frames(5)
+    g.ns.HereStale()
+    g.frames(40)
+    assert g.whole()[0] == "You are resting here", g.whole()[:3]
+    assert not g.problems(), g.problems()
+
+
+def c158():
+    """your standing: a town's page says what its people think of you, by whose people most who work there are, as the game keeps it; nothing where the game keeps none"""
+    g = World(level=16, at=(1, -450, -2650), before="""
+FACTION_STANDING_LABEL2, FACTION_STANDING_LABEL4, FACTION_STANDING_LABEL5, FACTION_STANDING_LABEL8 = 'Hostile', 'Neutral', 'Friendly', 'Exalted'
+STANDS = { [76] = { 'Orgrimmar', 5, 3000, 9000, 5300 }, [470] = { 'Ratchet', 4, 0, 3000, 1200 }, [577] = { 'Everlook', 2, -6000, -3000, -4000 }, [81] = { 'Thunder Bluff', 8, 42000, 42000, 42000 } }
+C_Reputation = { GetFactionDataByID = function(id) local s = STANDS[id] return s and { name = s[1], reaction = s[2], currentReactionThreshold = s[3], nextReactionThreshold = s[4], currentStanding = s[5] } end }
+""")
+    here(g)
+    def page(town):
+        assert g.ns.TownPage(town)
+        g.frames(200)
+        return next((l for l in g.whole() if " with " in l), None)
+    for town, want in (("The Crossroads", "Friendly with Orgrimmar  2,300 of 6,000"), ("Ratchet", "Neutral with Ratchet  1,200 of 3,000"), ("Everlook", "Hostile with Everlook  2,000 of 3,000"), ("Camp Taurajo", "Exalted with Thunder Bluff"), ("Gadgetzan", None)):
+        assert page(town) == want, (town, page(town), want)
+    assert not g.problems(), g.problems()
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

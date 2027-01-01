@@ -258,8 +258,9 @@ Less, lighter, clear.
 | 153 | done | Dead: over What Is Here stands how far your body is and how long a ghost takes there, who is around it and how many of them are too strong, and where you come to with the run back; the gold ring and the edge arrow lead to your body before anything else | `1742c12` |
 | 154 | done | Where you would come to if you fell: under Around You, and on the card of any open ground with foes, with the run back; Graveyards in Find A Place lists all of your continent, the nearest first | `e0baddc` |
 | 155 | done | Who Sells It in Find A Place: food, water, arrows and bullets, your class's reagents and a bag, each for your level with the nearest who has it; a reagent you have carried before and have none of any more is said under You Need | `4027fc2` |
-| 156 | done | Where you need two things or more and the nearest who help stand in different places, All Of It In a town within 2,500 yards that has someone for each, with who they are in its tooltip | (cycle 156) |
-| 157 to 200 | to do | | |
+| 156 | done | Where you need two things or more and the nearest who help stand in different places, All Of It In a town within 2,500 yards that has someone for each, with who they are in its tooltip | `df8f8e3` |
+| 157 | done | Where To Rest in Find A Place: how much of a level your rest doubles, whether you are resting, and the five nearest inns with their towns | (cycle 157) |
+| 158 to 200 | to do | | |
 
 ## Choices taken
 

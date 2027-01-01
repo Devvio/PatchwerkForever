@@ -77,6 +77,7 @@ What you would look up elsewhere.
 - **If you fall**: Around You and the card of open ground say which graveyard is nearest and how long the run back is. Graveyards lists them all.
 - **Who Sells It** (Find A Place: food, arrows, reagents): what you use at your level, with the nearest who sells it.
 - **All Of It In** one town: with two or more things needed, the nearest town that has somebody for each.
+- **Where To Rest** (Find A Place: inn): how rested you are, and the nearest inns.
 
 ### Days and looks
 
