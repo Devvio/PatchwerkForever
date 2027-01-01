@@ -83,6 +83,12 @@ function ns.GraveLine(x, y)
 		click = function() ns.GoToPlace({ name = one.name, kind = 'Graveyard', p = one.p, reach = REACH }, true) end }
 end
 
+-- The same as words of a card of open ground (Fight.lua): how far you would have to run back.
+function ns.GraveSays(x, y)
+	local one = Graveyards(x, y)[1]
+	return one and ('\nIf you fall there: %s, %s back'):format(one.name, Run({ 0, one.x, one.y }, { 0, x, y })) or ''
+end
+
 ns.FindPage('Graveyards', 'spirit healer cemetery', function() return ns.LoreKnown() and '' end, function()
 	ns.HereShow({ title = 'Graveyards', Lines = function()
 		local out = {}

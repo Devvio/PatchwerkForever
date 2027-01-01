@@ -255,8 +255,9 @@ Less, lighter, clear.
 | 150 | done | Review of 141 to 149: a tick of our own for what is done (several lists asked for a picture that was not there); open land is no longer named as a place worth a detour; every page found by name, lit for the gamepad, and under 60 ms in the stand-in | `4cc21bf` |
 | 151 | done | You Need, over What Is Here: worn armor (the weakest piece at 35% or less), full bags (two places or fewer), and for a hunter arrows or bullets under 200, each with the nearest who can help; gone once seen to. Typing repair finds those who repair by what they do, not by what they are called | `02f144b` |
 | 152 | done | New things to learn: what your class trainer had for later levels is remembered when you look at the list, and at the level that opens some of it You Need says how many, with the nearest trainer of your class who teaches that far; before the first visit every second level says your trainer may have something | `38541b6` |
-| 153 | done | Dead: over What Is Here stands how far your body is and how long a ghost takes there, who is around it and how many of them are too strong, and where you come to with the run back; the gold ring and the edge arrow lead to your body before anything else | (cycle 153) |
-| 154 to 200 | to do | | |
+| 153 | done | Dead: over What Is Here stands how far your body is and how long a ghost takes there, who is around it and how many of them are too strong, and where you come to with the run back; the gold ring and the edge arrow lead to your body before anything else | `1742c12` |
+| 154 | done | Where you would come to if you fell: under Around You, and on the card of any open ground with foes, with the run back; Graveyards in Find A Place lists all of your continent, the nearest first | (cycle 154) |
+| 155 to 200 | to do | | |
 
 ## Choices taken
 
@@ -279,5 +280,6 @@ Less, lighter, clear.
 - **148.** Item levels are put side by side and nothing is called better: what is better for you is yours to say.
 - **151.** It is in What Is Here only: no mark, no sound and no message of its own, for the game itself already warns of broken armor.
 - **152.** No list of spells by level is built in: what is said comes from the trainer's own list, so it is right for this game's changed classes too.
+- **154.** The game decides by zone which graveyard is yours and does not tell before you die, so the nearest is named and its tooltip says that.
 
 ## End

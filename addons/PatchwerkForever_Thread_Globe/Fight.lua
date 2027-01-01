@@ -188,7 +188,7 @@ function ns.GroundSays(map, x, y, zone)
 	table.sort(near, function(a, b) return a[2] > b[2] end)
 	local words = Kinds(near, 2)
 	local bad = Bad(near)
-	return 'Here: ' .. table.concat(words, ', ') .. (#near > 2 and (' and %d more'):format(#near - 2) or '') .. (bad > 0 and ('\n|cffff8a6a%s|r'):format(bad == #near and 'Too strong for you' or ('%d of them too strong for you'):format(bad)) or '')
+	return 'Here: ' .. table.concat(words, ', ') .. (#near > 2 and (' and %d more'):format(#near - 2) or '') .. (bad > 0 and ('\n|cffff8a6a%s|r'):format(bad == #near and 'Too strong for you' or ('%d of them too strong for you'):format(bad)) or '') .. (ns.GraveSays and ns.GraveSays(x, y) or '')
 end
 
 ---------------------------------------------------------------------------

@@ -1827,6 +1827,33 @@ def c153():
     assert not g.problems(), g.problems()
 
 
+def c154():
+    """graveyards: where you would come to if you fell, under Around You and on the card of open ground with the run back; all of the continent by name, the nearest first"""
+    g = World(level=16, at=(1, -450, -2650))
+    here(g)
+    g.frames(40)
+    g.press("Around You")
+    last = g.whole()[-1]
+    db = g.ns.Base.QuestDB
+    spots = [(s[2], s[3]) for s in db.NpcSpots(6491).values() if s[1] == 1]
+    near = min(((x + 450) ** 2 + (y + 2650) ** 2) ** 0.5 for x, y in spots)
+    assert last.startswith("If You Fall, ") and abs(int(re.search(r"([\d,]+) yards", last).group(1).replace(",", "")) - near) <= 10, (last, near)
+    g.press("If You Fall")
+    g.frames(20)
+    assert g.ns.CardState().what.startswith("Graveyard")
+    title, _ = g.take("graveyards", "List")
+    yards = [int(re.search(r"([\d,]+) yards", l).group(1).replace(",", "")) for l in g.whole() if "yards" in l]
+    assert title == "Graveyards" and len(g.whole()) == len(spots) and yards == sorted(yards), (len(g.whole()), len(spots))
+    g.ns.CardClose()
+    g.ns.GoToPlace(g.lua.table(name="There", map=1, x=-1100, y=-2900, p=g.ns.Marks.Where(1, -1100, -2900), ground=True), True)
+    g.frames(40)
+    words = ground(g)
+    g.frames(5)
+    text = " ".join(str(v) for v in dict(words).values())
+    assert "If you fall there: " in text and " back" in text, text
+    assert not g.problems(), g.problems()
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

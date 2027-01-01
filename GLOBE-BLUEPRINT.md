@@ -929,6 +929,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **153.** `Graves.lua`; the places come from the game (ns.DeadPlaces in Places.lua, which also draws them). A ghost is counted a quarter quicker than one on foot.
 
+**154.** The spirit healers' places as QuestieDB has them, 84 in the world, read once for a continent.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.
