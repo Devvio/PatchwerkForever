@@ -159,6 +159,8 @@ local function NewWisp()
 	w.icon = sky:CreateTexture(nil, 'OVERLAY')
 	w.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
 	w.icon:Hide()
+	w.words = sky:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')     -- (said over the bag as it lands)
+	w.words:Hide()
 	w.count = sky:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')     -- (how many, on the icon)
 	w.count:SetTextColor(1, 1, 1)
 	w.count:SetPoint('BOTTOMRIGHT', w.icon, 'BOTTOMRIGHT', 3, -3)
@@ -178,9 +180,40 @@ local function Curve(w, u)
 end
 
 local function Hide(w)
-	w.glow:Hide(); w.core:Hide(); w.land:Hide(); w.icon:Hide(); w.count:Hide()
+	w.glow:Hide(); w.core:Hide(); w.land:Hide(); w.icon:Hide(); w.count:Hide(); w.words:Hide()
 	for _, t in ipairs(w.tail) do t:Hide() end
 	w.flying = false
+end
+
+-- An item quality's color: the game's, else this file's.
+local function QualityColour(quality)
+	local items = rawget(_G, 'C_Item')
+	local get = type(items) == 'table' and items.GetItemQualityColor
+	if type(get) == 'function' then
+		local ok, r, g, b = pcall(get, quality)
+		if ok and type(r) == 'number' and type(g) == 'number' and type(b) == 'number' then return r, g, b end
+	end
+	local c = QUALITY[quality]
+	if c then return c[1], c[2], c[3] end
+	return nil
+end
+
+-- What is said over the bag as a wisp lands, if anything: put in its words, and true.
+local SAID = 1.6              -- seconds
+local function Landed(w)
+	local parts = {}
+	if w.name and ns.Get('wispName') then
+		local r, g, b = QualityColour(w.quality or 1)
+		parts[1] = ('|cff%02x%02x%02x%s%s|r'):format((r or 1) * 255, (g or 1) * 255, (b or 1) * 255, w.name, w.n > 1 and ' x' .. w.n or '')
+	end
+	if #parts == 0 then return false end
+	w.words:SetText(table.concat(parts, '  '))
+	-- (above the words of others that landed just before)
+	local taken = {}
+	for _, one in ipairs(wisps) do if one ~= w and one.flying and one.saying then taken[one.row or 0] = true end end
+	w.row = 0
+	while taken[w.row] do w.row = w.row + 1 end
+	return true
 end
 
 -- One frame of one wisp. Returns false once it has landed and its glow has gone.
@@ -223,9 +256,24 @@ local function Fly(w, now)
 	w.glow:Hide(); w.core:Hide(); w.icon:Hide(); w.count:Hide()
 	for _, speck in ipairs(w.tail) do speck:Hide() end
 	local g = (t - w.long) / (GLOW * (w.grand and GRAND or 1))
-	if g >= 1 then Hide(w) return false end
-	w.land:Show()
-	Put(w.land, w.bx, w.by, size * (0.8 + (w.grand and 1.6 or 0.9) * g), 0.9 * (1 - g))
+	if not w.landed then
+		w.landed = true
+		w.saying = Landed(w)
+	end
+	local said = w.saying and (t - w.long) / SAID or 1
+	if g >= 1 and said >= 1 then Hide(w) return false end
+	if g < 1 then
+		w.land:Show()
+		Put(w.land, w.bx, w.by, size * (0.8 + (w.grand and 1.6 or 0.9) * g), 0.9 * (1 - g))
+	else
+		w.land:Hide()
+	end
+	if said < 1 then
+		w.words:ClearAllPoints()
+		w.words:SetPoint('BOTTOM', sky, 'BOTTOMLEFT', math.min(w.bx, UIParent:GetWidth() - 90), w.by + 24 + 18 * (w.row or 0) + 16 * said)
+		w.words:SetAlpha(Fade(said * 8) * Fade((1 - said) * 3))
+		w.words:Show()
+	end
 	return true
 end
 
@@ -269,19 +317,6 @@ local function Sky()
 end
 
 local last = 0                -- when the last wisp was sent off, to space out several at once
-
--- An item quality's color: the game's, else this file's.
-local function QualityColour(quality)
-	local items = rawget(_G, 'C_Item')
-	local get = type(items) == 'table' and items.GetItemQualityColor
-	if type(get) == 'function' then
-		local ok, r, g, b = pcall(get, quality)
-		if ok and type(r) == 'number' and type(g) == 'number' and type(b) == 'number' then return r, g, b end
-	end
-	local c = QUALITY[quality]
-	if c then return c[1], c[2], c[3] end
-	return nil
-end
 
 -- The wisp's color by Color Mode. kind: the kind of thing it came from; item: what is known of the item
 -- ({ quality =, quest = }), or nothing; colour: one given outright (the coins).
@@ -329,6 +364,7 @@ local function Launch(ax, ay, bx, by, kind, icon, item, colour)
 		w.showIcon = ns.Get('wispIcon') and icon ~= nil
 		if w.showIcon then w.icon:SetTexture(icon) end
 		w.n, w.what, w.quest = item and item.n or 1, icon, item and item.quest
+		w.name, w.quality, w.landed, w.saying = item and item.name, item and item.quality, false, false
 		w.count:SetText('x' .. w.n)
 		Tint(w, r, g, b)
 		w.flying = true

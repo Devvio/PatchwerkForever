@@ -1212,6 +1212,23 @@ def c63():
     assert [w.what for w in flying] == [2]
 
 
+def c64():
+    """the name over the bag as it lands, in its quality's color and with how many; two together stand one over the other; off, nothing"""
+    g = Game({"wispName": True}, before=LOOT)
+    a, b = loot(g, {"icon": 1, "name": "Linen Cloth", "n": 3}, {"icon": 2, "name": "Shadowfang", "quality": 3})
+    g.run(0.5)
+    assert not a.words.shown
+    g.run(0.9)
+    assert a.words.shown and a.words.text == "|cffffffffLinen Cloth x3|r" and b.words.text == "|cff0070ddShadowfang|r", (a.words.text, b.words.text)
+    assert a.words.y != b.words.y
+    g.run(3)
+    assert not a.words.shown and not a.flying and not b.flying
+    g.ns.Set("wispName", False)
+    a, = loot(g, {"icon": 1, "name": "Linen Cloth"})
+    g.run(1.2)
+    assert not a.words.shown
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

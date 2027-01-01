@@ -346,6 +346,8 @@ do
 		desc = 'A Rare item or better flies with a bigger wisp, and the bag flares as it lands.' })
 	add({ key = 'wispJunk', default = false, name = 'Skip Poor Items', parent = 'wisp',
 		desc = 'No wisp for gray items.' })
+	add({ key = 'wispName', default = false, name = 'Show Item Name', parent = 'wisp',
+		desc = 'The item\'s name rises over your bag as its wisp lands, in the color of its quality.' })
 	add({ key = 'wispMoney', default = true, name = 'Coins Fly To Your Bag', parent = 'wisp',
 		desc = 'Money you loot flies to your backpack as a small gold wisp.' })
 	add({ key = 'wispQuest', default = true, name = 'Quest Items Fly To The Tracker', parent = 'wisp',
