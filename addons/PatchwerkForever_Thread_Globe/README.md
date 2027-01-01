@@ -81,6 +81,7 @@ Land you have not been to lies under a thin fog, where the world map leaves it b
 
 **Zones Colored By Level** (off as it comes) lays a thin wash of color over each zone, to say how its levels stand to yours. The colors are the ones the levels by a zone's name are written in: gray for a zone far below you, green for one below, yellow for one at your level, orange for one above and red for one far above. While it shows, a small key says which is which: between the two scenes at the board's left, or in the lower left corner of the picture where the board is not shown. Drag it to move it, and right-click it to put it back.
 
+- Once a zone fills the picture, and with QuestieDB, its own ground is colored by the creatures that live there: ground that is the same to you is one area, with its levels on it (**L31-33**, or **L39-41+** where they are elite). Elites and creatures above your level always keep an area of their own, however small. Your towns are left as they are.
 - The Show menu turns it on and off (**Zones Colored By Level**), and so do `/globe levels` and a key binding.
 - The levels are asked of the game a few zones at a time while the globe is open, so the washes come in over the first second or two. They are worked out again when you gain a level.
 - A zone the game gives no levels for has no wash. Neither have Orgrimmar, Thunder Bluff, Darnassus, Stormwind City, the Gates of Ahn'Qiraj, Gillijim's Isle and Gilneas: the game's map has no pictures of them for the globe to take their shape from.

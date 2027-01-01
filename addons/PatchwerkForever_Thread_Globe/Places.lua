@@ -440,6 +440,7 @@ function ns.LevelTint(r, g, b)
 	return c[1], c[2], c[3]
 end
 ns.LevelColour = function(least, most) return ns.LevelTint(LevelColour(least, most)) end
+ns.LevelColourPlain = LevelColour     -- (as the game has them, whatever colours are chosen)
 
 -- A zone's levels in words, in the colour they have for you: '10-25', with before ('Levels ') in the same colour.
 -- (paler where the colour is a dark one, as the red is, so that it is read on the dark panels: globe_contrast.py)

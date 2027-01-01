@@ -1,5 +1,12 @@
 # Patchwerk Forever: Globe (Thread)
 
+## 1.19.0
+
+- **Zones Colored By Level, close up, shows areas instead of patches.** With QuestieDB, a zone that fills the picture used to have a patch and a level for every stretch of its ground, close to a hundred of them. Ground that is the same to you is now one area in one even color, with its levels written on it once (L31-33).
+- An odd stretch among others is counted in with them, unless it is a danger: elites, and creatures above your level, always keep an area of their own.
+- The levels are written clear of your quests, the flight points and the dungeons, and stay in the picture as you move it.
+- The color stays inside the zone.
+
 ## 1.18.2
 
 - **The land keeps its colors on a building's map.** With Map Style set to Parchment, the ground outside a building you are in turned gray, and so did the whole map when you zoomed in past the globe's closest. Both now look as the globe does. A dungeon's map is still ink on paper.
