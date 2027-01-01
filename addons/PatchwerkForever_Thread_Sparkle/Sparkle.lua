@@ -63,6 +63,7 @@ local OTHER = { ruRU = true, koKR = true, zhCN = true, zhTW = true }
 local OUTLINES = { none = '', thin = 'OUTLINE', thick = 'THICKOUTLINE' }
 local TEST_SECONDS = 6        -- how long a preview sparkle stays after the last change
 local LONG = 32               -- letters of a name shown; the rest is dots
+local BLINK = 0.3             -- seconds the game may let go of a thing without its sparkle starting over
 local LINGER = 10             -- how long the fade area's oval stays after the last change, or after the options close
 local REMEMBER = 20           -- seconds an object still counts as targeted after the game lets go of it (time to type)
 local DIM = 0.3               -- how bright a dimmed sparkle and name are (Herbs And Ore I Cannot Gather), against 1
@@ -842,6 +843,7 @@ local live
 local function Hide()
 	if live and live:IsShown() then
 		live:Hide()
+		live.left = GetTime()
 		ns.Try('a sparkle leaving', ns.Leave, live)
 	end
 end
@@ -1227,14 +1229,16 @@ local function Update()
 		end
 	end
 	local fresh = not live:IsShown() or live.thing ~= name
+	-- (the game let go for a blink, as it does when two things are close: it goes on where it was)
+	local back = fresh and live.thing == name and live.number == number and live.left and GetTime() - live.left < BLINK
 	if fresh then
-		Arrive(live)
+		if back then ns.Unleave() else Arrive(live) end
 		-- (where the node is, for Brighter When Near: the spots Routes remembers of this name)
 		live.spots = (kind == 'herb' or kind == 'ore') and Spots(name) or nil
 		live.near, live.nearAt, live.yards = 1, 0, nil
 	end
 	last.yards = live.yards and floor(live.yards + 0.5)
-	live.thing, live.kind, live.spotted = name, kind, true
+	live.thing, live.number, live.kind, live.spotted = name, number, kind, true
 	local look = Look(kind)
 	if ns.Get('sparkleNight') and Night() then look.bright = look.bright * NIGHT end
 	Dress(live, look)

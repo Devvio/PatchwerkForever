@@ -44,6 +44,7 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 ### How it comes and goes
 
 - A sparkle **fades out** when you turn away, as it has always faded in.
+- No more flicker where the game lets go of a thing for a blink.
 
 ## 1.6.1
 

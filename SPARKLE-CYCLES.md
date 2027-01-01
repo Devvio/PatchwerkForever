@@ -88,7 +88,7 @@ It was there, and then it was not.
 | Cycle | Name | What it is for | State |
 |---|---|---|---|
 | 31 | **It leaves softly** | A sparkle fades out, as it fades in | done |
-| 32 | **No flicker** | The game letting go for a blink does not start it over | |
+| 32 | **No flicker** | The game letting go for a blink does not start it over | done |
 | 33 | **Yours** | A burst of light when you have gathered it | |
 | 34 | **How long yet** | A ring that closes while you gather | |
 | 35 | **Reduce Motion** | Every effect at rest: light, without movement | |

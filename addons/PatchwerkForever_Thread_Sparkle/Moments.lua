@@ -48,3 +48,8 @@ function ns.Leave(live)
 	m:SetAlpha(ns.Fade(m.full))
 	m:Show()
 end
+
+-- It is back at once after all.
+function ns.Unleave()
+	if marks.ghost then marks.ghost:Hide() end
+end

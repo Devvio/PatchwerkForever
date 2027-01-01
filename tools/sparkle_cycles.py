@@ -682,6 +682,26 @@ def c31():
     assert not ghost.shown
 
 
+def c32():
+    """let go for a blink and back: the sparkle goes on as bright as it was; longer, or another thing, and it comes in anew"""
+    g = Game()
+    m = g.point("Peacebloom", 1618)
+    m.cx, m.cy = 640, 400
+    g.run(1)
+    g.point()
+    g.run(0.1)
+    g.point("Peacebloom", 1618)
+    assert m.age > 0.9 and not g.ns.Moments.ghost.shown
+    g.point()
+    g.run(0.5)
+    g.point("Peacebloom", 1618)
+    assert m.age == 0
+    g.run(1)
+    g.point()
+    g.point("Silverleaf", 1617)
+    assert m.age == 0
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:
