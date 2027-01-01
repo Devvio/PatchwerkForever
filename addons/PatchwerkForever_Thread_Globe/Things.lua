@@ -51,6 +51,8 @@ local SETTLE = { 6, 0.15, 0.09, 0.25 }        -- opening: a scene comes down thi
 local SOUNDS = {
 	paper = { 'IG_ABILITY_PAGE_TURN' },
 	book = { 'IG_SPELLBOOK_OPEN', 'IG_ABILITY_PAGE_TURN' },
+	open = { 'IG_QUEST_LOG_OPEN' },       -- (the quest log's cover)
+	shut = { 'IG_QUEST_LOG_CLOSE' },
 	brass = { 'IG_MAINMENU_OPTION_CHECKBOX_ON' },
 	leather = { 'IG_BACKPACK_OPEN', 'IG_MAINMENU_OPTION_CHECKBOX_ON' },
 	wood = { 'IG_CHARACTER_INFO_TAB', 'IG_MAINMENU_OPTION_CHECKBOX_ON' },
@@ -90,13 +92,17 @@ local DOES = {
 		function() return { ns.CandleWords and ns.CandleWords() or nil } end },
 }
 
--- An icon's sound, by what it is made of. Under Map Sounds.
+-- An icon's sound, by what it is made of, or the book's. Under Map Sounds; never two at once, nor one upon another.
+local sounded = -1
 function ns.TableSound(stuff)
 	local kit = rawget(_G, 'SOUNDKIT')
 	if not (stuff and ns.Get('globeFxSound') and type(kit) == 'table' and PlaySound) then return end
+	local now = GetTime()
+	if now - sounded < 0.15 then return end
 	for _, name in ipairs(SOUNDS[stuff] or {}) do
 		if kit[name] then
 			pcall(PlaySound, kit[name])
+			sounded = now
 			return
 		end
 	end

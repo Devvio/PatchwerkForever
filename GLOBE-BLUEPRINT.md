@@ -1039,6 +1039,8 @@ The queue and the choices are in `GLOBE-CYCLES-5.md`; here is how each was built
 
 **206.** The scroll frames are as wide as their page; the game's bar stands 6 to 22 points right of them, so `Layout` keeps at least 26 points of margin there. The words' own indents of 4 and 8 points are gone. `PART` is the room over a heading, and body text has `SetSpacing(2)`.
 
+**207.** `ns.TableSound` (Things.lua) has two more kinds, `open` and `shut`, and plays nothing within 0.15 seconds of its last. `B.Leaf()` is the one place where a leaf starts to turn, and sounds.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

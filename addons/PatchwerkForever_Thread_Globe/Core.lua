@@ -176,7 +176,7 @@ ns.settings = {
 	{ page = LIGHT, key = 'globeTurntable', default = false, name = 'Turn When Left Alone',
 		desc = 'Zoomed right out and left alone for 20 seconds, the globe slowly turns by itself until you touch it.' },
 	{ page = LIGHT, key = 'globeFxSound', default = true, name = 'Map Sounds',
-		desc = 'Play the sounds of the world map when the globe opens and closes, a rustle of paper as you turn it, a tick as it comes to rest on a zone, and a sound as you press a thing on the table.' },
+		desc = 'Play the sounds of the world map when the globe opens and closes, a rustle of paper as you turn it, a tick as it comes to rest on a zone, and a sound as you press a thing on the table or open the quest log and turn its pages.' },
 
 	{ page = LIGHT, header = true, name = 'Photos' },
 	{ page = LIGHT, key = 'globePhotoName', menu = false, default = true, name = 'Sign Photos With Your Name',

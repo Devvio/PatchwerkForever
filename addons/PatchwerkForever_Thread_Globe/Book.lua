@@ -514,6 +514,7 @@ local function Apply()
 		if not B.dim:IsShown() then
 			B.phase, B.turn = 0, 1
 			B.listed = B.side == 'list'
+			ns.TableSound('open')
 			-- (opened with nothing selected: the quest picked out on the globe, or the first of the list)
 			if B.picked == nil or (type(B.picked) == 'number' and not Ask(log.GetLogIndexForQuestID, B.picked)) then
 				B.picked = ns.QuestPicked and ns.QuestPicked() or nil
@@ -539,6 +540,7 @@ local function Apply()
 		Pose()
 		B.Refresh()
 	elseif B.dim:IsShown() then
+		if B.target == 1 then ns.TableSound('shut') end
 		B.target, B.asking = 0, false
 		Light(nil)
 		B.dim:EnableMouse(false)              -- (while it shuts, the globe can be used already)
@@ -556,13 +558,20 @@ B.CloseBook = function()
 	if ns.Get('globeQuestLog') then ns.Set('globeQuestLog', false) end
 end
 
+-- A leaf turns, where the book lies open and still; in haste the new page is there at once.
+function B.Leaf()
+	if not Open() then return end
+	B.turn = (B.turn >= 1 and B.phase >= 1 and not Still()) and 0 or 1
+	ns.TableSound('paper')
+end
+
 -- Where one page lies open at a time: the other, 'list' or 'page'; its leaf turns.
 function B.Side(side)
 	if B.side == side then return end
 	B.side, B.asking = side, false
 	Light(nil)
 	ns.TipOff()
-	if Open() and B.one then B.turn = Still() and 1 or 0 end
+	if B.one then B.Leaf() end
 	B.Refresh()
 end
 

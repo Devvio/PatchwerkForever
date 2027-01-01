@@ -619,7 +619,7 @@ B.Select = function(id, stay)
 		B.picked = id
 		Marks.Changed('quests')
 		-- (one after another in haste: the page is there at once, not turning anew each time)
-		if Open() and not stay then B.turn = (B.turn >= 1 and B.phase >= 1 and not Still()) and 0 or 1 end
+		if not stay and not (B.one and B.side == 'list') then B.Leaf() end
 		if B.dscroll then B.dscroll:SetVerticalScroll(0) end
 	end
 	B.asking = false

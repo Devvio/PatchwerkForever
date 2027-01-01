@@ -511,3 +511,4 @@ Cycles 201 to 250 (`GLOBE-CYCLES-5.md`), built and checked outside the game and 
 | 204 | Open quests with long names and with several things asked, with Text Size at 100, 150 and 200 | Every line stands by itself; some lines of the quest's words are always seen under the map |
 | 205 | Look down your list in a small window, and with Text Size 150 | Every name whole; level and distance beside the first line of each |
 | 206 | Look down both pages | The names, distances, bars and buttons end at the same line at the right; the scroll bar stands beside them in the margin, on the paper |
+| 207 | Open the book, turn a few pages, shut it | The quest log's own sounds, and paper for each page, soft and once each |

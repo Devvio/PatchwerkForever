@@ -239,6 +239,43 @@ def c206():
         g.said()
 
 
+def c207():
+    """its sounds: the cover opened and shut, a leaf turned, each the game's own and once; none with Map Sounds off"""
+    g = Book()
+    g.lua.execute("""SOUNDKIT = { IG_QUEST_LOG_OPEN = 1, IG_QUEST_LOG_CLOSE = 2, IG_ABILITY_PAGE_TURN = 3, IG_SPELLBOOK_OPEN = 4 }
+        STUB.heard = {} PlaySound = function(id) STUB.heard[#STUB.heard + 1] = id end""")
+    def heard():
+        out = list(g.stub.heard.values())
+        g.lua.execute("STUB.heard = {}")
+        return out
+    g.click("The Zhevra")
+    assert heard() == [3]
+    g.click("The Zhevra")
+    assert heard() == [], "the page it is on turned again"
+    for _ in range(6):
+        g.ns.QuestStep("down", True)
+        g.frames(2)
+    assert 1 <= len(heard()) <= 4, "held down, the pages rattle"
+    g.frames(60)
+    heard()
+    g.shut()
+    assert heard() == [2]
+    g.open()
+    assert heard() == [1]
+    g.ns.GlobeFull(False)
+    g.frames(30)
+    g.click("The Zhevra")
+    g.ns.GlobeBackOver()
+    g.frames(40)
+    assert heard() == [3, 3]
+    g.set("globeFxSound", False)
+    g.shut()
+    g.open()
+    g.click("Echeyakee")
+    assert heard() == []
+    g.said()
+
+
 def main(only=()):
     if not globe_world.REAL:
         print("Globe (Thread), the book: passed over, no checkout of QuestieDB (see globe_world.py).")
