@@ -444,6 +444,32 @@ def c214():
     g.said()
 
 
+def c215():
+    """three orders: what to do, by zone, by level; one press from each to the next, and the third leads back; kept, also as it was kept before"""
+    g = Book()
+    order = g.s.order
+    def press():
+        order.scripts["OnEnter"](order)
+        order.scripts["OnClick"](order)
+        g.frames(5)
+        return order.text.text, [r[1] for r in g.rows() if r[0] == "heading"]
+    assert press() == ("By Zone", ["The Barrens"]), g.rows()[:3]
+    name, heads = press()
+    assert name == "By Level" and heads == ["Easy", "Right For You", "Hard"], (name, heads)
+    levels = [int(re.search(r"\[(\d+)\]", r.level)[1]) for r in g.s.rows.values() if r.kind == "quest"]
+    assert levels == sorted(levels) and len(levels) == 12, levels
+    assert g.ns.Kept().questsBy == "level"
+    g.shut()
+    g.open()
+    assert order.text.text == "By Level"
+    g.tidy()
+    assert press()[0] == "By What To Do"
+    g.ns.Kept().questsBy, g.ns.Kept().questsByZone = None, True
+    g.frames(260)
+    assert order.text.text == "By Zone"
+    g.said()
+
+
 def main(only=()):
     if not globe_world.REAL:
         print("Globe (Thread), the book: passed over, no checkout of QuestieDB (see globe_world.py).")

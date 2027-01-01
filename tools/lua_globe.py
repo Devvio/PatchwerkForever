@@ -6497,7 +6497,7 @@ def newer():
     b.frames(2)
     ql = b.ns.QuestLogState()
     assert [r.text for r in ql.rows.values() if r.kind == "heading"] == ["The Barrens"] and ql.order.text.text == "By Zone", "the game's order is gone"
-    assert b.ns.Kept().questsByZone, "the order is not kept"
+    assert b.ns.Kept().questsBy == "zone", "the order is not kept"
     assert not list(b.problems()), list(b.problems())
     step("cycle 17, quest areas with a full log: yours in gold, the others a line and a number; where several lie, all are named")
     b = globe_shot.Game()

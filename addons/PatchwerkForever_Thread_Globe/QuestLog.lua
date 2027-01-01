@@ -8,7 +8,7 @@
 --
 --   the left page      your quests by what there is to do: ready to hand in, near you, further away, the nearest
 --                      first, each with how far it is; or under the zones' headings, as the game's quest log has
---                      them (By Zone, beside the title; it stays as you leave it). Each has its
+--                      them, or by level (By Zone, By Level, beside the title; it stays as you leave it). Each has its
 --                      level, its objectives, Complete or Failed. A click selects one for the right page
 --                      (the page turns) and picks its mark out on the globe; a right-click is a menu (Show
 --                      On Globe, Route To Quest, Quest Details, Track Quest, Share Quest, Add To My
@@ -100,10 +100,27 @@ local function StopWords(step)
 	return 'Dungeon Journal stop'
 end
 
--- The two orders of the list: by what there is to do (the way it comes), or under the zones' headings, as the
--- game's own quest log has it. Kept for all your characters.
-local function ByZone() return ns.Kept().questsByZone == true end
+-- The three orders of the list: by what there is to do (the way it comes), under the zones' headings, as the game's own
+-- quest log has it, or by level, the lowest first. Kept for all your characters.
+local ORDERS = {
+	{ key = 'what', name = 'By What To Do', says = 'Ready to hand in first, then near you, then further away.', does = 'sort them by what to do, the nearest first' },
+	{ key = 'zone', name = 'By Zone', says = "Under the zones' headings, as the game's quest log has them.", does = 'sort them by zone' },
+	{ key = 'level', name = 'By Level', says = 'The lowest first: they are the first to be worth little.', does = 'sort them by level' },
+}
+local function Order()
+	local kept = ns.Kept()
+	for i, one in ipairs(ORDERS) do if one.key == kept.questsBy then return one, ORDERS[i % #ORDERS + 1] end end
+	if kept.questsByZone then return ORDERS[2], ORDERS[3] end              -- (as it was kept until 1.18.0)
+	return ORDERS[1], ORDERS[2]
+end
+local function ByZone() return Order().key == 'zone' end
 local WHAT = { 'Ready To Hand In', 'Near You', 'Further Away', 'On Another Continent', 'No Place On The Map', 'Failed' }
+local HOW = { 'Far Below You', 'Easy', 'Right For You', 'Hard', 'Too Hard' }
+local function How(level)
+	local hard = level and ns.HowHard(level)
+	for i, name in ipairs(HOW) do if hard and name:lower() == hard then return i end end
+	return 3
+end
 
 -- How far each objective of a quest is, as it is kept: '4,0,1'.
 local function Far(lines)
@@ -159,18 +176,19 @@ end
 local function Read()
 	local out = {}
 	B.quests = Mine()
-	local listed, byZone = {}, ByZone()
+	local listed, byZone, byLevel = {}, ByZone(), Order().key == 'level'
 	for i, one in ipairs(B.quests) do
 		listed[i] = one
 		one.at = i
 		if not byZone then
-			one.group = What(one)
-			one.zone = WHAT[one.group]
+			one.group = byLevel and How(one.level) or What(one)
+			one.zone = (byLevel and HOW or WHAT)[one.group]
 		end
 	end
 	if not byZone then
 		table.sort(listed, function(a, b)
 			if a.group ~= b.group then return a.group < b.group end
+			if byLevel and a.level ~= b.level then return (a.level or 0) < (b.level or 0) end
 			if a.yards ~= b.yards then return (a.yards or math.huge) < (b.yards or math.huge) end
 			return a.at < b.at
 		end)
@@ -511,7 +529,7 @@ local function DrawList()
 	local most = Ask(log.GetMaxNumQuestsCanAccept)
 	B.countText:SetText(tonumber(most) and most > 0 and ('%d/%d'):format(count, most) or tostring(count))
 	local by = B.left.order
-	by.text:SetText(ByZone() and 'By Zone' or 'By What To Do')
+	by.text:SetText((Order().name))
 	by:SetSize(ns.TextWide(by.text) + 4, Room(18))
 	local y, quest, width = 0, nil, B.child:GetWidth()
 	for i, row in ipairs(out) do
@@ -675,15 +693,15 @@ local function BuildLines()
 	b.text:SetPoint('RIGHT', b, 'RIGHT', 0, 0)
 	b:SetPoint('RIGHT', B.countText, 'LEFT', -12, 0)
 	b:SetScript('OnClick', function()
-		ns.Kept().questsByZone = not ByZone() or nil
+		local _, to = Order()
+		ns.Kept().questsBy, ns.Kept().questsByZone = to.key, nil
 		B.scroll:SetVerticalScroll(0)
 		ns.TipOff()
 		B.Refresh()
 	end)
 	b:SetScript('OnEnter', function(self)
-		ns.Tip(self, 'ANCHOR_RIGHT', { name = ByZone() and 'By Zone' or 'By What To Do',
-			lines = { ByZone() and "Under the zones' headings, as the game's quest log has them." or 'Ready to hand in first, then near you, then further away.' },
-			does = { ByZone() and 'sort them by what to do, the nearest first' or 'sort them by zone' } })
+		local one, to = Order()
+		ns.Tip(self, 'ANCHOR_RIGHT', { name = one.name, lines = { one.says }, does = { to.does } })
 	end)
 	b:SetScript('OnLeave', ns.TipOff)
 	B.left.order = b

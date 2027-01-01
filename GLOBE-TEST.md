@@ -520,3 +520,4 @@ Cycles 201 to 250 (`GLOBE-CYCLES-5.md`), built and checked outside the game and 
 | 212 | Click a heading, and again | The arrow turns from down to right and back; the number stays |
 | 213 | Look at a dungeon or group quest in the list | (dungeon) or (group) beside its name; group of 3 where the game suggests how many |
 | 214 | Open the book, shut it, take a quest and do part of another, open it | new beside the one, +3 or the like beside the other; shut and open again: both gone |
+| 215 | Press By What To Do beside the title, three times | By Zone, By Level, and back; each time the headings change with it |

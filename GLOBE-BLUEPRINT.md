@@ -1055,6 +1055,8 @@ The queue and the choices are in `GLOBE-CYCLES-5.md`; here is how each was built
 
 **214.** `B.Kept().seen` holds how far each objective was as `4,0,1`, written at each drawing of the open book; `B.was` is what it held as the book was opened. Kept for each character, and forgotten with the quest.
 
+**215.** `ORDERS` and `Kept().questsBy` ('what', 'zone', 'level') in place of `questsByZone`, which is still read where it was set. By level the headings are those of `ns.HowHard`.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.
