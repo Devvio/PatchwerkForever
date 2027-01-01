@@ -588,6 +588,21 @@ def c26():
     assert min(sum(now[k][4] for k in "abcdef") for now in seen) > 2
 
 
+def c27():
+    """Dimmer At Night: two thirds as bright by night, as ever by day, where it is off, and where the game does not say"""
+    g = Game({"look.herb.bright": 80})
+    bright = lambda: round(g.point("Peacebloom", 1618).look.bright, 3)
+    g.stub.night = True
+    assert bright() == 0.8
+    g.ns.Set("sparkleNight", True)
+    assert bright() == 0.52
+    g.stub.night = False
+    assert bright() == 0.8
+    g.stub.night = True
+    g.lua.execute("C_DateAndTime.IsDayTime = nil")
+    assert bright() == 0.8
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

@@ -76,7 +76,7 @@ Sixteen effects, and none for a fisher or a far-sighted eye.
 | 24 | **Bubbles** | Bubbles that rise and burst: the bobber | done |
 | 25 | **Arrow** | A bouncing arrow: the loudest and plainest of all | done |
 | 26 | **Stardust** | A rising spiral of fine lights | done |
-| 27 | **Softer at night** | By night the world is dark and a sparkle needs less light | |
+| 27 | **Softer at night** | By night the world is dark and a sparkle needs less light | done |
 | 28 | **Your own looks** | Three places to keep a whole set of looks and bring it back | |
 | 29 | **A look to give away** | A set of looks as a line of text, to copy and to paste | |
 | 30 | **Looked over** | A third preset, Bright, and every effect drawn at every size | |

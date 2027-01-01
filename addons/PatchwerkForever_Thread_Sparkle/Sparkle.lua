@@ -1138,6 +1138,14 @@ end
 ---------------------------------------------------------------------------
 -- The sparkle on it
 ---------------------------------------------------------------------------
+-- Is it night in the game? Only when the game says so.
+local NIGHT = 0.65            -- of a sparkle's brightness (Dimmer At Night)
+local function Night()
+	local clock = rawget(_G, 'C_DateAndTime')
+	local ok, day = pcall(type(clock) == 'table' and clock.IsDayTime or error)
+	return ok and day == false
+end
+
 -- What was last pointed at and what was done about it, for /sparkle status and the ignore list. It
 -- is kept a while after the game lets go (typing on a keyboard can make the game drop what it points
 -- at: it may only point for a gamepad), and built while sparkles are hidden as well, so it is never
@@ -1224,6 +1232,7 @@ local function Update()
 	last.yards = live.yards and floor(live.yards + 0.5)
 	live.thing, live.kind, live.spotted = name, kind, true
 	local look = Look(kind)
+	if ns.Get('sparkleNight') and Night() then look.bright = look.bright * NIGHT end
 	Dress(live, look)
 	live:SetParent(plate)
 	live:ClearAllPoints()

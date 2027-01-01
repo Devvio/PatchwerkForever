@@ -36,6 +36,7 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 - **Bubbles** that rise and burst; the Themed preset puts them on the fishing bobber.
 - **Bouncing Arrow**: the plainest of all, for who keeps missing things.
 - **Stardust**: a spiral of fine lights, narrowing as it climbs.
+- **Dimmer At Night** (off): by night the sparkles are two thirds as bright.
 
 ## 1.6.1
 

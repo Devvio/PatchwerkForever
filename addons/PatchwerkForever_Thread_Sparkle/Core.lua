@@ -79,6 +79,8 @@ ns.settings = {
 		desc = 'How far away the game picks an object for the interact key, and so how far away a sparkle can show. Only ever raises the game\'s own setting (SoftTargetInteractRange), which is put back when you disable this or log out. You still have to walk up to an object to use it, and the game may cap the distance.' },
 	{ key = 'sparkleNear', default = true, name = 'Brighter When Near', parent = 'sparkle',
 		desc = 'The sparkle grows brighter as you come nearer: faint at the far edge of Sparkle Distance, full brightness up close. For herbs and ore this needs Patchwerk Forever: Routes (Thread), which knows where the nodes you have gathered are; for the waypoint the game gives the distance.' },
+	{ key = 'sparkleNight', default = false, name = 'Dimmer At Night', parent = 'sparkle',
+		desc = 'Show sparkles at two thirds of their brightness while it is night in the game, when the world is dark around them.' },
 	{ key = 'sparkleGathering', default = true, name = 'Fade While Gathering', parent = 'sparkle',
 		desc = 'Fade the sparkle and name while you gather from, open or loot the object, so it does not cover what you are doing.' },
 	{ key = 'sparkleCombat', default = false, name = 'Hide In Combat', parent = 'sparkle',
