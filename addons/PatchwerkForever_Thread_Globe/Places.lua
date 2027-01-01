@@ -209,36 +209,36 @@ local function Dead(unit)
 	return Plain(dead) and dead and true or false
 end
 
+-- Where your body lies and where you come to, each { map, x, y } or nil; neither while you live.
+function ns.DeadPlaces()
+	if not Dead('player') then return nil end
+	-- (each continent's own map is asked: the corpse may lie on another than the one your ghost is on)
+	local out = {}
+	for map in pairs(G.continents) do
+		local continent = G.UiMap(map)
+		for i, Where in pairs(continent and { death.GetCorpseMapPosition, death.GetDeathReleasePosition } or {}) do
+			local x, y = XY(Ask(Where, continent))
+			if x and not out[i] then out[i] = { Guides.WorldOf(continent, x, y) } end
+		end
+	end
+	return out[1], out[2]
+end
 Marks.Source('death', {
 	order = 85,
 	every = 2,
 	Shown = function() return ns.Get('globePlaces') and Dead('player') end,
 	Fill = function(mark)
-		-- (each continent's own map is asked: the corpse may lie on another than the one your ghost is on)
-		local corpse, healer
-		for map in pairs(G.continents) do
-			local continent = G.UiMap(map)
-			if continent then
-				local x, y = XY(Ask(death.GetCorpseMapPosition, continent))
-				if x and not corpse then
-					local on, wx, wy = Guides.WorldOf(continent, x, y)
-					corpse = { map = on, x = wx, y = wy, icon = Marks.Icon('grave'), size = 24, rank = 90, keep = true,
-						name = Word('CORPSE', 'Corpse'), lines = { 'Go back to it to live again.' } }
-				end
-				x, y = XY(Ask(death.GetDeathReleasePosition, continent))
-				if x and not healer then
-					local on, wx, wy = Guides.WorldOf(continent, x, y)
-					healer = { map = on, x = wx, y = wy, icon = Marks.Icon('place'), tint = PALE, size = 20, rank = 70, keep = true,
-						name = Word('SPIRIT_HEALER', 'Spirit Healer') }
-				end
-			end
-		end
-		if healer then mark(healer) end
-		if corpse then mark(corpse) end
+		local corpse, healer = ns.DeadPlaces()
+		if healer then mark({ map = healer[1], x = healer[2], y = healer[3], icon = Marks.Icon('place'), tint = PALE, size = 20, rank = 70, keep = true, name = Word('SPIRIT_HEALER', 'Spirit Healer') }) end
+		if corpse then mark({ map = corpse[1], x = corpse[2], y = corpse[3], icon = Marks.Icon('grave'), size = 24, rank = 90, keep = true,
+			name = Word('CORPSE', 'Corpse'), lines = { 'Go back to it to live again.' } }) end
 	end,
 })
 for _, event in ipairs({ 'PLAYER_DEAD', 'PLAYER_ALIVE', 'PLAYER_UNGHOST', 'CORPSE_POSITION_UPDATE' }) do
-	Marks.On(event, function() Marks.Changed('death') end)
+	Marks.On(event, function()
+		Marks.Changed('death')
+		if ns.HereStale then ns.HereStale() end
+	end)
 end
 
 ---------------------------------------------------------------------------

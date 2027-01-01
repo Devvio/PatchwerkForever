@@ -418,3 +418,4 @@ Cycles 101 to 200 (`GLOBE-CYCLES-4.md`), built and checked outside the game and 
 | 150 | Open Zones By Quests Done after some quests | A green tick by a zone done whole, no empty square anywhere |
 | 151 | Fill your bags, or wear your armor down to a third, and open the globe with What Is Here | You Need stands over the list; a press shows the nearest merchant or repairer; after the visit it is gone |
 | 152 | Open your class trainer's list once, gain a level or two, open the globe | You Need says 2 new things to learn with your nearest trainer; after you learned them it is gone |
+| 153 | Die, and open the globe before and after you release | Before: how far the run back would be. After: Your Body first in the list with its distance, the gold ring at it, Around Your Body lists who is there |

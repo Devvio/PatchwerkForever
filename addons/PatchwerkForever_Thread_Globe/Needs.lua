@@ -159,6 +159,7 @@ function ns.Needs()
 end
 -- As lines of What Is Here.
 function ns.NeedLines(add)
+	if ns.DeadLines and ns.DeadLines(add) then return 0 end      -- (Graves.lua)
 	local all = ns.Needs()
 	for i, one in ipairs(all) do
 		if i == 1 then add({ head = true, text = 'You Need' }) end

@@ -130,7 +130,12 @@ function ns.WildNear(map, x, y, yards, zone)
 	return out
 end
 
-local function Mine()
+local AROUND = { title = 'Around You' }      -- at: another spot than yours, { map, x, y }
+local function Mine(at)
+	if at then
+		local p = Marks.Where(at[1], at[2], at[3])
+		return at[1], at[2], at[3], p and select(2, G.ZoneAt(p))
+	end
 	local c, me, x, y = G.MyPlace()
 	if not (c and me) then return nil end
 	return c.map, x, y, select(2, G.ZoneAt(me))
@@ -144,9 +149,8 @@ local function Bad(near)
 	return n
 end
 
-local AROUND = { title = 'Around You' }
 function AROUND.Lines()
-	local map, x, y, zone = Mine()
+	local map, x, y, zone = Mine(AROUND.at)
 	local near = map and ns.WildNear(map, x, y, SIGHT, zone)
 	if not near then return { { text = GREY:format('Looking who lives there ...') } } end
 	local out = {}
@@ -159,17 +163,21 @@ function AROUND.Lines()
 			tip = { ns.Count(one[2], '1 place within sight', '%d places within sight') }, does = 'open its page', click = function() ns.LoreOpen('Npc', wild.ids, wild.name) end }
 	end
 	if #out == 0 then out[1] = { text = GREY:format('Nothing that one would fight.') } end
+	out[#out + 1] = not AROUND.at and ns.GraveLine and ns.GraveLine(x, y) or nil
 	return out
 end
--- The line of What Is Here, of the zone you are in.
-function ns.AroundLine(zone)
-	local map, x, y, mine = Mine()
+-- The line of What Is Here, of the zone you are in; or of another spot, { map, x, y }, with a name of its own.
+function ns.AroundLine(zone, at, name)
+	local map, x, y, mine = Mine(at)
 	if not map or mine ~= zone or not ns.LoreKnown() then return nil end
 	local near = ns.WildNear(map, x, y, SIGHT, zone)
 	if near and #near == 0 then return nil end
 	local bad = near and Bad(near) or 0
-	return { icon = 'you', text = 'Around You', far = bad > 0 and ('%d too strong'):format(bad) or near and ns.Count(#near, '1 kind', '%d kinds') or '', does = 'list who lives within sight of you',
-		click = function() ns.HereShow(AROUND, ns.Using() ~= 'mouse' or nil) end }
+	return { icon = 'you', text = name or 'Around You', far = bad > 0 and ('%d too strong'):format(bad) or near and ns.Count(#near, '1 kind', '%d kinds') or '', does = name and 'list who lives there' or 'list who lives within sight of you',
+		click = function()
+			AROUND.at, AROUND.title = at, name or 'Around You'
+			ns.HereShow(AROUND, ns.Using() ~= 'mouse' or nil)
+		end }
 end
 ns.WildNew(function() if ns.HereShowing() == AROUND then ns.HereStale() end end)
 

@@ -254,8 +254,9 @@ Less, lighter, clear.
 | 149 | done | In One Round puts your quests of the zone and those to pick up beside the way into My Route, each next to the one before; a quest you have not taken can be added to My Route from its page, and becomes yours there when you take it | `42b7cda` |
 | 150 | done | Review of 141 to 149: a tick of our own for what is done (several lists asked for a picture that was not there); open land is no longer named as a place worth a detour; every page found by name, lit for the gamepad, and under 60 ms in the stand-in | `4cc21bf` |
 | 151 | done | You Need, over What Is Here: worn armor (the weakest piece at 35% or less), full bags (two places or fewer), and for a hunter arrows or bullets under 200, each with the nearest who can help; gone once seen to. Typing repair finds those who repair by what they do, not by what they are called | `02f144b` |
-| 152 | done | New things to learn: what your class trainer had for later levels is remembered when you look at the list, and at the level that opens some of it You Need says how many, with the nearest trainer of your class who teaches that far; before the first visit every second level says your trainer may have something | (cycle 152) |
-| 153 to 200 | to do | | |
+| 152 | done | New things to learn: what your class trainer had for later levels is remembered when you look at the list, and at the level that opens some of it You Need says how many, with the nearest trainer of your class who teaches that far; before the first visit every second level says your trainer may have something | `38541b6` |
+| 153 | done | Dead: over What Is Here stands how far your body is and how long a ghost takes there, who is around it and how many of them are too strong, and where you come to with the run back; the gold ring and the edge arrow lead to your body before anything else | (cycle 153) |
+| 154 to 200 | to do | | |
 
 ## Choices taken
 

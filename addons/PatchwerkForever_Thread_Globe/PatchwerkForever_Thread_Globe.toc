@@ -87,6 +87,7 @@ LoreBag.lua
 QuestPage.lua
 QuestLists.lua
 Needs.lua
+Graves.lua
 RaresMet.lua
 Wild.lua
 Land.lua

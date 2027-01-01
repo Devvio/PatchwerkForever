@@ -927,6 +927,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **152.** Kept as `Mine().learn`: your level, how many were left, how many by level. Trades' trainers are told apart by the game, pet trainers by QuestieDB. Trainers in the seven valleys where characters begin are passed over after level 6.
 
+**153.** `Graves.lua`; the places come from the game (ns.DeadPlaces in Places.lua, which also draws them). A ghost is counted a quarter quicker than one on foot.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

@@ -73,6 +73,7 @@ What you would look up elsewhere.
 
 - **You Need**: worn armor, full bags and a hunter's last arrows are said over What Is Here, with the nearest who can help. Gone once it is seen to.
 - **New things to learn**: the globe remembers what your trainer had for later levels, and says so when you reach them, with the nearest trainer.
+- **When you are dead** the globe leads you to your body, says how long the run is and who stands around it.
 
 ### Days and looks
 

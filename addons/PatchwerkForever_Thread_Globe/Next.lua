@@ -81,6 +81,9 @@ function ns.Next()
 	if keptAt and now - keptAt < 0.5 then return kept or nil end
 	keptAt = now
 	kept = ns.Try('the globe', function()
+		-- (a ghost has one way to go)
+		local body = ns.DeadPlaces and UnitIsGhost and ns.Ask(UnitIsGhost, 'player') and ns.DeadPlaces()
+		if body then return Made('Your Body', body[1], body[2], body[3]) end
 		local at = Followed()
 		if at then return at end
 		if ns.TrackedPin then
@@ -100,7 +103,7 @@ end
 for _, one in ipairs({ Following, Choice, MyRoute }) do
 	if type(one) == 'table' and one.OnChange then one:OnChange(Stale) end
 end
-for _, event in ipairs({ 'QUEST_LOG_UPDATE', 'SUPER_TRACKING_CHANGED', 'USER_WAYPOINT_UPDATED' }) do Marks.On(event, Stale) end
+for _, event in ipairs({ 'QUEST_LOG_UPDATE', 'SUPER_TRACKING_CHANGED', 'USER_WAYPOINT_UPDATED', 'PLAYER_ALIVE', 'PLAYER_UNGHOST', 'CORPSE_POSITION_UPDATE' }) do Marks.On(event, Stale) end
 
 ---------------------------------------------------------------------------
 -- How far away

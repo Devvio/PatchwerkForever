@@ -1794,6 +1794,39 @@ def c152():
     assert not g.problems(), g.problems()
 
 
+def c153():
+    """dead: over What Is Here stands how far your body is and how long a ghost takes there, who is around it, and where you come to; the gold ring leads to the body; alive again, all of it goes"""
+    g = World(level=16, at=(1, -450, -2650), before="UnitIsGhost = function() return STUB.ghost or false end")
+    here(g)
+    g.frames(60)
+    run = g.lua.execute
+    run("STUB.dead = true STUB.corpse = { ui = 1414, x = -1100, y = -3700 } STUB.release = { ui = 1414, x = -560, y = -2590 }")
+    g.event("PLAYER_DEAD")
+    g.frames(40)
+    whole = g.whole()
+    assert whole[0] == "You Are Dead" and any(l.startswith("You Come To Here, 1,230 yards, ") and "back" in l for l in whole[:5]), whole[:5]
+    assert not any(l.startswith("Your Body") for l in whole)
+    run("STUB.ghost = true STUB.player.x, STUB.player.y = -560, -2590")
+    g.event("PLAYER_ALIVE")
+    g.frames(40)
+    whole = g.whole()
+    assert whole[0] == "You Are A Ghost" and re.match(r"Your Body, 2 min  1,200 yards (south-)?east", whole[1]), whole[:5]
+    assert any(l.startswith("Around Your Body") for l in whole[:4]) and any(l.startswith("Spirit Healer") for l in whole[:5]), whole[:5]
+    assert g.ns.Next().name == "Your Body"
+    g.press("Around Your Body")
+    title, lines = g.here()
+    assert title == "Around Your Body" and len(lines) > 1 and not any("If You Fall" in l for l in g.whole()), lines
+    run("STUB.dead, STUB.ghost, STUB.corpse, STUB.release = false, false, nil, nil")
+    g.event("PLAYER_UNGHOST")
+    g.ns.HereShow(None)
+    g.frames(40)
+    assert not g.whole()[0].startswith("You Are") and (g.ns.Next() or g.lua.table(name="")).name != "Your Body"
+    # and Around You is your own again
+    g.press("Around You")
+    assert g.here()[0] == "Around You" and g.whole()[-1].startswith("If You Fall, "), g.whole()[-1]
+    assert not g.problems(), g.problems()
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")
