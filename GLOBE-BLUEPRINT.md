@@ -1029,6 +1029,8 @@ The queue and the choices are in `GLOBE-CYCLES-5.md`; here is how each was built
 
 **201.** Lua allows 200 names in a file's main part, and `QuestLog.lua` had 194. It is now `Book.lua` (boards, leaves, opening and turning, the inks), `BookMap.lua` (the overview and the portrait), `BookPage.lua` (a quest's page, its buttons, its voice) and `QuestLog.lua` (the list, and what opens the book), loaded in that order. What they share is a field of `ns.Book`, `B`: the frames, how the book stands now (`B.phase`, `B.turn`), what it shows (`B.picked`, `B.shown`), and the functions one part has for another. A part names a function of a later part as `B.Name`, so that it is looked up when it is called.
 
+**202.** The pictures are drawn on flat magenta. They were cut by a threshold, and made smaller with the magenta of the clear pixels still counted in. `globe_journal.cut_magenta` now reckons for each pixel near the edge how much of it is magenta (what red and blue have over green: nothing in the book is purple) and takes that out of its colour; `kept` weighs each pixel by how much of it shows when it makes the picture smaller, and lets the colour of the edge run on into the clear pixels, as the game blends neighbours too. `globe_table.tab` uses the same two.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

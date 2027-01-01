@@ -6,6 +6,8 @@ The quest log, and your journal in it.
 
 ### The book
 
+- The pink edge round the leather, the ribbon and the gold buttons is gone, and the torn corners of the paper show what lies under them.
+
 ### The list
 
 ### A quest's page

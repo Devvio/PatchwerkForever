@@ -504,3 +504,4 @@ Cycles 201 to 250 (`GLOBE-CYCLES-5.md`), built and checked outside the game and 
 | Cycle | Do this | It should |
 |---|---|---|
 | 201 | Open the quest log, turn a few pages, shut it | It is as it was in 1.17.0: this cycle only made room for the next ones |
+| 202 | Open the quest log in full screen and look along the edge of the leather, of the ribbon and of the buttons | No pink or purple line anywhere; the paper's torn corners show gold and leather |

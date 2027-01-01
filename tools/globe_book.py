@@ -87,6 +87,20 @@ def c201():
     g.said()
 
 
+def c202():
+    """clean edges: nothing of the magenta the pictures were drawn on is left in the book's, nor in the gold of its buttons; the torn corners of the paper are open"""
+    import numpy as np
+    from blp import read_blp
+    for name in ("Journal/boards", "Journal/cover", "Journal/cover_in", "Journal/ribbon", "Journal/ring", "Journal/page_l", "Journal/page_r", "Table/tab"):
+        a = read_blp(os.path.join(ADDON, "Art", *name.split("/")) + ".blp")
+        a = np.asarray(a[0] if isinstance(a, (tuple, list)) else a).astype(int)
+        purple = (np.minimum(a[..., 0], a[..., 2]) - a[..., 1] > 25) & (a[..., 3] > 16)
+        assert purple.sum() < 12, (name, int(purple.sum()))
+        if "page" in name:
+            outer = a[:12, :12] if name.endswith("l") else a[:12, -12:]
+            assert outer[..., 3].mean() < 40, (name, "the torn corner is filled")
+
+
 def main(only=()):
     if not globe_world.REAL:
         print("Globe (Thread), the book: passed over, no checkout of QuestieDB (see globe_world.py).")

@@ -107,13 +107,17 @@ Looked at in the large picture, in the window as it comes, and with Text Size at
 
 | Cycle | State | What it does now | Commit |
 |---|---|---|---|
-| 201 | done | The book is four files that share one table, `ns.Book`: the book itself, the list, a quest's page, its map. Not a point of it looks different: the pictures before and after are the same in three sizes | (cycle 201) |
-| 202 to 250 | to do | | |
+| 201 | done | The book is four files that share one table, `ns.Book`: the book itself, the list, a quest's page, its map. Not a point of it looks different: the pictures before and after are the same in three sizes | `5c0eb24` |
+| 202 | done | The pink round the leather, the ribbon, the ring and the gold buttons is gone, and where the paper is torn at a corner the book's own gold and leather show | (cycle 202) |
+| 203 to 250 | to do | | |
 
 ## Reserve
+
+- The same clean cut (202) for the other pictures of the table that were drawn on magenta: `Table/frame_*`, `folio`, `side`, the corner scenes, and the small ones in `Fx`.
 
 ## Choices taken
 
 - **201.** The split came first, before anything to see: every later cycle needs room in these files.
+- **202.** Other pictures of the table keep a little of the same fringe (the corner scenes, the frame): they are not the book, and are noted under Reserve.
 
 ## End
