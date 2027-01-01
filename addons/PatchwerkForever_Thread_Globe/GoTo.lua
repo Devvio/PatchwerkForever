@@ -70,7 +70,7 @@ local function Build(root)
 			Line()
 			root:CreateTitle('Last Places')
 		end
-		root:CreateButton(With(one.name, one.kind ~= 'Zone' and ns.AwayFrom(one.p) or nil), function() ns.GoToPlace(one, true) end)
+		root:CreateButton(With(one.name, one.kind ~= 'Zone' and (one.p and ns.AwayFrom(one.p) or one.kind:lower()) or nil), function() ns.GoToPlace(one, true) end)
 	end
 
 	Line()

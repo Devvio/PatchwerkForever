@@ -42,8 +42,26 @@ function ns.CreatureWords(id)
 	return RANKS[Get('Npc', id, 'rank') or 0] and words .. ' ' .. RANKS[Get('Npc', id, 'rank')] or words
 end
 
+-- The ways an item is had: { { 'vendors', n }, ... }, the surest first. (itemDrops: it is in another item, a chest or a
+-- bag carried; what a smith or a tailor makes is not told by QuestieDB.)
+local WAYS = { { 'vendors', 'sold' }, { 'questRewards', 'from a quest' }, { 'objectDrops', 'gathered or found' }, { 'npcDrops', 'dropped' }, { 'itemDrops', 'in another item' } }
+function ns.ItemWays(id)
+	local out = {}
+	for _, way in ipairs(WAYS) do
+		local list = Get('Item', id, way[1])
+		if Any(list) then out[#out + 1] = { what = way[1], list = list, words = way[2] } end
+	end
+	return out
+end
+local function ItemWords(id)
+	local words = {}
+	for i, way in ipairs(ns.ItemWays(id)) do if i <= 2 then words[i] = way.words end end
+	return 'item, ' .. table.concat(words, ' or ')
+end
+
 local KINDS = {
 	{ kind = 'Npc', name = 'Creature', There = function(id) return Any(Get('Npc', id, 'spawns')) or Any(Get('Npc', id, 'waypoints')) end, Words = ns.CreatureWords },
+	{ kind = 'Item', name = 'Item', There = function(id) return #ns.ItemWays(id) > 0 end, Words = ItemWords },
 }
 ns.LoreKinds = KINDS
 
@@ -72,6 +90,13 @@ function ns.LoreNearest(kind, ids)
 		end
 	end
 	return best or any, far and sqrt(far) or nil
+end
+
+-- Whether a quest is one your race and class may have, whatever your level.
+local function For(mask, mine) return type(mask) ~= 'number' or mask == 0 or not mine or ns.Fits(mask, mine) end
+function ns.QuestForMe(id)
+	local race, class = db.Me()
+	return For(Get('Quest', id, 'requiredRaces'), race) and For(Get('Quest', id, 'requiredClasses'), class)
 end
 
 ---------------------------------------------------------------------------

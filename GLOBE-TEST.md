@@ -360,3 +360,5 @@ Cycles 101 to 200 (`GLOBE-CYCLES-4.md`), built and checked outside the game and 
 | 101 | Log in with QuestieDB installed and wait half a minute | Nothing in chat from QuestieDB about Patchwerk; quests to pick up and innkeepers are on the globe as before |
 | 102 | Find A Place, and type the name of a creature you can see | It is listed with its levels and about how far; Enter goes to where one stands |
 | 102 | Type three letters and watch the picture | It does not stutter while the names are read the first time |
+| 103 | Find A Place, type an item you would buy or gather (Refreshing Spring Water, Copper Ore) and press Enter | A page with its sellers or its veins, the nearest first; the first seller is the one you know of |
+| 103 | With a Skyborne character, zoom in to a zone for your level | Quests to pick up are marked and counted in What Is Here |

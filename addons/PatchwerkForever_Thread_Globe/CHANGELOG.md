@@ -7,12 +7,15 @@ What you would look up elsewhere.
 ### Look it up
 
 - Find A Place finds creatures: type three letters of a name for its levels, whether it is elite or rare, and how far the nearest one is, or its zone. With a gamepad the letters lead to them too. Needs QuestieDB.
+- Items too: Find A Place finds them by name and opens a page with every way to have one. Who sells it, what it is gathered from, what drops it and how often, which of your side's quests give it, what it is found inside of, the nearest of each first. Press a line to see it on the globe.
 
 ### What lives and grows there
 
 ### Your own places
 
 ### Quests
+
+- A Skyborne character sees the quests there are to pick up. Nearly all were missing (with QuestieDB).
 
 ### On the road
 

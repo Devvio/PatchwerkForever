@@ -827,6 +827,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **102.** Lore.lua. The names are read once something is typed, 1,200 a frame, and kept as one text a kind with a line end round each name: a plain find through 15,000 names is one call, and a place in the text is turned into a name by halving. Creatures of one name are one line, with all their numbers in `lore.ids`; only those with a place are offered, which is asked of the few that are listed and not of all. `ns.LoreNext` tells the letters' grid what may follow.
 
+**103.** LorePage.lua: a list for What Is Here's panel, with a stack of pages behind it; `ns.LoreOpen(kind, ids, name, light, fresh)`. Of the hundreds that drop a common thing, those with a known chance and then those nearest your level are weighed, 60 at most: each one's places are worked out from QuestieDB and kept, and that is not free. An item has no place of its own, so Find's `Go` opens its page and remembers it by `lore`. **The Skyborne**: their bits are the 33rd and 34th of QuestieDB's race masks and `bit.band` sees 32; `Fits(mask, one)` counts instead (base, Routes, `ns.Fits`).
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

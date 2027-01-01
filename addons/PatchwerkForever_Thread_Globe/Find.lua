@@ -169,7 +169,7 @@ local function Last()
 	if type(mine.found) ~= 'table' then mine.found = {} end
 	for i = #mine.found, 1, -1 do
 		local one = mine.found[i]
-		if not (type(one) == 'table' and type(one.p) == 'table' and type(one.name) == 'string') then table.remove(mine.found, i) end
+		if not (type(one) == 'table' and (type(one.p) == 'table' or type(one.lore) == 'table') and type(one.name) == 'string') then table.remove(mine.found, i) end
 	end
 	return mine.found
 end
@@ -239,7 +239,21 @@ Marks.Source('found', {
 })
 
 -- Turn the globe to one, and remember it among the last. plain: with no ring there (Go To: GoTo.lua).
+local function Remember(one)
+	local last = Last()
+	for i = #last, 1, -1 do
+		if i >= LAST or (last[i].name == one.name and last[i].kind == one.kind) then table.remove(last, i) end
+	end
+	local p = one.p
+	table.insert(last, 1, { name = one.name, kind = one.kind, p = p and { p[1], p[2], p[3] }, reach = one.reach, dungeon = one.dungeon, city = one.city, lore = one.lore })
+end
 local function Go(one, plain)
+	-- (an item is no place: its page tells where it is had, LorePage.lua)
+	if one.lore and not one.p then
+		Remember(one)
+		if ns.LoreOpen then ns.LoreOpen(one.lore.kind, one.lore.ids, one.name, nil, true) end
+		return
+	end
 	found = not plain and { name = one.name, p = one.p, at = GetTime(), kind = one.kind } or nil
 	Marks.Changed('found')
 	ns.UndoLook()
@@ -247,11 +261,7 @@ local function Go(one, plain)
 	local shown = one.city and ns.FlatOpen(one.city) and ns.FlatOn() and ns.QuarterGo(one.name)
 	if not shown then G.GlideTo(one.p, G.FitRadius(one.reach or SPOT)) end
 	if one.kind == 'Next Stop' then return end           -- (it is another tomorrow, and has a ring and a tooltip of its own)
-	local last = Last()
-	for i = #last, 1, -1 do
-		if i >= LAST or (last[i].name == one.name and last[i].kind == one.kind) then table.remove(last, i) end
-	end
-	table.insert(last, 1, { name = one.name, kind = one.kind, p = { one.p[1], one.p[2], one.p[3] }, reach = one.reach, dungeon = one.dungeon, city = one.city })
+	Remember(one)
 	if shown then return end
 	if one.kind ~= 'Zone' and ns.Card then ns.Card({ name = one.name, what = one.kind, p = one.p, ring = plain, inside = one.dungeon }) end
 end
@@ -259,7 +269,7 @@ ns.GoToPlace, ns.LastPlaces = Go, Last
 
 -- What a listed one is, and how far from you.
 local function About(one)
-	if one.kind == 'Zone' then return one.kind end
+	if one.kind == 'Zone' or not one.p then return one.kind end
 	local far = ns.AwayFrom(one.p)
 	return far ~= '' and (one.kind .. ', ' .. far) or one.kind
 end

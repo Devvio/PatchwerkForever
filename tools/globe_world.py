@@ -30,6 +30,15 @@ client.install({ expansion = 'Forever', faction = STUB.faction or 'Horde' })
 metadata.loadAddon('QuestieDB.toc', 'QuestieDB', '.', 'forever')
 for k, v in pairs(was) do _G[k] = v end
 SHOT = SHOT or {}
+bit = { band = function(a, b)          -- (as the game's: 32 bits and no more)
+    local r, p = 0, 1
+    a, b = a % 2 ^ 32, b % 2 ^ 32
+    while a > 0 and b > 0 do
+        if a % 2 == 1 and b % 2 == 1 then r = r + p end
+        a, b, p = math.floor(a / 2), math.floor(b / 2), p * 2
+    end
+    return r
+end }
 SHOT.asked = {}
 local get = GetLibQuestieDB
 GetLibQuestieDB = function(contract, who, ...)
@@ -70,8 +79,8 @@ C_Map.GetMapLevels = function(id) if levels[id] then return levels[id][1], level
 class World(Maps):
     """A player of globe_maps.py with the real QuestieDB. level: theirs; at: (land, north, west)."""
 
-    def __init__(self, level=None, at=None, real=True, before="", **k):
-        self.real, self.level, self.stands = real, level, at
+    def __init__(self, level=None, at=None, real=True, before="", race=('Tauren', 6), klass=('Warrior', 'WARRIOR', 1), **k):
+        self.real, self.level, self.stands, self.who = real, level, at, (race, klass)
         was = os.getcwd()
         os.chdir(REAL)
         try:
@@ -85,6 +94,8 @@ class World(Maps):
         if self.stands:
             p = self.stub.player
             p.map, p.x, p.y = self.stands
+        (race, n), (name, file, c) = self.who
+        self.lua.execute("UnitRace = function() return '%s', '%s', %d end UnitClass = function() return '%s', '%s', %d end" % (race, race, n, name, file, c))
         if self.real:
             self.lua.execute("LibQuestieDB = setmetatable({}, { __index = function(_, k) error('the old global of QuestieDB is read: ' .. tostring(k)) end })")
 
@@ -92,6 +103,21 @@ class World(Maps):
         """What the stone panel has: its title and its lines."""
         s = self.ns.HereState()
         return s.title, [plain(l.text) + ("  " + plain(l.far) if l.far else "") for l in s.lines.values()] if s.shown else []
+
+    def take(self, text, kind):
+        """The first of a kind that Find A Place lists for a text, chosen; what the panel has then."""
+        self.find(text, 60)
+        box = self.ns.FindBox()
+        box.Take(next(one for one in box.list.values() if one.kind == kind))
+        self.frames(6)
+        return self.here()
+
+    def press(self, text):
+        """A line of the panel that begins so, pressed."""
+        row = next(l.row for l in self.ns.HereState().lines.values() if plain(l.text).startswith(text))
+        row.scripts["OnClick"](row)
+        self.frames(6)
+        return self.here()
 
     def find(self, text, n=40):
         """What Find A Place lists for a text, once it has read what it must."""
@@ -127,13 +153,25 @@ def c101():
     assert g.ns.Base.QuestDB.Lib() is None and len([m for m in g.stub.told.values() if "cannot be used: too new" in m]) == 1
 
 
+def skyborne():
+    """(with cycle 103) a race past the 32nd: the Horde's Skyborne have the quests the Horde has"""
+    count = "function(ns) ns.Base.QuestDB.Forget() local n = 0 for _, g in ipairs(ns.Base.QuestDB.Givers()) do n = n + #g.quests end return n end"
+    n = {}
+    for race in (("Tauren", 6), ("Skyborne", 96)):
+        g = World(level=16, race=race)
+        n[race[0]] = g.lua.eval(count)(g.ns)
+        assert g.ns.QuestForMe(1) is not None
+    assert n["Skyborne"] > 0.8 * n["Tauren"] > 20, n
+
+
 def c102():
     """any creature by its name: its levels, whether it is more than one can take, and the nearest of them; places still first"""
     g = World(level=16)
     got = g.find("hogger")
     assert got[0].startswith("Hogger  level 11 elite, in Elwynn Forest"), got
-    got = g.find("plainstr")
-    assert got[0].startswith("Plainstrider Menace  Your Quest") and any(re.match(r"Greater Plainstrider  level 11-12, \d+ yards", l) for l in got), got
+    assert g.find("plainstr")[0].startswith("Plainstrider Menace  Your Quest")
+    got = g.find("greater plainstr")
+    assert any(re.match(r"Greater Plainstrider  level 11-12, \d+ yards", l) for l in got), got
     assert len(got) == len(set(got)) and not any("GM can see" in l for l in g.find("waypoint")), "a leftover of the game's is offered"
     # a place by that name is before a creature, and two letters look for nothing
     assert g.find("the crossroads")[0].startswith("The Crossroads  ")
@@ -153,6 +191,37 @@ def c102():
     assert g.find("hogger") == [] or "level" not in " ".join(g.find("hogger"))
     g.find("")
     assert "creature" not in g.ns.FindBox().hint.GetText(g.ns.FindBox().hint)
+
+
+def c103():
+    """any item: a page with every way to have it, the nearest of each, and only what is for you"""
+    g = World(level=16)
+    title, lines = g.take("copper ore", "Item")
+    assert title == "Copper Ore" and lines[0] == "Gathered Or Found In" and lines[1].startswith("Copper Vein  ") and "yards" in lines[1], lines
+    assert "Now And Then Dropped By" in lines and any(re.match(r"and \d{3} more", l) for l in lines), lines
+    title, lines = g.take("strider meat", "Item")
+    assert lines[0] == "Dropped By" and re.match(r"Greater Plainstrider, level 11-12, 33%  \d+ yards", lines[1]), lines
+    title, lines = g.take("refreshing spring", "Item")
+    assert lines[0] == "Sold By" and "Barg" in lines[1] and "From A Quest" in lines and not any("Elwynn" in l for l in lines), lines
+    # one in another: its own page, and back
+    g.take("linen cloth", "Item")
+    title, lines = g.press("Mysterious Lockbox")
+    assert title == "Mysterious Lockbox" and lines[0] == "Back To Linen Cloth", (title, lines)
+    title, lines = g.press("Back To")
+    assert title == "Linen Cloth" and not lines[0].startswith("Back") and any("nobody lists which" in l for l in lines), lines
+    # a line goes there, and the item is there again the next time
+    g.press("Battered Chest")
+    g.frames(60)
+    assert g.ns.CardState().name == "Battered Chest"
+    assert any(l.startswith("Linen Cloth  Item") for l in g.find("")), g.find("")
+    g.ns.FindBox().Hide(g.ns.FindBox())
+    assert any("Linen Cloth" in k for k in g.menu("goto")), list(g.menu("goto"))
+    skyborne()
+    # by the gamepad's letters the first line is lit
+    g.ns.LoreOpen("Item", g.lua.eval("{ 2770 }"), "Copper Ore", True, True)
+    g.frames(6)
+    assert g.ns.HereSel() == 2, g.ns.HereSel()
+    g.said()
 
 
 def main(only=()):
