@@ -246,8 +246,9 @@ Less, lighter, clear.
 | 141 | done | Every quest has a page, yours or not: who gives and takes it, what it asks, what must come first, what it leads to and how long the chain goes on; found by name in Find A Place, and What It Leads To stands on the quest log's page as well | `092beb6` |
 | 142 | done | What Is Here's line of a zone's quests opens a list of them: those to pick up now with the nearest first, each shown at its giver with its page; those for later on a page of their own with the level or the quest each waits for | `ad0f106` |
 | 143 | done | In a zone's list, what opens with your next two levels and after the quests you have; Quests That Open Soon in Find A Place has the same for the whole world, the nearest first | `951543e` |
-| 144 | done | Worth A Detour: the places on your continent where three or more quests for you start together, by the experience they give for the time they take with the way there counted; each shown with its quests | (cycle 144) |
-| 145 to 200 | to do | | |
+| 144 | done | Worth A Detour: the places on your continent where three or more quests for you start together, by the experience they give for the time they take with the way there counted; each shown with its quests | `abdee87` |
+| 145 | done | A zone's list says how many of its quests for your race and class are done; Zones By Quests Done lists the zones you have begun, the one nearest to done first, with how many are left | (cycle 145) |
+| 146 to 200 | to do | | |
 
 ## Choices taken
 

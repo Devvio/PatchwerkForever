@@ -1372,10 +1372,11 @@ def c142():
     title, lines = g.here()
     whole = g.whole()
     now = []
-    for l in whole[1:]:
+    for l in whole[2:]:
         if "  " not in l:
             break
         now.append(l)
+    whole.pop(0)
     assert title == "Quests In The Barrens" and whole[0] == "To Pick Up Now" and len(now) == int(line.split()[0]), (line, len(now))
     yards = [int(l.split("  ")[1].split()[0].replace(",", "")) for l in now if "yards" in l]
     assert yards == sorted(yards) and len(yards) > 10, yards
@@ -1462,6 +1463,42 @@ def c144():
     t = time.time()
     g.ns.QuestHubs()
     assert time.time() - t < 0.05, time.time() - t
+    assert not g.problems(), g.problems()
+
+
+def done(g, *ids):
+    """Quests that were handed in."""
+    have = g.lua.eval("function(list) local is, was = {}, C_QuestLog.IsQuestFlaggedCompleted for _, id in pairs(list) do is[id] = true end C_QuestLog.IsQuestFlaggedCompleted = function(id) return is[id] or was and was(id) or false end end")
+    have(g.lua.table(*ids))
+
+
+def zone_of(g, name):
+    return next(z for c in g.ns.ZONES.values() for z in c.zones.values() if g.ns.G.ZoneName(z) == name)
+
+
+def c145():
+    """this zone, how far: how many of its quests are done, over its list; and the zones you have begun, the one with least left first"""
+    g = World(level=16, at=(1, -450, -2650))
+    here(g)
+    reading(g)
+    barrens, durotar = zone_of(g, "The Barrens"), zone_of(g, "Durotar")
+    list_, before = g.ns.QuestsOf(barrens)
+    left = [q.id for q in list_.values() if q.now][:10]
+    some = [q.id for q in g.ns.QuestsOf(durotar)[0].values()][:5]
+    done(g, *left, *some)
+    g.event("QUEST_TURNED_IN", 1)
+    g.frames(80)
+    _, after = g.ns.QuestsOf(barrens)
+    assert after.done >= before.done + 10 and after.all == before.all, (before.done, after.done)
+    g.ns.QuestsHere(barrens)
+    g.frames(5)
+    assert g.whole()[0] == "%d of %d done" % (after.done, after.all), g.whole()[0]
+    g.take("zones by quests", "List")
+    lines = g.whole()
+    assert g.here()[0] == "Zones By Quests Done" and any(l.startswith("The Barrens, %d of %d" % (after.done, after.all)) for l in lines) and any(l.startswith("Durotar, ") for l in lines), lines
+    g.press("Durotar")
+    g.frames(30)
+    assert g.here()[0] == "Quests In Durotar"
     assert not g.problems(), g.problems()
 
 

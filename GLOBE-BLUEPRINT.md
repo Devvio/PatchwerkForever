@@ -911,6 +911,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **144.** Experience from QuestieDB's own table of it, less for quests more than five levels below you, as the game does it. Four minutes a quest is a guess that weighs all places alike.
 
+**145.** Counted in the same reading: a quest belongs to the zone where its first giver stands. Daily and holiday quests are in neither number.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

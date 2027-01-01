@@ -81,7 +81,7 @@ function ns.QuestsHere(zone)
 		local function add(line) out[#out + 1] = line end
 		local list, count = ns.QuestsOf(zone)
 		if not list then return { READING } end
-		for i = 1, LAST do if SECTIONS[i] then SECTIONS[i](add, list, zone, count) end end
+		for i = 0, LAST do if SECTIONS[i] then SECTIONS[i](add, list, zone, count) end end
 		if #out == 0 then add({ text = GREY:format('Nothing here for you now.') }) end
 		return out
 	end)
@@ -254,3 +254,44 @@ function ns.HubsOpen()
 end
 ns.FindPage('Worth A Detour', 'many quests together towns with quests hub', function() return ns.LoreKnown() and '' end, ns.HubsOpen)
 SECTIONS[8] = function(add) add({ icon = 'next', apart = true, text = 'Worth A Detour', does = 'list where several quests for you start together', click = ns.HubsOpen }) end
+
+---------------------------------------------------------------------------
+-- How far a zone is done
+---------------------------------------------------------------------------
+SECTIONS[0] = function(add, _, _, count)
+	if count.all > 0 then add({ icon = 'done', text = count.done == count.all and 'All of its quests are done' or ('%d of %d done'):format(count.done, count.all), tip = { 'Of the quests that start here and are for your race and class. Daily ones and those of holidays are not counted.' } }) end
+end
+-- The zones you have done any of, the one with least left first; then those you have not begun, for your level.
+local function ByZone()
+	local out = {}
+	local all = ns.QuestsAll()
+	if not all then return { READING } end
+	local begun, whole = {}, 0
+	for map, data in pairs(ns.ZONES or {}) do
+		for _, zone in ipairs(G.continents[map] and data.zones or {}) do
+			local _, count = ns.QuestsOf(zone)
+			if count.all > 0 and count.done > 0 then
+				if count.done == count.all then whole = whole + 1 end
+				begun[#begun + 1] = { zone = zone, count = count, name = G.ZoneName(zone), left = count.all - count.done }
+			end
+		end
+	end
+	table.sort(begun, function(a, b)
+		local ad, bd = a.left == 0, b.left == 0
+		if ad ~= bd then return bd end
+		local pa, pb = a.count.done / a.count.all, b.count.done / b.count.all
+		if pa ~= pb then return pa > pb end
+		return a.name < b.name
+	end)
+	if whole > 0 then out[1] = { text = ns.Count(whole, '1 zone is done whole.', '%d zones are done whole.') } end
+	for _, one in ipairs(begun) do
+		out[#out + 1] = { icon = one.left == 0 and 'done' or 'bang', key = one.zone, text = one.name .. GREY:format((', %d of %d'):format(one.count.done, one.count.all)), far = one.left > 0 and ('%d left'):format(one.left) or '', does = 'show the zone, and list what is left',
+			click = function()
+				for map, data in pairs(ns.ZONES) do for _, zone in ipairs(data.zones) do if zone == one.zone then ns.GoToPlace(ns.ZonePlace(G.continents[map], zone), true) end end end
+				ns.QuestsHere(one.zone)
+			end }
+	end
+	if #out == 0 then out[1] = { text = GREY:format('You have handed in no quest yet.') } end
+	return out
+end
+ns.FindPage('Zones By Quests Done', 'how far complete quests loremaster', function() return ns.LoreKnown() and '' end, function() Show('Zones By Quests Done', ByZone) end)
