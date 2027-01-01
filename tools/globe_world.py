@@ -2129,6 +2129,37 @@ def c161():
     assert not g.problems(), g.problems()
 
 
+def c162():
+    """from there to there: two places typed with "to" between them, or the page's own line, which asks where the way begins; the way back; and from you again"""
+    g = World(level=16, at=(1, -450, -2650))
+    here(g)
+    fly(g)
+    rows = g.find("ratchet to thunder", 5)
+    assert rows[0].startswith("From Ratchet To Thunder Bluff"), rows
+    box = g.ns.FindBox()
+    box.Take(box.list[1])
+    g.frames(5)
+    title, lines = g.here()
+    assert title == "From Ratchet To Thunder Bluff" and any(l.startswith("Fly to Thunder Bluff") for l in lines), lines
+    there = lines[0]
+    g.press("The Other Way Round")
+    assert g.here()[0] == "From Thunder Bluff To Ratchet" and any(l.startswith("Fly to Ratchet") for l in g.here()[1]), g.here()
+    g.press("From Where You Are")
+    assert g.here()[0] == "The Way To Ratchet" and g.here()[1][0] != there
+    g.press("Begin Somewhere Else")
+    g.frames(3)
+    box = g.ns.FindBox()
+    assert box.ask and "begins at" in box.hint.GetText(box.hint)
+    box.edit.SetText(box.edit, "camp taurajo")
+    box.List()
+    box.Take(box.list[1])
+    g.frames(5)
+    assert g.here()[0] == "From Camp Taurajo To Ratchet", g.here()
+    # a name with "to" in it is still found, and what is no place gives no way
+    assert not any(r.startswith("From ") for r in g.find("nothing to nowhere", 5))
+    assert not g.problems(), g.problems()
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")

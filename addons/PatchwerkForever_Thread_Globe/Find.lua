@@ -208,6 +208,15 @@ local function Usual()
 	return out
 end
 
+-- The one place a name means: the name itself, else the shortest that begins with it.
+local function Named(list, want)
+	local best
+	for _, one in ipairs(#want >= 3 and list or {}) do
+		if one.p and (one.low == want or one.low:find(want, 1, true) == 1 or one.low:find('the ' .. want, 1, true) == 1) and (not best or #one.name < #best.name) then best = one end
+	end
+	return best
+end
+
 -- Those whose names have the words typed in them: names that begin with them first, then by name.
 local function Matching(list, text)
 	local want = (text or ''):lower():gsub('^%s+', ''):gsub('%s+$', '')
@@ -226,6 +235,10 @@ local function Matching(list, text)
 	local offered = ns.ServicesFor and #want >= 2 and ns.ServicesFor(want) or {}
 	local lists = Pages(want)
 	local by = ns.PlaceByNumbers(text)                -- (45.2 61.3: YourPlaces.lua)
+	-- (ratchet to booty bay: the way between two places, Plan.lua)
+	local a, b = want:match('^(.-)%s+to%s+(.+)$')
+	a, b = a and ns.WayOpen and Named(list, a), b and Named(list, b)
+	if a and b and a ~= b then table.insert(lists, 1, { name = ('From %s To %s'):format(a.name, b.name), kind = 'Way', Open = function() ns.WayOpen(b, a) end }) end
 	if by then table.insert(lists, 1, { name = by.named and by.name or by.zone or by.name, kind = 'Place', p = by.p, reach = SPOT }) end
 	local lore = ns.LoreFor(want, LISTED / 3)   -- (creatures, items and things: Lore.lua)
 	if #found == 0 and #offered == 0 and #lore == 0 and #lists == 0 and #want >= 4 then
@@ -423,7 +436,7 @@ local function Box()
 		return out
 	end
 	local function List()
-		box.list = box.ask and Names(box.ask, edit:GetText()) or Matching(box.all or {}, edit:GetText())
+		box.list = box.ask and box.ask.names and Names(box.ask, edit:GetText()) or Matching(box.all or {}, edit:GetText())
 		box.hint:SetText(box.ask and box.ask.hint or Hint())
 		if (edit:GetText() or '') == '' then box.hint:Show() else box.hint:Hide() end
 		-- (as large as its words are: Text Size)
@@ -442,7 +455,7 @@ local function Box()
 			row:SetPoint('TOPLEFT', box, 'TOPLEFT', 5, -down - (i - 1) * step)
 		end
 		-- (and a line for how many more there are, or that more names are still being read)
-		box.reading = not box.ask and #(edit:GetText() or '') > 2 and ns.LoreReading()
+		box.reading = not (box.ask and box.ask.names) and #(edit:GetText() or '') > 2 and ns.LoreReading()
 		local more = (box.reading or #box.list > min(room, MOST)) and 1 or 0
 		room = min(room - more, MOST)
 		box.rowsShown, box.from = min(room, #box.list), 1
@@ -456,7 +469,7 @@ local function Box()
 	function box.Take(one)
 		local ask = box.ask
 		box:Hide()
-		if one and ask then ask.Done(one.name) elseif one then Go(one) end
+		if one and ask then ask.Done(ask.names and one.name or one) elseif one then Go(one) end
 	end
 	box:SetScript('OnHide', function() box.ask = nil end)
 	edit:SetScript('OnTextChanged', function() List() end)
@@ -488,7 +501,7 @@ function ns.FindAPlace(ask)
 	local b = Box()
 	b:Hide()
 	b.ask = type(ask) == 'table' and ask or nil
-	b.all = b.ask and {} or Everything()
+	b.all = b.ask and b.ask.names and {} or Everything()
 	b.edit:SetText('')
 	b.List()
 	b:Show()

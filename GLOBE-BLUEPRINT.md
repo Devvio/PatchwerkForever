@@ -945,6 +945,8 @@ The queue and the choices are in `GLOBE-CYCLES-4.md`; here is how each was built
 
 **161.** `Plan.lua`: Dijkstra over the flight points you have and the docks of Routes (Thread)'s crossings; every two places of one continent are joined by a walk (straight, a fifth longer). The wait for a ship is the average, or the true one where Sky.lua has seen it leave. You ride as fast as you were last seen to. The inn is kept where you stood when you were bound (`Mine().inn`).
 
+**162.** `ns.FindAPlace(ask)` without `names` offers places and hands over the one taken. `Named()` takes the shortest name that begins with what was typed.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

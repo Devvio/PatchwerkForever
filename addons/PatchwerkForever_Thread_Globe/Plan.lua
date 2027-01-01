@@ -217,10 +217,27 @@ function page.Lines()
 		local other = ns.Way(page.to, nil, true)
 		if other then add({ icon = 'point', apart = true, text = 'Without your hearthstone', far = ns.Took(other.secs) }) end
 	end
+	add({ icon = 'flag', apart = true, text = 'Begin Somewhere Else', does = 'name the place where the way begins', click = function()
+		local to = page.to
+		ns.FindAPlace({ hint = 'The way begins at ...', Done = function(one) if one.p or one.lore then ns.WayOpen(to, one) end end })
+	end })
+	if page.from then
+		add({ icon = 'next', text = 'The Other Way Round', does = 'show the way back', click = function() ns.WayOpen(page.from, page.to) end })
+		add({ icon = 'you', text = 'From Where You Are', does = 'show the way from you', click = function() ns.WayOpen(page.to) end })
+	end
 	return out
 end
+-- to, from (nil: you): each { name, p } or { name, map, x, y }.
+local function Spot(one)
+	if one.lore and not one.p then ns.LoreFill(one) end
+	local map, x, y = one.map, one.x, one.y
+	if not map and one.p then map, x, y = Marks.Place(one.p) end
+	return map and { map = map, x = x, y = y, name = one.name } or nil
+end
 function ns.WayOpen(to, from)
-	page.to, page.from = { map = to.map, x = to.x, y = to.y, name = to.name }, from
+	to, from = Spot(to), from and Spot(from) or nil
+	if not to then return end
+	page.to, page.from = to, from
 	page.title = from and ('From %s To %s'):format(from.name, to.name) or 'The Way To ' .. to.name
 	ns.HereShow(page, ns.Using() ~= 'mouse' or nil)
 end

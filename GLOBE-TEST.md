@@ -429,3 +429,5 @@ Cycles 101 to 200 (`GLOBE-CYCLES-4.md`), built and checked outside the game and 
 | 160 | With worn armor, open What Is Here in a zone with much in it | You Need, then In and the zone's name, then everything that was there before, by wheel or stick to the end |
 | 161 | Open the card of a far town or one over the sea | Quickest: fly from ..., about so many minutes; The Way There lists walk, flight, ship, walk |
 | 161 | Bind at an inn in a city, open the globe elsewhere | The hearthstone's mark stands at that inn |
+| 162 | Type ratchet to thunder bluff in Find A Place | From Ratchet To Thunder Bluff is the first line, and opens its steps |
+| 162 | On The Way There press Begin Somewhere Else with a gamepad | The box asks where the way begins; the named place becomes the start |

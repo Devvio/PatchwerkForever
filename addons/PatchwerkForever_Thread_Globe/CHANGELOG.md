@@ -85,6 +85,7 @@ What you would look up elsewhere.
 ### Getting there
 
 - **The quickest way** to any place, the other continent's too: on foot, flying, by ship and by hearthstone, as one answer. The card says it in a line; The Way There lists the steps.
+- The way between any two places: type *Ratchet to Thunder Bluff* in Find A Place, or press Begin Somewhere Else on the page of a way.
 
 ### Days and looks
 
