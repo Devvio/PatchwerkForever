@@ -13,7 +13,8 @@ local Ask, NumberOf = ns.Ask, ns.NumberOf
 local WORN = 0.35                     -- of a piece's strength: less is said
 local FULL = 2                        -- free places in the bags: so few is said
 local CLOSE = 0.004
--- What can be needed, in the order it is said: functions giving { key, icon, text, short (in a few words), Who (the nearest), tip } or nil.
+-- What can be needed, in the order it is said: functions giving { key, icon, text, Who (function: so many of the nearest who can help, and
+-- whether they are still being read), tip } or nil.
 local NEEDS = {}
 
 -- The nearest you have dealt with whose trade holds one of the words.
@@ -30,12 +31,12 @@ local function Dealt(words)
 	end
 	return best
 end
--- The nearest who do a thing (Services.lua); nil, and whether they are still being read.
+-- Those who do a thing, by what the game says they do (Services.lua).
 local function Who(what, words)
-	return function()
-		if not ns.WorkersKnown() then return Dealt(words) end
-		local near, whole = ns.ServicesThat(what, 1)
-		return near[1], not whole
+	return function(most)
+		if not ns.WorkersKnown() then return { Dealt(words) } end
+		local near, whole = ns.ServicesThat(what, most)
+		return near, not whole
 	end
 end
 
@@ -48,7 +49,7 @@ NEEDS[1] = function()
 		if now and most and most > 0 then least = math.min(least or 1, now / most) end
 	end
 	if not least or least > WORN then return nil end
-	return { key = 'repair', icon = 'smith', text = least <= 0 and 'Something you wear is broken' or ('Your armor is worn, %d%% left'):format(math.ceil(least * 100)), short = 'repairs',
+	return { key = 'repair', icon = 'smith', text = least <= 0 and 'Something you wear is broken' or ('Your armor is worn, %d%% left'):format(math.ceil(least * 100)),
 		tip = { 'Of the piece that is worst.' }, Who = Who('repairs', ns.MENDS) }
 end
 -- (only bags that hold anything: not a quiver or a bag for herbs)
@@ -61,7 +62,7 @@ NEEDS[2] = function()
 		if n and (family or 0) == 0 then free, any = free + n, any or (NumberOf(Ask(bags.GetContainerNumSlots, bag)) or 0) > 0 end
 	end
 	if not any or free > FULL then return nil end
-	return { key = 'bags', icon = 'shop', text = free == 0 and 'Your bags are full' or ns.Count(free, 'Your bags have 1 place left', 'Your bags have %d places left'), short = 'a merchant', tip = { 'Any merchant will do.' }, Who = Who('sells', { 'vendor', 'merchant', 'shop', 'goods' }) }
+	return { key = 'bags', icon = 'shop', text = free == 0 and 'Your bags are full' or ns.Count(free, 'Your bags have 1 place left', 'Your bags have %d places left'), tip = { 'Any merchant will do.' }, Who = Who('sells', { 'vendor', 'merchant', 'shop', 'goods' }) }
 end
 -- (a hunter's: what is in the quiver's own place)
 local AMMO, SOME = { [2] = { 2512, 2515, 3030, 11285 }, [3] = { 2516, 2519, 3033, 11284 } }, 200      -- arrows and bullets that are sold, the weakest first
@@ -77,11 +78,11 @@ NEEDS[3] = function()
 	local id, n = NumberOf(Ask(GetInventoryItemID, 'player', 0)), NumberOf(Ask(GetInventoryItemCount, 'player', 0))
 	if not id then n = 0 end
 	if not n or n >= SOME then return nil end
-	return { key = 'ammo', icon = 'shop', text = n == 0 and (gun and 'You have no bullets' or 'You have no arrows') or ns.Count(n, '1 shot left', '%d shots left'), short = 'arrows', Who = function()
-		if not ns.WorkersKnown() then return Dealt({ 'bowyer', 'gunsmith', 'fletcher' }) end
+	return { key = 'ammo', icon = 'shop', text = n == 0 and (gun and 'You have no bullets' or 'You have no arrows') or ns.Count(n, '1 shot left', '%d shots left'), Who = function(most)
+		if not ns.WorkersKnown() then return { Dealt({ 'bowyer', 'gunsmith', 'fletcher' }) } end
 		local best
 		for _, item in ipairs(list) do if (db.Get('Item', item, 'requiredLevel') or 0) <= (ns.MyLevel() or 1) then best = item end end
-		return ns.NearestOf(db.Get('Item', best or list[1], 'vendors') or {}, 'Sells ' .. (db.Get('Item', best or list[1], 'name') or 'Arrows'), 1)[1]
+		return ns.NearestOf(db.Get('Item', best or list[1], 'vendors') or {}, 'Sells ' .. (db.Get('Item', best or list[1], 'name') or 'Arrows'), most)
 	end }
 end
 
@@ -132,11 +133,101 @@ NEEDS[4] = function()
 	local n = kept.left or 0
 	for level, more in pairs(kept.later or {}) do if level <= me then n = n + more end end
 	if n == 0 and not kept.guess then return nil end
-	return { key = 'learn', icon = 'trainer', text = kept.guess and 'Your trainer may have something new' or ns.Count(n, '1 new thing to learn', '%d new things to learn'), short = 'your trainer', Who = function()
-		if not ns.WorkersKnown() then return Dealt({ (Ask(UnitClass, 'player') or 'trainer'):lower() }) end
+	return { key = 'learn', icon = 'trainer', text = kept.guess and 'Your trainer may have something new' or ns.Count(n, '1 new thing to learn', '%d new things to learn'), Who = function()
+		if not ns.WorkersKnown() then return { Dealt({ (Ask(UnitClass, 'player') or 'trainer'):lower() }) } end
 		local all = ns.ServicesFor(Trains():lower(), 20, function(one) return me <= FIRST or not VALLEYS[select(2, ns.AreaAt(one.p)) or 0] end)
-		return all[1], not ns.ServicesAll()
+		return all, not ns.ServicesAll()
 	end }
+end
+
+---------------------------------------------------------------------------
+---------------------------------------------------------------------------
+-- Who sells it
+---------------------------------------------------------------------------
+-- What is sold to everybody, by the level it asks for (the game's numbers); and what each class's spells use up, from the level they are learned.
+local FOOD = { [1] = { 117, 787, 2070, 4536, 4540, 4604 }, [5] = { 414, 2287, 4537, 4541, 4592, 4605 }, [15] = { 422, 3770, 4538, 4542, 4593, 4606 }, [25] = { 1707, 3771, 4539, 4544, 4594, 4607 },
+	[35] = { 3927, 4599, 4601, 4602, 4608, 21552 }, [45] = { 8932, 8948, 8950, 8952, 8953, 8957 } }
+local WATER = { [1] = { 159 }, [5] = { 1179 }, [15] = { 1205 }, [25] = { 1708 }, [35] = { 1645 }, [45] = { 8766 } }
+local REAGENTS = { ROGUE = { [22] = 5140 }, SHAMAN = { [30] = 17030 }, PALADIN = { [30] = 17033, [52] = 21177 }, PRIEST = { [48] = 17028, [56] = 17029 }, MAGE = { [20] = 17031, [40] = 17032, [56] = 17020 },
+	DRUID = { [20] = 17034, [30] = 17035, [40] = 17036, [50] = 17037, [60] = 17038 }, WARLOCK = { [50] = 5565, [60] = 16583 } }
+local BAGS = { 4496, 4498, 4497 }
+local NO_MANA = { WARRIOR = true, ROGUE = true }
+local function Class() return select(2, Ask(UnitClass, 'player')) end
+
+-- The best of a list by level that you can use, and its level.
+local function Best(by)
+	local best
+	for level in pairs(by) do if level <= (ns.MyLevel() or 1) and level > (best or 0) then best = level end end
+	return best and by[best], best
+end
+-- The nearest who sells one of these things, each creature once: as ns.NearestOf gives them, with what they sell.
+local function Sellers(items, kind, most)
+	local npcs, seen = {}, {}
+	for _, item in ipairs(items) do
+		for _, npc in ipairs(ns.Base.QuestDB.Get('Item', item, 'vendors') or {}) do
+			if not seen[npc] then
+				seen[npc] = item
+				npcs[#npcs + 1] = npc
+			end
+		end
+	end
+	local out = ns.NearestOf(npcs, kind, most)
+	for _, one in ipairs(out) do one.item = seen[one.id] end
+	return out
+end
+local function ItemName(item) return ns.Base.QuestDB.Get('Item', item, 'name') end
+
+-- { { what, items, one (the thing is always the same: its name is said) }, ... } for your class and level.
+local function Wares()
+	local out, class = { { 'Food', (Best(FOOD)) } }, Class()
+	if not NO_MANA[class or ''] then out[#out + 1] = { 'Water', (Best(WATER)) } end
+	if class == 'HUNTER' then
+		local arrows, bullets = {}, {}
+		for i, level in ipairs({ 1, 10, 25, 40 }) do arrows[level], bullets[level] = { AMMO[2][i] }, { AMMO[3][i] } end
+		out[#out + 1] = { 'Arrows', (Best(arrows)) }
+		out[#out + 1] = { 'Bullets', (Best(bullets)) }
+	end
+	local levels = {}
+	for level in pairs(REAGENTS[class or ''] or {}) do if level <= (ns.MyLevel() or 1) then levels[#levels + 1] = level end end
+	table.sort(levels)
+	for i, level in ipairs(levels) do
+		-- (a druid's seeds: the best is enough)
+		if class ~= 'DRUID' or i == #levels then out[#out + 1] = { ItemName(REAGENTS[class][level]), { REAGENTS[class][level] } } end
+	end
+	out[#out + 1] = { 'A Bag', BAGS }
+	return out
+end
+local SIGNS = { Food = 'inn', Water = 'inn' }
+ns.FindPage('Who Sells It', 'food water drink arrows bullets reagents bags vendor shopping supplies', function() return ns.LoreKnown() and '' end, function()
+	ns.HereShow({ title = 'Who Sells It', Lines = function()
+		local out = {}
+		for i, ware in ipairs(Wares()) do
+			local who = Sellers(ware[2] or {}, 'Sells ' .. (ware[1] == 'A Bag' and 'Bags' or ware[1]), 1)[1]
+			local thing = who and ItemName(who.item)
+			out[i] = { icon = SIGNS[ware[1]] or 'shop', key = ware[1], text = ware[1] .. (thing and thing ~= ware[1] and ns.SOFT:format(', ' .. thing) or ''), far = who and (ns.AwayFrom(who.p)) or 'not on this continent', tip = who and { who.name } or nil,
+				does = who and 'show the nearest who sells it' or nil, click = who and function() ns.GoToPlace(who, true) end or nil }
+		end
+		return out
+	end }, ns.Using() ~= 'mouse' or nil)
+end)
+-- (said only of what you have had: nobody is told to buy what they do not use)
+NEEDS[5] = function()
+	local count, mine = C_Item and C_Item.GetItemCount or GetItemCount, REAGENTS[Class() or '']
+	if not mine or type(count) ~= 'function' then return nil end
+	local kept = ns.Mine()
+	for level, item in pairs(mine) do
+		local n = level <= (ns.MyLevel() or 0) and NumberOf(Ask(count, item))
+		if n and n > 0 then
+			kept.had = kept.had or {}
+			kept.had[item] = true
+		elseif n and kept.had and kept.had[item] and not (Class() == 'DRUID' and mine[level + 10] and level + 10 <= (ns.MyLevel() or 0)) then
+			local name = ns.WorkersKnown() and ItemName(item) or nil
+			return { key = 'reagent', icon = 'shop', text = name and 'You have no ' .. name or 'A reagent of yours has run out', Who = function(most)
+				if not ns.WorkersKnown() then return { Dealt({ 'reagent' }) } end
+				return Sellers({ item }, 'Sells ' .. name, most)
+			end }
+		end
+	end
 end
 
 ---------------------------------------------------------------------------
@@ -149,9 +240,8 @@ function ns.Needs()
 	for _, Need in ipairs(NEEDS) do
 		local one = Need()
 		if one then
-			local more
-			one.who, more = one.Who()
-			waiting = waiting or more or false
+			local near, more = one.Who(1)
+			one.who, waiting = near[1], waiting or more or false
 			out[#out + 1] = one
 		end
 	end

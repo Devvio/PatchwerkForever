@@ -75,6 +75,7 @@ What you would look up elsewhere.
 - **New things to learn**: the globe remembers what your trainer had for later levels, and says so when you reach them, with the nearest trainer.
 - **When you are dead** the globe leads you to your body, says how long the run is and who stands around it.
 - **If you fall**: Around You and the card of open ground say which graveyard is nearest and how long the run back is. Graveyards lists them all.
+- **Who Sells It** (Find A Place: food, arrows, reagents): what you use at your level, with the nearest who sells it.
 
 ### Days and looks
 

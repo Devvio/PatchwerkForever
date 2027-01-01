@@ -421,3 +421,4 @@ Cycles 101 to 200 (`GLOBE-CYCLES-4.md`), built and checked outside the game and 
 | 153 | Die, and open the globe before and after you release | Before: how far the run back would be. After: Your Body first in the list with its distance, the gold ring at it, Around Your Body lists who is there |
 | 154 | Press open ground with foes on it | The card ends with the graveyard and the time back |
 | 154 | Find A Place: type 'graveyards' | All of your continent, nearest first |
+| 155 | Find A Place: type 'who sells' | Food and water for your level, your class's reagents, each with the nearest seller |

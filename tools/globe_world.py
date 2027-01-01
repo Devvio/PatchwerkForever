@@ -1854,6 +1854,41 @@ def c154():
     assert not g.problems(), g.problems()
 
 
+def c155():
+    """who sells it: food, water, arrows and a class's reagents for your level, each with the nearest who has it; and what you have used before and run out of is said under You Need"""
+    COUNT = NEED + "HAVE = {} C_Item.GetItemCount = function(id) return HAVE[id] or 0 end"
+    def page(klass, level):
+        g = World(level=level, at=(1, -450, -2650), before=COUNT, klass=klass)
+        here(g)
+        g.frames(20)
+        title, _ = g.take("reagents", "List")
+        assert title == "Who Sells It", title
+        return g, g.whole()
+    g, w = page(('Warrior', 'WARRIOR', 1), 16)
+    assert [l.split(",")[0].split("  ")[0] for l in w] == ["Food", "A Bag"] and "yards" in w[0], w
+    h, l = page(('Hunter', 'HUNTER', 3), 26)
+    assert any(x.startswith("Arrows, Razor Arrow") for x in l) and any(x.startswith("Bullets, Solid Shot") for x in l) and any(x.startswith("Water, Sweet Nectar") for x in l), l
+    s, l = page(('Shaman', 'SHAMAN', 7), 31)
+    assert any(x.startswith("Ankh  ") for x in l), l
+    d, l = page(('Druid', 'DRUID', 11), 42)
+    assert sum("Seed" in x for x in l) == 1 and any("Ashwood Seed" in x for x in l), l
+    db = s.ns.Base.QuestDB
+    s.press("Ankh")
+    s.frames(20)
+    name = s.ns.CardState().name
+    sellers = list(db.Get("Item", 17030, "vendors").values())
+    near = min((((p[2] + 450) ** 2 + (p[3] + 2650) ** 2) ** 0.5, db.Get("Npc", i, "name")) for i in sellers if db.Friendly(i) for p in db.NpcSpots(i).values() if p[1] == 1)
+    assert name == near[1], (name, near)
+    s.ns.HereShow(None)
+    assert not needs(s)
+    s.lua.globals().HAVE[17030] = 2
+    assert not needs(s)
+    s.lua.globals().HAVE[17030] = 0
+    assert needs(s)[0].startswith("You have no Ankh") and "yards" in needs(s)[0], needs(s)
+    for x in (g, h, s, d):
+        assert not x.problems(), x.problems()
+
+
 def main(only=()):
     if not REAL:
         print("Globe (Thread), what is in the world: passed over, no checkout of QuestieDB (see globe_world.py).")
