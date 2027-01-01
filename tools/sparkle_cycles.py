@@ -214,6 +214,22 @@ def c2():
     assert g.words() == ("Battered Chest", None)
 
 
+def c3():
+    """too little skill is dimmed or hidden as no profession is, and status says what it needs; enough skill, or a skill not known, shows"""
+    g = Game({"sparkleCannot": "hide"})
+    g.skills(ore=40)
+    assert g.point("Tin Vein", 1732, MINE) is None
+    assert "it needs Ore craft 65, you have 40, and Herbs And Ore I Cannot Gather is set to Hide" in g.slash("status")
+    g.ns.Set("sparkleCannot", "dim")
+    g.run(1)
+    assert abs(g.mark().dim - 0.3) < 1e-6
+    g.skills(ore=65)
+    assert g.mark().dim == 1
+    g.ns.Set("sparkleCannot", "hide")
+    assert g.mark() and g.point("Starsilver Vein", 999001, MINE)
+    assert g.point("Peacebloom", 1618) is None and "does not have Herbalism" in g.slash("status")
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

@@ -106,6 +106,7 @@ function ns.Facts(was)
 		local _, need = ns.KnownAs(was.number, was.name)
 		was.rank, was.craft = ns.SkillOf(was.kind)
 		was.need, was.craft = was.need or need, was.craft or craft[1]
+		was.low = was.need ~= nil and was.rank ~= nil and was.rank < was.need
 	end
 	return was
 end
@@ -113,6 +114,6 @@ end
 ns.Detail(10, function(was)
 	if not was.need then return nil end
 	local text = ('%s %d'):format(was.craft, was.need)
-	if was.rank and was.rank < was.need then text = ('%s (you have %d)'):format(text, was.rank) end
+	if was.low then text = ('%s (you have %d)'):format(text, was.rank) end
 	return text, ns.SkillColour(was.rank, was.need)
 end)

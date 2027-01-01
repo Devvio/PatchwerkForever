@@ -66,7 +66,7 @@ ns.settings = {
 		desc = 'Show a sparkle on a corpse you can skin, when the game\'s interact key targets it. Only for a character who has Skinning.' },
 	{ key = 'sparkleCannot', default = 'show', name = 'Herbs And Ore I Cannot Gather', parent = 'sparkle',
 		choices = { { 'show', 'Show' }, { 'dim', 'Dim' }, { 'hide', 'Hide' } },
-		desc = 'Show, dim or hide the sparkle and name on herbs when your character does not have Herbalism, and on ore when it does not have Mining. Skill level is not checked.' },
+		desc = 'Show, dim or hide the sparkle and name on herbs and ore your character cannot gather: without Herbalism or Mining, or with too little skill in it.' },
 	{ key = 'sparkleReach', default = 'game', name = 'Sparkle Distance', parent = 'sparkle',
 		choices = { { 'game', 'Game Default' }, { '15', '15 Yards' }, { '20', '20 Yards' }, { '30', '30 Yards' }, { '40', '40 Yards' } },
 		desc = 'How far away the game picks an object for the interact key, and so how far away a sparkle can show. Only ever raises the game\'s own setting (SoftTargetInteractRange), which is put back when you disable this or log out. You still have to walk up to an object to use it, and the game may cap the distance.' },

@@ -38,7 +38,7 @@ Sparkle hung a light on a thing and knew little about it.
 |---|---|---|---|
 | 1 | **By its number** | The game's number for a thing says what it is, in any language, with or without Routes | done |
 | 2 | **A second line** | Under the name: the skill it asks for, in the color your skill gives it | done |
-| 3 | **Too hard for you** | Herbs And Ore I Cannot Gather looks at your skill level too, not only at the profession | |
+| 3 | **Too hard for you** | Herbs And Ore I Cannot Gather looks at your skill level too, not only at the profession | done |
 | 4 | **In the game's own words** | Where the tooltip says in red what is missing, that is believed before any table | |
 | 5 | **Skinning has levels** | A corpse says the Skinning it asks for, and one too hard for you says so | |
 | 6 | **The tool for it** | No mining pick or skinning knife in your bags: said before you bend down | |
@@ -204,6 +204,7 @@ Everything above, and someone who has just installed it.
 
 - **1.** The numbers are Classic's. Where Forever gave a plant or vein another, it is learned from the cursor; the skill it asks for is then not known, and not said.
 - **2.** On to begin with, for everybody: it is the point of this version. One click under Sparkle: Names turns it off.
+- **3.** Who has it on Hide will now see fewer veins. That is what the setting says it does.
 <!-- choices -->
 
 ## To look at in the game

@@ -8,6 +8,7 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 
 - **Herbs and ore are known by their number**, the same in every language, and no longer only by the game's cursor or what Routes (Thread) remembers. One Sparkle has never heard of is learned the first time the cursor says what it is.
 - **A second line under the name** says the skill an herb or ore needs, in the color of what it would teach you (red: not yet; orange, yellow, green, gray). **Second Line** on **Sparkle: Names** keeps it to what stops you, or turns it off.
+- **Herbs And Ore I Cannot Gather** looks at your skill level too: set to Dim or Hide, a vein that needs more Mining than you have is dimmed or hidden, and `/sparkle status` says what it needs.
 
 ## 1.6.1
 

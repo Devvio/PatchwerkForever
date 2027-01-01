@@ -20,9 +20,9 @@
 -- tooltip (the game's own word, UNIT_SKINNABLE_LEATHER). A living creature or a person never sparkles.
 --
 -- An herb for a character without Herbalism, or a vein for one without Mining, can be dimmed or hidden
--- (Herbs And Ore I Cannot Gather). The professions are asked of the game's profession book; until the
--- game says what they are, everything shows. Skill level is not looked at: nothing tells an addon
--- plainly that a node needs more skill than the character has.
+-- (Herbs And Ore I Cannot Gather), and so can one that needs more skill than the character has (1.7.0, by
+-- Known.lua). The professions are asked of the game's profession book; until the game says what they
+-- are, everything shows.
 --
 -- 1.5.0 added: a Show tick box for each kind; Sparkle Distance (the game's reach, SoftTargetInteractRange,
 -- only ever raised and put back as the other settings are); Brighter When Near (how far the node is,
@@ -807,15 +807,16 @@ function ns.SkillOf(kind)
 	if one then return one.rank, one.name end
 end
 
--- An herb or a vein the character has no profession for, by Herbs And Ore I Cannot Gather: 'dim' or
--- 'hide'. Nil when it shows as ever: the character has the profession, the setting is Show, or the
--- game has not yet said what the professions are.
-local function Cannot(kind)
+-- An herb or a vein the character cannot gather (no profession for it, or too little skill), by Herbs And
+-- Ore I Cannot Gather: 'dim' or 'hide'. Nil when it shows as ever: the character can, the setting is Show,
+-- or the game has not yet said what the professions are.
+local function Cannot(was)
+	local kind = was.kind
 	if kind ~= 'herb' and kind ~= 'ore' then return nil end
 	local how = ns.Get('sparkleCannot')
 	if how ~= 'dim' and how ~= 'hide' then return nil end
 	local has = Professions()
-	if not has or has[kind] then return nil end
+	if not has or has[kind] and not was.low then return nil end
 	return how
 end
 
@@ -1038,7 +1039,8 @@ local function Update()
 	local name = UnitName(UNIT)
 	if not Plain(name) or type(name) ~= 'string' then name = nil end
 	local ignored = Ignored(name)
-	local cannot = Cannot(kind)                           -- (an herb or a vein you cannot gather: 'dim' or 'hide')
+	local was = ns.Facts({ name = name, kind = kind, number = number, cursor = cursor, corpse = corpse })
+	local cannot = Cannot(was)                            -- (an herb or a vein you cannot gather: 'dim' or 'hide')
 	local hidden = kind ~= 'dead' and not Shown(kind)      -- (its Show tick box is off)
 	local wanted
 	if corpse then
@@ -1046,10 +1048,9 @@ local function Update()
 	else
 		wanted = Wanted(kind, known) and cannot ~= 'hide' and not ignored and not hidden
 	end
-	last = { name = name, kind = kind, known = known, cursor = cursor, plate = plate ~= nil, barred = barred,
-		shown = not barred and wanted and plate ~= nil, ignored = ignored, cannot = cannot, corpse = corpse, why = why,
-		hidden = hidden, number = number, time = GetTime() }
-	ns.Facts(last)
+	was.known, was.plate, was.barred, was.ignored, was.cannot, was.why = known, plate ~= nil, barred, ignored, cannot, why
+	was.shown, was.hidden, was.time = not barred and wanted and plate ~= nil, hidden, GetTime()
+	last = was
 	if ns.PassedSee then ns.PassedSee(last) end
 	if barred or not wanted then return Hide() end
 	if not plate then
@@ -1451,6 +1452,12 @@ end
 ---------------------------------------------------------------------------
 -- /sparkle status and /sparkle debug
 ---------------------------------------------------------------------------
+-- What the character lacks to gather it.
+local function Lacks(was)
+	if was.low and was.need then return ('it needs %s %d, you have %d,'):format(was.craft, was.need, was.rank) end
+	return ('this character does not have %s'):format(CRAFTS[was.kind][1])
+end
+
 -- Why the object recorded in `was` does not sparkle, or nil when it does.
 local function WhyNot(was)
 	if was.barred then return was.barred end
@@ -1459,9 +1466,7 @@ local function WhyNot(was)
 	if was.hidden then
 		return ('Show is off for %s on %s'):format(HEADINGS[was.kind] or was.kind, ns.APPEARANCE)
 	end
-	if was.cannot == 'hide' then
-		return ('this character does not have %s and Herbs And Ore I Cannot Gather is set to Hide'):format(CRAFTS[was.kind][1])
-	end
+	if was.cannot == 'hide' then return Lacks(was) .. ' and Herbs And Ore I Cannot Gather is set to Hide' end
 	if was.kind == 'other' and was.known and not ns.Get('sparkleAll') then
 		return 'Include All Interactable Objects is disabled'
 	end
@@ -1484,7 +1489,7 @@ local function Told(was)
 	if why then
 		how = 'not sparkling: ' .. why
 	elseif was.cannot == 'dim' then
-		how = ('sparkling, dimmed: this character does not have %s and Herbs And Ore I Cannot Gather is set to Dim'):format(CRAFTS[was.kind][1])
+		how = ('sparkling, dimmed: %s and Herbs And Ore I Cannot Gather is set to Dim'):format(Lacks(was))
 	end
 	return ('%s (%s): %s.'):format(was.name or (was.corpse and 'A corpse whose name is not available' or 'An object whose name is not available'),
 		TYPES[was.kind] or was.kind, how)
