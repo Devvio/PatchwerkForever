@@ -91,7 +91,7 @@ It was there, and then it was not.
 | 32 | **No flicker** | The game letting go for a blink does not start it over | done |
 | 33 | **Yours** | A burst of light when you have gathered it | done |
 | 34 | **How long yet** | A ring that closes while you gather | done |
-| 35 | **Reduce Motion** | Every effect at rest: light, without movement | |
+| 35 | **Reduce Motion** | Every effect at rest: light, without movement | done |
 | 36 | **While you ride** | Hide While Mounted | |
 | 37 | **As far as the camera** | Farther out with the camera, the sparkle is smaller with the world | |
 | 38 | **Slow machines** | Where the game runs slowly the effects are drawn half as often | |

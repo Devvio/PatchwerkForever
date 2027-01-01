@@ -84,7 +84,7 @@ end
 
 -- It was gathered (Sparkle.lua).
 function ns.Burst(was)
-	if not (ns.Get('sparkleBurst') and was and was.shown) or ns.Barred() then return end
+	if not (ns.Get('sparkleBurst') and was and was.shown) or ns.Get('sparkleStill') or ns.Barred() then return end
 	local m = Mark('burst')
 	if not m then return end
 	local look = ns.Look(was.kind)

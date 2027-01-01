@@ -636,6 +636,23 @@ local function Nearness(yards, reach)
 end
 ns.Nearness = Nearness
 
+-- Reduce Motion: the moment at which the most of an effect is lit, found by trying once for each effect.
+local rest = {}
+local function Rest(m, look)
+	local at = rest[look.def]
+	if not at then
+		local most = -1
+		for t = 0, 12, 0.2 do
+			look.def.tick(m, m.parts, t, 100, 1)
+			local lit = 0
+			for _, piece in pairs(m.parts) do lit = lit + piece:GetAlpha() end
+			if lit > most + 0.01 then at, most = t, lit end
+		end
+		rest[look.def] = at
+	end
+	return at
+end
+
 local function NewMark()
 	local m = CreateFrame('Frame', nil, UIParent)
 	m:SetSize(100, 100)
@@ -653,7 +670,8 @@ local function NewMark()
 	m:SetScript('OnUpdate', function(self, elapsed)
 		local look = self.look
 		if not look then return end
-		self.time = self.time + elapsed * look.speed
+		-- (at rest, Reduce Motion: always the same moment of it)
+		self.time = ns.Get('sparkleStill') and Rest(self, look) or self.time + elapsed * look.speed
 		self.age = self.age + elapsed
 		local arrived = Arrived(self)
 		-- (nearer is brighter and a little larger: Brighter When Near, where the distance is known)

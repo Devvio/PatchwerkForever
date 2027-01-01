@@ -30,6 +30,7 @@ function CreateFrame(...)
         local File, Coord = tex.SetTexture, tex.SetTexCoord
         function tex:SetTexture(path, ...) File(self, path, ...) self.path = path end
         function tex:SetTexCoord(...) if Coord then Coord(self, ...) end self.coord = { ... } end
+        function tex:GetAlpha() return self.alpha or 1 end
         function tex:SetPoint(p, to, rel, x, y) self.at = { p, to, rel, x, y } end
         function tex:SetRotation(a) Turn(self, a) self.turn = a end
         return tex
@@ -753,6 +754,20 @@ def c34():
     g.run(0.5)
     g.gather("Peacebloom", "STOP", 0.2)
     assert g.ns.Moments.ring is None
+
+
+def c35():
+    """Reduce Motion: every effect stands still, and is not caught at a moment when it is dark"""
+    g = Game({"sparkleStill": True})
+    for name in list(g.ns.EFFECTS.keys()):
+        seen = g.drawn(name, 1.5)
+        assert all(now == seen[0] for now in seen), name
+        assert name == "none" or max(p[4] for p in seen[0].values()) > 0.25, (name, seen[0])
+    m = g.mark()
+    m.cx, m.cy = 640, 400
+    g.run(0.2)
+    g.gather("Peacebloom")
+    assert g.ns.Moments.burst is None
 
 
 def main(only):

@@ -47,6 +47,7 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 - No more flicker where the game lets go of a thing for a blink.
 - **Burst When Gathered**: a short burst of light when the herb, the ore or the skin is yours.
 - **Show Gathering Progress** (off): a ring that closes around the object while you gather.
+- **Reduce Motion** (off): every sparkle at rest, light without movement.
 
 ## 1.6.1
 
