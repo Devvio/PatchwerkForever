@@ -541,3 +541,4 @@ Cycles 201 to 250 (`GLOBE-CYCLES-5.md`), built and checked outside the game and 
 | 227 | Open a quest with rewards to choose from | Item level 18, yours 12, sells for ...; under one of them: sells best |
 | 227 | Point at a reward | What you wear in its place is shown beside it |
 | 228 | Read to the foot of a quest's page | Experience: 1,450, 10% of a level; Standing: Orgrimmar +100; ... |
+| 229 | Read to the end of a quest that leads to others, and press Next: ... | Part 1 of 4; its page opens, in the book if it is yours, else over the globe with the way back at the foot |

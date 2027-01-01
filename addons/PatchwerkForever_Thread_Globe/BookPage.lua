@@ -30,7 +30,7 @@ local TURNIN = { 0.86, 0.62, 0.05 }   -- the turn-in's question mark, the game's
 ---------------------------------------------------------------------------
 -- The right page: the quest selected
 ---------------------------------------------------------------------------
-B.texts, B.prizes, B.asks, B.look = {}, {}, {}, {}
+B.texts, B.prizes, B.asks, B.links, B.look = {}, {}, {}, {}, {}
 -- (their widths are the page's: their words as large as fit)
 local function ButtonsFit()
 	for _, b in ipairs({ B.routeButton, B.mineButton, B.showButton, B.abandonButton, B.trackButton, B.shareButton, B.yesButton, B.noButton }) do ns.ButtonFit(b) end
@@ -242,24 +242,37 @@ local function AskedLeave()
 	B.ov.only = nil
 	if B.shown then B.DrawOverview(B.shown) end
 end
-local function Asked(i, line, t)
-	local b = B.asks[i]
+-- A line of the page that can be pressed: the i-th of its kind, over the t-th text.
+local function Over(all, i, t, enter, leave, click)
+	local b = all[i]
 	if not b then
 		b = CreateFrame('Button', nil, B.dchild)
 		b.lit = b:CreateTexture(nil, 'HIGHLIGHT')
 		b.lit:SetAllPoints(b)
 		b.lit:SetColorTexture(INK[1], INK[2], INK[3], 0.08)
-		b:SetScript('OnEnter', AskedEnter)
-		b:SetScript('OnLeave', AskedLeave)
-		b:SetScript('OnClick', AskedClick)
-		B.asks[i] = b
+		b:SetScript('OnEnter', enter)
+		b:SetScript('OnLeave', leave)
+		b:SetScript('OnClick', click)
+		all[i] = b
 	end
 	local fs = B.texts[t]
-	b.line = line
 	b:ClearAllPoints()
 	b:SetPoint('TOPLEFT', B.dchild, 'TOPLEFT', 0, -fs.top + 1)
 	b:SetSize(B.dchild:GetWidth(), fs.high + 2)
 	b:Show()
+	return b
+end
+local function Asked(i, line, t) Over(B.asks, i, t, AskedEnter, AskedLeave, AskedClick).line = line end
+
+-- Another quest, from this one's page: in the book where it is yours, else its own page over the globe.
+local function LinkClick(self)
+	if Ask(log.GetLogIndexForQuestID, self.quest) then return B.Select(self.quest) end
+	B.Out(B.shown, nil, function() ns.QuestOpen(self.quest) end)
+end
+local function LinkEnter(self) ns.Tip(self, 'ANCHOR_LEFT', { name = self.title, what = 'Quest', does = { 'read its page' } }) end
+local function LinkOver(i, id, title, t)
+	local b = Over(B.links, i, t, LinkEnter, ns.TipOff, LinkClick)
+	b.quest, b.title = id, title
 end
 
 -- (what an item is, only the game's own tooltip can say)
@@ -614,12 +627,25 @@ local function DrawDetails()
 		end
 		if d.standing then Put('Standing: ' .. d.standing, 'QuestFont', 'GameFontHighlight', INK) end
 	end
-	local leads = ns.QuestLeads and ns.QuestLeads(d.id)            -- (QuestPage.lua)
-	if leads then
+	-- its place in the tale (QuestPage.lua), each of it to be opened
+	local tale, links = ns.QuestTale and ns.QuestTale(d.id), 0
+	if tale then
 		y = y + PART
-		Put('What It Leads To', 'QuestTitleFont', 'GameFontNormal', RUBRIC)
-		Put(leads, 'QuestFont', 'GameFontHighlight', INK, 4)
+		Put('The Tale', 'QuestTitleFont', 'GameFontNormal', RUBRIC)
+		Put(tale.one and ('Part %d of %d.'):format(tale.past + 1, tale.past + 1 + tale.more)
+			or (tale.past > 0 and ns.Count(tale.past, '1 came before it', '%d came before it') or 'It begins here') .. (tale.more > 0 and ns.Count(tale.more, ', 1 follows.', ', %d follow.') or '.'), 'QuestFont', 'GameFontHighlight', INK, 2)
+		local function Link(words, id)
+			local one = db.Get('Quest', id, 'name')
+			local how = Ask(log.IsQuestFlaggedCompleted, id) and ', done' or Ask(log.GetLogIndexForQuestID, id) and ', yours' or ''
+			Put(words .. ': ' .. one .. how, 'QuestFontNormalSmall', 'GameFontHighlightSmall', RUBRIC, 2)
+			links = links + 1
+			LinkOver(links, id, one, t)
+		end
+		if tale.before then Link('Before', tale.before) end
+		for i = 1, min(3, #tale.after) do Link('Next', tale.after[i]) end
+		if tale.last and tale.last ~= tale.after[1] then Link('The last', tale.last) end
 	end
+	for i = links + 1, #B.links do B.links[i]:Hide() end
 	for i = #d.lines + 1, #B.asks do B.asks[i]:Hide() end
 	for i = t + 1, #B.texts do
 		B.texts[i]:Hide()

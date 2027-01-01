@@ -1083,6 +1083,8 @@ The queue and the choices are in `GLOBE-CYCLES-5.md`; here is how each was built
 
 **228.** `StandingOf(id)` is QuestieDB's `reputationReward` with the names the game gives its factions (`ns.FactionName`); Horde and Alliance as wholes are left out, and a faction the game does not name is not said.
 
+**229.** `ns.QuestTale(id)` (QuestPage.lua) takes the place of `QuestLeads`: it walks back by what each quest needs, a done one first where one of several is enough. `Over(all, i, t, ...)` lays a button on any line of the page.
+
 ## Rules this keeps
 
 - No picture of the game's in the addon; the game's pictures by number only.

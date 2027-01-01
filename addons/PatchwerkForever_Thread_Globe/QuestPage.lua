@@ -83,15 +83,38 @@ function ns.QuestChain(id)
 	end
 	return n, ends == 1 and #now == 0 and last or nil
 end
--- In words, for the quest log's page: "The Zhevra, and 3 more after it."; nil where it leads to nothing.
-function ns.QuestLeads(id)
-	local first = ns.LoreKnown() and ns.QuestNext(id) or {}
-	if #first == 0 then return nil end
-	local names = {}
-	for i = 1, math.min(3, #first) do names[i] = Name(first[i]) end
-	local n, last = ns.QuestChain(id)
-	local more = n - #names
-	return table.concat(names, ', ') .. (more > 0 and (', and %s%s'):format(ns.Count(more, '1 more after it', '%d more after it'), last and last ~= first[1] and (', the last of them ' .. Name(last)) or '') or '') .. '.'
+-- Its place in the tale, for the quest log's page: { before = (the one it follows), past = (how many came before it), after =
+-- (the next ones), more = (how many follow in all), last = (the last of them, where it is one), one = (no branches in it) };
+-- nil where it stands by itself.
+function ns.QuestTale(id)
+	if not ns.LoreKnown() then return nil end
+	local tale = { after = ns.QuestNext(id), past = 0, one = true }
+	local seen, now = { [id] = true }, id
+	while now and tale.past < DEEP do
+		local any, all = {}, {}
+		for _, q in ipairs(Get('Quest', now, 'preQuestSingle') or {}) do if Name(q) and ns.QuestForMe(q) and not seen[q] then any[#any + 1] = q end end
+		for _, q in ipairs(Get('Quest', now, 'preQuestGroup') or {}) do if Name(q) and ns.QuestForMe(q) and not seen[q] then all[#all + 1] = q end end
+		local from = #any > 0 and any or all
+		-- (of several, one you have done)
+		local to = from[1]
+		for _, q in ipairs(from) do if db.Done(q) then to = q break end end
+		if #any + #all > 1 then tale.one = false end
+		if to then
+			seen[to], tale.past = true, tale.past + 1
+			tale.before = tale.before or to
+			if #ns.QuestNext(to) > 1 then tale.one = false end
+		end
+		now = to
+	end
+	tale.more, tale.last = ns.QuestChain(id)
+	local at, steps = id, 0
+	while tale.one and at and steps <= DEEP do
+		local after = ns.QuestNext(at)
+		if #after > 1 then tale.one = false end
+		at, steps = after[1], steps + 1
+	end
+	if not (tale.before or tale.after[1]) then return nil end
+	return tale
 end
 -- What must be done before it and is not: a list, and whether one of them is enough.
 function ns.QuestNeeds(id)

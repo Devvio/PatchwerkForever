@@ -916,6 +916,42 @@ def c228():
     g.said()
 
 
+def c229():
+    """where in the tale: which part of how many, or how many came before and follow where it branches; the quest before it and those after it open their pages, in the book where they are yours and over the globe where not, and the slip leads back; what stands alone says nothing"""
+    g = Book()
+    g.frames(200)
+    def links():
+        return {b.title: b for b in g.ns.Book.links.values() if b.shown}
+    def words():
+        return [plain(t.text) for t in g.ns.Book.texts.values() if t.shown]
+    g.click("Stolen Booty")
+    assert "Part 4 of 4." in words() and "Before: The Missing Shipment" in words() and list(links()) == ["The Missing Shipment"], words()
+    g.click("The Zhevra")
+    assert "1 came before it, 10 follow." in words() and "Before: Plainstrider Menace, yours" in words(), words()
+    assert list(links()) == ["Plainstrider Menace", "Prowlers of the Barrens"], list(links())
+    g.foot()
+    g.tidy()
+    b = links()["Prowlers of the Barrens"]
+    b.scripts["OnEnter"](b)
+    b.scripts["OnLeave"](b)
+    b.scripts["OnClick"](b)
+    g.frames(40)
+    assert g.s.open and g.s.title == "Prowlers of the Barrens", g.s.title
+    g.click("Kolkar Leaders")
+    assert "Part 1 of 4." in words() and "Next: Verog the Dervish" in words() and "The last: Counterattack!" in words(), words()
+    b = links()["Counterattack!"]
+    b.scripts["OnClick"](b)
+    g.frames(40)
+    assert not g.s.shown and g.ns.HereState().title == "Counterattack!", g.ns.HereState().title
+    slip = g.ns.SlipState()
+    slip.frame.scripts["OnClick"](slip.frame)
+    g.frames(100)
+    assert g.s.title == "Kolkar Leaders"
+    g.click("Centaur Bracers")
+    assert "The Tale" not in words() and not links()
+    g.said()
+
+
 def main(only=()):
     if not globe_world.REAL:
         print("Globe (Thread), the book: passed over, no checkout of QuestieDB (see globe_world.py).")

@@ -1373,11 +1373,11 @@ def c141():
     n, last = g.ns.QuestChain(next(q for q in db.Ids("Quest").values() if g.ns.QuestForMe(q) and g.ns.QuestChain(q)[0] > 4 and g.ns.QuestChain(q)[1]))
     assert n > 4 and last
     # the quest log says it too, of a quest that leads somewhere
-    own = next((q.id for q in g.ns.QuestPlaces().values() if g.ns.QuestLeads(q.id)), None)
+    own = next((q.id for q in g.ns.QuestPlaces().values() if (lambda k: k and len(k.after))(g.ns.QuestTale(q.id))), None)
     assert own, "none of these quests leads anywhere"
     g.ns.QuestDetails(own)
     g.frames(5)
-    assert "What It Leads To" in str(g.ns.QuestWords(True)) and g.ns.QuestLeads(own) in str(g.ns.QuestWords(True)), g.ns.QuestWords(True)
+    assert "The Tale" in str(g.ns.QuestWords(True)) and "Next: " + db.Get("Quest", g.ns.QuestTale(own).after[1], "name") in str(g.ns.QuestWords(True)), g.ns.QuestWords(True)
     assert not g.problems(), g.problems()
 
 
