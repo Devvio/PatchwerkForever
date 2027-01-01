@@ -225,6 +225,11 @@ function CreateFrame(kind, name, parent, template)
         'SetHighlightTexture', 'SetPushedTexture', 'EnableGamePadStick', 'EnableGamePadButton' }) do
         f[fn] = f[fn] or function() end
     end
+    if kind == 'EditBox' then
+        for _, fn in ipairs({ 'SetMultiLine', 'SetFontObject', 'HighlightText', 'SetFocus', 'ClearFocus', 'SetFont', 'SetTextColor', 'SetShadowColor', 'SetShadowOffset' }) do
+            f[fn] = f[fn] or function() end
+        end
+    end
     -- (as the game does: a frame hidden or shown runs its OnHide or OnShow)
     local hide, show = f.Hide, f.Show
     function f:Hide()

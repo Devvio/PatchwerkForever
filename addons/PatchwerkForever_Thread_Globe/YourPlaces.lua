@@ -162,13 +162,7 @@ function page.Lines()
 	return out
 end
 function ns.PlacesOpen() ns.HereShow(page, ns.Using() ~= 'mouse' or nil) end
-function ns.PlacesAny()
-	if #List() > 0 then return true end
-	local any = false
-	for _, More in ipairs(FIRST) do More(function() any = true end) end
-	return any
-end
-ns.FindPage('Your Places', 'marks flags notes kept', function() return ns.PlacesAny() and '' end, ns.PlacesOpen)
+ns.FindPage('Your Places', 'marks flags notes kept', function() return '' end, ns.PlacesOpen)
 
 ---------------------------------------------------------------------------
 -- By numbers
@@ -183,10 +177,14 @@ function ns.PlaceByNumbers(text)
 	across, down = tonumber(across), tonumber(down)
 	if not across or across > 100 or down > 100 then return nil end
 	before = before:match('^%s*(.-)[%s:]*$')
-	local ui, zone = tonumber(before:match('^#(%d+)$')), nil
+	local ui, zone, called = tonumber(before:match('^#(%d+)$')), nil, nil
 	if not ui and before ~= '' then
 		for _, data in pairs(ns.ZONES or {}) do
-			for _, z in ipairs(data.zones) do if G.ZoneName(z):lower() == before:lower() then zone = z end end
+			for _, z in ipairs(data.zones) do
+				-- (as the card writes it in chat: The Cave, The Barrens 45.2, 61.3)
+				local one, low = G.ZoneName(z):lower(), before:lower()
+				if low == one then zone = z elseif low:sub(-#one - 2) == ', ' .. one then zone, called = z, before:sub(1, -#one - 3) end
+			end
 		end
 		if not zone then return nil end
 	end
@@ -195,7 +193,7 @@ function ns.PlaceByNumbers(text)
 	if ui then map, x, y = Guides.WorldOf(ui, across / 100, down / 100) end
 	local p = map and Marks.Where(map, x, y)
 	if not p then return nil end
-	name = Clean(name)
+	name = Clean(called or name)
 	zone = zone or select(2, G.ZoneAt(p))
 	return { name = name ~= '' and name or ('%s, %s'):format(across, down), named = name ~= '', map = map, x = x, y = y, p = p, zone = zone and G.ZoneName(zone) or nil }
 end
@@ -306,4 +304,99 @@ FIRST[#FIRST + 1] = function(add)
 				ns.Card(GivenCard(one))
 			end })
 	end
+end
+
+---------------------------------------------------------------------------
+-- As text
+---------------------------------------------------------------------------
+-- One line for each, as other addons write and read them too: /way #1413 45.23 61.31 The Cave {chest}
+local function Written(one)
+	local ui, across, down = Numbers(one.map, one.x, one.y)
+	return ui and ('/way #%d %.2f %.2f %s%s'):format(ui, across, down, one.name, one.sign ~= 'flag' and ' {' .. one.sign .. '}' or '')
+end
+function ns.PlacesText()
+	local out = {}
+	for _, one in ipairs(ns.PlacesOfMine()) do out[#out + 1] = Written(one) end
+	return table.concat(out, '\n')
+end
+-- Those of a text that are new: how many were put in, how many you had, how many lines are no place.
+function ns.PlacesFrom(text)
+	local new, had, no, room = {}, 0, 0, MOST - #List()
+	for line in (text or ''):gmatch('[^\r\n]+') do
+		line = line:gsub('^%s*/%a+%s+', '')
+		if line:find('%S') then
+			local sign = line:match('{(%a+)}%s*$')
+			local one = ns.PlaceByNumbers((line:gsub('%s*{%a+}%s*$', '')))
+			if not one then
+				no = no + 1
+			elseif ns.MyPlaceAt(one.map, one.x, one.y) then
+				had = had + 1
+			elseif #new < room then
+				new[#new + 1] = { name = one.name, sign = SIGN[sign] and sign or 'flag', map = one.map, x = one.x, y = one.y }
+			end
+		end
+	end
+	return new, had, no
+end
+local window
+local function Window()
+	if window then return window end
+	local function Close() window:Hide() end
+	window = ns.StonePanel(30, Close)
+	window:SetPoint('CENTER')
+	window.title:SetPoint('TOPLEFT', window, 'TOPLEFT', 12, -10)
+	window.title:SetText('Your Places As Text')
+	local how = window:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
+	ns.PanelWords(how, 'small', 'stone')
+	how:SetJustifyH('LEFT')
+	how:SetText('Ctrl-C copies these lines. To bring some in, put theirs here with Ctrl-V, then press Take Them In.')
+	how:SetPoint('TOPLEFT', window.title, 'BOTTOMLEFT', 0, -6)
+	how:SetPoint('RIGHT', window, 'RIGHT', -12, 0)
+	local take = CreateFrame('Button', nil, window, 'UIPanelButtonTemplate')
+	take:SetText('Take Them In')
+	take:SetPoint('BOTTOMRIGHT', window, 'BOTTOMRIGHT', -12, 10)
+	take:SetSize(ns.ButtonWide(take, 110, 24), 24)
+	ns.GlobeFit(take, 'tab')
+	local scroll = CreateFrame('ScrollFrame', nil, window, 'UIPanelScrollFrameTemplate')
+	scroll:SetPoint('TOPLEFT', how, 'BOTTOMLEFT', 0, -8)
+	scroll:SetPoint('BOTTOMRIGHT', window, 'BOTTOMRIGHT', -32, 42)
+	ns.GlobeFit(scroll, 'scroll')
+	local edit = CreateFrame('EditBox', nil, scroll)
+	edit:SetMultiLine(true)
+	edit:SetAutoFocus(false)
+	edit:SetFontObject('GameFontHighlightSmall')
+	ns.PanelWords(edit, 'line', 'stone')
+	edit:SetSize(400, 200)
+	scroll:SetScrollChild(edit)
+	edit:SetScript('OnEscapePressed', Close)
+	take:SetScript('OnClick', function()
+		local new, had, no = ns.PlacesFrom(edit:GetText())
+		if #new == 0 then
+			return ns.Say(had > 0 and 'You have all of these.' or 'There is no place in these words. A line is like this: The Barrens 45.2 61.3 The Cave')
+		end
+		Close()
+		Change({}, new, ns.Count(#new, '1 place is', '%d places are') .. ' yours now' .. (had > 0 and ('; %d you had'):format(had) or '') .. (no > 0 and ('; %s'):format(ns.Count(no, '1 line is no place', '%d lines are no places')) or '') .. '.',
+			#new == 1 and 'that place as yours' or 'those places as yours')
+	end)
+	window.edit, window.take, window.scroll = edit, take, scroll
+	return window
+end
+function ns.PlacesWindow()
+	local w = Window()
+	local vw, vh = G.Size()
+	local wide = math.min(460, vw - 20)
+	w:SetSize(wide, math.min(300, vh - 20))
+	w.edit:SetWidth(wide - 50)
+	w.edit:SetText(ns.PlacesText())
+	w:Show()
+	w.edit:SetFocus()
+	w.edit:HighlightText()
+end
+function ns.PlacesWindowShown() return window ~= nil and window:IsShown() end
+function ns.PlacesWindowClose() window:Hide() end
+ns.GlobeOn('hide', function() if window then window:Hide() end end)
+function ns.PlacesWindowState() return window end      -- (for the checks outside the game)
+LISTED[#LISTED + 1] = function(add)
+	-- (letters are copied and put in with a keyboard: no use to a gamepad)
+	if ns.Using() ~= 'pad' then add({ icon = 'note', text = 'As Text, To Copy Or Bring In', does = 'open them as lines of text', click = ns.PlacesWindow }) end
 end

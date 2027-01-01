@@ -48,6 +48,7 @@ What you would look up elsewhere.
 - **Your Places** in the Go To menu lists all of them by zone, the nearest first.
 - **By numbers**: `/globe 45.2 61.3` (or with a zone before them, and a name after) shows that place; so does `/way` where no other addon uses it, and typing them into Find A Place.
 - **Send It To Your Group**, under Share on any card: it lies on their globes with your name, to keep as their own. Link It In Chat writes the name and the numbers too, for those without the globe.
+- **As text**: at the foot of Your Places, all of them as lines to copy, and lines from a friend or a web page to take in. They read and write as TomTom's `/way` lines do.
 
 ### Quests
 

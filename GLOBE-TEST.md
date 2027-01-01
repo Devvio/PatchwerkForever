@@ -400,3 +400,4 @@ Cycles 101 to 200 (`GLOBE-CYCLES-4.md`), built and checked outside the game and 
 | 134 | Write /globe The Barrens 52 30 The Crossroads, then /way 45 61 | The globe opens there with the card of that name; the second in your own zone. With TomTom on, /way stays TomTom's |
 | 135 | In a group with another player who has the globe: Share on a card, Send It To Your Group | They read who sent what, find it in Your Places under From Your Group, and Keep This Place makes it theirs |
 | 135 | Link It In Chat with no line of chat open | A line opens with the place's name, zone, numbers and the link; before, nothing happened |
+| 136 | Your Places, As Text, Ctrl-C, paste into a file; take the places off, paste the lines back, Take Them In | They are all there again with their names and signs; Undo takes them all off; Escape closes the window |

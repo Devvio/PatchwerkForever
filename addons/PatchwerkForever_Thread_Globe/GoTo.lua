@@ -62,7 +62,7 @@ local function Build(root)
 	end
 	if ns.WaysFromHere then root:CreateButton('Ways From Here', function() ns.WaysFromHere() end) end      -- (Ways.lua)
 	root:CreateButton('Find A Place', function() ns.FindAPlace() end)
-	if ns.PlacesAny and ns.PlacesAny() then root:CreateButton('Your Places', ns.PlacesOpen) end      -- (YourPlaces.lua)
+	if ns.PlacesOpen then root:CreateButton('Your Places', ns.PlacesOpen) end      -- (YourPlaces.lua)
 
 	local titled
 	for _, one in ipairs(ns.LastPlaces()) do

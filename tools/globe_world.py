@@ -1054,13 +1054,12 @@ def c133():
     """all of them in one list, by zone, the zone you are in first and the nearest first in it; each opens its place"""
     g = World(level=16, at=(1, -450, -2650))
     here(g)
-    assert "Your Places" not in g.menu("goto")
     put(g, *SOME)
     g.menu("goto")["Your Places"].click()
     g.frames(5)
     title, lines = g.here()
     names = [l.split("  ")[0] for l in lines]
-    assert title == "Your Places" and names[:3] == ["The Barrens", "Raptor Nest", "The Tree"] and names[3:5] == ["Orgrimmar", "Old Chest"] and names[-1] == "Far Camp", lines
+    assert title == "Your Places" and names[:3] == ["The Barrens", "Raptor Nest", "The Tree"] and names[3:5] == ["Orgrimmar", "Old Chest"] and "Far Camp" in names, lines
     assert "yards" in lines[1]
     g.press("The Tree")
     g.frames(40)
@@ -1142,6 +1141,40 @@ def c135():
     assert mine(h) == [("The Tree: old", "note")]
     h.frames(70)
     assert "From Your Group" not in h.here()[1], h.here()
+    assert not g.problems() and not h.problems()
+
+
+def c136():
+    """all of them as lines of text, as other addons write and read them, and others' lines taken in: new ones only, together, with one Undo"""
+    g = World(level=16, at=(1, -450, -2650))
+    here(g)
+    put(g, *SOME)
+    text = g.ns.PlacesText()
+    lines = text.split("\n")
+    assert len(lines) == 4 and re.match(r"/way #1413 \d+\.\d\d \d+\.\d\d Raptor Nest [{]dead[}]$", lines[0]) and lines[1].endswith("The Tree {note}") and lines[-1].endswith("Far Camp"), text
+    h = World(level=16, at=(1, -450, -2650))
+    here(h)
+    h.menu("goto")["Your Places"].click()
+    h.frames(5)
+    assert h.here()[1][0].startswith("None yet")
+    h.press("As Text")
+    assert not h.problems(), h.problems()
+    w = h.ns.PlacesWindowState()
+    assert w.shown and not w.edit.GetText(w.edit), h.problems()
+    w.edit.SetText(w.edit, text + "\nThe Well, The Barrens 52.1, 30.2\n\n/way Durotar 50 50 Somewhere\nhello there")
+    w.take.scripts["OnClick"](w.take)
+    h.frames(5)
+    assert not w.shown and len(mine(h)) == 6 and ("Raptor Nest", "dead") in mine(h) and ("The Well", "flag") in mine(h), mine(h)
+    assert h.ns.SayState().words == "6 places are yours now; 1 line is no place.", h.ns.SayState().words
+    for a, b in zip(sorted(g.ns.Kept().places.values(), key=lambda o: o.name), sorted((o for o in h.ns.Kept().places.values() if o.name not in ("The Well", "Somewhere")), key=lambda o: o.name)):
+        assert a.name == b.name and a.map == b.map and abs(a.x - b.x) < 2 and abs(a.y - b.y) < 2, (a.name, a.x - b.x, a.y - b.y)
+    # once more: none is there twice; and all go together
+    h.ns.PlacesWindow()
+    w.take.scripts["OnClick"](w.take)
+    h.frames(4)
+    assert "You have all of these." in h.ns.SayState().words and len(mine(h)) == 6 and h.ns.GlobeCloseLast() and not w.shown, (h.ns.SayState().words, len(mine(h)), w.shown, h.ns.ListOn(), h.ns.HereShowing())
+    h.ns.Undo()
+    assert mine(h) == []
     assert not g.problems() and not h.problems()
 
 

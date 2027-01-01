@@ -235,10 +235,11 @@ Less, lighter, clear.
 | 130 | done | The ten as one thing: every one of these lists is found by name in Find A Place (herbs, rares, mining, leather ...), for the zone in view; without QuestieDB none of them is there | `9a43cb1` |
 | 131 | done | Every card of a place has Keep This Place: it takes a name, lies on the globe and its flat maps as a flag, for all your characters, and Undo takes it back | `9a21084` |
 | 132 | done | Its card's Change gives it another name or one of eight signs (a chest, danger, a bed ...), or takes it off; each can be taken back, and the card that is open follows | `2e5e1aa` |
-| 133 | done | Your Places, a list by zone with the nearest first and how far each is; from Go To once there is one, and by name in Find A Place | `40925c0` |
+| 133 | done | Your Places, a list by zone with the nearest first and how far each is; from Go To, and by name in Find A Place | `40925c0` |
 | 134 | done | /globe 45.2 61.3, /globe The Barrens 45.2 61.3 The Cave, and the same after /way where no other addon has it; Find A Place takes the numbers too | `2ce2253` |
-| 135 | done | Share on any card: Send It To Your Group lays it on the globes of those who have one, with your name, until they keep it or leave; Link It In Chat now writes the name, zone and numbers with the game's link | (cycle 135) |
-| 136 to 200 | to do | | |
+| 135 | done | Share on any card: Send It To Your Group lays it on the globes of those who have one, with your name, until they keep it or leave; Link It In Chat now writes the name, zone and numbers with the game's link | `89c7a63` |
+| 136 | done | Your Places as lines of text in a window, selected, to copy out; others' lines put in there are taken in together, without those you have, with one Undo | (cycle 136) |
+| 137 to 200 | to do | | |
 
 ## Choices taken
 
@@ -253,5 +254,6 @@ Less, lighter, clear.
 - **127.** The steps (50, 125 and 200) are the old ones. No level they ask for is told: Forever may have its own.
 - **131.** The mark is put down from the card and not from a menu of its own: the press that opens the card is the one everybody makes already. On the maps of dungeons the older marks of cycle 60 stay as they are.
 - **134.** /way is taken only at login and only where no addon has it: it is what people paste to each other, and the globe is one more addon that understands it.
+- **136.** A line of text and not a code: it can be read, mended by hand, and used by those who do not have the globe. A player with a gamepad in hand is not offered it, since letters are copied and put in with a keyboard.
 
 ## End

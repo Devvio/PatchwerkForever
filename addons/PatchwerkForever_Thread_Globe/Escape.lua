@@ -22,6 +22,7 @@ local things = {
 		back = function() if ns.LettersOn() then ns.LettersStep('back') else ns.FindBox():Hide() end end,
 		says = function() return ns.LettersOn() and select(2, ns.LettersSay()) or 'Close' end },
 	{ is = ns.NextPressWaits, close = function() ns.GlobeNextPress(nil) end, says = 'Never mind' },
+	{ is = ns.PlacesWindowShown, close = ns.PlacesWindowClose, says = 'Close' },
 	{ is = ns.LedgerShown, close = ns.LedgerClose, says = 'Close' },
 	-- (a list of the globe's own, a menu for who has no mouse: its first list, or away with it)
 	{ is = ns.ListOn, close = function() ns.ListStep('back') end, says = ns.ListBack },
