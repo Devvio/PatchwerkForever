@@ -1018,6 +1018,11 @@ local function Cannot(was)
 	return how
 end
 
+-- One that teaches nothing any more, and is to be dimmed for it.
+local function Gray(was)
+	return was.gray and (was.kind == 'herb' or was.kind == 'ore') and ns.Get('sparkleGray') == 'dim'
+end
+
 ---------------------------------------------------------------------------
 -- A corpse
 ---------------------------------------------------------------------------
@@ -1299,7 +1304,7 @@ local function Update()
 	Write(live, plate, name, look, ns.DetailsOf(last), last)
 	-- (the mark's own opacity dims the effect and the name alike: a herb you cannot gather, and while you
 	-- gather from it)
-	live.dim = (cannot == 'dim' and DIM or 1) * (Gathering(name) and ns.Get('sparkleGathering') and GATHER_FADE or 1)
+	live.dim = ((cannot == 'dim' or Gray(was)) and DIM or 1) * (Gathering(name) and ns.Get('sparkleGathering') and GATHER_FADE or 1)
 	live.behind = ns.Get('sparkleBehind') and true or false
 	live.zooms = ns.Get('sparkleZoom') and true or false
 	if fresh and ns.Cue then ns.Cue(kind, name, look) end
@@ -1742,6 +1747,7 @@ local function Told(was)
 	elseif was.cannot == 'dim' then
 		how = ('sparkling, dimmed: %s and Herbs And Ore I Cannot Gather is set to Dim'):format(Lacks(was))
 	end
+	if not why and how == 'sparkling' and Gray(was) then how = 'sparkling, dimmed: it teaches you nothing and Herbs And Ore That Teach Nothing is set to Dim' end
 	return ('%s (%s): %s.'):format(was.name or (was.corpse and 'A corpse whose name is not available' or 'An object whose name is not available'),
 		TYPES[was.kind] or was.kind, how)
 end

@@ -119,6 +119,7 @@ function ns.Facts(was)
 		was.need, was.craft = was.need or need, was.craft or craft[1]
 		was.lacks = (was.kind == 'herb' or was.kind == 'ore') and ns.HasCraft(was.kind) == false
 		was.low = was.need ~= nil and was.rank ~= nil and was.rank < was.need
+		was.gray = was.need ~= nil and was.rank ~= nil and was.rank >= was.need + 100
 	end
 	return was
 end

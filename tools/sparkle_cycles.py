@@ -945,6 +945,19 @@ def c45():
     assert "Herb craft +2, now 77" in said and "Ore craft" not in said, said
 
 
+def c46():
+    """what is gray to you is dimmed if you like, and status says so; one that still teaches is not"""
+    g = Game({"sparkleGray": "dim"})
+    g.skills(ore=165)
+    g.point("Tin Vein", 1732, MINE)
+    assert abs(g.mark().dim - 0.3) < 1e-6 and "it teaches you nothing" in g.slash("status")
+    g.point("Iron Deposit", 1735, MINE)
+    assert g.mark().dim == 1 and g.slash("status").count("teaches") == 0
+    g.ns.Set("sparkleGray", "show")
+    g.point("Tin Vein", 1732, MINE)
+    assert g.mark().dim == 1
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:
