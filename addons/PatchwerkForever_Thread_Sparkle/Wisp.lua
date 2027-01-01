@@ -119,7 +119,10 @@ local function Tracker(questID)
 	return Middle(rawget(_G, 'ObjectiveTrackerFrame'))
 end
 
+local PLACES = { right = function(w) return w - 60, 60 end, middle = function(w) return w / 2, 60 end, left = function() return 60, 60 end }
 local function Land(bag)
+	local place = PLACES[ns.Get('wispTo')]
+	if place then return place(UIParent:GetWidth()) end
 	local x, y = Middle(rawget(_G, BUTTONS[tonumber(bag) or 0] or ''))
 	if x then return x, y end
 	for _, name in ipairs(OPEN) do

@@ -1281,6 +1281,18 @@ def c68():
     assert w.land.shown and not w.glow.shown and not w.core.shown
 
 
+def c69():
+    """Land At: the bag's button, or the place you pick; the preview goes there too"""
+    for to, want in (("bag", 960), ("left", 60), ("middle", None), ("right", None)):
+        g = Game({"wispTo": to}, before=LOOT)
+        wide = g.G.UIParent.GetWidth(g.G.UIParent)
+        want = {"middle": wide / 2, "right": wide - 60}.get(to, want)
+        loot(g, {"icon": 1, "name": "Linen Cloth"})
+        assert abs(g.ns.lastWisp.bx - want) < 1e-6, to
+        g.press("Preview Wisp")
+        assert abs(g.ns.lastWisp.bx - want) < 1e-6, to
+
+
 def main(only):
     todo = sorted((int(n[1:]), f) for n, f in globals().items() if n[0] == "c" and n[1:].isdigit())
     if only:

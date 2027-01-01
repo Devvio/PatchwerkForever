@@ -87,6 +87,7 @@ What a thing asks of you, what you gathered, what you passed and why; new looks;
 - **Rare Loot Sound** (None).
 - **Tail**: specks, stardust, or none.
 - **Fly Straight** (off); and with Reduce Motion nothing flies, only the bag glows.
+- **Land At**: the bag's button, or a corner of the screen, for an interface without a bag bar.
 
 ## 1.6.1
 

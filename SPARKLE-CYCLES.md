@@ -146,7 +146,7 @@ Pretty, and it could tell you something.
 | 66 | **A sound for something rare** | Only for a Rare item or better | done |
 | 67 | **Tails** | Specks, Stardust or none | done |
 | 68 | **Straight home** | A straight flight; and with Reduce Motion none, only the glow | done |
-| 69 | **Where your bags are** | Where wisps land can be chosen, for a UI without a bag bar | |
+| 69 | **Where your bags are** | Where wisps land can be chosen, for a UI without a bag bar | done |
 | 70 | **Looked over** | Twelve things at once, in every mix of settings | |
 
 ### H. Alerts
