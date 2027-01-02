@@ -44,6 +44,7 @@ To add one: a new folder under `addons/` named for its track (`PatchwerkForever_
 | `tools` | Python tools: reading the game's files, building Routes' map data, testing the Lua outside the game, drawing the art, building the addons into the game, building the uploads. `tools/PLAN.md` and `tools/PLAN-tracker.md` are the plans and logs of Routes and the Tracker; `tools/POLISH-findings.md` holds the polish audit's findings in full. |
 | `art` | Your own pictures, used in place of the drawn icons or beside them. See `art/README.md`. |
 | `release` | The upload for each project (zip, CurseForge texts, logo). Written by the tools; git does not keep it. |
+| `hand-me-down` | **Hand-me-down**, an addon of its own that is not part of the family and does not need the base. The tools here do not build or upload it; its README says how to install and test it. |
 | (top) | `ROADMAP.md` (what is next, and what was built since), `V1.md` (the road to 1.0), `POLISH.md` (the polish passes and the decisions taken), `TRACKING-BLUEPRINT.md` (focus and My Route). |
 
 ## How the game sees the addons
