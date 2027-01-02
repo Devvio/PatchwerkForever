@@ -1,0 +1,18 @@
+## Interface: 16001, 16002
+## Title: Hand-me-down
+## Notes: Spots a passing player your spare gear would suit, and offers it to them with one press: a wave, a trade and a short note that tells the item's story. Type /hmd.
+## Author: Tyrone
+## Version: 0.1.0
+## IconTexture: Interface\AddOns\HandMeDownForever\Media\icon
+## SavedVariables: HandMeDownForeverDB
+## SavedVariablesPerCharacter: HandMeDownForeverCharDB
+
+Core.lua
+Match.lua
+Items.lua
+Story.lua
+Watch.lua
+Give.lua
+Prompt.lua
+Window.lua
+Settings.lua
